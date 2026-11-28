@@ -228,6 +228,7 @@ export function barsTurn(s) {
   }
   v.parts = board;
   // Act 1's tells come back with their parts (every tell died as its part broke), on the same clock as the board.
+  if (v.tells) v.tells.list = v.tells.list.filter((t) => !t.rule); // an act's own cast goes with it (nativeacts.mjs ruleCast)
   if (v.tells && e.actBoard.tells) {
     const have = new Set(v.tells.list.map((t) => t.id));
     for (const t of structuredClone(e.actBoard.tells)) if (!have.has(t.id)) { for (const k of ['after', 'next', 'said', 'first']) if (t[k] != null) t[k] += by; v.tells.list.push(t); }

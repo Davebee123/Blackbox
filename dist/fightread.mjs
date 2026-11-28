@@ -22,6 +22,7 @@ import { BODY, fuseOf, fuseLeft } from './families.mjs';
 import { situationOf } from './situations.mjs';
 import { knows, TIER } from './research.mjs';
 import { mechRead } from './mechanics.mjs';
+import { castText } from './nativeacts.mjs';
 
 const when = (n) => (n <= 0 ? 'this cycle' : n === 1 ? 'next cycle' : `in ${n} cycles`);
 const cycles = (n) => `${n} ${n === 1 ? 'cycle' : 'cycles'}`;
@@ -66,6 +67,8 @@ function landsLine(s, i, p, to, c) {
     if (i.does === 'overclock') return `For ${cycles(lasts)}, every part takes double damage and every attack comes 1 cycle sooner.${win}`;
     // Its price (tells.mjs tellPrice): the Integrity the attacks due in its cycles would add, or the Integrity it grows.
     const cost = i.price != null ? ` That is ${i.price} more damage to ${you} from the attacks due then.` : '';
+    const native = castText(i.does);
+    if (native) return native + afterOf(s) + win; // floor 2's lair bosses: an act's own cast (nativeacts.mjs)
     const what = i.does === 'loud' ? `Every attack deals ${pct(TELL.loud - 1)} more damage for ${cycles(lasts)}.${cost}`
       : i.does === 'grow' ? `Increases each part's Integrity by ${pct(TELLS[i.id]?.grow ?? TELL.grow)} of what it has left, ${i.grow || 0} in all. At your pace that costs you about ${i.price || 0} Integrity.`
       : `Every attack repeats 1 cycle faster for ${cycles(lasts)}.${cost}`;

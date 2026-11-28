@@ -14,7 +14,7 @@
 //                   two buyers.
 //   SHAKEDOWN       Ransom Clock, one an act: 14 cycles; at 0 it leaks 35% of your max (15% more each leak that act)
 //                   and restarts at 7. A Deadline that lands pays the ransom (+3); one called off (its wind-up, a cut,
-//                   SIGINT) buys nothing. Leverage: while a Demand stands, the Collector loses at most 10% of its max a
+//                   SIGINT) buys nothing. Leverage: the Collector loses at most 30% of its max a
 //                   cycle. Act 2 (Second demand): a second Demand takes the Lockbox's seat, its Deadline on the same
 //                   cycle. Act 3 (Final notice): a leak re-arms the Demand and brings the Lockbox back.
 //   SHOULDER SURFER Replay: a Sync Window every other cycle. The Logger takes damage only from commands fired in it;
@@ -69,7 +69,7 @@ import { mimicHit, copyKind, forceCharge, tellsOf, callOff, tellNext } from './t
 export const FB = {
   prem: { claim: 1 }, // claim: what an Insured part gives back that lands on you in act 2, of it
   bid: { slow: 4, fast: 2, after: 4, sold: 0.3, heal: 0.1, buyers: ['tollgate', 'swarmline', 'palemask'] }, // sold: each sale makes the Gavel's Surge that much harder, for the act; heal: what each sale gives the Rotor ♛ back, of its max
-  ransom: { clock: 14, restart: 7, pay: 3, leak: 0.35, grow: 0.15, most: 0.65, lever: 0.1 }, // lever: the most the Collector ♛ loses a cycle while a Demand stands, of its max; a leak takes 35% of your max, 15 more each leak after in an act, up to 65%
+  ransom: { clock: 14, restart: 7, pay: 3, leak: 0.35, grow: 0.15, most: 0.65, lever: 0.3 }, // lever: the most the Collector ♛ loses a cycle, of its max; a leak takes 35% of your max, 15 more each leak after in an act, up to 65%
   surf: { log: 2, again: 4, echo: 0.4, grow: 0.5 }, // grow: each Dump that lands makes the next one that much bigger, for the act; // echo: an Again note's share of its hit (40%: at half, a burst sung back took 95% of a reader's bar in three cycles)
   stack: { call: 5, push: 0.6, act: 0.25, under: 0.25, overflow: 5, ret: 1.5, cap: 7, deeper: 0.35, sooner: 1, soonest: 3 }, // sooner: each Call let through brings the next one a cycle sooner, down to every soonest; // deeper: each Call let through makes every frame hit that much harder
   desk: { full: 4, half: 0.5, grow: 0.15, margin: 0.25, limit: 0.1, backlog: 0 }, // limit: the most one hit takes off the Desk, of its max; backlog: trades pending as the fight opens, on its traders (none since the Night Clerk brings one with the night shift) // margin: each Table full opens every later trade that much bigger, for the act
@@ -207,10 +207,10 @@ export function fbSlowed(s, p, how) {
 export const sellingGavel = (s) => { const g = s.encounter?.virus?.bid && livingParts(s).find((p) => p.gavel && p.attack); return g && g.attack.interval <= FB.bid.fast && g.attack.due === s.encounter.cycle ? g : null; };
 
 // ---------- SHAKEDOWN: Leverage ----------
-// What the Collector ♛ can still lose this cycle while a Demand stands (null: no Demand, no cap).
+// What the Collector ♛ can still lose this cycle while it runs the clock (null: no cap). A broken Demand doesn't lift it.
 export function leverLeft(s, p) {
   const e = s.encounter, v = e?.virus;
-  if (!v?.ransom || !p?.core || !livingParts(s).some((x) => x.deadline)) return null;
+  if (!v?.ransom || !p?.core) return null;
   return Math.max(0, Math.max(1, Math.round(p.max * FB.ransom.lever)) - (p.leverAt === e.cycle ? p.leverUsed : 0));
 }
 // A hit on it (combat.mjs hit, with the Limiter's cap): what gets through. The rest is lost.

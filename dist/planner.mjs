@@ -176,20 +176,21 @@ function heedFloor(s, move) {
   }
   if (v.ransom && at) {
     const d = part(s, at);
-    // The Collector runs the clock and the Demand's Deadlines pay it: never break the last Demand while the Collector stands.
+    // The Collector runs the clock and the Demands' Deadlines pay it: never break a Demand while the Collector stands (a
+    // missed payment runs the clock out).
     const col = livingParts(s).find((p) => p.core);
     // Leverage: while a Demand stands the Collector loses only so much a cycle. A hit that would waste a third of itself
-    // on that cap goes at a Demand winding up a Deadline the clock doesn't need (never breaking the last one); else the
+    // on that cap goes at a Demand winding up a Deadline the clock doesn't need (never breaking it); else the
     // biggest hit that fits the cap goes at the Collector.
     const left = col ? leverLeft(s, col) : null;
     if (left != null && d === col && hits1(id) && !(col.armor > 0) && previewDamage(s, id, col) > 1.5 * left) {
       const dem = livingParts(s).filter((p) => p.deadline && p.attack && p.attack.due - c <= 2 && v.ransom.left > p.attack.due - c + p.attack.interval).sort((a, b) => a.attack.due - b.attack.due)[0];
-      const off = dem && !(killing(s, `${id} ${dem.id}`, dem) && livingParts(s).filter((p) => p.deadline).length === 1) && first(s, [`${id} ${dem.id}`]);
+      const off = dem && !killing(s, `${id} ${dem.id}`, dem) && first(s, [`${id} ${dem.id}`]);
       if (off) return off;
       const fit = [...HITS, 'spike'].filter((k) => hits1(k) && ok(s, `${k} ${col.id}`) && previewDamage(s, k, col) <= 1.5 * left).sort((a, b) => previewDamage(s, b, col) - previewDamage(s, a, col))[0];
       if (fit) return `${fit} ${col.id}`;
     }
-    if (d?.deadline && col && killing(s, move, d) && livingParts(s).filter((p) => p.deadline).length === 1) { const alt = first(s, [`${id} ${col.id}`, ...HITS.map((k) => `${k} ${col.id}`)]); if (alt) return alt; }
+    if (d?.deadline && col && killing(s, move, d)) { const alt = first(s, [`${id} ${col.id}`, ...HITS.map((k) => `${k} ${col.id}`)]); if (alt) return alt; }
     if (d?.deadline && d.attack && !chargeNow(s, d) && d.attack.due - c <= 2 && v.ransom.left >= d.attack.due - c + 1 && v.ransom.left <= d.attack.due - c + d.attack.interval && !killing(s, move, d)) { // it lands before the leak, and the clock would leak before the next one
       const to = livingParts(s).find((p) => p.core) || livingParts(s).find((p) => !p.deadline);
       const alt = to && first(s, [`${id} ${to.id}`, ...HITS.map((k) => `${k} ${to.id}`)]);
