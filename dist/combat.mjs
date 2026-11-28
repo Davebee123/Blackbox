@@ -1580,6 +1580,7 @@ export function encounterVirus(s, key, seed, opts = {}) {
   // the fight's level. A ★ rare spawn (floorplan.mjs) brings a native like an elite.
   over.floor = floorOfFight(s, mode, opts, lvl ?? Math.max(1, (over.threat ?? SERVER.threat(1)) - 9));
   if (opts.rare) over.rare = true;
+  if (opts.minParts) over.minParts = opts.minParts; // at least this many parts (SPRAWL-00's outer ring)
   // Kestrel's Idle Timer (PARTS.kestrel): from floor 3, half the guard posts and ICE bring one, by their seed.
   if (PARTS.on && GUARDS[key] && mode === 'run' && !opts.nest && !opts.genes && over.floor >= PARTS.kestrel.floor && ((Math.imul((seed >>> 0) ^ 0x6a09e667, 2246822519) >>> 0) / 2 ** 32) < PARTS.kestrel.share) over.genes = ['idletimer'];
   // A guard's lever (docs/puzzle-levers.md 5): from PARTS.lever, a Zip Bomb on every guard but the Sentinel (data.mjs GUARDS).

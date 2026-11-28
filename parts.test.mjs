@@ -839,3 +839,21 @@ test('elites: two tells land on one cycle only with a cast among them; an ordina
   }
   assert.ok(piled >= 1, 'an elite piles a cast up now and then');
 });
+
+test('SPRAWL-00\'s outer ring: every stray at CONFIG.zone.fullFrom or more brings three parts when its family has a third open (one stranger a fight still holds); the inner rings stay two', async () => {
+  const { zoneSpawns, spawnFight, KING_ROOM } = await import('./dist/run.mjs');
+  const { zoneOf } = await import('./dist/zone.mjs');
+  let outer = 0;
+  for (let n = 0; n < 6; n++) {
+    const s = fresh(); s.tutorialCompleted = true; s.metAll = true; s.hackers = { breaker: { level: 3, xp: 0 } };
+    zoneOf(s).seed = 4242 + n * 17;
+    for (const [room, sp] of Object.entries(zoneSpawns(s))) {
+      if (room === KING_ROOM) continue;
+      const [key, seed, opts] = spawnFight(s, zoneOf(s), sp, room), v = encounterVirus(s, key, seed, opts);
+      if (sp.level < CONFIG.zone.fullFrom) { assert.equal(v.parts.length, 2, `${room} at ${sp.level}`); continue; }
+      const open = FAMILIES[sp.family].parts.some((p) => p.pool === 'third' && (p.from || 1) <= sp.level);
+      if (open) { outer++; assert.ok(v.parts.length >= 3, `${room}: ${v.parts.map((p) => p.id)}`); }
+    }
+  }
+  assert.ok(outer >= 6, `${outer} outer strays with a third open`);
+});

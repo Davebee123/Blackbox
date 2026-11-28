@@ -122,10 +122,10 @@ const pickShare = (rand, shares) => { let x = rand() * shares.reduce((a, b) => a
 //   rand    its own stream (never the virus's other dice)
 //   seen    (spec, family) → true once you've met that part (combat.mjs: research above 0); null: every part counts as met
 //   extra   genes the virus carries besides its body's (its mutation, Linked from v2): the thirds must fit beside them
-//   floor   the fight's floor: its natives weigh PARTS.floor; rare: a ★ rare spawn (PARTS.rare)
+//   floor   the fight's floor: its natives weigh PARTS.floor; rare: a ★ rare spawn (PARTS.rare); min: at least this many parts
 //   puzzle  an elite that rolls a clash (false: one sized on its own, data.mjs ELITE.sizedDmg: no clash, no lever)
 //   spread  the mechanics-list genes its lineage's strains spread here (data.mjs spreadOf): they weigh PARTS.spread
-export function rollParts({ family, body, level, rand, elite = false, puzzle = elite, rare = false, floor = null, spread = null, seen = null, extra = [] }) {
+export function rollParts({ family, body, level, rand, elite = false, puzzle = elite, rare = false, min = 0, floor = null, spread = null, seen = null, extra = [] }) {
   const met = (spec) => !seen || spec.id === 'pulse' || !!spec.special || seen(spec, family);
   const basics = basicsOf(body, level), pulse = basics.find((p) => p.id === 'pulse'), sig = body.parts.find((p) => p.special);
   if (level < PARTS.gentle && !elite) {
@@ -136,6 +136,7 @@ export function rollParts({ family, body, level, rand, elite = false, puzzle = e
   let n = 2 + pickShare(rand, along(PARTS.count, level));
   if (elite) n = Math.max(n, PARTS.elite);
   if (rare) n = Math.max(n, PARTS.rare.min);
+  if (min) n = Math.max(n, min); // a floor on the count (SPRAWL-00's outer ring: data.mjs CONFIG.zone.fullFrom)
   const weigh = (gene) => weightOf(gene, floor, spread);
   let signature = rand() < signatureShare(level);
   let strangers = 0;

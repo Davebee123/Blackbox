@@ -513,3 +513,11 @@ Side by side, the earlier phase lands first and the later one merges main before
   botnet and cryptominer, the Hijacker 0–3 on the botnet and ransomware; flagged, not tuned. A genesim row at 12; the
   sheet in docs/boss-guide.md. The botnet's Resident wears the cobra, the cryptominer's and logic bomb's the strongbox
   (their art). My calls, unplayed: the four act 3s and the lash's size. Waits on the designer fighting each family once.
+- **The first 30 minutes** (28 Nov; the pacing bot, 4 classes × 3 seeds, fresh saves to level 6). Before: every
+  floor-1 family by level 3 in all 12 runs (the Ghostroot is veiled below 3, by design), but about one fight in ten has
+  three parts, the first at level 2 to 4 (11% of wild fights at 1–5); a mutation first at 3–5 (2 runs met none by 5);
+  thirds met: the Mirror in all, the Lockbox, Decoy, Zip Bomb and Hotspot in some. Why: SPRAWL-00 deals most fights to
+  5 (its rings are levels 1–3), and its level-3 ring rolls the plan's 70% three-part share less the one-stranger rule.
+  After: a stray in the outer ring brings three parts when its family has a third open (`CONFIG.zone.fullFrom`): the
+  first three-part fight at level 2 in 11 of 12 runs (3 in the other), 15 a run to level 5 (10 before), the Lockbox
+  now met in 11 runs (6). No new rule. Mutations are unchanged.
