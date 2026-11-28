@@ -105,6 +105,26 @@ test('floor 2\'s bosses at their levels: the reader wins, the blind bot loses', 
   }
 });
 
+// The Resident by family at 12 (demo Phase 4), in blues: the Backlash at least a fifth of your max (acts.mjs ACTS), which the
+// planner reads under answers() and the blind bot doesn't. Measured (12 seeds, read / misread / blind): worm 75/68/47,
+// ransomware 60/60/34, ghostroot 66/49/27, botnet 69/29/6, cryptominer 81/45/13, logic bomb 79/45/14. Flagged for their
+// kits: the Warden and the Sysop (slow: the 80-cycle cap, or they die in act 1 to the worm), the Hijacker against the
+// ransomware's and the botnet's.
+const RESIDENT_FLAGGED = { worm: ['warden', 'sysop'], ransomware: ['warden', 'sysop', 'hijacker'], ghostroot: ['warden', 'sysop'], botnet: ['sysop', 'hijacker'], cryptominer: ['sysop'], logicbomb: [] };
+test('the Resident at 12, every floor 1–2 family: the reader wins, the blind bot loses', () => {
+  const was = BOSSES.resident.family;
+  try {
+    for (const fam of Object.keys(RESIDENT_FLAGGED)) {
+      BOSSES.resident.family = fam;
+      const b = bossBand('resident', 12, undefined, SEEDS12), line = `${fam}: read ${b.read.toFixed(2)} misread ${b.misread.toFixed(2)} blind ${b.blind.toFixed(2)} ${JSON.stringify(b.subs)}`;
+      assert.ok(b.read >= 0.6 && b.read <= 0.86, line);
+      assert.ok(b.blind <= 0.5 && b.read - b.blind >= 0.2, `a blind player loses: ${line}`);
+      assert.ok(b.misread <= b.read, `a misreader wins no more than the reader: ${line}`);
+      for (const [sub, w] of Object.entries(b.subs)) if (!RESIDENT_FLAGGED[fam].includes(sub)) assert.ok(w >= 4, `${sub}: ${line}`);
+    }
+  } finally { if (was === undefined) delete BOSSES.resident.family; else BOSSES.resident.family = was; }
+});
+
 test('the rebuilt bosses keep their designs: one punishment per axis, one beat, and the signatures', async () => {
   const { compatible } = await import('./dist/genes.mjs');
   const { createVirus, TELL_SETS, TELLS } = await import('./dist/data.mjs');

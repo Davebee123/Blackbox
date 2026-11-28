@@ -339,6 +339,7 @@ function burnFuse(s, p, n) {
   p.fuseLeft = Math.max(0, fuseLeft(s.encounter.virus, p) - n);
   if (p.fuseLeft <= 0) detonate(s, p);
 }
+hooks.burnFuse = burnFuse; // the logic bomb Resident's Short Fuse (acts.mjs lashMore)
 // At 0 it detonates: BODY.fuse.blast of your max Integrity (never your last point), and the Payload is gone, loot and all.
 function detonate(s, p) {
   const d = defender(s), n = Math.max(1, Math.round(d.max * BODY.fuse.blast));

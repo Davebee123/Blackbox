@@ -1057,6 +1057,8 @@ const STRAIN_BOSS_LATE = [[8, 1], [10, 0.8], [18, 1.1], [30, 1.45]];
 // HASHLORD's own step, flatter and longer: its Pulse Node carried the fight (a Surge took half your Integrity at 30), and a
 // charge on top of a plain hit that big went past the spike cap (docs/genome.md rule 5). More Integrity, smaller hits.
 const HASHLORD_LATE = [[8, 1], [10, 0.8], [18, 0.95], [30, 1.1]];
+// The Resident's act 2, the same for every family (combat.mjs watchdog).
+const WATCHDOG = { at: 0.5, do: ['watchdog'], name: 'Watchdog', emote: 'Watchdog armed. Every handler reports to me now.', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' };
 // The Resident's act 1, named as the fight opens (combat.mjs engage, the act break's strip): name, emote, say (the log).
 const LASH_OPEN = { name: 'Backlash', emote: 'Touch a handler on the beat and it answers.', say: 'Hit a part on the Resident\'s beat and it lashes back.' };
 export const BOSSES = {
@@ -1068,14 +1070,20 @@ export const BOSSES = {
   // watchdog: every that many cycles the ♛ stands above its next tick, every other part patches a ◆ (combat.mjs): all
   // fight for a Resident not in acts, act 2 only for one in acts.
   // P4 (acts.mjs, docs/puzzle-fights.md 7): a P4 boss plays in three acts, each from a tick on its ♛ part. acts: its beat
-  // (backlash, copy, bend, broadcast or collect), every and first its rhythm; a phase's every quickens it. The Resident's are by family: the
-  // worm's and the ransomware's are built, the ghostroot's keeps the old phase until P4's next batch.
+  // (backlash, copy, bend, broadcast or collect), every and first its rhythm; a phase's every quickens it. The Resident's are by family, for
+  // every family a floor 1–2 server can have; a family without (floor 3 and down) keeps the old phase.
   resident: { long: { hp: 1.6, dmg: 0.54, enrageAt: 36 }, name: 'Resident', hp: 1.4, dmg: 1, enrageAt: 18, work: { share: 0.5 }, watchdog: { every: 5 }, phases: [{ at: 0.5, do: ['rearm'], say: 'The Resident re-arms every part.' }],
-    acts: { worm: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.6, ...LASH_OPEN }, ransomware: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.2, ...LASH_OPEN } },
-    // Its acts by family (docs/solo-bosses.md "The act-bars redesign"): act 2 the Watchdog, act 3 the worm's Outbreak (a lash
-    // hatches a fragment) or the ransomware's Lockdown (a lash encrypts you).
-    actPhases: { worm: [{ at: 0.5, do: ['watchdog'], name: 'Watchdog', emote: 'Watchdog armed. Every handler reports to me now.', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' }, { at: 0.25, do: ['outbreak'], name: 'Outbreak', emote: 'Every handler spawns now. Hit me and I spread.', say: 'The Resident breaks out. Each Backlash hatches a fragment.' }],
-      ransomware: [{ at: 0.5, do: ['watchdog'], name: 'Watchdog', emote: 'Watchdog armed. Every handler reports to me now.', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' }, { at: 0.25, do: ['lockdown'], name: 'Lockdown', emote: 'Lockdown. Every handler carries a key.', say: 'The Resident locks down. Each Backlash encrypts you while the Encryptor stands.' }] } },
+    acts: { worm: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.6, ...LASH_OPEN }, ransomware: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.08, ...LASH_OPEN },
+      ghostroot: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.9, ...LASH_OPEN }, botnet: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.15, ...LASH_OPEN },
+      cryptominer: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 1.3, ...LASH_OPEN }, logicbomb: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.92, ...LASH_OPEN } },
+    // Its acts by family (docs/solo-bosses.md "The act-bars redesign"): act 2 the Watchdog, act 3 its family's nature on
+    // each Backlash (acts.mjs LASH_VERBS).
+    actPhases: { worm: [WATCHDOG, { at: 0.25, do: ['outbreak'], name: 'Outbreak', emote: 'Every handler spawns now. Hit me and I spread.', say: 'The Resident breaks out. Each Backlash hatches a fragment.' }],
+      ransomware: [WATCHDOG, { at: 0.25, do: ['lockdown'], name: 'Lockdown', emote: 'Lockdown. Every handler carries a key.', say: 'The Resident locks down. Each Backlash encrypts you while the Encryptor stands.' }],
+      ghostroot: [WATCHDOG, { at: 0.25, do: ['haunt'], name: 'Haunt', emote: 'Every handler is me now. Touch one and see.', say: 'The Resident haunts its handlers. Each Backlash scrambles you while the Scrambler stands.' }],
+      botnet: [WATCHDOG, { at: 0.25, do: ['horde'], name: 'Horde', emote: 'Every node answers the call.', say: 'The Resident calls the horde. Each Backlash fires the C&C\'s Volley while it stands.' }],
+      cryptominer: [WATCHDOG, { at: 0.25, do: ['overclock'], name: 'Overclock', emote: 'Clock up. Every handler mines for me.', say: 'The Resident overclocks the Rig. Each Backlash lands its Hash, and the Hash climbs.' }],
+      logicbomb: [WATCHDOG, { at: 0.25, do: ['shortfuse'], name: 'Short Fuse', emote: 'Every handler is wired to the charge.', say: 'The Resident shortens the fuse. Each Backlash burns the Payload\'s fuse by 2.' }] } },
   // The three solo bosses (docs/solo-bosses.md) play in acts too: each has a part and a rule of its own, its beat on that
   // part (acts.mjs), and a mechanic an act, from its ♛ part's ticks (combat.mjs bossPhases).
   // RELAY-KING (run.mjs): a worm boss in SPRAWL-00's /net from level 3, back every half hour. Its Relay's Broadcast grows

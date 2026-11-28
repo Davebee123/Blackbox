@@ -22,9 +22,10 @@ function boss(id, family = BOSSES[id].family, level = 12, seed = 3) {
 const core = (s) => livingParts(s).find((p) => p.core);
 const to = (s, c) => { while (s.encounter.cycle < c) { command(s, 'hold'); resolveCycle(s); } };
 
-test('the worm and ransomware Residents and the three solo bosses are P4 bosses; the ghostroot Resident is not yet', () => {
-  for (const [id, fam] of [['resident', 'worm'], ['resident', 'ransomware'], ['relayking'], ['repoman'], ['choir']]) assert.ok(actsOf(boss(id, fam).encounter.virus), `${id} ${fam || ''}`);
-  assert.equal(actsOf(boss('resident', 'ghostroot').encounter.virus), null);
+test('every floor 1–2 family\'s Resident and the three solo bosses are P4 bosses; a deeper family\'s Resident is not', () => {
+  for (const fam of ['worm', 'ransomware', 'ghostroot', 'botnet', 'cryptominer', 'logicbomb']) assert.ok(actsOf(boss('resident', fam, 14).encounter.virus), fam);
+  for (const id of ['relayking', 'repoman', 'choir']) assert.ok(actsOf(boss(id).encounter.virus), id);
+  assert.equal(actsOf(boss('resident', 'wiper', 20).encounter.virus), null);
 });
 
 test('the Resident names its act 1 as the fight opens (the act break\'s strip); a boss with no act 1 name does not', () => {
@@ -147,6 +148,34 @@ test("the Resident's acts: the Watchdog in act 2 only; in act 3 the worm's lash 
   r.encounter.encrypt = 0;
   lash(r);
   assert.ok(r.encounter.encrypt > 0, 'Lockdown: the lash encrypted you');
+});
+
+test('the Backlash lands at least a fifth of your max, whatever its part\'s attack', async () => {
+  const { lashAttack, ACTS } = await import('./dist/acts.mjs');
+  const s = boss('resident', 'worm'), p = part(s, 'pulse');
+  p.attack.amount = 1;
+  assert.equal(lashAttack(s, p).amount, Math.round(defender(s).max * ACTS.max));
+});
+
+test("the floor 2 families' act 3 on each lash: Haunt scrambles you, Horde fires the Volley, Overclock lands the Hash, Short Fuse burns the fuse", async () => {
+  const { boardMarkup } = await import('./dist/view.mjs');
+  const act3 = (fam) => { const s = boss('resident', fam, 14); breakAll(s); breakAll(s); return s; };
+  const g = act3('ghostroot');
+  assert.match(boardMarkup(g), /Haunt\nBoss rule/, 'its ♛ wears the rule');
+  assert.ok(intents(g).some((i) => i.effect === 'backlash' && i.plus === 'scrambles you'), 'the lash chip says so');
+  lash(g);
+  assert.ok(g.encounter.scrambleUntil >= g.encounter.cycle, 'Haunt: the lash scrambled you');
+  const b = act3('botnet');
+  assert.ok(intents(b).some((i) => i.effect === 'backlash' && i.plus === 'fires the Volley'));
+  assert.ok(lash(b).some((x) => x.type === 'server-hit' && x.atk === 'Horde'), 'Horde: the C&C fired its Volley');
+  const c = act3('cryptominer'), rig = part(c, 'rig');
+  rig.attack.due = 999; // its own Hash waits, so only the lash's lands
+  const step = rig.attack.step || 0;
+  assert.ok(lash(c).some((x) => x.type === 'server-hit' && x.atk === 'Overclock'), 'Overclock: the Rig hashed');
+  assert.equal(rig.attack.step, step + 1, 'and the Hash climbed');
+  const l = act3('logicbomb'), pay = livingParts(l).find((x) => x.payload), left = pay.fuseLeft ?? 8;
+  lash(l);
+  assert.equal(pay.fuseLeft, left - 2, 'Short Fuse: the lash burned 2 off the fuse');
 });
 
 test("the solo bosses' beats are their own parts' (docs/solo-bosses.md): the Relay's Broadcast, the Ledger's Collection, the Mimic", () => {

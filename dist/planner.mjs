@@ -299,12 +299,13 @@ function heedActs(s, move) {
     if (!p) return false;
     const breaks = !(p.armor > 0 && !ignoresArmor(s, k)) && previewDamage(s, k, p) >= p.integrity;
     if (breaks) return false;
-    if (!ignores('backlash') && lashOn(s, p)) return true;
+    if (answers() && !ignores('backlash') && lashOn(s, p)) return true;
     return false;
   };
-  const hit = AREA.has(id) ? livingParts(s) : aim ? [aim] : [];
+  const dec = mirrorOn(s), to = (p) => { const b = dec && p && !(dec.unmaskUntil >= s.encounter.cycle) && !(s.encounter.buffs?.sudo >= s.encounter.cycle) && bends(s, id, bendOf(s, dec)?.to) ? bendOf(s, dec).to : null; return b && b !== dec ? b : p; }; // a Decoy on its beat sends it on
+  const hit = AREA.has(id) ? livingParts(s) : aim ? [to(aim)] : [];
   if (!hit.some((p) => bad(p))) return move;
-  if (!AREA.has(id)) { const to = livingParts(s).filter((x) => x !== aim && !frozenNow(s, x)).sort((a, b) => dueOf(s, a) - dueOf(s, b)).map((x) => `${id} ${x.id}`).find((t) => ok(s, t) && !bad(part(s, t.split(' ')[1]))); if (to) return to; }
+  if (!AREA.has(id)) { const alt = livingParts(s).filter((x) => x !== aim && !frozenNow(s, x)).sort((a, b) => dueOf(s, a) - dueOf(s, b)).map((x) => `${id} ${x.id}`).find((t) => ok(s, t) && !bad(to(part(s, t.split(' ')[1])))); if (alt) return alt; }
   return first(s, quietOf(s).filter((q) => !AREA.has(q))) || 'hold';
 }
 // The Decoy (docs/puzzle-levers.md 3.8): on its beat a command at one part goes to the part it points at (combat.mjs
