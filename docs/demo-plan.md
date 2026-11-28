@@ -499,4 +499,17 @@ Side by side, the earlier phase lands first and the later one merges main before
   flagged, not tuned. My calls, unplayed: each cast, its size, and SHAKEDOWN's cap. **The Resident is next** (not
   started): at 12 the blind bot matches or beats the reader for every family (worm 75/75/78, ransomware 47/44/38,
   ghostroot 75/72/84, botnet 81/84/91; cryptominer and logic bomb 100 for all), solved.mjs not yet checked.
-
+- **Phase 4, the Resident** (28 Nov; blues, 12 seeds, read / misread / blind at 12): every floor 1–2 family in three acts,
+  act 3 its nature on each lash: ghostroot **Haunt** (Scrambles you), botnet **Horde** (the C&C's Volley), cryptominer
+  **Overclock** (the Hash lands and climbs), logic bomb **Short Fuse** (2 off the fuse), beside the worm's Outbreak and
+  the ransomware's Lockdown (`acts.mjs LASH_VERBS`). Why the Backlash never separated: the planner dodged it even blind
+  (read under `ignores`, not `answers()`), and the lash cost less than the dodge. It now lands at least 20% of your max
+  (`ACTS.max`), read under `answers()`, through a Decoy's bend. Worm 75/68/47, ransomware 60/60/34, ghostroot 66/49/27,
+  botnet 69/29/6, cryptominer 81/45/13, logic bomb 79/45/14; acts 13–20 cycles (`bar` per family). Off band: ransomware
+  90 at 8 and 52 at 5, worm 96 at 5 (below 10 it's the four classes). solved.mjs's incoherence was the same dodge, plus
+  the 80-cycle cap: at 14 the Bastion's planner still loses on time (uncapped, the Warden wins the ransomware's in 74–85
+  cycles); at 10 the planner now beats the kit and blind players in every class. Per subclass (of 12): the Warden and the
+  Sysop 0–1 on the worm, ransomware and ghostroot (fragments kill them in act 1; the rest is the cap), the Sysop 0 on the
+  botnet and cryptominer, the Hijacker 0–3 on the botnet and ransomware; flagged, not tuned. A genesim row at 12; the
+  sheet in docs/boss-guide.md. The botnet's Resident wears the cobra, the cryptominer's and logic bomb's the strongbox
+  (their art). My calls, unplayed: the four act 3s and the lash's size. Waits on the designer fighting each family once.

@@ -13,6 +13,43 @@ you interrupt it. **Cutting** means taking a part across a tick on the cycle its
 
 ## Floor 1
 
+### The Resident · every server's Core · the server's level
+
+**Overview.** The owner's process, a boss of the server's family, in three acts. Its beat is the **Backlash**: hit a
+part with an attack on the beat and it lashes back for at least a fifth of your max. The fight is what you fire on the
+beat, and where.
+
+**Abilities**
+- **Backlash** (every 4 cycles, on the board as *↩ −N if hit*): a command hit on a part with an attack lashes back for
+  its attack doubled, at least 20% of your max. A hit that breaks the part doesn't lash, nor do burns or helpers sent
+  before. A Decoy that bends your command onto a part lashes from that part.
+- **The ♛** holds half each act's Integrity, its ticks a part's.
+- Its family's own parts and tells.
+
+**Act 1 · Backlash**
+- *Strategy:* on the beat, fire a shield or buff, hit a part with no attack (the Lockbox, the Decoy, the Payload), or
+  break a part outright. Off the beat, hit as hard as you like.
+- *How you die:* a big key into a full part on the beat, every beat.
+
+**Act 2 · Watchdog**
+- *What happens:* every 5 cycles, while the ♛ stands above its next tick, every other part patches a ◆.
+- *Strategy:* take the ♛ across its tick early, then work the rest.
+
+**Act 3 · its family's**
+- *What happens:* each lash also does its family's thing, while the part that does it stands. Worm **Outbreak**:
+  hatches a fragment. Ransomware **Lockdown**: encrypts you. Ghostroot **Haunt**: Scrambles you. Botnet **Horde**: the
+  C&C fires its Volley. Cryptominer **Overclock**: the Rig's Hash lands and climbs. Logic bomb **Short Fuse**: 2 off the
+  Payload's fuse.
+- *Strategy:* break the part that does it first (the Replicator, Encryptor, Scrambler, C&C or Rig); the Payload you
+  may want blown.
+- *How you die:* one lash that lands twice.
+
+**Tips.** In blues at 12 a reader wins 60–81% by family, a player who never reads the beat 6–47% (docs/solo-bosses.md
+has the table). The Warden and the Sysop rarely win it: they die to the worm's fragments in act 1 and run out of time on
+the slow ones. The Hijacker struggles with the ransomware and the botnet.
+
+---
+
 ### RELAY-KING · SPRAWL-00's Core · level 5, open from level 3
 
 **Overview.** A worm crowned on a relay. Its Broadcast grows with every fragment on the board, so the fight is how fast

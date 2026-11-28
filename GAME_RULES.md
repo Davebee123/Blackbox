@@ -578,10 +578,20 @@ before. A phase change flashes on screen.
 **The Resident.** Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
 the server's family (all three parts) at the server's level, 1.4× Integrity (1.1× on your first server). Its phase
 re-arms every part. Its ♛ runs a **Watchdog**: every 5 cycles it stands above its next tick, every other part patches a
-◆ (up to its full); past its ♛'s last tick there is none. *watchdog n* on its ♛. A worm or ransomware Resident plays in
-acts instead (below), 1.1× Integrity, its ♛ half each act's (taken from its other parts): act 1 the **Backlash**, act 2
-the **Watchdog**, act 3 the worm's **Outbreak** (a lash also hatches a fragment) or the ransomware's **Lockdown** (a lash
-also encrypts you, while the Encryptor stands). *outbreak* or *lockdown* on its ♛. Beat it and the server is **taken over**: yours, teal on the map, its Core
+◆ (up to its full); past its ♛'s last tick there is none. *watchdog n* on its ♛. A Resident of a floor 1–2 family plays
+in acts instead (below), 1.1× Integrity, its ♛ half each act's (taken from its other parts): act 1 the **Backlash**, act 2
+the **Watchdog**, act 3 its family's nature on every lash, while the part that does it stands:
+
+| Family | Act 3 | A lash also |
+|---|---|---|
+| Worm | **Outbreak** | hatches a fragment |
+| Ransomware | **Lockdown** | encrypts you (the Encryptor) |
+| Ghostroot | **Haunt** | Scrambles you (the Scrambler) |
+| Botnet | **Horde** | fires the C&C's Volley |
+| Cryptominer | **Overclock** | lands the Rig's Hash, which climbs |
+| Logic bomb | **Short Fuse** | burns 2 off the Payload's fuse |
+
+Its name is on its ♛. Beat it and the server is **taken over**: yours, teal on the map, its Core
 quiet for good. Lose and you're disconnected; it stays as it was.
 
 On a run each solo boss takes its own Integrity and hits on top of the fight length (`BOSSES` long). In acts each
@@ -640,7 +650,7 @@ vote, the sweep and the leak are chips in their columns, beside their part's own
 ### Boss acts (acts.mjs)
 
 A solo boss plays in **three acts, each a fresh bar**: every part back at full with that act's rules on top. An act
-ends when its last part breaks; the next begins at the cycle's end. Built: the worm and ransomware Residents, the
+ends when its last part breaks; the next begins at the cycle's end. Built: the floor 1–2 families' Residents, the
 three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its own framework (raid.mjs).
 
 - **Act 1's board and rules, every act.** Each act starts from act 1's board and the rules act 1 began with, then
@@ -661,12 +671,12 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
   acts to come full and dim.
 - **A tell an act.** Act 1 deals the boss's first tell (its charge), act 2 its cast as well, act 3 its third.
 - **The beat** repeats, always on the board. Acts 2 and 3 bring the boss's mechanics (a Resident's: the Watchdog,
-  then the Outbreak or the Lockdown).
+  then its family's act 3).
 - **Nothing is farmed twice.** A part broken again in a later act gives no research, components or .exe drop.
 
 | Boss | The beat | Every | What answers it |
 |---|---|---|---|
-| Resident (worm, ransomware) | **Backlash**: a part with an attack that your command hits on the beat lashes back for its attack doubled, and an Encrypt or Replicate does its own thing once on top. A hit that breaks it doesn't lash, nor do burns or helpers sent before. | 4, then 3 | A shield, a buff or hold, a part with no attack (the Lockbox), or a hit that breaks its part |
+| Resident (floor 1–2 families) | **Backlash**: a part with an attack that your command hits on the beat lashes back for its attack doubled, at least a fifth of your max Integrity, and an Encrypt, Replicate or Scramble does its own thing once on top. A hit that breaks it doesn't lash, nor do burns or helpers sent before. | 4 | A shield, a buff or hold, a part with no attack (the Lockbox), or a hit that breaks its part |
 | RELAY-KING | **Broadcast**: its Relay's attack, bigger for each fragment | 4, 3 from act 3 | Clear the fragments, cut it, or a ◆ on you |
 | REPO MAN | **Collection**: its Ledger's attack, bigger for each Lien; each act calls one 3 cycles out | 5 | Few Liens, a cut, or a ◆ on you |
 | HOLLOW CHOIR | **Copy**: its Mimic copies what you fire and turns it on you (a second voice from act 2) | 4 | What costs least to have copied, hold, or break a voice |

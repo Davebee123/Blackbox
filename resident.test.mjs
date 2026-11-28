@@ -60,7 +60,7 @@ test('losing to a Resident leaves it as it was: no level up, so retrying is neve
   assert.equal(residentLevel(loc), base);
 });
 
-// The ghostroot Resident keeps this phase; the worm's and ransomware's play in acts (acts.test.mjs).
+// Every Resident's acts are act bars; the beat and each act's rule are in acts.test.mjs.
 test('a boss has phases (GAME_RULES.md "Solo bosses", act bars): breaking every part of the Resident starts its next act, every part back at full', () => {
   const s = onRun('ghostroot');
   openVault(s);

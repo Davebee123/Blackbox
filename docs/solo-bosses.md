@@ -112,7 +112,7 @@ called off, the big key on the beat) something specific.
 | HOLLOW CHOIR (built) | **One voice** | **Second voice**: seat Pulse Node | **Round**, one voice | The big key on the beat |
 | GRACE PERIOD | **Grace** 3, the Rider | **Reinstatement**: a lapsed part +25% until stripped; nothing returns | **Acceleration**: a lapse takes a cycle off every other part | Paying every part |
 | CENTRIFUGE (built) | **Bidding** | **Reserve price** | **Second lot** | Commands at the Gavel |
-| The Residents (built) | **Backlash** | **Watchdog**, this act only | Worm **Outbreak** (a lash hatches); ransomware **Lockdown** (a lash encrypts you) | Hits on the beat |
+| The Residents (built) | **Backlash**, at least 20% of your max | **Watchdog**, this act only | On each lash, its family's: worm **Outbreak** (hatches), ransomware **Lockdown** (encrypts you), ghostroot **Haunt** (Scrambles you), botnet **Horde** (the Volley), cryptominer **Overclock** (the Hash lands and climbs), logic bomb **Short Fuse** (2 off the fuse) | Hits on the beat |
 | DEADBOLT (built) | **Lock** | **Tumblers**: a cast every 8; compiled, a broken Mutex reboots, the lock comes back and you take 45% | **Double lock**: a Mutex, seat Pulse Node | Letting Tumblers compile |
 | TRIPMINE | **Tripwire** | **Daisy chain**: a Tripwire, seat Pulse Node (Claymore to the Encryptor) | **Dead man**: the Pulse Node sets off every wire | The Tripwire first |
 | HASHLORD | **Pool Lock** | **Chain Fork**: a Miner, seat Pulse Node | **51%**: the Lock wards the healthiest part | Commands into the ward |
@@ -147,6 +147,24 @@ called off, the big key on the beat) something specific.
    the dozer is the healthiest part, never the same twice running, every 4 cycles; Shatter splits each beat's hit; BACK
    ORIFICE's act 3 twins reboot each other twice. The tells' return moved session 2's bosses: HOLLOW CHOIR is won 6
    times in 48 (35 before), CENTRIFUGE 24 (47), REPO MAN 29 (24).
+   The Residents for every floor 1–2 family (demo Phase 4, November 28). The Backlash never separated the reader from
+   the blind bot: the planner dodged it even playing blind (it read it under `ignores`, not `answers()`), and the lash
+   cost less than the dodge. It now lands at least 20% of your max (`ACTS.max`), the planner reads it under `answers()`,
+   and it follows a Decoy's bend. In blues at 12, 12 seeds, read / misread / blind, and acts for the planner (6 seeds):
+
+   | Family | `bar` | Read | Misread | Blind | Acts |
+   |---|---|---|---|---|---|
+   | Worm | 0.6 | 75 | 68 | 47 | 14.6 / 14.4 / 15.8 |
+   | Ransomware | 1.08 | 60 | 60 | 34 | 13.1 / 15.9 / 15.4 |
+   | Ghostroot | 0.9 | 66 | 49 | 27 | 18.2 / 19.5 / 18.4 |
+   | Botnet | 1.15 | 69 | 29 | 6 | 16.2 / 19.2 / 18.4 |
+   | Cryptominer | 1.3 | 81 | 45 | 13 | 18.1 / 18.7 / 17.7 |
+   | Logic bomb | 0.92 | 79 | 45 | 14 | 15.7 / 17.8 / 17.0 |
+
+   At other levels (read / misread / blind): worm 96/79/29 at 5 and 71/77/19 at 8; ransomware 52/35/17 at 5 and
+   90/40/27 at 8; ghostroot 63/44/19 at 5 and 63/52/21 at 8; botnet 77/31/0 at 8; cryptominer 85/17/0 at 9; logic bomb
+   64/49/13 at 14. Below 10 it's the four classes, from 10 the subclasses, so 8 and 12 differ more than their gear does.
+   Uncapped, the Warden wins the ransomware's at 12 in 74–85 cycles: the 80-cycle cap is what beats it.
 4. Floor 3: SHOULDER SURFER, RECURSION, HASHLORD, FLOODWALL, ECHOLALIA.
 5. Floors 4 and 5: BYZANTINE, CAMSWARM, TRIPMINE, GRACE PERIOD, EXIT NODE.
 
