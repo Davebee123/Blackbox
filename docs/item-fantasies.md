@@ -117,7 +117,7 @@ Stronger every cycle a fight runs. WoW: Stacking raid trinkets.
 Hit hardest when nearly down. D2: Berserk. WoW: Troll Berserking.
 
 - **Sets:** Glass Ceiling
-- **Uniques:** Boot Loop 3, Hotfix 5, Umbrella Policy 8, Calling Card 22, Ouroboros Loop 32, Brownout 47, Signal Floor 50
+- **Uniques:** Boot Loop 3, Hotfix 5, Beneficiary 6, Umbrella Policy 8, Calling Card 22, Ouroboros Loop 32, Brownout 47, Signal Floor 50
 - **Berserking** (32): Rotor + Quorum + Ledger + Parachute + Ouroboros Loop + Failback [Glass Ceiling (4)]. Below half: +16% damage, double Clock Speed, +18% crit; one heal at 25%.
 - **Live at 20%** (50): Signal Floor + Brownout + Siphon Tube. Below 25%: +15% Evasion and 15% less taken; below half, Leech +50%.
 
@@ -168,7 +168,7 @@ Heal from the damage you deal. D2: Life Leech. WoW: Death Strike.
 Fire on the beat. D2: Assassin charge-ups. WoW: Arcane burn phase.
 
 - **Sets:** Deep Archive
-- **Uniques:** Crown Packet 3, Logger Spool 5, Hollow Note 10, Rootless 15, Muscle Memory 18, SWARMLINE Swarm Key 22, Metronome 26, Tail Circuit 30, Hidden Service 30, Ring Minus One 34
+- **Uniques:** Crown Packet 3, Logger Spool 5, Standing Order 6, Hollow Note 10, Rootless 15, Muscle Memory 18, SWARMLINE Swarm Key 22, Metronome 26, Tail Circuit 30, Hidden Service 30, Ring Minus One 34
 - **Odd and even** (10): Hollow Note + Shade Filter. +30% damage on odd cycles, double Evasion on even ones.
 - **On the beat** (26): Logger Spool + SWARMLINE Swarm Key + Metronome. Sync Windows 50% wider; inside one, +25% damage and +30% crit.
 - **Charge and release** (43): Index + Spine + Folio + Vellum + Ring Minus One [Deep Archive (4)]. Hold your big skill for +15%, then fire it on the 4th cycle to repeat it at 40%.

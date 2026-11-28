@@ -157,6 +157,20 @@ test('the end card: time played, level, bosses down, uniques found, Feedback', (
   const html = endMarkup(s);
   assert.match(html, /5:07/);
   assert.match(html, /data-backup="feedback"/);
+  assert.doesNotMatch(html, /de-loot/, 'no CENTRIFUGE drop: no loot row');
+});
+
+test("the end card shows CENTRIFUGE's drop as found items, headed for the full game", async () => {
+  const { selectEncounter, finish, stashItem } = await import('./dist/combat.mjs');
+  const s = mk(14);
+  selectEncounter(s, 'random', 7, { level: 14, boss: 'centrifuge' }); command(s, 'engage'); finish(s, 'victory');
+  assert.equal(s.lastBossDrop.boss, 'centrifuge');
+  assert.ok(s.lastBossDrop.ids.length >= 1, 'its sure item at least');
+  const html = endMarkup(s);
+  for (const id of s.lastBossDrop.ids) assert.match(html, new RegExp(`data-ptip="${id}"[^]*?${stashItem(s, id).name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  assert.match(html, /full game/);
+  s.lastBossDrop.boss = 'pagenine';
+  assert.doesNotMatch(endMarkup(s), /de-loot/, 'another boss: not on the card');
 });
 
 const esbuild = existsSync('node_modules/esbuild');

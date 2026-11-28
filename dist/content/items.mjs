@@ -3186,6 +3186,61 @@ export default {
       "why": "Break parts to bring your skills back sooner."
     },
     {
+      "id": "standing-order",
+      "name": "Standing Order",
+      "base": "cron-job",
+      "level": 6,
+      "primary": {
+        "damage": 4,
+        "signal": 18,
+        "payload": 2
+      },
+      "secondary": {
+        "crit": 3
+      },
+      "effect": {
+        "when": "hit",
+        "if": "even-cycle",
+        "do": "damage%",
+        "value": 20
+      },
+      "sources": [
+        {
+          "kind": "boss",
+          "id": "pagenine"
+        }
+      ],
+      "flavour": "Debited on the first of every month for thirty years.",
+      "why": "Time your big hits to the even cycles."
+    },
+    {
+      "id": "beneficiary",
+      "name": "Beneficiary",
+      "base": "tty-upgrade",
+      "level": 6,
+      "primary": {
+        "signal": 22,
+        "regen": 5
+      },
+      "secondary": {
+        "evasion": 2
+      },
+      "effect": {
+        "when": "struck",
+        "if": "below-half",
+        "do": "restore%",
+        "value": 3
+      },
+      "sources": [
+        {
+          "kind": "boss",
+          "id": "pagenine"
+        }
+      ],
+      "flavour": "Marrow & Vane left the beneficiary line blank.",
+      "why": "Heal from every hit you take below half."
+    },
+    {
       "id": "lien",
       "name": "Lien",
       "base": "cron-job",

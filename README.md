@@ -135,7 +135,7 @@ comment saying what it does.
 | File | What it does |
 |---|---|
 | `dist/gear.mjs` | Protocols: slots, rarities, item levels, stats and rule affixes; flat numbers lifted at their level, and the ones that carry your power filled (`liftItem`, `liftFx`, `FILLS`, `curveRestore`). Pure data and functions. |
-| `dist/sets.mjs` | Sets: piece counts and their bonuses in a fight; rebasing (a worn piece runs at its set's newest worn version). |
+| `dist/sets.mjs` | Sets: piece counts and their bonuses in a fight; rebasing (a worn piece runs at its set's newest worn version); each source's odds (`SET_LOOT`) and a slow set's extra pity (`SET_PITY`). |
 | `dist/earned.mjs`, `dist/content/earned.mjs` | Earned pieces (a floor feat's unique): their counts in one table, each from its band, the piece once it fills, and the map's pins. |
 | `dist/faction-gear.mjs` | Faction gear: implicit lines on a faction's items, and the five faction uniques assembled from parts (feuds, receipts). |
 | `dist/salvage.mjs` | Components, one currency every broken part drops. |
@@ -230,7 +230,7 @@ comment saying what it does.
 | `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program tab, its drag and drop, and the program's marks on the board. |
 | `dist/levelup-view.mjs`, `dist/levelup-ui.mjs`, `dist/levelup.css` | The level-up: a firmware update under the top bar. |
 | `dist/codex.mjs`, `dist/codex-view.mjs`, `dist/codex.css` | The Codex: every virus you can meet, and what you know of it. |
-| `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger). |
+| `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger; a Hall of Fame's or head start's odds, `tierOdds`). |
 | `dist/journals.mjs`, `dist/journals-view.mjs`, `dist/content/journals.mjs` | Journals: the 51 entries, the vault's find and its save, the Ledger's Journals entry and the first find's card. |
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
@@ -302,7 +302,7 @@ comment saying what it does.
 | `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps and the designer's links. |
 | `dist/backup.mjs` | Export and import of the save, and the feedback report. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |
-| `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card. |
+| `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card (with CENTRIFUGE's drop, `endDrops`). |
 | `tools/telemetry/` | The telemetry Worker (`worker.js`), its numbers (`stats.js`), D1 schema and `wrangler.toml`. |
 
 ### Root: server, scripts and simulations

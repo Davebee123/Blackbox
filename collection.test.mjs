@@ -123,3 +123,15 @@ test('the index: a search hides the rows it misses, never by a ??? slot; it fold
   assert.match(shut, /class="cx-page side-shut"/);
   assert.match(shut, /data-codex-side aria-expanded="false" title="Show the index"/);
 });
+
+// Head starts and Hall of Fame (gear.mjs JACKPOT): their odds in the Ledger's line tooltip, the item's own, by tier.
+test('the Ledger shows a Hall of Fame\'s and a head start\'s odds in its tooltip', async () => {
+  const { tierOdds } = await import('./dist/collection-view.mjs');
+  const hof = Object.values(UNIQUES).find((u) => u.tier === 'jackpot' && u.floor === 2), hs = Object.values(UNIQUES).find((u) => u.tier === 'headstart' && u.floor === 2);
+  assert.equal(tierOdds(hof), '1 in 80,000 a kill on floor 2, 1 in 8,000 an elite, 1 in 1,600 a boss; a tenth as often deeper.');
+  assert.equal(tierOdds(hs), '1 in 3,000 a kill on floors 2–3, 1 in 600 an elite, 1 in 375 a boss.');
+  assert.equal(tierOdds(UNIQUES['eviction-notice']), '', 'a unique of no tier: none');
+  const html = collectionPageMarkup(fresh(), 'floor:2');
+  assert.match(html, /\?\?\?: A Hall of Fame \w+, level \d+\.\n▸ 1 in 80,000 a kill on floor 2/);
+  assert.match(html, /\?\?\?: A head start \w+, level \d+\.\n▸ 1 in 3,000 a kill on floors 2–3/);
+});

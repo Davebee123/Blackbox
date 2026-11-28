@@ -54,7 +54,7 @@ import { shownHidden, flagged as hiddenFlagged, items as kitOf, HIDDEN, leadOf, 
 import { floorsOf, graphOf, locAt, hiddenAt, exitOpen, floorOfSlot, floorName, FLOOR, canDescend, waypointOf, holderOf } from './floors.mjs';
 import { ROOT, ROOT_RULES, rootOf, rootProgress, procOf, freeOfMemory } from './root.mjs';
 import { situationOf } from './situations.mjs';
-import { SETS, setOf, setCard, activeSets, piecesOf, greenOf, sourceText, seesRare, tierLine, rebaseLevel, rebasedStats } from './sets.mjs';
+import { SETS, setOf, setCard, activeSets, piecesOf, greenOf, sourceText, seesRare, tierLine, rebaseLevel, rebasedStats, SET_PITY, SET_LOOT, SET_EVENT } from './sets.mjs';
 import { earnedOf, cellsOf, pinsOf, PIN_MAX } from './earned.mjs';
 import { logGo, homeOfUnique } from './collection.mjs';
 import { tellTip, gearLive, cycleGear, gearOnParts, partTip, partCue, partRead, partLinks, lockOf, wardOf, GEAR_ICON, DAMPED, answerLine, helperPlan, beatCopy } from './fightread.mjs';
@@ -64,13 +64,13 @@ import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
 import { chipRate, leavesIn, LEAVE_MS, fighting, fmtLeft, bountyOf, tellOf, quirkLine, labelOf, sendersOf, senderGrade, sendsAt, streakOf, streakMult, STREAK, daemonChance, SCOUTED, KINDS as INV_KINDS, scoutedLine, sendTop } from './invasion.mjs';
-import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE } from './gear.mjs';
+import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
 import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
-import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem } from './combat.mjs';
+import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line } from './data.mjs';
@@ -604,6 +604,10 @@ const pieceSource = (s, u) => {
   const src = (u.sources || [])[0];
   if (src?.kind === 'guard') return `${collSource(s, src)} · floor ${floorOfLayer(src.layer || 1)}+ · <span class="coll-odds" title="${esc('The chance its next kill drops it. Each kill without one adds to it while you lack its piece.')}">${Math.round(guardSetChance(s, src.id) * 100)}% a kill</span>`;
   if (src?.kind === 'story') return `${esc(collSource(s, src))} · Lv ${u.level}`;
+  if (SET_PITY[setOf(u.id)?.id] && ['lair', 'thread'].includes(src?.kind)) { // a slow set (sets.mjs SET_PITY): its next chance, its pity on top
+    const ctx = { kind: src.kind, floor: Array.isArray(src.floor) ? src.floor[0] : src.floor }, odds = SET_LOOT[src.kind], ev = SET_EVENT[src.kind] || 'kill';
+    return `${esc(sourceText(src, SOURCE_NAMES))} · Lv ${u.level}+ · <span class="coll-odds" title="${esc(`The chance the next ${ev} drops a piece: ${Math.round(odds.chance * 100)}%, +${Math.round((odds.pity + SET_PITY[setOf(u.id).id]) * 100)}% for each ${ev} without one while you lack a piece.`)}">${Math.round(setChance(s, ctx) * 100)}% a ${ev}</span>`;
+  }
   return `${esc((u.sources || []).map((x) => sourceText(x, SOURCE_NAMES)).join(', '))} · Lv ${u.level}+`; // the loot plan's sources (sets.mjs)
 };
 const SOURCE_NAMES = { boss: (id) => BOSSES[id]?.name || id, lineage: (id) => FAMILIES[id]?.name || id, author: (id) => AUTHORS[id]?.name || id, puzzle: (id) => PUZZLES[id]?.name || id };
@@ -1446,16 +1450,23 @@ const loadOut = (s, it) => { const at = loadSlot(s, it); return at >= 0 && freeS
 // Why it can't load now, or ''.
 const loadBlock = (s, it, busy) => (busy ? 'At home only' : !meetsReq(s, it, hackerLevel(s)) ? `Requires Level ${reqLevel(it)}` : loadSlot(s, it) < 0 ? `No ${SLOTS[groupOf(it)]?.name || ''} slot yet`
   : (it.zeroDay && zeroDay(s, it.zeroDay)) || (it.unique && loaded(s).some((x) => x.unique === it.unique)) ? 'You already run this one' : '');
-// How much loading it gains against what its slot runs now: each stat's change in its budget points (STATS base), so
-// Damage and Crit weigh alike. One with no slot open yet sorts last.
+// How much loading it gains against what its slot runs now, in budget points: each stat's change over its STATS base
+// (UP_WEIGHT: what doesn't fight with you counts less), and a rule, a unique's effect or a Zero-day as one rarity step
+// (UP_FX of a good yellow at your level, gear.mjs goodYellow). A swap that loses an effect for none needs more than
+// UP_LOSS of what it drops to count. One with no slot open yet sorts last.
 // An upgrade (the amber ▲, on its stash row and the Loadout tab): a protocol you could load now (busy or not) that beats
-// what its slot runs, summed over its stats as shares of each stat's base (upScore), or fills an empty slot.
+// what its slot runs (upScore > 0), or fills an empty slot.
 export const isUpgrade = (s, it) => loadedOn(s, it.id) !== classOf(s) && !loadBlock(s, it, false) && upScore(s, it) > 0;
 export const upgradeCount = (s) => (s.stash || []).filter((it) => isUpgrade(s, it)).length;
-function upScore(s, it) {
+const UP_WEIGHT = { scavenge: 0.25, stealth: 0.5, sync: 0.5, ram: 0.5 }, UP_FX = 0.2, UP_LOSS = 0.25;
+const hasFx = (it) => !!(it && (it.rule || it.unique || it.zeroDay));
+const upStats = (st) => Object.entries(st || {}).reduce((n, [k, v]) => n + (STATS[k] ? (v / STATS[k].base) * (UP_WEIGHT[k] ?? 1) : 0), 0);
+export function upScore(s, it) {
   if (loadSlot(s, it) < 0) return -1e9;
-  const out = loadOut(s, it), a = asWorn(s, it, out).stats, b = out ? asWorn(s, out).stats : {};
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => STATS[k]).reduce((n, k) => n + ((a[k] || 0) - (b[k] || 0)) / STATS[k].base, 0);
+  const out = loadOut(s, it), fx = UP_FX * goodYellow(hackerLevel(s), groupOf(it));
+  const worth = (x, w) => upStats(w) + (hasFx(x) ? fx : 0);
+  const was = out ? worth(out, asWorn(s, out).stats) : 0, n = worth(it, asWorn(s, it, out).stats) - was;
+  return hasFx(out) && !hasFx(it) && n <= UP_LOSS * was ? Math.min(n, 0) : n;
 }
 // Load (or Swap, when its slot is full). long: the datasheet's, which names the slot.
 function loadButton(s, it, busy, long = false) {
@@ -1557,7 +1568,18 @@ export function protocolSlotsCard(s) {
 export const protocolStatsCard = (s) => `<section class="card silk-statcard"><h2>Stats</h2>${setBonusCard(s)}${statSheet(s, 'hacker')}</section>`;
 export function protocolStashCard(s) {
   const p = protocolsParts(s);
-  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+}
+// The stash's bulk scraps, each an icon and a count with the page's two-click confirm (data-confirm, app.js): every white
+// no class runs, and every protocol that isn't ▲ (no unique or Zero-day, nothing a class runs, nothing above your level).
+export const scrapAll = (s) => {
+  const free = (s.stash || []).filter((it) => !loadedOn(s, it.id) && !keptItem(it));
+  return { whites: free.filter((it) => it.rarity === 'stock'), notUp: free.filter((it) => !it.unique && !it.zeroDay && meetsReq(s, it, hackerLevel(s)) && !isUpgrade(s, it)) };
+};
+function scrapAllButtons(s, p) {
+  const { whites, notUp } = scrapAll(s);
+  const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
+  return `<span class="scrap-alls">${btn(whites, '<i class="sa-white" aria-hidden="true"></i>', 'Scrap all whites\nDeconstructs every white in the stash that no class runs.', 'Scrap all whites')}${btn(notUp, '<i class="sa-noup" aria-hidden="true">△</i>', 'Scrap all not ▲\nDeconstructs every protocol that isn’t an upgrade.\nSpares uniques, Zero-days, what a class runs, and anything above your level.', 'Scrap all not upgrades')}</span>`;
 }
 export const protocolGearMarkup = (s) => protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
 export const protocolsMarkup = (s) => `<div class="page-grid gear-page"><div style="display:grid;gap:12px;align-content:start">${protocolGearMarkup(s)}</div></div>`;
