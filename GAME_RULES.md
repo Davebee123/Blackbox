@@ -838,7 +838,7 @@ Every `connect` plays a server as a graph of rooms (`netrooms.mjs` on the rooms 
 server for good: what you've cleared, seen, opened and taken stays across visits and saves. The **Run** tab shows the
 strip (the server, its kind, level and rule, your Integrity, **Rooms n/N**, your keys, the hunter, your pack, **Wait** and
 **Jack out**), the room map, and each room's pop-up card. On a desktop the map's view fits the rooms you've found
-(the *Fit*: it starts close and widens as you walk); a phone's shows the whole grid. `?playtest=rooms` builds a throwaway server to try (README).
+(the *Fit*, a phone's too: it starts close and widens as you walk). `?playtest=rooms` builds a throwaway server to try (README).
 
 ### Rooms
 
@@ -2500,7 +2500,7 @@ wants a code, its family comes up twice as often (*Markets*, Reacting).
 
 | Event | Where | Lasts | What it is | What you get |
 |---|---|---|---|---|
-| **Courier** (weight 3) | a traced server | 15 min | LANTERN's courier passes through: *Intercept* it, a fight. From level 10, one in twenty carries a unique you lack, and says which | A Custom protocol, or that unique |
+| **Courier** (weight 3) | a traced server | 15 min | LANTERN's courier passes through: *Intercept* it, a fight. From level 10, one in twenty carries a unique you lack, and says which | A Tuned protocol (a Custom one time in four), or that unique |
 | **Bounty** (2) | a traced server | 25 min | A named virus two levels above its server (from level 8, REPO MAN) | 80 + 15L credits, +2 Halcyon rep |
 | **Hollow Choir** (1) | a traced server, from 10 | 25 min | The boss | Twice the bounty's credits and a Custom protocol |
 | **Outbreak** (2) | the net | 30 min | One family surges; a crew's family is its run on the ticker (its code ×0.8 everywhere, *Markets*) | Its kills drop double code |

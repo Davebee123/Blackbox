@@ -138,7 +138,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     headings; never chips); strikes throwing the floor's material were rejected;
   - rooms map: each room kind its own outline and hue (the *Hues*: orange socket, green rest, gold vault, white
     entry and den), thick borders. The one place a colour means a kind. An elite is red like any threat, with its bevel
-    and a chevron rank tag (magenta was dropped); a fight room's icon is its virus family's.
+    and a chevron rank tag (magenta was dropped); a fight room's icon is its virus family's. Its view is the *Fit* on a desktop and a
+    phone (fits the rooms you've found; *Pan*, the whole grid at a bigger scale, was the phone's alternative).
   - class picker: the *Drawer* (four squares; the picked one slides its traits, starting skills and subclasses out of
     its side, the rest narrow to strips) with a class border each (Breaker *Fracture*, Bastion *Deflect*, Infiltrator
     *Trace*, Operator *Threads*) and Start as a lit command, `> start --as <class>` (docs/ui.md);

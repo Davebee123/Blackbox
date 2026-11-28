@@ -448,9 +448,9 @@ function mapSvg(s, tall) {
   ctx.pp = (room) => (R.world && WORLD.people ? (WORLD.people(s, room) || []).filter((h) => runnerOf(s, h)) : []); // runners standing in a room (SPRAWL-00)
   const rooms = roomList(s).filter((r) => shown(r.id)).map((room) => roomSvg(s, room, at(room), ctx)).join('');
   const bits = here ? bitsSvg(at(g.rooms[here]), G, here) : '';
-  // Fit (a desktop, the designer's pick): the view fits the rooms you've found, so it starts close and widens as you
-  // walk; a phone's tall map keeps the whole grid.
-  const fit = tall ? [] : roomList(s).filter((r) => shown(r.id) && found(r.id)).map(at);
+  // Fit (the designer's pick, a desktop and a phone): the view fits the rooms you've found, so it starts close and
+  // widens as you walk.
+  const fit = roomList(s).filter((r) => shown(r.id) && found(r.id)).map(at);
   const fx = G.nw / 2 + 80, fy = G.nh / 2 + 80, box = fit.length
     ? [Math.max(-PAD, Math.min(...fit.map((p) => p.x)) - fx), Math.max(-PAD, Math.min(...fit.map((p) => p.y)) - fy), Math.min(width + PAD, Math.max(...fit.map((p) => p.x)) + fx), Math.min(height + PAD, Math.max(...fit.map((p) => p.y)) + fy)]
     : [-PAD, -PAD, width + PAD, height + PAD];

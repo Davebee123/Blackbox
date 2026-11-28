@@ -48,8 +48,8 @@ test('cards lead with their own thing; standing and gear follow, smaller', () =>
   const s = world();
   const c = deal(s, 'courier');
   const m = mapMarkup(s, c.loc);
-  assert.doesNotMatch(m.slice(m.indexOf('evc-courier'), m.indexOf('</section>', m.indexOf('evc-courier'))), /title="\d+ credits"/, 'a courier: no credits, its Custom protocol');
-  assert.match(m, /title="A Custom protocol"/);
+  assert.doesNotMatch(m.slice(m.indexOf('evc-courier'), m.indexOf('</section>', m.indexOf('evc-courier'))), /title="\d+ credits"/, 'a courier: no credits, its protocol');
+  assert.match(m, /title="A Tuned protocol, Custom one time in four"/);
   const t = world(), b = deal(t, 'bounty'), bm = mapMarkup(t, b.loc);
   assert.match(bm, /class="evc-pay"><span class="evc-rw" title="\d+ credits">.*<span class="evc-rw sec" title="Halcyon \+2 rep">/s, 'credits first, standing after, smaller');
   assert.equal(FEUD.rep, 10, 'a feud\'s win pays standing');
