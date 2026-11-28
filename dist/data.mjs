@@ -1377,6 +1377,7 @@ export const TELL = {
   seal: 1, // a seal that lands gives every part this many ◆ back for each ◆ its own part still wears (never past a part's max)
   sigintCharge: true, // SIGINT cuts a charge on its cycle as well as a cast in its window: one key, two clocks (docs/puzzle-levers.md 3.6)
   sigintChargeFrom: 17, // from the virus level two tells are live at once (a charge and a cast compete for it); below it SIGINT stops casts only, since an idle SIGINT on every lone charge made a fight at 10 to 16 about half as costly (balance.test.mjs)
+  bluff: 0.5, // Scareware's False Alarm: this share are bluffs (tells.mjs say): a plain hit, and an answer on one is spent
   mimic: 1, // the Mimic hits you with your last command's direct damage, all of it
   // The Mimic copies everything you fire on its beat and turns it on you (docs/puzzle-levers.md 3.1, tells.mjs copyOf). A
   // hit hits you (mimic, above); a hit with no listed damage of its own (a cash-in, a proc, an area hit) copies as your
@@ -1419,6 +1420,7 @@ export const TELLS = {
   infest: { kind: 'charge', name: 'Infest', gene: 'massmailer', part: 'special', spawn: 0 }, // Crawler: the Brood
   deepshred: { kind: 'charge', name: 'Deep Shred', gene: 'overcharge', part: 'special', shred: true }, // Shredder: it shreds a file in your pack too
   overcharge: { kind: 'charge', name: 'Overcharge', gene: 'overcharge', part: 'basic' }, // from level 17 (the tier's third tell): a second charge, on the other attacker
+  falsealarm: { kind: 'charge', name: 'False Alarm', gene: 'overcharge', part: 'special', bluffs: true }, // Scareware (families.mjs): some are bluffs (TELL.bluff)
   ram: { kind: 'charge', name: 'Battering Ram', gene: 'batteringram', part: 'basic' }, // Bouncer (only its Gate attacks): the Gate wears ◆, so it mostly asks for ◆2 in the window
   // Casts (from level 10): SIGINT or a cut in its window, or break the part.
   extortion: { kind: 'cast', name: 'Double Extortion', gene: 'doubleextortion', part: 'special', does: 'loud' }, // its attacks hit 35% harder for 4 cycles
@@ -1461,6 +1463,7 @@ export const TELL_SETS = {
   wiper: ['zerofill', 'fastwipe', 'overcharge', 'writelock'],
   botnet: ['ddos', 'recruit', 'overcharge', 'rollcall'],
   logicbomb: ['shortfuse', 'armtimer', 'overcharge', 'failsafe'],
+  scareware: ['falsealarm', 'overcharge'],
   watchdog: ['lockon', 'callhome', 'overcharge'],
   sentinel: ['blacklist', 'callhome'],
   crawler: ['infest', 'callhome', 'overcharge'],

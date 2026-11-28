@@ -11,6 +11,7 @@ import * as FP from './dist/floorplan.mjs';
 import { ATTACK_SETS, SET_SCALE, pressureOf, rollSet, applySet, BODY, fuseLeft } from './dist/families.mjs';
 import { PARTS } from './dist/parts.mjs';
 import { GENES } from './dist/genes.mjs';
+import { OBJ } from './dist/objectives.mjs';
 
 CONFIG.enemyCrit = 0; CONFIG.misses = false; CONFIG.baseCrit = 0;
 let clock = Date.UTC(2026, 0, 1);
@@ -265,7 +266,9 @@ function roomFightThird(family, third) {
   const R = s.rooms, room = FP.roomList(s).find((r) => r.kind === 'process');
   Object.assign(room, { family, set: 'standard', pin: 'standard', third, author: 'swarmline' });
   R.at = room.id; R.screen = null;
+  const share = OBJ.share; OBJ.share = 0; // an objective keeps a lever third out
   FP.fight(s, room);
+  OBJ.share = share;
   s.run.integrity = s.run.max = 5000;
   return s;
 }
@@ -501,4 +504,37 @@ test('the Logic Bomb\'s Timed fuse counts every hit and winds back up a cycle; a
   strike(s, p, p.integrity - Math.floor(p.max * 0.5) + 1);
   assert.equal(fuseLeft(e.virus, p), 3, 'a tick burns 2');
   assert.ok(!s.logs.some((x) => x.type === 'cut' && x.target === 'payload'));
+});
+
+// ---------- Adware ----------
+test('Adware: an Ad on the board from the start and one each beat, at most 3 alive and none after cycle 12; each live Ad lifts the Pop; the first 4 broken pay', () => {
+  const s = roomFight({ family: 'adware', level: 8 }), e = s.encounter, v = e.virus, pop = part(s, 'popup'), sp = part(s, 'spawner');
+  const ads = () => livingParts(s).filter((p) => p.ad);
+  assert.equal(ads().length, BODY.ad.opening, 'one Ad when it opens');
+  assert.equal(ads()[0].attack, null, 'an Ad never attacks');
+  const base = pop.attack.amount, k = Math.max(1, Math.round(base * BODY.ad.boost));
+  assert.equal(attackAmount(pop), base + k, 'each live Ad lifts the Pop');
+  pop.attack.due = 999;
+  for (let i = 0; i < 12 && active(s); i++) { sp.deliver && (sp.deliver.due = Math.min(sp.deliver.due, e.cycle)); hold(s); }
+  assert.equal(ads().length, BODY.ad.cap, 'capped at 3 alive');
+  assert.equal(attackAmount(pop), base + 3 * k);
+  // The board: each Ad's +N ▸ POP in the Popup's column, the Spawner's beat capped, and the Ad rows' pay.
+  pop.attack.due = e.cycle + 1;
+  const marks = intents(s, 6);
+  assert.equal(marks.filter((i) => i.effect === 'adpop' && i.col === 1).length, 3);
+  assert.ok(marks.some((i) => i.source === 'spawner' && ['adcap', 'adend'].includes(i.effect)));
+  // Break the Ads: the first 4 pay BODY.ad.credits each, the rest nothing.
+  let paid = 0;
+  for (let round = 0; round < 3; round++) {
+    for (const a of ads()) { strike(s, a, a.integrity + 5); }
+    paid = e.roomsLoot?.credits || 0;
+    e.cycle = 6; sp.deliver.due = e.cycle; hold(s);
+  }
+  assert.equal(v.adsPaid, BODY.ad.pays); assert.equal(paid, BODY.ad.pays * BODY.ad.credits, 'only the first 4 pay');
+  // None after cycle 12.
+  e.cycle = BODY.ad.until + 1;
+  for (const a of ads()) strike(s, a, a.integrity + 5);
+  if (sp.deliver) { sp.deliver.due = e.cycle; hold(s); }
+  assert.equal(ads().length, 0, 'no Ad after cycle 12');
+  assert.equal(attackAmount(pop), base, 'the Pop back to its own');
 });

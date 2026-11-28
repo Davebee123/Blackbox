@@ -618,7 +618,7 @@ export const MATERIALS = {
   exploit: { name: 'Exploits', short: 'Exploits', family: null },
 };
 // The later families give their crews' code: the Cryptominer, the Wiper and the Logic Bomb cipher, the Trojan and the Botnet worm.
-const CODE_ALSO = { trojan: 'worm', cryptominer: 'cipher', wiper: 'cipher', botnet: 'worm', logicbomb: 'cipher' };
+const CODE_ALSO = { trojan: 'worm', adware: 'worm', scareware: 'kernel', cryptominer: 'cipher', wiper: 'cipher', botnet: 'worm', logicbomb: 'cipher' };
 export const codeOf = (family) => Object.keys(MATERIALS).find((k) => MATERIALS[k].family === family) || CODE_ALSO[family] || null;
 // How much code a kill drops (1 at level 1, 6 at 50); guards give half again; vault caches more.
 export const codeDrop = (level) => 1 + Math.floor(Math.max(1, level) / 10);

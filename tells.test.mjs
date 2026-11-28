@@ -740,3 +740,45 @@ test('the log\'s tell lines say what, when, on which part, and what it does; nev
   }
 });
 
+
+test('Scareware: some False Alarms are bluffs (TELL.bluff), the first of a fight never; a bluff lands plain with no after-effect, and a cut spent on one is wasted', () => {
+  assert.deepEqual(TELL_SETS.scareware, ['falsealarm', 'overcharge']);
+  // Said in a fight: the first real, about TELL.bluff of the rest bluffs; the board marks each (view.mjs: real pulses, bluff flickers).
+  const seen = { real: 0, bluff: 0, firstBluff: 0 };
+  for (let seed = 1; seed <= 24; seed++) {
+    const s = fight({ level: 12, family: 'scareware', seed });
+    const t = tellsOf(s).list.find((x) => x.id === 'falsealarm');
+    assert.ok(t?.bluffs && t.part === 'alert', 'the Alert carries the False Alarm');
+    let k = 0;
+    s.server.max = s.server.integrity = 1e6;
+    for (const p of s.encounter.virus.parts) Object.assign(p, { integrity: 1e5, max: 1e5 });
+    for (let c = 0; c < 40 && active(s); c++) {
+      if (t.told && t.said === s.encounter.cycle) { if (k === 0 && t.bluff) seen.firstBluff++; seen[t.bluff ? 'bluff' : 'real']++; k++; const x = tellIntents(s).find((i) => i.id === 'falsealarm'); if (x) assert.equal(x.scare, t.bluff ? 'bluff' : 'real'); }
+      hold(s);
+    }
+  }
+  assert.equal(seen.firstBluff, 0, 'the first is always real');
+  assert.ok(seen.bluff > 10 && seen.real > 30, JSON.stringify(seen));
+  assert.ok(boardMarkup(fight({ level: 12, family: 'scareware' })).includes('scare-lamp'), 'the beat lamp by the cycle');
+  // A bluff lands as the plain hit: no charge, no after-effect.
+  const s = fight({ level: 12, family: 'scareware', cls: 'bastion' });
+  quietParts(s);
+  const al = bare(s, 'alert');
+  al.attack = { name: 'Warning', effect: 'damage', amount: 20, interval: 5, due: 999 };
+  const t = tell(s, 'falsealarm', 'alert', 1); t.bluff = true;
+  const before = hp(s);
+  hold(s, 2);
+  assert.equal(before - hp(s), 20, 'plain');
+  assert.ok(!s.encounter.corrupt && !s.logs.some((e) => e.type === 'locked'), 'nothing after');
+  // A cut on a bluff's cycle: the tick is spent, BLUFF floats, and the hit lands plain.
+  const a = fight({ level: 12, family: 'scareware', cls: 'bastion' });
+  quietParts(a);
+  edge(a, 'alert');
+  part(a, 'alert').attack = { name: 'Warning', effect: 'damage', amount: 20, interval: 5, due: 999, n: 0 };
+  const tb = tell(a, 'falsealarm', 'alert', 0); tb.bluff = true;
+  const was = hp(a);
+  const ev = fire(a, 'spike alert');
+  assert.ok(ev.some((e) => e.bluff && e.wasted), 'BLUFF');
+  assert.ok(!ev.some((e) => e.type === 'read'), 'no read');
+  assert.equal(was - hp(a), 20, 'its hit lands plain');
+});

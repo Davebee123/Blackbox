@@ -22,7 +22,7 @@
 //   c  phases at 50% and 25% of total; ticks interrupt, but the fight has a budget of TICKS.budget cancels.
 import { emit, alive, part, livingParts, hooks, previewDamage, ignoresArmor, toIntent, usable, readyIn, fxOn, frontOf, liensPaid, fireEvent, crownHop, legend, legendFire } from './combat.mjs';
 import { FAMILIES, GUARDS, STRAINS, BOSSES, ROOM_FAMILIES, ABILITIES, TELL } from './data.mjs';
-import { tellsOf, tellAnswer, tellNext, tierOf, inWindow, answers } from './tells.mjs';
+import { tellsOf, tellAnswer, tellNext, tierOf, inWindow, answers, bluffed } from './tells.mjs';
 import { raidDef } from './raid.mjs';
 import { oobCrossed } from './nativeacts.mjs';
 import { ignores } from './genes.mjs';
@@ -153,6 +153,7 @@ function cancel(s, p, due, t) {
       const a = p.attack;
       // A charge riding this attack is answered by the cancel (tells.mjs): it rests as if called off.
       const charge = (tellsOf(s)?.list || []).find((x) => x.told && x.kind === 'charge' && x.part === p.id && x.n === (a.n || 0));
+      if (charge?.bluff) { bluffed(s, charge, p); names.push('a bluff'); continue; } // Scareware: the cut is spent, the hit lands plain
       if (charge) { tellAnswer(s, charge, p, `Cut: ${charge.name.toUpperCase()} called off.`, { stagger: false }); names.push(charge.name); }
       else names.push(a.name);
       cancelAttack(s, p);
