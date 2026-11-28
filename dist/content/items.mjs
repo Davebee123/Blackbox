@@ -3229,7 +3229,9 @@ export default {
         "when": "struck",
         "if": "below-half",
         "do": "restore%",
-        "value": 3
+        "value": 3,
+        "every": 3,
+        "text": "Heals you for 3% of your max health when an attack lands on you while you are below half health. Once every 3 cycles."
       },
       "sources": [
         {
@@ -3238,7 +3240,7 @@ export default {
         }
       ],
       "flavour": "Marrow & Vane left the beneficiary line blank.",
-      "why": "Heal from every hit you take below half."
+      "why": "Heal back from hits you take below half."
     },
     {
       "id": "lien",

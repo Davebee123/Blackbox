@@ -711,7 +711,7 @@ first); one you lack comes first. A Resident drops each of its two once, then ma
 | A Resident | Squatter's Rights (proxy, 4) | Start every fight with a ◆ that fades after 4 cycles |
 | A Resident | Eviction Notice (exploit, 4) | When you break a part, all your cooldowns drop by 1 |
 | PAGE NINE | Standing Order (script, 6) | +20% damage on even cycles |
-| PAGE NINE | Beneficiary (shell, 6) | When an attack lands on you below half, restore 3% of your health |
+| PAGE NINE | Beneficiary (shell, 6) | When an attack lands on you below half, restore 3% of your health, once every 3 cycles |
 | REPO MAN | Lien (script, 8) | +15% crit chance on an armored part |
 | REPO MAN | Repossessed Key (shell, 8) | +4 Regen behind a shield |
 | HOLLOW CHOIR | Choirboy (proxy, 10) | Scrambles on you last one cycle less |

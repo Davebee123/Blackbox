@@ -81,3 +81,23 @@ test('a full stash pushes out its oldest white that no class runs, not the new d
   while (s.stash.length < STASH_CAP) addItem(s, rollItem(seeded(200 + s.stash.length), { level: 10, rarity: 'tuned' }));
   assert.equal(addItem(s, rollItem(seeded(300), { level: 10, rarity: 'tuned' })), null, 'no free white: the new drop is deconstructed, as before');
 });
+
+// Beneficiary (PAGE NINE's): its heal below half fires at most once every 3 cycles (combat.mjs fxEvery).
+test('Beneficiary heals below half once every 3 cycles', async () => {
+  const { UNIQUES, selectEncounter, defender } = await import('./dist/combat.mjs');
+  const { uniqueItem } = await import('./dist/gear.mjs');
+  const { advance, cycleLength } = await import('./dist/combat.mjs');
+  assert.equal(UNIQUES.beneficiary.effect.every, 3);
+  const s = fresh(); s.tutorialCompleted = true; hackerOf(s).level = 8;
+  const b = addItem(s, uniqueItem(UNIQUES.beneficiary, 6, seeded(1)));
+  command(s, `load ${b.id}`);
+  selectEncounter(s, 'random', 3, { level: 8 }); command(s, 'engage');
+  const heals = [];
+  for (let i = 0; i < 30 && s.encounter; i++) {
+    defender(s).integrity = Math.min(defender(s).integrity, Math.floor(defender(s).max * 0.4));
+    const mark = s.serial; advance(s, cycleLength(s));
+    if (s.logs.some((l) => l.id > mark && /Beneficiary/.test(l.message || ''))) heals.push(s.encounter?.cycle);
+  }
+  assert.ok(heals.length >= 2, `it fires: ${heals}`);
+  for (let i = 1; i < heals.length; i++) assert.ok(heals[i] - heals[i - 1] >= 3, `cycles ${heals}`);
+});
