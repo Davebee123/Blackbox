@@ -25,7 +25,8 @@ the command, or pick a key and click a part; Continue after each), never the sav
 
 1. `connect sprawl`: **SPRAWL-00**, the starter server, a plus of twelve stray rooms, an arm of three each way
    from the entry, a level a ring (1 beside the entry, then 2, then 3; `ZONE_BAND`), RELAY-KING's Core at the top
-   arm's tip. An older save's SPRAWL-00 is laid out again on load. Walk into a room and `engage`. Your first two kills there hit at 60%
+   arm's tip. A stray in the outer ring brings three parts (`CONFIG.zone.fullFrom`; a third when its family has one open,
+   one stranger a fight still holding), so the first three-part fight comes by level 2 or 3. An older save's SPRAWL-00 is laid out again on load. Walk into a room and `engage`. Your first two kills there hit at 60%
    (`CONFIG.zone.starterHit`). It reboots like every server: a kill's pay is the visit's until you jack out (Visits),
    and the room fills again 90 seconds later. Its Core opens from level 3.
 2. The network is a stack of eight **floors**; SPRAWL-00 is floor 1's entry. The servers linked to what you know show
