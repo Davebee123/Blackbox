@@ -221,9 +221,18 @@ function announce(s) {
     }
   }
 }
+// Scareware's False Alarm (TELL.bluff): whether this one is a bluff, by its own seeded roll (never the game's dice). The
+// first of a fight is real, so the lamp's beat is shown before a bluff breaks it.
+const bluffRoll = (v, t) => { if (!(t.count > 0)) return false; const x = Math.sin(((parseInt(String(v.id).split('-').pop(), 10) || 7) * 0.0173 + (t.count || 0) * 12.9898 + (v.level || 1) * 4.1414) * 43758.5453); return x - Math.floor(x) < TELL.bluff; };
+// A bluff answered (a cut, SIGINT, a skill built for it): the answer is spent, BLUFF floats, and its hit lands plain.
+export function bluffed(s, t, p) {
+  emit(s, 'tick-wasted', `BLUFF. The ${p.name}'s ${label(t)} was a bluff: it lands plain.`, { source: p.id, target: p.id, tell: t.id, bluff: true, wasted: true });
+  (s.encounter.metrics.bluffs ||= { answered: 0 }).answered++;
+  return false;
+}
 function say(s, t, p, next, n) {
   const e = s.encounter;
-  Object.assign(t, { told: true, said: e.cycle, next, n, opened: null });
+  Object.assign(t, { told: true, said: e.cycle, next, n, opened: null, bluff: !!t.bluffs && bluffRoll(e.virus, t) });
   if (t.kind !== 'mimic') tally(s, t, 'said');
   seeGene(s.host || s, t.gene, e.virus.author); // its chip: a tell you've met is seen (genome.mjs)
   logTell(s.host || s, t); // the Codex tab: this tell, by name
@@ -290,6 +299,7 @@ const credit = (who, t, p) => { if (who && ['charge', 'cast', 'seal'].includes(t
 export function tellAnswer(s, t, p, msg, { open = t.kind !== 'seal', skill = null, at = null, moved = 0, stagger = TELL.open.built !== false } = {}) {
   const e = s.encounter, cmd = e.commanding;
   if (t.kind !== 'seal' && !inWindow(s, t, moved)) return false;
+  if (t.bluff) return bluffed(s, t, p);
   emit(s, t.kind === 'cast' ? 'interrupt' : 'blocked', msg, { source: p.id, target: p.id, tell: t.id, answered: true });
   contractDid(s, 'interrupt'); // an Interrupt contract counts every attack answered
   if (at != null ? at >= t.said : cmd && !cmd.auto && (cmd.at ?? e.cycle) >= t.said) read(s, t, p, { open, stagger, skill: skill || (open ? null : cmd?.id) });
@@ -451,7 +461,12 @@ export function tellLand(s) {
     const was = defender(s).integrity;
     const done = () => { const lost = was - defender(s).integrity; if (lost > 0) tally(s, t, 'cost', lost); };
     if (t.kind !== 'seal' || p.armor > 0) { if (t.kind !== 'mimic') tally(s, t, 'landed'); }
-    if (t.kind === 'charge') {
+    if (t.kind === 'charge' && t.bluff) { // Scareware's bluff: its plain hit, and nothing after
+      emit(s, 'status', `${label(t)} was a bluff.`, { source: p.id, tell: t.id, bluff: true });
+      if (strikeWith(s, p, { ...p.attack, tell: t.id })) return done(), true;
+      advance(p, e);
+      done();
+    } else if (t.kind === 'charge') {
       // Blackhole (Hijacker): the charged attack goes into it like any other (Event Horizon: one of its two).
       if (p.blackhole) { if (p.blackhole > 1) p.blackhole--; else delete p.blackhole; emit(s, 'blocked', `${label(t)} falls into the blackhole and does nothing.`, { source: p.id, tell: t.id, answered: true }); advance(p, e); tally(s, t, 'answered'); credit(s, t, p); rest(s, t, e.cycle, false); continue; }
       const atk = chargeAttack(s, t, p), locked = s.encounter.encrypt || 0, shield = e.shield || 0;
@@ -824,6 +839,7 @@ export function tellSigint(s) {
   e.metrics.interrupts++;
   // A charge: SIGINT cuts it as a cut on its part does (interrupt.mjs cancelAttack): the attack it rides is cancelled,
   // charge and all, and its schedule goes on as if it had landed.
+  if (t.kind === 'charge' && t.bluff) return bluffed(s, t, p), true; // spent on a bluff: its cooldown goes, the hit lands plain
   if (t.kind === 'charge') {
     tellAnswer(s, t, p, `SIGINT cuts ${label(t)}: the ${p.name}'s ${p.attack?.name || 'attack'} is cancelled.`, { stagger: false });
     if (p.attack) cancelAttack(s, p);
@@ -934,7 +950,7 @@ export function tellIntents(s, columns = 4) {
     const w = windowOf(s, t);
     const winFrom = Math.max(0, (w?.from ?? next) - e.cycle);
     const x = { source: p.id, name: t.name, tell: t.kind, id: t.id, gene: t.gene || null, col, hidden: false, kind: p.kind, does: t.does || null, effect: 'tell', amount: 0, answer: answerOf(t, p, sigintCharges(s)),
-      winFrom, open: winFrom === 0, armored: p.armor > 0 };
+      winFrom, open: winFrom === 0, armored: p.armor > 0, ...(t.bluffs ? { scare: t.bluff ? 'bluff' : 'real' } : {}) }; // Scareware: the chip's beat (view.mjs)
     if (t.kind === 'charge' && p.attack) {
       const atk = chargeAttack(s, t, p);
       x.effect = atk.effect;

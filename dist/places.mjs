@@ -42,7 +42,7 @@ const body = (id) => ({ idle: `bodies/${id}-b-idle.ogg`, attack: `bodies/${id}-b
 Object.assign(FAMILY_SOUNDS, { trojan: body('trojan'), cryptominer: body('cryptominer'), wiper: body('wiper'), exfil: body('exfil'), crawler: body('crawler'), ice: body('ice') });
 // The set a fight's virus carries: its own, the Crawler's, or the ICE's for every other guard and hunter. null: none.
 // Stand-ins until the designer hears their own: the Botnet carries the Worm's set, the Logic Bomb the Ransomware's.
-const SOUND_AS = { botnet: 'worm', logicbomb: 'ransomware' };
+const SOUND_AS = { botnet: 'worm', logicbomb: 'ransomware', adware: 'trojan', scareware: 'ghostroot' };
 export const soundOf = (family) => (FAMILY_SOUNDS[family] ? family : SOUND_AS[family] || (GUARDS[family] ? 'ice' : null));
 
 // Levels. The files sit at −23 LUFS (loops) and −16 LUFS (one-shots); the music plays at about −35 in the mix.
