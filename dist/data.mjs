@@ -1360,7 +1360,7 @@ export const TELL = {
   // An elite brings one more tell (from level 7), and a charge's extra is 15% more (extra). A solo boss
   // brings every tell open at its level, at least `count`. A boss staggers Open like any part, but keeps its clock
   // (delay 0).
-  elite: { count: 1, extra: 1.15, live: 1 }, // live: an elite with a clash has one more at once, and its pile-ups are lifted where a cast is in them (tells.mjs announce)
+  elite: { count: 1, extra: 1.15, live: 1, clocks: 1 }, // clocks: an elite with a clash, once a fight, times a charge on another part to land with its seal or cast (tells.mjs twoClocks) // live: an elite with a clash has one more at once, and its pile-ups are lifted where a cast is in them (tells.mjs announce)
   boss: { count: 3, extra: 1, mult: 2, delay: 0 }, // a solo boss's charge is its hit × 2: its plain hits carry the pressure, its big move about twice one
   champion: { extra: 1.1 }, // a champion invasion (elite-grade, but sized for one): the usual tells, its charges a little bigger
 

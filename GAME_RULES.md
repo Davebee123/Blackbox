@@ -126,6 +126,10 @@ Hover it for what happens; nothing on the board says how to stop it. Breaking a 
   Below level 17 one tell is live at a time; from 17 two can be, never on the same cycle. **An elite** with a clash has one
   more live, and its tells may land together when a cast is among them (its window opens a cycle early: answer it then). After a tell lands or is
   answered, the next of its kind waits 7 cycles, plus up to 2.
+- **Two clocks.** Once a fight, as an elite with a clash says its seal or cast (a clash with neither: its first charge),
+  it times a one-off Overcharge on another attacker (none: on the same part) to land on that cycle (`TELL.elite.clocks`).
+  One command answers one; answer the other early (strip the seal's part, SIGINT the cast a cycle ahead). Both chips
+  carry a red clock.
 - **A fixed part.** Each tell sits on one part: the signature for its charge, cast and seal, the plain attacker for
   Overcharge, the rule's part for a strain's charge. A boss's charges and casts stay off its ♛ part while another can
   carry them.

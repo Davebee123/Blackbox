@@ -530,3 +530,13 @@ Side by side, the earlier phase lands first and the later one merges main before
   Ghostroot's until the designer hears their own. Phone audit (a level-12 fight, three runs each): 25–31 frames a
   second before and after, desk 17 both. My calls, unplayed: the 30% lift, the 4-credit pay, the bluff share, the
   lamp's 1-second beat.
+- **Elites' two clocks** (28 Nov; `solved.mjs` elites, 12 a cell, the four classes' average, planner against a first
+  try, learner 30): before 87/94 at 7, 88/88 at 10, 86/80 at 14. Once a fight an elite with a clash times a one-off
+  Overcharge on another attacker onto its seal's or cast's cycle (tells.mjs `twoClocks`; it comes in 30 of 31 clash
+  fights), a red clock on both chips. After 89/92 at 7, 92/84 at 10, 92/81 at 14: a gap of 8 to 11 points at 10 and
+  14, none at 7, where the kit player (no tells read) wins every elite: the elites at 7 are too soft for any read to
+  matter. Not yet clear, because the planner answers both clocks in only about one fight in five: the seal's part wears
+  4–5 ◆ with 3 cycles' warning, and cutting the Overcharge needs its part brought to a tick ahead. Teaching it that is
+  tuning against the bot, so it waits on the designer's play. Ordinary fights untouched. **PAGE NINE now** (read /
+  misread / blind, 6 seeds × 8 subclasses): 63/54/79% at 6, 75/67/50% at 7, 83/92/75% at 8. Level 7 is no longer a wall
+  (19–38% in the Phase 3 log), but at 6 blind play beats reading.

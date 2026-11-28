@@ -782,3 +782,31 @@ test('Scareware: some False Alarms are bluffs (TELL.bluff), the first of a fight
   assert.ok(!ev.some((e) => e.type === 'read'), 'no read');
   assert.equal(was - hp(a), 20, 'its hit lands plain');
 });
+
+test('two clocks: once a fight, an elite with a clash times a one-off Overcharge on another attacker to land with its seal; marked on both chips; an ordinary fight never', () => {
+  const s = fight({ level: 10, family: 'ransomware', opts: { elite: true } });
+  const v = s.encounter.virus;
+  v.clash = 'blastseal'; retell(s, 0);
+  assert.deepEqual(tellsOf(s).clocks, { left: TELL.elite.clocks, kind: 'seal' });
+  for (const p of v.parts) Object.assign(p, { integrity: 1e5, max: 1e5 });
+  s.server.max = s.server.integrity = 1e6;
+  let seen = null;
+  for (let c = 0; c < 30 && active(s) && !seen; c++) {
+    const T = tellsOf(s);
+    if (T.clocks.at) {
+      const both = T.list.filter((t) => t.told && t.clocks === T.clocks.at);
+      assert.equal(both.length, 2, 'two tells on one cycle');
+      assert.ok(both.some((t) => t.kind === 'seal') && both.some((t) => t.id === 'clocks' && t.kind === 'charge'));
+      const marks = tellIntents(s).filter((i) => i.clocks);
+      assert.equal(marks.length, 2, 'both chips marked');
+      assert.equal(new Set(marks.map((i) => i.col)).size, 1, 'in one column');
+      assert.ok(boardMarkup(s).includes('tl-clocks'));
+      seen = T.clocks.at;
+    } else hold(s);
+  }
+  assert.ok(seen, 'the two clocks came');
+  assert.equal(tellsOf(s).clocks.left, 0, 'once a fight');
+  // An ordinary fight has none.
+  const o = fight({ level: 10, family: 'ransomware' });
+  assert.equal(tellsOf(o).clocks, undefined);
+});

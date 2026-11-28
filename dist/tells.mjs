@@ -150,12 +150,45 @@ export function tellStart(s) {
   const list = plannedTells(v);
   const extra = elite ? TELL.elite.extra : v.champion ? TELL.champion.extra : v.boss ? TELL.boss.extra : 1; // on a charge's extra
   // An elite with a clash (docs/puzzle-fights.md 3, Two clocks): one more tell live at once, and no pile-ups lifted (announce).
-  const two = elite && !!v.clash;
+  const two = elite && !!v.clash && !v.boss;
   v.tells = { list: list.map((t, i) => ({ ...t, told: false, next: null, n: null, said: null, count: 0, after: t.kind === 'mimic' ? t.first : TELL.first + (t.kind === 'seal' ? TELL.sealAfter : i ? 1 : 0) })), tier: { ...tier, extra, ...(v.boss && !elite ? { mult: BOSSES[v.boss]?.tellMult ?? TELL.boss.mult } : {}), live: tier.live + (two ? TELL.elite.live : 0) }, piles: two };
+  if (two && TELL.elite.clocks) v.tells.clocks = { left: TELL.elite.clocks, kind: [c0(v)?.a, c0(v)?.b].find((k) => k === 'seal' || k === 'cast') || 'charge' };
   for (const t of v.tells.list) if (t.kind !== 'mimic') t.after += jitter(v, t);
   announce(s);
 }
 const live = (s, t = null) => tellsOf(s).list.filter((x) => x !== t && x.told && x.kind !== 'mimic');
+const c0 = (v) => CLASHES.find((x) => x.id === v.clash) || null;
+// Two clocks (docs/puzzle-fights.md 3; TELL.elite.clocks): once a fight, as an elite with a clash says its clash's tell
+// (its seal or its cast; a clash with neither, its first charge), it times a one-off Overcharge on another attacker (none:
+// on the same part) to land on that same cycle. One command answers one of them; the other has to be answered early (strip the seal's part,
+// SIGINT the cast in its window a cycle ahead), or taken. The board marks both (view.mjs: the clock).
+function twoClocks(s, t, p, x) {
+  const T = tellsOf(s), e = s.encounter, C = T?.clocks;
+  if (!C?.left || t.kind !== C.kind || t.once || x - e.cycle < 2) return null;
+  const beats = T.list.filter((b) => b.kind === 'mimic' && alive(sourceOf(s, b)));
+  let best = null;
+  // Another attacker first; with none, the tell's own part (its ◆ must be gone before a cut on it lands, so the seal is
+  // answered early there too).
+  const others = attackers(s).filter((q) => q !== p), pool = others.some((q) => !q.core && !q.accum && !q.taps && q.kind === 'system' && q.attack.due < 900) ? others : attackers(s).filter((q) => q === p);
+  for (const q of pool) {
+    if (q.core || q.accum || q.taps || q.kind !== 'system' || q.attack.due >= 900 || !alive(q)) continue;
+    if (T.list.some((o) => o.told && o.part === q.id && o.kind === 'charge')) continue;
+    if (beats.some((b) => beatAt(b, x))) return null; // never on the Mimic's beat
+    for (let n = q.attack.n || 0; n < (q.attack.n || 0) + 4; n++) {
+      const d = x - landsAt(q, n);
+      if (Math.abs(d) < q.attack.interval && q.attack.due + d > e.cycle) { if (!best || Math.abs(d) < Math.abs(best.d)) best = { q, n, d }; }
+    }
+  }
+  if (!best) return null;
+  best.q.attack.due += best.d; // the elite times it: this one attack moves, the rest of its schedule with it
+  C.left--; C.at = x;
+  t.clocks = x;
+  const o = { kind: 'charge', name: 'Overcharge', gene: 'overcharge', id: 'clocks', part: best.q.id, once: true, clocks: x, told: false, next: null, n: null, said: null, count: 0, after: e.cycle };
+  T.list.push(o);
+  say(s, o, best.q, x, best.n);
+  emit(s, 'telegraph', `TWO CLOCKS: the ${p.name}'s ${label(t)} and the ${best.q.name}'s ${label(o)} land on the same cycle.`, { source: best.q.id, tell: o.id, clocks: true, at: x });
+  return o;
+}
 // The cycle a part's attack lands for the n-th time (attack.n counts its landings): its timer, then its interval.
 export const landsAt = (p, n) => p.attack.due + (n - (p.attack.n || 0)) * p.attack.interval;
 // The cycle a told tell lands: a charge rides its attack, the rest sit on their own cell.
@@ -242,6 +275,7 @@ function say(s, t, p, next, n) {
   if (t.kind === 'charge') daemonsOn(s, 'charge', { part: p.id }); // Lightning Rod
   const w = windowOf(s, t);
   if (w && w.from <= e.cycle) t.opened = e.cycle; // said inside its window: the line above says so
+  if (tellsOf(s).clocks?.left && !t.clocks) twoClocks(s, t, p, tellNext(s, t));
 }
 const when = (n) => (n <= 0 ? 'this cycle' : n === 1 ? 'next cycle' : `in ${n} cycles`);
 // The answer, exactly, for the chip's hover and the log: what counts, and when.
@@ -950,7 +984,7 @@ export function tellIntents(s, columns = 4) {
     const w = windowOf(s, t);
     const winFrom = Math.max(0, (w?.from ?? next) - e.cycle);
     const x = { source: p.id, name: t.name, tell: t.kind, id: t.id, gene: t.gene || null, col, hidden: false, kind: p.kind, does: t.does || null, effect: 'tell', amount: 0, answer: answerOf(t, p, sigintCharges(s)),
-      winFrom, open: winFrom === 0, armored: p.armor > 0, ...(t.bluffs ? { scare: t.bluff ? 'bluff' : 'real' } : {}) }; // Scareware: the chip's beat (view.mjs)
+      winFrom, open: winFrom === 0, armored: p.armor > 0, ...(t.bluffs ? { scare: t.bluff ? 'bluff' : 'real' } : {}), ...(t.clocks === next ? { clocks: true } : {}) }; // Scareware: the chip's beat (view.mjs)
     if (t.kind === 'charge' && p.attack) {
       const atk = chargeAttack(s, t, p);
       x.effect = atk.effect;
@@ -1066,7 +1100,7 @@ export function bestStrip(s, p) {
 // at your best strip's rate. The planner waits while it has commands to spare, keeps a plan that strips the part as
 // well, and strips when what that saves (sealCost) is at least TELL.weigh.sealCmd ◆ for each command it takes.
 function sealStrip(s, t, p, planned = null) {
-  const left = tellNext(s, t) - s.encounter.cycle + 1, best = bestStrip(s, p);
+  const left = tellNext(s, t) - s.encounter.cycle + (t.clocks === tellNext(s, t) ? 0 : 1), best = bestStrip(s, p); // two clocks: its cycle is the cut's
   if (left < 1 || !best) return null;
   const [id, at] = String(planned || '').split(' ');
   if ((at === p.id || (ABILITIES[id] && ['none', 'aggro'].includes(ABILITIES[id].target))) && stripBy(s, id, p) >= best.n) return null; // the plan strips it as well
@@ -1159,6 +1193,7 @@ export function tellMove(s, t0 = null, planned = null) {
     // the plan doesn't cut, when it costs more than every other live one. The cheaper one is cut, or let land.
     // On the Mimic's beat SIGINT is copied (it Hangs you): a cast whose window is open next cycle too waits a cycle.
     if (sigintNow(s, planned) === t && !(recording && t.kind === 'cast' && next > c)) return 'sigint';
+    if (t.kind === 'cast' && t.clocks === next && next > c && inWindow(s, t) && ok(s, 'sigint') && !echoes('sigint')) return 'sigint'; // two clocks: the cast a cycle early, the cut on its cycle
     // A seal (a dial, 3.5): strip its part when that saves enough of what it would hand out (sealStrip).
     if (t.kind === 'seal' && TELL.bots.strip !== false && TELL.bots.seal !== false && p.armor > 0) {
       const strip = sealStrip(s, t, p, planned);
