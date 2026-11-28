@@ -47,7 +47,7 @@ import { cancelAttack, crossBy, interruptMove, nextTick, fronted } from './inter
 import { ignores, CLASHES } from './genes.mjs';
 import { contractDid } from './mail.mjs';
 import { tellAct, actOf } from './acts.mjs';
-import { nativeCharge, NATIVE } from './nativeacts.mjs';
+import { nativeCharge, nativeCast, NATIVE_CASTS, NATIVE } from './nativeacts.mjs';
 
 // What a fight's tells did, on its metrics (the gap test reads them): said, answered, read (answered by a command
 // of yours, not by breaking the part), landed, and the Integrity they cost you, by tell.
@@ -151,7 +151,7 @@ export function tellStart(s) {
   const extra = elite ? TELL.elite.extra : v.champion ? TELL.champion.extra : v.boss ? TELL.boss.extra : 1; // on a charge's extra
   // An elite with a clash (docs/puzzle-fights.md 3, Two clocks): one more tell live at once, and no pile-ups lifted (announce).
   const two = elite && !!v.clash;
-  v.tells = { list: list.map((t, i) => ({ ...t, told: false, next: null, n: null, said: null, count: 0, after: t.kind === 'mimic' ? t.first : TELL.first + (t.kind === 'seal' ? TELL.sealAfter : i ? 1 : 0) })), tier: { ...tier, extra, ...(v.boss && !elite ? { mult: TELL.boss.mult } : {}), live: tier.live + (two ? TELL.elite.live : 0) }, piles: two };
+  v.tells = { list: list.map((t, i) => ({ ...t, told: false, next: null, n: null, said: null, count: 0, after: t.kind === 'mimic' ? t.first : TELL.first + (t.kind === 'seal' ? TELL.sealAfter : i ? 1 : 0) })), tier: { ...tier, extra, ...(v.boss && !elite ? { mult: BOSSES[v.boss]?.tellMult ?? TELL.boss.mult } : {}), live: tier.live + (two ? TELL.elite.live : 0) }, piles: two };
   for (const t of v.tells.list) if (t.kind !== 'mimic') t.after += jitter(v, t);
   announce(s);
 }
@@ -202,7 +202,7 @@ function announce(s) {
       for (let x = c; x <= c + 3; x++) if (beatAt(t, x)) { say(s, t, p, x, null); break; }
       continue;
     }
-    if (live(s, t).length >= T.tier.live) continue;
+    if (!t.rule && live(s, t).length >= T.tier.live) continue; // an act's own cast is its rule: it never waits for a slot
     if (t.kind === 'charge') {
       if (!p.attack || p.attack.due >= 900) continue;
       const n0 = p.attack.n || 0;
@@ -328,7 +328,7 @@ function rest(s, t, from, answered = false) {
   if (answered) { t.answered = (t.answered || 0) + 1; tally(s, t, 'answered'); const e = s.encounter; e.cuts = [...(e.cuts || []).filter((x) => x.cycle === e.cycle), { id: t.id, name: t.name, part: t.part, kind: t.kind, cycle: e.cycle }]; } // this cycle's cuts (floorbosses.mjs: EXIT NODE's Kept charges)
   if (t.once) { t.gone = true; const T = tellsOf(s); T.list = T.list.filter((x) => x !== t); return; }
   if (t.kind === 'mimic') { t.next = null; return; }
-  t.after = from + (TELL.rest[t.kind] ?? 3) + jitter(s.encounter.virus, t);
+  t.after = from + (t.every ?? TELL.rest[t.kind] ?? 3) + (t.every ? 0 : jitter(s.encounter.virus, t)); // an act's own cast (nativeacts.mjs ruleCast) keeps its rhythm
   t.next = null;
 }
 // Hotspot (genes.mjs hotspot): a command hit on it turns the virus's next attack 2 or more cycles away into a charge,
@@ -503,6 +503,7 @@ export function tellLand(s) {
       read(s, t, p, { open: true }); credit(s, t, p);
     } else if (t.kind === 'cast') {
       castLands(s, t, p);
+      if (s.encounter?.phase !== 'active') return done(), true; // an act's own cast can end the fight (nativeacts.mjs)
       if (t.does !== 'overclock') { lockLast(s, t, label(t)); corrupt(s, t, p); hang(s, t); } // Overclock's cost is the gamble itself
     } else if (t.kind === 'lock') {
       e.lockArmed = { at: e.cycle, name: t.name, cycles: t.cycles || 3, tell: t.id, source: p.id };
@@ -526,6 +527,7 @@ function advance(p, e) {
 }
 // A cast that compiled: a buff on the virus for TELL.castLasts cycles (a second one starts the clock over).
 function castLands(s, t, p) {
+  if (NATIVE_CASTS.has(t.does)) return nativeCast(s, t, p); // floor 2's lair bosses: an act's own cast (nativeacts.mjs), no buff
   const v = s.encounter.virus, c = s.encounter.cycle, lasts = Math.max(1, (t.lasts ?? TELL.castLasts) - (fxOn(s, 'cast-short')?.fx.value || 0)), until = c + lasts; // Hush Money (a native unique): it ends sooner
   const fresh = !(v.buffs?.[t.does] >= c);
   (v.buffs ||= {})[t.does] = until;
@@ -996,6 +998,7 @@ function sigintNow(s, planned = null) {
   if (TELL.bots.sigint === false || hackerLevel(s) < TELL.castFrom || !ok(s, 'sigint')) return null;
   const t = sigintTarget(s);
   if (!t || ignores(t.gene)) return null;
+  if (!t.rule && tellsOf(s).list.some((x) => x.rule && x.told)) return null; // an act's own cast is told: SIGINT waits for it (nativeacts.mjs ruleCast)
   const [id, at] = (planned || '').split(' '), p = sourceOf(s, t);
   if (t.kind === 'charge' && at === p.id && ABILITIES[id] && (BUILT_CHARGE.includes(id) || kills(s, planned) || ['cut', 'both'].includes(crossBy(s, id, p)))) return null;
   // A fixed habit (solved.mjs FIXED.sigint, TELL.bots.sigintOn): SIGINT every tell of one kind, and none of the other.

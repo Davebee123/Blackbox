@@ -487,3 +487,16 @@ Side by side, the earlier phase lands first and the later one merges main before
   calls, unplayed.
 - **Discord linked** (24 Nov): `LINKS.discord` is the invite (discord.gg/KyBUKuDRF); the Feedback button and the end
   card open it.
+- **Phase 4, floor 2's bosses** (28 Nov; blues at their level, 12 seeds, read / misread / blind): each lair boss's act 2
+  brings a cast of its own on an 8-cycle rhythm (SIGINT's cooldown; `nativeacts.mjs ruleCast`), and the planner keeps
+  SIGINT for it. DEADBOLT *Tumblers* (a broken Mutex reboots, the lock comes back, 45% of your max) 68/59/30; BACK
+  ORIFICE *Roll call* (every part strikes at once, ×2; shut ports take 65%) 65/56/32; PATCH TUESDAY *Forced restart* (the
+  Surge ×5) 70/60/30; SLEEPWALKER *Sleep talk* (the Alarm ×6) 73/70/25. SHAKEDOWN's *Leverage* holds with the Demands
+  broken (30% of the Collector a cycle; breaking a Demand rushed it before): 82/70/27. MIRRORSHADE 73/38/10 and
+  CENTRIFUGE (14) 66/33/23 untouched. A floor 2 row in genesim.test.mjs; their sheets in docs/boss-guide.md. The audit's
+  `nb-patchtuesday` is `nb-patchday`. Per subclass (of 12): the Warden and the Sysop 0–1 on the worms and MIRRORSHADE,
+  the Sysop 0 on SLEEPWALKER, the Herder 3 and the Hijacker 0 on DEADBOLT, the Phantom 2–3 on SHAKEDOWN and CENTRIFUGE;
+  flagged, not tuned. My calls, unplayed: each cast, its size, and SHAKEDOWN's cap. **The Resident is next** (not
+  started): at 12 the blind bot matches or beats the reader for every family (worm 75/75/78, ransomware 47/44/38,
+  ghostroot 75/72/84, botnet 81/84/91; cryptominer and logic bomb 100 for all), solved.mjs not yet checked.
+
