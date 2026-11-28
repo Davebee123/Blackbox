@@ -499,7 +499,7 @@ export function uniqueItem(u, level, rand, { raw = false } = {}) {
   return raw ? it : floorToYellow(it);
 }
 // A good yellow's stat score at a level, by slot (levels 1–50 in order): the top quarter of 400 seeded yellows (rollItem,
-// their primaries and 2–4 affixes), each combat stat over its base as the upgrade arrow weighs them (view.mjs upScore). A
+// their primaries and 2–4 affixes), each combat stat over its base (statScore). A
 // table so it costs nothing in play; items.test.mjs rolls the yellows again and fails when they move.
 export const GOOD_YELLOW = {
   exploit: [4, 4.35, 4.75, 5.27, 5.8, 6.43, 7.97, 10.6, 13, 14.9, 16.9, 19.3, 21.1, 23.4, 26.6, 30, 34.3, 38.7, 44.0, 50.4, 58.0, 64.9, 72.6, 81.5, 91.8, 103, 114, 128, 141, 156, 172, 192, 211, 234, 257, 285, 314, 348, 384, 424, 464, 514, 567, 624, 687, 751, 819, 910, 991, 1090],

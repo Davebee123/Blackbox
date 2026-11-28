@@ -32,7 +32,7 @@ import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tell
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
 import { actsStart, actsOf, LASH_VERBS, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own } from './data.mjs';
+import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own, FLOORS } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -47,13 +47,13 @@ import { runDaemons, daemonsOn, daemonsHurt, flushDaemons, lifeline, lifelineHea
 export { daemonSlots, slottedDaemons, daemonLevel, daemonAmount, daemonNext, watchmanBar, gainDaemon } from './daemons.mjs';
 import { LEG, legendFired } from './legends.mjs';
 import { spawnHidden, huntKill, hiddenNode, hiddenLead, HIDDEN, installRelay, useItem, syncFlags, traceNear, leadOf, firstRank } from './hidden.mjs';
-import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
+import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, graphOf, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
 import { orphanXpMult, intelXpMult, trashItemMult, clearOddsMult } from './table.mjs';
 import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
 
 import ITEMS from './content/items.mjs';
 import EARN from './content/earned.mjs';
-import { SETS, setFx, activeSets, rebaseLevels, rebasedStats, isPiece, setPool, SET_LOOT, CLASS_SET, setPityKey, SET_EVENT, sourcePool, sourceKey, setOf, setsRestore, renamedRestore, SET_HOOKS, setStat, setSignal, setHealMult, sxOf, restFast } from './sets.mjs';
+import { SETS, setFx, activeSets, rebaseLevels, rebasedStats, isPiece, setPool, SET_LOOT, SET_PITY, extraPity, CLASS_SET, setPityKey, SET_EVENT, sourcePool, sourceKey, setOf, setsRestore, renamedRestore, SET_HOOKS, setStat, setSignal, setHealMult, sxOf, restFast } from './sets.mjs';
 import { fxText, fxList } from './content.mjs';
 import { deathRecap } from './recap.mjs';
 import { situationOf } from './situations.mjs';
@@ -608,7 +608,12 @@ export function syncServer(s) {
 export function addItem(s, item, why = 'Loot: ') {
   s.stash ||= [];
   if (item.unique && !(s.collection ||= {})[item.unique]) { s.collection[item.unique] = hooks.now?.() ?? Date.now(); emit(s, 'collected', `Collection: ${item.name}.`, { unique: item.unique, go: logGo(homeOfUnique(item.unique)) }); }
-  if (s.stash.length >= STASH_CAP && !keptItem(item)) {
+  // A full stash pushes out its oldest white that no class runs; with none, the new drop is deconstructed.
+  const old = s.stash.length >= STASH_CAP && !keptItem(item) ? s.stash.find((x) => x.rarity === 'stock' && !keptItem(x) && !loadedOn(s, x.id)) : null;
+  if (old) {
+    s.stash = s.stash.filter((x) => x !== old);
+    emit(s, 'info', `Your stash is full (${STASH_CAP}), so your oldest white, ${itemLabel(old)}, was deconstructed for ${deconstruct(s, old)}.`);
+  } else if (s.stash.length >= STASH_CAP && !keptItem(item)) {
     const got = deconstruct(s, item);
     emit(s, 'info', `Your stash is full (${STASH_CAP}), so ${itemLabel(item)} was deconstructed for ${got}.`);
     return null;
@@ -734,13 +739,14 @@ export function bossTable(s, boss) {
   };
 }
 // A boss's set pieces (sets.mjs SET_LOOT boss, a crew boss's crew): ??? until found, with the next kill's chance and its
-// pity while you lack one, a flat chance once you hold them all. null: it drops none of its own (a native boss's
-// pieces are its floor's lair table).
+// pity while you lack one, a flat chance once you hold them all. A lair boss shows its floor's lair table. null: it drops
+// none of its own.
 export function bossSetTable(s, boss) {
-  const B = BOSSES[boss], ctx = B?.raid ? { kind: 'crew', id: boss } : B && !lairHeld(B) ? { kind: 'boss', id: boss } : null, pool = ctx ? setDropPool(ctx) : [], odds = ctx && SET_LOOT[ctx.kind];
+  const B = BOSSES[boss], lair = lairHeld(B) ? FLOORS.findIndex((_, i) => graphOf(s, i + 1).lairBoss === boss) + 1 : 0; // a lair boss: the floor whose lair it holds
+  const ctx = B?.raid ? { kind: 'crew', id: boss } : lair ? { kind: 'lair', floor: lair } : B && !lairHeld(B) ? { kind: 'boss', id: boss } : null, pool = ctx ? setDropPool(ctx) : [], odds = ctx && SET_LOOT[ctx.kind];
   if (!pool.length || !odds) return null;
   return {
-    names: [...new Set(pool.map((u) => setOf(u.id)?.name).filter(Boolean))], chance: setChance(s, ctx), base: odds.chance, pity: odds.pity, found: odds.found, lacking: pool.some((u) => !s.collection?.[u.id]),
+    names: [...new Set(pool.map((u) => setOf(u.id)?.name).filter(Boolean))], chance: setChance(s, ctx), base: odds.chance, pity: odds.pity + extraPity(pool, s.collection), found: odds.found, lacking: pool.some((u) => !s.collection?.[u.id]),
     pieces: pool.map((u) => ({ id: u.id, name: s.collection?.[u.id] ? u.name : null, set: setOf(u.id)?.name || '', level: u.level, got: !!s.collection?.[u.id] })).sort((a, b) => a.level - b.level),
   };
 }
@@ -818,7 +824,7 @@ export function setChance(s, ctx, level = 99) {
   const pool = setDropPool(ctx, level), odds = SET_LOOT[ctx.kind];
   if (!pool.length || !odds) return 0;
   const lacking = pool.some((u) => !s.collection?.[u.id]);
-  const base = lacking ? odds.chance + odds.pity * (s.pity?.[sourceKey(ctx)] || 0) : odds.found;
+  const base = lacking ? odds.chance + (odds.pity + extraPity(pool, s.collection)) * (s.pity?.[sourceKey(ctx)] || 0) : odds.found; // a slow set's own pity on top (SET_PITY)
   return Math.min(1, base * (pool.some((u) => u.id === s.listen) ? listenBoost(s) : 1));
 }
 // The roll: a piece or null. pack: on a traced server it goes in your run's pack (banked when you jack out), else
@@ -2285,6 +2291,14 @@ function protocolCommand(s, text) {
     rig[i] = null;
     return emit(s, 'gear', `${itemLabel(stashItem(s, id))} unloaded.`, { item: id });
   }
+  if ((word === 'scrap' || word === 'deconstruct') && arg.includes(' ')) { // several at once (the stash's Scrap all buttons): one line, the gains summed
+    const its = arg.split(/\s+/).map((id) => stashItem(s, id)).filter((it) => it && !keptItem(it));
+    if (!its.length) return warn(s, 'Nothing to deconstruct.');
+    const rows = [];
+    for (const it of its) { unslot(s, it.id); s.stash = s.stash.filter((x) => x.id !== it.id); deconstruct(s, it, rows); }
+    const gains = Object.values(rows.reduce((m, r) => { const n = parseInt(r.qty, 10) || 0, was = m[r.label]; m[r.label] = was ? { ...was, qty: `+${(parseInt(was.qty, 10) || 0) + n}` } : { ...r }; return m; }, {}));
+    return emit(s, 'gear', `${its.length} protocols deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} protocols` });
+  }
   if (word === 'scrap' || word === 'deconstruct') {
     const it = stashItem(s, arg);
     if (!it) return warn(s, arg ? `No item ${arg} in your stash.` : 'deconstruct <item>.');
@@ -2509,7 +2523,11 @@ export function finish(s, result) {
   if (result === 'victory') jackpotDrop(s, e.virus, floorAt(e.virus.level), { elite: !!e.virus.elite || !!e.guard, pack: !!s.run, path: 'drop' }); // every kill: a jackpot or a head start, on its own dice
   // Every tell in the fight read (two or more said, each answered by a command, none landed): a clean read (tells.mjs).
   if (result === 'victory' && e.metrics.tells) { const xs = Object.values(e.metrics.tells), said = xs.reduce((n, x) => n + x.said, 0); e.cleanRead = said >= TELL.read.min && xs.every((x) => x.read >= x.said && !x.landed); }
-  if (result === 'victory' && e.virus.boss) bossLoot(s, e.virus.boss, e.virus.level); // its sure item and its uniques' roll
+  if (result === 'victory' && e.virus.boss) { // its sure item and its uniques' roll; what it dropped, by id (the demo's end card shows CENTRIFUGE's)
+    const from = s.nextItem || 0;
+    bossLoot(s, e.virus.boss, e.virus.level);
+    s.lastBossDrop = { boss: e.virus.boss, ids: (s.stash || []).filter((it) => Number(String(it.id).slice(1)) > from).map((it) => it.id) };
+  }
   if (result === 'victory') winGenes(s, e.virus); // a mutation's rule decodes at two kills (genome.mjs)
   if (result === 'victory') logWin(s, e.virus); // the Codex tab's kill counts (genome.mjs)
   Object.assign(e.metrics, { cycles: e.cycle, endIntegrity: d.integrity, endCredits: s.server.credits, lead, result });

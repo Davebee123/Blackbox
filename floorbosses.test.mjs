@@ -430,7 +430,7 @@ test('where the floor 4 bosses stand: BYZANTINE on a floor-4 Pit\'s last room, N
   assert.ok(seen.has('camswarm') && seen.has('nb-tripmine'), 'floor 4\'s lair draws either');
   assert.ok(lairHeld(BOSSES.camswarm) && !BOSSES.camswarm.native);
   const t = bossTable(s, 'camswarm');
-  assert.ok(t.native && t.set === null, 'it pays as a lair: the lair\'s roll and its floor\'s set pieces');
+  assert.ok(t.native && (t.set === null || t.set.base === 0.08), 'it pays as a lair: the lair\'s roll and its floor\'s set pieces');
   assert.deepEqual(t.uniques.map((u) => u.id).filter((id) => ['changed-default', 'mass-reboot'].includes(id)).sort(), ['changed-default', 'mass-reboot'], 'its own pair in that roll');
 });
 

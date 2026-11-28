@@ -710,6 +710,8 @@ first); one you lack comes first. A Resident drops each of its two once, then ma
 | RELAY-KING | Hop Limit (shell, 3) | When an attack lands on you, restore 2% of your health |
 | A Resident | Squatter's Rights (proxy, 4) | Start every fight with a ◆ that fades after 4 cycles |
 | A Resident | Eviction Notice (exploit, 4) | When you break a part, all your cooldowns drop by 1 |
+| PAGE NINE | Standing Order (script, 6) | +20% damage on even cycles |
+| PAGE NINE | Beneficiary (shell, 6) | When an attack lands on you below half, restore 3% of your health |
 | REPO MAN | Lien (script, 8) | +15% crit chance on an armored part |
 | REPO MAN | Repossessed Key (shell, 8) | +4 Regen behind a shield |
 | HOLLOW CHOIR | Choirboy (proxy, 10) | Scrambles on you last one cycle less |
@@ -1583,7 +1585,9 @@ Everything you equip is software: code, tools and access, never hardware. Protoc
 **Protocols** tab (`protocols`): your rig drawn as a board, its slots around it, the **stash** beside it (each row its
 glyph, name in its rarity colour, three biggest stats with ▲ ▼ against what its slot runs now), and your stat sheet.
 A protocol you could load that beats what its slot runs (or fills an empty one) wears an amber **▲** before its name,
-and so does the Loadout tab while one waits (`isUpgrade`).
+and so does the Loadout tab while one waits (`isUpgrade`, `upScore`): each stat's change over its base (Scavenge at a
+quarter, Stealth, Sync and RAM at half), and a rule, a unique's effect or a Zero-day as a fifth of a good yellow at your
+level. A swap that drops an effect for none needs a quarter more to show it.
 Clicking a slot lists the stash items that fit, sorted **▲ Best**, **Lv** or **Rarity**. Hover a row or slot for its
 **datasheet**: name, rarity, kind, level, stats one a line against the slot's (▲ gains, ▼ losses, and any effect you'd
 give up), effect, set lines and flavour. Every protocol has its own ASCII **glyph** (its kind picks the shape, its main
@@ -1596,8 +1600,10 @@ stat the fill, its rarity the colour; uniques flicker now and then; `protocol-gl
 15). `load <id>` puts an item in its slot (a full slot swaps), `unload <id|slot#>`; loadouts change at home only. Each
 class loads its own. One of each unique and each Zero-day a loadout. **An item loads from 3 levels under its own**
 (`CONFIG.gearReq`, `reqLevel`): below that its datasheet says *Requires Level N* in red and Load is off. One already
-loaded stays on. The stash holds 40; a drop into a full stash is
-deconstructed.
+loaded stays on. The stash holds 40; a drop into a full stash pushes out your oldest white that no class runs
+(deconstructed), or is deconstructed itself when there's none. The stash's header has **Scrap all whites** (every
+white no class runs) and **Scrap all not ▲** (sparing uniques, Zero-days, what a class runs and anything above your
+level), each an icon and a count with a two-click confirm (`deconstruct <id> <id>…`).
 
 ### An item: a base, affixes and a rule
 
@@ -1810,7 +1816,8 @@ of its class.
   pair a floor. A **head start** (floors 1–4, levels 4–24) lands at 1.5 good yellows with one small extra; a **Hall of
   Fame** jackpot (floors 1–8, levels 8–50, a real worm each) at 1.3 with a big effect any class uses, its kind line
   *Hall of Fame*, its flavour ending with its year. `floorToYellow` sets them to their multiple, up or down. They roll on
-  their own (see Drops), never from another pool; the sims never roll them. The Ledger lists them under their floor.
+  their own (see Drops), never from another pool; the sims never roll them. The Ledger lists them under their floor,
+  each line's tooltip with its own odds (a kill, an elite's, a boss's; a Hall of Fame's deeper: `tierOdds`).
 - **Uniques: never more than one an hour** of real play, about one every two on average (the designer's rule). Every
   source counts toward it, set pieces included; a bigger pool makes each drop likelier to be new, never more frequent.
 
@@ -1920,7 +1927,9 @@ five slot kinds, so a general set's 2-piece can go beside it.
   of phase; *a part's shield* is a Buffer's or a Bodyguard's; *a hit that reaches several parts* is one command,
   its extra paid on each part it hit once the command is done.
 - **Where the pieces drop** (`SET_LOOT`, `setDrop`): one roll an event of a source, at its chance plus its pity for each
-  event without one while you lack a piece it drops; once you've found them all, a small flat chance. A piece you lack
+  event without one while you lack a piece it drops; once you've found them all, a small flat chance. Hive Mind and
+  Night Shift add +1% a miss on top (`SET_PITY`); a lair boss's Codex page shows its floor's lair set bar (Hive Mind's on
+  floor 2), and a found Hive Mind or Night Shift piece's Collection row its next chance. A piece you lack
   comes first, and a Listening Post listening for one lifts it. After a miss the log gives the next chance. The random
   golds (an elite's world unique, a courier's unique, a boss's own two) never give a set piece.
 
@@ -3261,7 +3270,8 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   its achievement rows say *Full game*. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits in the power-up's
   corner, on Settings' Save card and in every report. Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
-  (*Floor 3 and below are in the full game.*, time played, level, bosses down, uniques found, Feedback, the itch follow and the Discord), which ends play.
+  (*Floor 3 and below are in the full game.*, time played, level, bosses down, uniques found, CENTRIFUGE's drop as found
+items marked *→ full game* with their datasheets on hover, Feedback, the itch follow and the Discord), which ends play.
 - **Telemetry** (the demo only, `telemetry.mjs`; off while `LINKS.telemetry` is empty: no question, no toggle): asked once after your first jack out, off until yes, a toggle on
   Settings' Save card. A random install id, never the handle. Sessions (start, length, the last screen), levels
   reached, bosses fought (won or lost, cycles, Integrity left), disconnects (where, by what) and the demo finished go

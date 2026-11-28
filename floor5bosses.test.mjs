@@ -172,7 +172,7 @@ test('where the floor 5 bosses stand: EXIT NODE its floor job\'s, GRACE PERIOD i
   assert.equal(lairBossFor(7919, 5), 'graceperiod');
   assert.ok(lairHeld(BOSSES.graceperiod) && !BOSSES.graceperiod.native);
   const s = fresh(), t = bossTable(s, 'graceperiod');
-  assert.ok(t.native && t.set === null, 'it pays as a lair');
+  assert.ok(t.native && (t.set === null || t.set.base === 0.08), 'it pays as a lair: its floor\'s lair table when it holds that lair (sets.mjs SET_LOOT.lair)');
   assert.deepEqual(t.uniques.map((u) => u.id).filter((id) => ['installment', 'late-fee'].includes(id)).sort(), ['installment', 'late-fee']);
   assert.deepEqual(bossUniques('exitnode').map((u) => u.id).sort(), ['hidden-service', 'tail-circuit']);
   for (const [id, who] of [['installment', 'graceperiod'], ['late-fee', 'graceperiod'], ['hidden-service', 'exitnode'], ['tail-circuit', 'exitnode']]) assert.deepEqual(UNIQUES[id].sources, [{ kind: 'boss', id: who }], id);

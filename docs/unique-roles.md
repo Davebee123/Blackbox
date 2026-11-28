@@ -18,7 +18,7 @@ The aim: the niche at about 0 or better (a good yellow there), *All* no better t
 unique moves a fight a little, and two runs of the same unique differ by up to 3 points, so read a row's sign and size,
 not its decimal. Where the bots can't show a unique's situation, *Bots* says why, and the designer's play decides.
 
-**Where it stands:** across the 214 uniques, the average is +0.2 in the niche and +0.4 for all: a yellow's worth.
+**Where it stands:** across the 216 uniques, the average is +0.2 in the niche and +0.4 for all: a yellow's worth.
 
 | Unique | Lv | Slot | Why | Who | Where | Niche | All | Bots |
 |---|---:|---|---|---|---|---:|---:|---|
@@ -38,6 +38,8 @@ not its decimal. Where the bots can't show a unique's situation, *Bots* says why
 | Logger Spool | 5 | exploit | Fire on the beat inside Sync Windows | Everyone | any fight | -2.0 | -2.0 | the bots don't play its situation |
 | Null Byte | 5 | exploit | Answer a tell, then hit the Open part hard | Everyone | any fight | -2.4 | -2.4 |  |
 | Worker Pool | 5 | script | Send helpers at the parts you've burned, as a Herder | Herder | any fight | +2.5 | +1.6 |  |
+| Beneficiary | 6 | shell | Heal from every hit you take below half | Everyone | starting at 45% Integrity | -6.8 | +1.1 |  |
+| Standing Order | 6 | script | Time your big hits to the even cycles | Everyone | any fight | -3.3 | -3.3 |  |
 | Canary Token | 6 | shell | See every tell a cycle sooner | Everyone | any fight | +6.4 | +6.4 | the bots don't play its situation |
 | Flood Ramp | 6 | script | Hit the parts your burns are on | Everyone | any fight | +1.1 | +1.1 |  |
 | Regular | 6 | script | Build around Echo early | Everyone | any fight | -1.1 | -1.1 |  |
