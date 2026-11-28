@@ -105,7 +105,7 @@ move is called off with it.
 
 ### Tells (tells.mjs)
 
-**Tells are the big moves you plan your interrupts around.** Every virus that fights you alone has them from level 6:
+**Tells are the big moves you plan your interrupts around.** Every virus that fights you alone has them from level 7 (levers come first, at 6):
 wild viruses, guards, elites, strains, champions, solo bosses and invaders. Crew bosses have their own mechanics.
 
 **Nothing lands unannounced.** A tell is said once in the log and sits as a chip on its part's row, in the column it
@@ -118,7 +118,7 @@ Hover it for what happens; nothing on the board says how to stop it. Breaking a 
 |---|---|---|---|
 | Charge | The part's next scheduled attack, much bigger, 3 cycles ahead. | A cut on that cycle, or a built answer (Suspend, Jam, Spoofed ACK, Hijack, Blackhole, Backfire); soften it with ◆, a shield, Brace, Bulkhead. From level 17 SIGINT cuts a charge too. | ×2.5 to ×3 the plain hit. Charges don't crit. Then the after-effects. |
 | Cast | *Casting*: a buff on the virus for 4 cycles. From level 10. | SIGINT or a cut on its part in its two-cycle window, or a skill built for it (Quarantine, Hijack). SIGINT before the window is refused and keeps its cooldown. | Double Extortion: its attacks hit 35% harder. Persistence and Call Home: its attacks repeat a cycle faster. Self-Update: every part grows by a quarter of the Integrity it has left. Then the after-effects. |
-| Seal | A dial, from level 6: the Sentinel's Blacklist, elites and bosses. | Strip its part first, as far as it pays. Bit Rot and Cache Poison make it fail even with ◆ on. | Each ◆ its part still wears gives one ◆ back to every part, never past a part's max. It takes the same share of your ◆ and shield and leaves you Corrupted at that share. |
+| Seal | A dial, from level 7: the Sentinel's Blacklist, elites and bosses. | Strip its part first, as far as it pays. Bit Rot and Cache Poison make it fail even with ◆ on. | Each ◆ its part still wears gives one ◆ back to every part, never past a part's max. It takes the same share of your ◆ and shield and leaves you Corrupted at that share. |
 | Mimic | The Mimic (ghostroot, from level 8) records you; on its beat it copies the command you fire and turns it on you, with each helper you sent onto it after the beat was said. | Fire what costs least to have copied (a strip when you wear no ◆, a heal when every part is whole, a small hit), hold, or cut the Mimic on its beat. | What it copied (Third parts: the Mimic). |
 
 - **No pile-ups.** A charge never lands on the same cycle as another part's heavy attack, or on the Mimic's beat.
@@ -133,7 +133,7 @@ Hover it for what happens; nothing on the board says how to stop it. Breaking a 
   the skill that did it. Each read adds a tenth of the kill's XP, up to 40%, and reading every tell in a fight (two or
   more said, none landed) rolls its loot once more.
 - **Ignoring hurts** (`TELL.tiers`): a charge or cast that gets through knocks your last skill **Offline** for a cycle
-  (from level 6; never key 1 or SIGINT), and leaves you **Corrupted** (3% of your max a cycle for 3 cycles at 10–16,
+  (from level 7; never key 1 or SIGINT), and leaves you **Corrupted** (3% of your max a cycle for 3 cycles at 10–16,
   4% from 17; Purge, Scrub or Rollback cleanses it).
 - **A boss's beat** (Boss acts): the Backlash, RELAY-KING's Broadcast, REPO MAN's Collection and HOLLOW CHOIR's Mimic.
 - **Helpers count** (docs/puzzle-fights.md 3.2). A helper's hit is your hit on every lever: it can set off a Tripwire,
@@ -148,7 +148,7 @@ Hover it for what happens; nothing on the board says how to stop it. Breaking a 
 | 10–16 | Its charge | 1 | ×2.5 | Offline, Corrupted 3% |
 | 17+ | Its charge and its cast | 2 | ×3 | Offline, Corrupted 4% |
 
-An **elite** brings one more from level 6 (its clash's tell first, then its family's seal and cast), each charge's extra 15% bigger; a **solo
+An **elite** brings one more from level 7 (its clash's tell first, then its family's seal and cast), each charge's extra 15% bigger; a **solo
 boss** brings three, its charges ×2; a **champion** invader the usual ones, its charges' extra a tenth bigger. SPRAWL-00's first two kills
 bring none.
 
@@ -289,7 +289,7 @@ when the server is built. Every number is a named constant in `PARTS`; `develope
   **lever**, a part whose rule makes the default move the wrong one: a beat (Mimic, Decoy), a part to break last
   (Tripwire, Zip Bomb, Hotspot), a part to break first (Lockbox, Mutex, C2 Node, Packer) or twins (Mirror). A fight
   that already brings a stranger may have none, and a server fight with an objective has none (Objectives).
-- **An elite's clash** (docs/puzzle-levers.md 4). From level 6 an elite carries two levers whose answers pull against
+- **An elite's clash** (docs/puzzle-levers.md 4). From level 7 an elite carries two levers whose answers pull against
   each other, and no other lever but its floor's native. A ⇄ tag names both; its tooltip says the pull and the answer.
 
   | Clash | Families, from | The pull | The answer |
@@ -881,7 +881,7 @@ the contract's mark.
 
 ### Objectives (objectives.mjs)
 
-One plain fight room in two (a Process, from level 6) carries an **objective**, rolled with each respawn. It takes the
+One plain fight room in two (a Process, from level 8) carries an **objective**, rolled with each respawn. It takes the
 fight's lever's place: a room third that's a lever stays out of that fight. The map tags the chip with its icon (and
 number), and the room card names it with its bonus.
 

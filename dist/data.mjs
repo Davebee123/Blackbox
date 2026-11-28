@@ -1345,19 +1345,19 @@ export const ELITE = { hp: 1.65, dmg: 0.62, // 1.5 and 0.7 before fight length (
 //   mimic   the Mimic copies the command you fire on its beat and turns it on you (tells.mjs copyOf). Fire what costs least then.
 // Breaking a tell's part always stops it.
 export const TELL = {
-  // By the virus's level: how many tells it brings (count: none to level 5, the ticks are the lesson; one from 6;
+  // By the virus's level: how many tells it brings (count: none to level 6, the ticks and then the levers are the lesson; one from 7;
   // two from 17), how many can be live at once (live), how far ahead each shows (lead), how much bigger a charge is
   // (mult: its hit × mult; Full Disk's burst a cycle its Encrypt × (mult − 1); no cap, as in WoW), and the
   // after-effects of a tell that lands (after: your last skill locked that many cycles; burn: Corrupted, a share of
   // your max a cycle for 3; hang: your next command doesn't fire).
   tiers: [
-    { to: 5, count: 0, live: 1, lead: 3, mult: 2.5, after: 0, burn: 0, hang: 0 },
+    { to: 6, count: 0, live: 1, lead: 3, mult: 2.5, after: 0, burn: 0, hang: 0 },
     { to: 9, count: 1, live: 1, lead: 3, mult: 2.5, after: 1, burn: 0, hang: 0 },
     { to: 16, count: 1, live: 1, lead: 3, mult: 2.5, after: 1, burn: 0.03, hang: 0 },
     { to: 99, count: 2, live: 2, lead: 3, mult: 3, after: 1, burn: 0.04, hang: 0 },
   ],
   castWindow: 2, // a cast can be answered on the cycle it lands and the one before
-  // An elite brings one more tell (from level 6), and a charge's extra is 15% more (extra). A solo boss
+  // An elite brings one more tell (from level 7), and a charge's extra is 15% more (extra). A solo boss
   // brings every tell open at its level, at least `count`. A boss staggers Open like any part, but keeps its clock
   // (delay 0).
   elite: { count: 1, extra: 1.15, live: 1 }, // live: an elite with a clash has one more at once, and its pile-ups are lifted where a cast is in them (tells.mjs announce)
@@ -1452,7 +1452,7 @@ export const TELLS = {
 // Which tells each virus brings, in order: a tier's count takes the first ones open at the virus's level
 // (a cast from TELL.castFrom; a seal from SEAL_FROM, on a part that wears ◆). Strains bring their own charge
 // (STRAINS[id].tell, on their rule's part) and their lineage's cast and seal.
-export const SEAL_FROM = 6;
+export const SEAL_FROM = 7; // with the first tells (TELL.tiers): levers open at 6, tells at 7
 export const TELL_SETS = {
   ransomware: ['fulldisk', 'extortion', 'overcharge', 'keyrotation'],
   worm: ['massmailer', 'selfupdate', 'overcharge', 'resync'],

@@ -26,7 +26,7 @@
 // +50% from everyone for 2 cycles) and adds XP to the kill; reading every tell in a fight rolls its loot once more.
 // Ignoring hurts: a tell that lands leaves an after-effect (your last skill locked, Corrupted, Hung) by level.
 //
-// Counts: none at levels 1 to 5 (the ticks are the lesson), one from 6, two from 17; an elite one more from 6; a
+// Counts: none at levels 1 to 6 (the ticks, then the levers), one from 7, two from 17; an elite one more from 7; a
 // solo boss its fixed set.
 //
 // State lives on the shared virus (v.tells), so a crewmate sees the same tells:
@@ -401,7 +401,7 @@ function chargeAttack(s, t, p) {
   if (a.effect === 'heal') return { ...base, amount: Math.round(a.amount * (1 + (T.tier.mult - 1) * k)) };
   return { ...base, hit: a.hit ? big(a.hit, 0.5) : 0 }; // replicate: the spawns come on top (spawn)
 }
-// After-effects: a tell that lands leaves something behind (from level 6; the tier's `after` cycles).
+// After-effects: a tell that lands leaves something behind (from level 7; the tier's `after` cycles).
 // Corrupted: a charge that got through leaves damage on you for 3 cycles (the tier's burn of your max a cycle),
 // until it runs out or you cleanse it (Purge, Scrub, Rollback).
 // Sandman (a native unique): a tell that lands leaves nothing behind.

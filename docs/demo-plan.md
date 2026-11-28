@@ -53,7 +53,7 @@ everything else when you do something. An older save keeps everything it has; a 
 **By your level (your kit):** core skills at 1, 3, 5 and 7; the kit talent and routines at 5; the subclass, SIGINT and
 talents at 10; subclass skills at 12 and 14.
 
-**By the enemy's level:** mutations from a server level of 4; tells, levers and objectives from 6; champions from 8, a
+**By the enemy's level:** mutations from a server level of 4; levers from 6, tells and elites' clashes from 7, objectives from 8 (staggered 28 Nov: one new rule a level); champions from 8, a
 part's second tell from 17. RELAY-KING's Core is always open, its level on its card. Floor 2, KESSLER-FARM-00 and
 GLASSJAW's hub open as you trace your way to them. The director deals REPO MAN and the Hollow Choir on a traced server
 near their level.

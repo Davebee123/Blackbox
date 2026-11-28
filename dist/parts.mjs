@@ -85,7 +85,7 @@ export const PARTS = {
   rare: { min: 3, budget: 2 }, // a ★ rare spawn brings at least this many parts, and this many more budget points for its thirds
   kestrel: { floor: 3, share: 0.5 }, // from this floor, this share of guard posts and ICE bring Kestrel's Idle Timer (data.mjs GUARDS)
   lever: 6, // from this level an ordinary fight carries exactly one lever (docs/puzzle-levers.md 5): wild rolls here, guards a Zip Bomb (data.mjs GUARDS) or the Sentinel's seal
-  tells: { seal: 6, cast: 10 }, // the levels a clash's tell opens (data.mjs SEAL_FROM, TELL.castFrom; parts.test.mjs holds them equal)
+  tells: { seal: 7, cast: 10 }, // the levels a clash's tell opens (data.mjs SEAL_FROM, TELL.castFrom; parts.test.mjs holds them equal)
 };
 // A level's value on a step table [[level, value], …]: the last step it has reached.
 export const along = (pts, level) => pts.reduce((v, [L, x]) => (level >= L ? x : v), pts[0][1]);
