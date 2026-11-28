@@ -689,23 +689,27 @@ function pickUnique(s, pool, weight = leanWeight) {
 export const bossUniques = (boss) => Object.values(UNIQUES).filter((u) => !isPiece(u.id) && (u.sources || []).some((src) => src.kind === 'boss' && src.id === boss)); // a boss's set pieces roll on their own table (setDrop)
 export const bossOdds = (boss) => (BOSSES[boss]?.raid ? BOSS_LOOT.raid : BOSS_LOOT);
 // A boss that drops each of its own only once (BOSS_LOOT.once: the Resident, met on every takeover) is done once you
-// hold them all: no more roll for them, and nothing in its place (it drops only as an elite).
+// hold them all: no more roll for them, and nothing in its place (its sure item, or as an elite).
 export const bossDone = (s, boss) => BOSS_LOOT.once.includes(boss) && bossUniques(boss).every((u) => s.collection?.[u.id]);
 export const bossChance = (s, boss) => Math.min(1, (bossOdds(boss).chance + bossOdds(boss).pity * (s.pity?.[boss] || 0)) * (bossUniques(boss).some((u) => u.id === s.listen) ? listenBoost(s) : 1));
 // Does this boss always drop an item (BOSS_LOOT.resident: the Resident's switch)?
 export const sureDrop = (boss) => !!BOSSES[boss] && (boss !== 'resident' || BOSS_LOOT.resident === 'boss');
-// What a boss kill drops (WoW's dungeon boss): one item at its level from its table (a blue, or a yellow BOSS_LOOT.yellow
-// of the time; a crew boss a yellow, and BOSS_LOOT.raid.gold a world unique on top), then the roll for its uniques.
+// What a boss kill drops (D2's act boss): BOSS_LOOT.items items at its level (a blue, or a yellow BOSS_LOOT.yellow of
+// the time, the first kill's first a yellow; a crew boss one yellow, and BOSS_LOOT.raid.gold a world
+// unique on top), then the roll for its uniques.
 // A boss that holds a lair: a native (network.mjs), or one in a floor's pool with uniques of its own (CAMSWARM). Its kill
 // pays as a lair does: the network's natives, its own joining the same roll, and its floor's lair set pieces.
 export const lairHeld = (B) => !!(B?.native || (B?.lair && !B.raid));
 function bossLoot(s, boss, level) {
   const B = BOSSES[boss], name = B?.name || boss;
   if (sureDrop(boss)) {
-    const rarity = B.raid || rand(s) < BOSS_LOOT.yellow ? 'custom' : 'tuned';
-    const it = rollItem(() => rand(s), { level, rarity, cls: classOf(s) });
-    if (B.family) it.from = B.family;
-    addItem(s, it, `${name} drops: `);
+    const first = !B.raid && !dexOf(s).won?.[boss], n = B.raid || boss === 'resident' ? 1 : BOSS_LOOT.items; // the kill counts after this (winGenes)
+    for (let i = 0; i < n; i++) {
+      const rarity = B.raid || (first && i === 0 && BOSS_LOOT.first === 'custom') || rand(s) < BOSS_LOOT.yellow ? 'custom' : 'tuned';
+      const it = rollItem(() => rand(s), { level, rarity, cls: classOf(s) });
+      if (B.family) it.from = B.family;
+      addItem(s, it, `${name} drops: `);
+    }
     if (B.raid && rand(s) < BOSS_LOOT.raid.gold) { const u = eliteUnique(s, level, ['raid']); if (u) addItem(s, uniqueItem(u, level, () => rand(s)), `${name} drops: `); }
   }
   bossUnique(s, boss, level);
@@ -723,7 +727,7 @@ export function bossTable(s, boss) {
   const B = BOSSES[boss], native = lairHeld(B), raid = !!B?.raid, odds = native ? BOSS_LOOT : bossOdds(boss);
   const own = bossUniques(boss).map((u) => u.id), ids = native ? [...own, ...(floorLairBosses(s).includes(boss) ? mine(s)?.uniques || [] : [])] : own;
   return {
-    sure: sureDrop(boss) ? (raid ? 'custom' : 'tuned') : null, yellow: BOSS_LOOT.yellow, raid, native, own: own.length, gold: raid ? BOSS_LOOT.raid.gold : 0,
+    sure: sureDrop(boss) ? (raid ? 'custom' : 'tuned') : null, items: raid || boss === 'resident' ? 1 : BOSS_LOOT.items, yellow: BOSS_LOOT.yellow, raid, native, own: own.length, gold: raid ? BOSS_LOOT.raid.gold : 0,
     chance: native ? lairChance(s, 'you') : bossDone(s, boss) ? 0 : bossChance(s, boss), base: odds.chance, pity: odds.pity, done: !native && bossDone(s, boss),
     uniques: ids.map((id) => ({ id, name: named(s, id) ? UNIQUES[id].name : null, level: UNIQUES[id].level, got: !!s.collection?.[id] })).sort((a, b) => (native ? own.includes(b.id) - own.includes(a.id) : 0) || a.level - b.level), // a lair boss's own come first, in the roll too (nativeBossUnique)
     set: bossSetTable(s, boss),

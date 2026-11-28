@@ -676,10 +676,10 @@ The Backlash's chips (*↩ −N if hit*, hatched and pointing back at you) sit o
 columns the beat falls in. The Resident's fight opens with act 1's strip, *ACT 1 / 3 · BACKLASH*, and wick's tip on
 the first.
 
-**Loot.** A boss always drops one item at its level (`bossLoot`): a blue, or a yellow one kill in four. The Resident
-rolls like an elite instead (one is met on every takeover). Each boss has **two uniques of its own**: 15% a kill, +5%
-for every kill without one, back to 15% when one drops (about four kills for the first); one you lack comes first. A
-Resident drops each of its two once, then makes no unique roll. After a miss the log gives the next kill's chance.
+**Loot.** A boss always drops one item at its level (`bossLoot`): a blue, or a yellow one time in ten; its first kill's
+is a yellow (D2's quest kill). The Resident rolls like an elite instead (one is met on every takeover). Each boss has **two
+uniques of its own**: 6% a kill, +1% for every kill without one, back to 6% when one drops (about eleven kills for the
+first); one you lack comes first. A Resident drops each of its two once, then makes no unique roll. After a miss the log gives the next kill's chance.
 
 | Boss | Unique | What it does |
 |---|---|---|
@@ -1791,19 +1791,21 @@ of its class.
 - **Uniques: never more than one an hour** of real play, about one every two on average (the designer's rule). Every
   source counts toward it, set pieces included; a bigger pool makes each drop likelier to be new, never more frequent.
 
-### Drops (WoW's model)
+### Drops (Diablo 2's tables)
 
-Trash pays code and components and only now and then an item; elites and rare spawns drop better; a boss always drops
-one item; quests pay what they say (`LOOT` in gear.mjs, `BOSS_LOOT` in data.mjs; WoW's green is our blue, its blue our
-yellow, its epic our gold). Targets, at about 150 kills an hour of real play (`LOOT.killsPerHour`): a blue about every
-45 kills (WoW's greens), a yellow about every 500, a gold outside bosses under 1 in 4,500. Boss uniques are the way to gold.
+A kill drops an item or nothing, and the item's quality rolls by who dropped it: trash at D2's normal-monster odds, an
+elite or a rare spawn at its champion odds (about ×4.6, never a white), a boss at ×12. Whites drop most,
+then blues, yellows, set pieces and uniques. Quests pay what they say (`LOOT` in gear.mjs, `BOSS_LOOT` in data.mjs).
+Targets from kills, at about 150 an hour (`LOOT.killsPerHour`): a blue about every 35 kills, a yellow about every 300
+(two hours), a gold outside bosses under 1 in 2,500. Boss uniques are the way to gold.
 
 | Source | One roll's odds (white · blue · yellow · gold) |
 |---|---|
-| **Trash**: a process, a SPRAWL-00 stray, a home invader | 6.5% · 0.23% · 0.01% · 0.0005% |
-| **Elites**: an elite room, a Pit elite, a guard, a mirror | 15% · 0.95% · 0.06% · 0.005% (a gold is any world unique up to its level) |
-| **★ Rare spawns** | 60% · 23% · 3% · 0.05% |
-| **Bosses** | one item every kill (a blue, a yellow one in four), then its uniques |
+| **Trash**: a process, a SPRAWL-00 stray, a home invader | 6.6% · 0.28% · 0.077% · 0.018% |
+| **Elites**: an elite room, a Pit elite, a guard, a mirror | 0 · 14.1% · 0.71% · 0.18% (a gold is any world unique up to its level) |
+| **★ Rare spawns** | 0 · 94% · 4.8% · 1.2% |
+| **Bosses** | one item every kill (a blue, a yellow one in ten; the first kill's a yellow), then its uniques |
+| **The Resident** | like an elite (no sure item), then its two uniques once each |
 | **Crew bosses** | a yellow every kill, its uniques at 30% +10% a miss, 10% a world unique |
 | **Quests** (a contract's bonus, the storyline) | a blue, a yellow one time in ten |
 | **Small rewards** (Mapped) | a white or a blue, half and half |
@@ -1812,7 +1814,6 @@ yellow, its epic our gold). Targets, at about 150 kills an hour of real play (`L
 
 - **One roll each.** A guard rolls once; the story's named target twice, keeping the best. Reading every tell adds a
   roll; a Pit rolls again after the kill. Deeper layers add 25% a layer to blue and yellow odds.
-- **The Resident** rolls like an elite (no sure item) and for its two uniques once each.
 - **Vaults:** half hold a protocol (`kit.bin`; your first server's always), white 88.6 · blue 11 · yellow 0.4 · gold 0.03
   (a unique that drops from vaults that deep). A second vault holds a protocol at a vault's rarity.
 - **Pace:** Settings → **Dev** (with `?dev`) shows your kills an hour of active play. Odds are set a kill at a

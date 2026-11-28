@@ -294,22 +294,23 @@ const SET_NAME = Object.fromEntries((SET_TEXT.sets || []).flatMap((x) => (x.piec
 export const shownRarity = (it) => (it?.unique && SET_PIECES.has(it.unique) ? 'set' : it?.rarity);
 export const FOUND_ZERO_DAYS = Object.keys(ZERO_DAYS).filter((z) => !ZERO_DAYS[z].chase);
 
-// Drops: World of Warcraft's model, a kill at a time (WoW green = our blue, WoW blue = our yellow, epic = gold).
-// Trash pays code and components and only now and then an item; elites and guards better; a rare spawn usually
-// something good; a boss always drops one item and rolls for its uniques (BOSS_LOOT in data.mjs); quests (contracts,
-// the storyline; Mapped and dead drops white or blue) pay what they say. lootsim.mjs checks it against `per`.
+// Drops: Diablo 2's tables (docs/loot-plan.md, D2-shaped). Each kill drops an item or nothing, then the item's quality
+// rolls by who dropped it: trash at D2's normal-monster odds (a unique 1 in 380, a yellow 1 in 91, a blue 1 in 25),
+// an elite or a ★ rare spawn at its champion odds (×4.6, never a white), a boss at ×12, one item (BOSS_LOOT in data.mjs).
+// Quests (contracts, the storyline; Mapped and dead drops white or blue) pay what they say. lootsim.mjs checks it
+// against `per`. Whites most, then blues, yellows, set pieces and uniques.
 export const LOOT = {
   killsPerHour: 150, // real play: 10–15 seconds a mob and the walk between rooms (the pacing bot's own clock is far slower, about 7 on the long climb; bot.mjs keeps real play beside it); the System page shows yours
-  // The targets over everything you do, a kill at a time: a blue in about 45 kills (about 20 minutes; WoW's greens), a yellow in about
-  // 500 (3–4 hours), a gold outside bosses and the farm under 1 in 4,500 (30+ hours).
-  per: { tuned: 45, custom: 500, zeroday: 4500 },
-  // One roll's odds by what you killed. trash: a plain process, a SPRAWL stray, a home invader. elite: an elite, a guard,
-  // a mirror. rare: a ★ rare spawn. A gold is a unique that drops there (an elite's or a rare's: any world unique),
-  // else a yellow. Most trash drops no item at all.
+  // The targets from kills, at a real player's mix (about 132 trash, 12 elites, a Resident and half a named boss an
+  // hour): a blue in about 35 kills (14 minutes), a yellow in about 300 (2 hours), a world gold under 1 in 2,500.
+  per: { tuned: 35, custom: 300, zeroday: 2500 },
+  // One kill's odds by what you killed. trash: a plain process, a SPRAWL stray, a home invader (an item 7% of kills).
+  // elite: an elite, a guard, a mirror (an item 15% of kills, blue or better). rare: a ★ rare spawn (always an item,
+  // blue or better). A gold is a unique that drops there (an elite's or a rare's: any world unique), else a yellow.
   odds: {
-    trash: { stock: 0.065, tuned: 0.0023, custom: 0.0001, zeroday: 0.000005 },
-    elite: { stock: 0.15, tuned: 0.0095, custom: 0.0006, zeroday: 0.00005 },
-    rare: { stock: 0.6, tuned: 0.23, custom: 0.03, zeroday: 0.0005 },
+    trash: { stock: 0.066, tuned: 0.0028, custom: 0.00077, zeroday: 0.00018 },
+    elite: { stock: 0, tuned: 0.141, custom: 0.0071, zeroday: 0.0018 },
+    rare: { stock: 0, tuned: 0.94, custom: 0.048, zeroday: 0.012 },
   },
   trophy: 10000, // a strain's own unique: 1 in this many kills of that strain
   vault: { stock: 88.6, tuned: 11, custom: 0.4, zeroday: 0.03 }, // a vault's protocol (kit.bin), white or better: a treasure chest

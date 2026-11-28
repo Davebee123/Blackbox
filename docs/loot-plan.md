@@ -16,6 +16,9 @@ Taken from Diablo 2: modest items, general effects with a natural lean, somethin
 - **General, with a lean.** Effects work in every fight and never name a virus, gene, guard or boss.
 - **Every band has something**, weighted by how long players spend in it.
 - **Sources are activities**: bosses and lairs, vaults, rare spawns, strains, threads, puzzle boards, crew bosses.
+- **Drop tables are D2's** (the designer, 28 November 2026): whites most, then blues, yellows, set pieces and uniques. A
+  kill drops an item or nothing; its quality rolls by who dropped it (trash at D2's normal odds, elites and rare spawns at
+  its champion odds and never white, bosses ×12 with a sure item, a first kill's a yellow). GAME_RULES.md *Drops*.
 - **The drop rate doesn't rise.** Under one unique or set piece an hour; a bigger pool makes each drop likelier new.
 - **Earned pieces are outside that rate** (*Earned pieces* below): a floor's feat doesn't cheapen a drop.
 - **Clock Speed caps at 25%**, so its lines on items stay small (4–10%).

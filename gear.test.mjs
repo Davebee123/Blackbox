@@ -151,12 +151,14 @@ test('uniques: fixed name and stats, scaled up from their own level; drop odds b
   assert.equal(a.stats.reduction, -1, 'the downside');
   assert.ok(b.stats.damage > a.stats.damage, 'found later, it is bigger');
   CONFIG.powerPerLevel = 0; CONFIG.levelLine = 0; CONFIG.ownPerLevel = 0; CONFIG.gearFill = [[1, 1]];
-  // The loot model (WoW's): trash rarely drops an item, an elite better, a rare spawn better still, at every rarity.
+  // The loot model (D2's tables): trash rarely drops an item, an elite better, a rare spawn better still, at every rarity
+  // past white; elites and rare spawns never drop a white (D2's champions).
   const [trash, elite, rare] = ['trash', 'elite', 'rare'].map(lootOdds);
-  for (const r of ['stock', 'tuned', 'custom', 'zeroday']) assert.ok(trash[r] < elite[r] && elite[r] < rare[r], r);
+  for (const r of ['tuned', 'custom', 'zeroday']) assert.ok(trash[r] < elite[r] && elite[r] < rare[r], r);
+  assert.ok(elite.stock === 0 && rare.stock === 0, 'no white from an elite or a rare spawn');
   assert.ok(trash.stock + trash.tuned + trash.custom < 0.08, 'most trash drops no item');
   assert.ok(rare.stock + rare.tuned + rare.custom > 0.5, 'a rare spawn usually drops one');
-  assert.ok(trash.zeroday < 1 / LOOT.per.zeroday && elite.zeroday < 1 / LOOT.per.zeroday, 'a world gold is very rare');
+  assert.ok((132 * trash.zeroday + 12 * elite.zeroday) / 144 < 1 / LOOT.per.zeroday, 'a world gold is very rare: under 1 in 2,500 kills at a real mix');
   assert.equal(lootOdds('nonsense'), trash);
   assert.ok(Math.abs(magicFind(50) - 4 / 3) < 1e-9, '+50% Scavenge is +33%');
 });

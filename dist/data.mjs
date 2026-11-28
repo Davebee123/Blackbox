@@ -1307,13 +1307,14 @@ export const ENRAGE = { dmg: 1.25, warn: 3 };
 // Boss rounds (docs/scaling.md step 5, WoW's damage check): a solo boss fights in rounds of `every` cycles, and each round
 // its hits are × (1 + grow) the last's (combat.mjs roundOf). A slow kill meets a round it can't survive.
 export const ROUNDS = { every: 4, grow: 0.08 };
-// A boss's loot (WoW's dungeon bosses, combat.mjs bossLoot): one item every kill, a blue at its level or a yellow
-// `yellow` of the time, and its uniques (two each, content/items.mjs source kind 'boss'; a native boss, its network's):
+// A boss's loot (Diablo 2's act bosses, combat.mjs bossLoot): `items` items every kill, each a blue at
+// its level or a yellow `yellow` of the time; the first kill's first is a `first` (D2's quest kill), and its uniques
+// (two each, content/items.mjs source kind 'boss'; a native boss, its network's):
 // `chance` a kill, `pity` more for each kill that gave none, back to `chance` on a drop (the log, the Collection and
 // the Codex show it). A crew boss (raid.mjs) is better: always a yellow, its uniques at `raid`'s odds, and `raid.gold`
 // a kill for a world unique too. once: bosses that drop each of their own uniques only once (bossUnique).
 // resident: 'elite' rolls the Resident like an elite (no sure item: one is met on every takeover), 'boss' like the rest.
-export const BOSS_LOOT = { chance: 0.15, pity: 0.05, yellow: 0.25, raid: { chance: 0.3, pity: 0.1, gold: 0.1 }, once: ['resident'], resident: 'elite' };
+export const BOSS_LOOT = { chance: 0.06, pity: 0.01, yellow: 0.1, items: 1, first: 'custom', raid: { chance: 0.3, pity: 0.1, gold: 0.1 }, once: ['resident'], resident: 'elite' };
 // Elites are puzzles (docs/puzzle-fights.md P3): Integrity and hits down (5.2 and 1.3 before) until the planner wins 85%
 // of them, the difficulty back as their clash (parts.mjs, genes.mjs CLASHES). A server room's elite takes these too.
 // sizedDmg: the hits of an elite sized on its own (a champion, a feud, the farm's packs: eliteHp), as before P3, with no clash.
