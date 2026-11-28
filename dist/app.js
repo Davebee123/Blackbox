@@ -2102,7 +2102,7 @@ function applyMapZoom() {
   const svg = mapSvg();
   if (!svg) return;
   const [x, y, w, h] = baseVb(svg);
-  const fix = () => { const a = svg.getScreenCTM()?.a; if (a) { svg.style.setProperty('--z', a); if (V.setMapScale(a)) markDirty(); } placeMapPop(); placeRunnerPop(); placeRunnersList(); }; // a new scale: labels re-sort who fits // text keeps its size on screen, at any width or zoom
+  const fix = () => { const a = svg.getScreenCTM()?.a; if (a) { svg.style.setProperty('--z', a); if (V.setMapScale(a)) markDirty(); } placeMapPop(); placeRunnerPop(); placeRunnersList(); placeTip(); }; // a new scale: labels re-sort who fits // text keeps its size on screen, at any width or zoom
   if (mapZoom.k <= 1) { mapZoom.k = 1; svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); svg.classList.remove('zoomed'); return fix(); }
   const zw = w / mapZoom.k, zh = h / mapZoom.k;
   mapZoom.cx = Math.max(x + zw / 2, Math.min(x + w - zw / 2, mapZoom.cx));
@@ -3079,6 +3079,8 @@ $('tip-skip').addEventListener('click', () => { skipTour(campaign); hideTip(fals
 // A tour step you did (by a click or the prompt): it closes, and the next waits for its own thing.
 function tourCheck() { if (tip?.t.done?.(campaign, tip.base)) hideTip(true); settleTips(campaign); } // a tour step, or a tip that waits for you (map-start)
 addEventListener('resize', () => placeTip());
+// Its thing moved without a render (the screen's power-on, a pan or zoom): place it again once the motion ends.
+for (const ev of ['animationend', 'animationcancel', 'transitionend']) document.addEventListener(ev, (e) => { const t = tip && document.querySelector('.tip-target'); if (t && e.target.contains?.(t)) placeTip(); });
 
 // A status lands: its chip shows big over the board, then flies into its place in the Status
 // column (centre of the HUD). Only chips that weren't there a moment ago; same fight only.
@@ -4602,6 +4604,14 @@ function ttShow(anchor) {
   const r = anchor.getBoundingClientRect(), w = tt.el.offsetWidth, h = tt.el.offsetHeight, pad = 8;
   let x = Math.min(Math.max(pad, r.left + r.width / 2 - w / 2), innerWidth - w - pad), y = r.bottom + 8;
   if (y + h > innerHeight - pad) y = Math.max(pad, r.top - h - 8);
+  // A room's tip never covers its open card (#fp-pop): above the room instead, else beside the card.
+  const pop = anchor.closest('.fp-room') && $('fp-pop'), c = pop && !pop.hidden && pop.offsetWidth ? pop.getBoundingClientRect() : null;
+  const hits = (x0, y0) => c && x0 < c.right && x0 + w > c.left && y0 < c.bottom && y0 + h > c.top;
+  if (hits(x, y)) {
+    const up = Math.max(pad, r.top - h - 8);
+    if (!hits(x, up)) y = up;
+    else x = c.left - w - 8 >= pad ? c.left - w - 8 : Math.min(innerWidth - w - pad, c.right + 8);
+  }
   tt.el.style.left = x + 'px'; tt.el.style.top = y + 'px';
 }
 document.addEventListener('pointerover', (e) => {

@@ -17,7 +17,9 @@
 import { noteFinish, tracked } from './finish.mjs';
 import { openUp } from './progression.mjs';
 import { emit, warn, hooks, defender, classOf, UNIQUES } from './combat.mjs';
-import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS } from './data.mjs';
+import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS } from './data.mjs';
+import { FLOOR } from './floors.mjs';
+import { floorCap, levelCap } from './demo.mjs';
 import { FACTIONS, FACTION_IDS, REP_TIERS, hubFound, hubsOpen } from './factions.mjs';
 import { PIECES } from './faction-gear.mjs';
 import { SETS, piecesOf } from './sets.mjs';
@@ -236,6 +238,21 @@ const DISTRICT_NAMES = { backhaul: 'Backhaul', stacks: 'The Stacks', coldline: '
 const PROP_NAMES = { mug: 'coffee mug', duck: 'rubber duck', keycard: 'keycard', cactus: 'cactus', floppies: 'floppy stack', die: 'lucky die' };
 let DECORATED = null;
 export const achievements = () => (DECORATED ||= listed().map((a) => (DECOR_REWARDS[a.id] ? { ...a, reward: { ...a.reward, ...DECOR_REWARDS[a.id] } } : a)));
+
+// ---------- what this build can pay ----------
+// The floor or level an achievement can't be earned before, read from the data it counts: { floor, level }. The demo
+// (demo.mjs caps) sets aside what it can't pay: Goals and Nearly there leave it out, and its row says Full game.
+export function needOf(a) {
+  const id = a.id, top = (ps) => Math.max(1, ...ps.map((p) => UNIQUES[p]?.level || 1));
+  if (/^x-floor-\d$/.test(id)) return { floor: Number(id.slice(8)) };
+  if (id === 'x-hubs') return { floor: Math.max(...Object.values(FLOOR.hubs)) };
+  if (id.startsWith('c-nb-')) return { floor: Number(Object.entries(FLOOR.lairs).find(([, xs]) => xs.includes(id.slice(2)))?.[0] || 1) };
+  if (id.startsWith('k-set-') || id.startsWith('cl-set-')) return { level: top(piecesOf(id.replace(/^(k|cl)-set-/, ''))) };
+  if (CLASS_ACH[id.slice(3)]) return { level: 50 };
+  if (id === 'd-all') return { level: DAEMON_BANDS.at(-1)[0] };
+  return {};
+}
+export const inBuild = (a) => { const n = needOf(a); return (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1); };
 
 // ---------- earning ----------
 // Mark them earned and hand out their rewards (a title joins your titles: profile.mjs). quiet: no pager line.

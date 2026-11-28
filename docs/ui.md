@@ -18,7 +18,7 @@ emoji markers, nothing centred that is meant to be scanned.
 | `--next` | lands next cycle |
 | `--you` (teal) | only ever you: your command, your bars, your level, what is on and yours |
 | `--daemon` (violet) | your daemons and your crew acting for you |
-| `--exception` (orchid) | a part your program leaves to you (*EXCEPTION · no available handler*): its row, the Now cell, the log line, a boss fight's header |
+| `--exception` (amber) | a part your program leaves to you (*EXCEPTION · no available handler*), yours to play: its row, the Now cell, the log line, a boss fight's header. Orchid read as violet. |
 | `--steel` | armor and what protects a virus part: a hit on ◆, a Mutex's lock, a Lockbox's cap, the tethers between parts |
 | `--gray` / `--dim` | broken, unavailable, small print |
 | `--ready` (green) | done and waiting on you: a contract to turn in (the map's tracker) |

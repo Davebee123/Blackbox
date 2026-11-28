@@ -6,7 +6,7 @@
    gold   = lands next cycle
    teal   = you (your command, your log lines)
    violet = your daemons acting for you
-   orchid = an exception: a part your program leaves to you
+   (amber also marks an exception: a part your program leaves to you to play)
    gray   = broken / unavailable */
 :root {
   color-scheme: dark;
@@ -28,8 +28,8 @@
   --next: #ffd85c;
   --you: #7fd1c7;
   --daemon: #c3a6ff;
-  --exception: #e07bff; /* a part your program leaves to you (routines.mjs): not red (a threat), teal (you), amber or violet (daemons) */
-  --exception-soft: rgba(224, 123, 255, 0.14);
+  --exception: var(--amber); /* a part your program leaves to you (routines.mjs): yours to play, so amber (what you use); orchid read as a daemon's violet */
+  --exception-soft: rgba(241, 185, 47, 0.14);
   --steel: #86b6c6; /* what protects a virus part: a lock, a ward, the tethers between parts (docs/ui.md) */
   --steel-glow: rgba(134, 182, 198, 0.6);
   --gray: #7d7362;
@@ -3360,8 +3360,9 @@ details.map-pick { pointer-events: auto; }
 [aria-checked='true'] .pk-plate::before { opacity: 1; transform: none; }
 .pk-art { margin: 0; max-height: none; overflow: visible; font: 600 12px/1.12 var(--mono); color: var(--amber); white-space: pre; text-shadow: 0 0 8px rgba(241, 185, 47, 0.4); opacity: 0.75; transition: opacity 0.2s, color 0.2s; }
 .pk-card:hover .pk-art, [aria-checked='true'] .pk-art { opacity: 1; color: #ffd86e; }
-.pk-id { position: absolute; left: 0; right: 0; bottom: 22px; display: grid; justify-items: center; gap: 8px; padding: 0 12px; text-align: center; transition: opacity 0.25s 0.15s, bottom var(--pk-t) var(--pk-ease); }
-[aria-checked='true'] .pk-id { bottom: 18px; }
+/* Its top is fixed, so every name sits on one line; a second row of roles (the Infiltrator's) hangs below. */
+.pk-id { position: absolute; left: 0; right: 0; top: calc(100% - 78px); display: grid; justify-items: center; gap: 8px; padding: 0 12px; text-align: center; transition: opacity 0.25s 0.15s, top var(--pk-t) var(--pk-ease); }
+[aria-checked='true'] .pk-id { top: calc(100% - 82px); }
 .pk-name { font: 600 18px var(--mono); letter-spacing: 3px; text-transform: uppercase; color: var(--bright); }
 .pk-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .pk-roles span { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-tag); font: var(--label); font-size: 9.5px; letter-spacing: var(--label-track); text-transform: uppercase; color: var(--muted); }

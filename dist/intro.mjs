@@ -85,7 +85,7 @@ export function createIntro({ key = () => {}, sound = () => {}, reducedMotion = 
     await sleep(120);
     line(pre, 'owner ........................ (unassigned)');
     await sleep(120);
-    line(pre, 'halcyon-mdm: remote enrollment complete', 'y');
+    line(pre, 'halcyon-mdm: remote enrollment complete');
     await sleep(120);
     line(pre, 'this terminal has not been logged in to');
     line(pre, '');

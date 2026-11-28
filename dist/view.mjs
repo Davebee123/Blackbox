@@ -2513,6 +2513,9 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
   // Labels that would overlap: the more important one keeps its label, the other's comes back on
   // hover, selection or zoom. Importance: selected, under threat, a contract or fresh find, an
   // outpost or where you are, then the rest (quiet servers have no label to begin with).
+  // The Path's flag (arcs.mjs pathOf): its floor's number on the server its step points at, over the nodes; clicks pass
+  // through to the server. A step on another floor, or a floor down, flags that floor in the lift instead (floorLift).
+  const path = con ? null : pathOf(s), pathAt = path && find(path.job ? trackedJobs(s).find((j) => j.id === path.job.id)?.locate : path.exit);
   const crowded = new Set(), avoid = []; // avoid: every node's mark and every name shown, which runners keep off (runners-view.mjs)
   {
     const z = mapScale || 1, CH = (11 * 0.62 + 1) / z, H = 30 / z, boxes = []; // text keeps its on-screen size: its width in map units grows as the map shrinks
@@ -2523,6 +2526,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     const nameOf = (n) => n.loc?.name || n.inv?.name || n.roamer?.name || n.virus?.name || (n.hub ? FX[n.hub.faction]?.short : '') || (n.fleet ? `Swarm ×${n.fleet.ships}` : '') || n.handle || (n.kind === 'exit' || n.kind === 'entry' ? 'Floor 8' : n.kind === 'zone' ? CONFIG.zone.name : n.kind === 'post' ? POST.name : '');
     const cands = nodes.filter((n) => (n.kind === 'location' && n.loc) || OTHER[n.kind]).map((n) => ({ n, r: n.kind === 'location' ? rank(n) : n.id === sel ? 0 : OTHER[n.kind] })).filter((c) => c.r < 9).sort((a, b) => a.r - b.r);
     { const h = find('server'); boxes.push([h.x - 5 * CH, h.y + 26 / z, h.x + 5 * CH, h.y + 26 / z + H]); } // HOME's label, under the server
+    if (pathAt) boxes.push([pathAt.x + 7, pathAt.y - 26, pathAt.x + 24, pathAt.y - 6]); // the Path's flag: no name under it
     // Every node's mark is in the way too: a name never sits on another server, an exit or a ?.
     const marks = nodes.filter((n) => n.kind !== 'transit').map((n) => { const r = n.kind === 'location' ? SV_R : 13; return { id: n.id, b: [n.x - r, n.y - r, n.x + r, n.y + r] }; });
     const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; const pad = 4 / z; // two names keep a little apart
@@ -2544,9 +2548,6 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     return `<g class="mhunt"><title>${esc(`${ev.name} hops to ${b.loc?.name || 'its next server'} in ${fmtLeft(hopLeft(ev))}`)}</title>${flowSvg([{ x: a.x + ux * 14, y: a.y + uy * 14 }, { x: tx, y: ty }], 'mhunt-line', 8, { id: 'm' })}<path d="M${r(tx)} ${r(ty)} L${r(tx - ux * 7 - uy * 4)} ${r(ty - uy * 7 + ux * 4)} L${r(tx - ux * 7 + uy * 4)} ${r(ty - uy * 7 - ux * 4)} Z"/></g>`;
   }).join('');
   const thMarks = serverMarks(s); // the servers a thread marks (threads.mjs)
-  // The Path's flag (arcs.mjs pathOf): its floor's number on the server its step points at, over the nodes; clicks pass
-  // through to the server. A step on another floor, or a floor down, flags that floor in the lift instead (floorLift).
-  const path = con ? null : pathOf(s), pathAt = path && find(path.job ? trackedJobs(s).find((j) => j.id === path.job.id)?.locate : path.exit);
   const flagged = pathAt ? `<g class="mpath" transform="translate(${pathAt.x} ${pathAt.y})" aria-hidden="true"><path d="M8 -7V-25"/><rect x="8" y="-25" width="15" height="12" rx="1"/><text x="15.5" y="-16" text-anchor="middle">${path.floor}</text></g>` : '';
   const draw = nodes.map((n) => {
     const on = !none && n.id === sel ? ' selected' : '';

@@ -1553,7 +1553,7 @@ its own from 10; Loadout → **Program** edits it.
 - **What it can't do:** fire a skill with a cooldown of 6 or more (or once a fight) unless a handler names it; sync;
   read a tell.
 - **Exceptions:** only for a virus whose routine you've made yours. A part you haven't decoded, a charge you haven't
-  mastered, or a lever no handler covers is yours to play: its row is edged orchid, *EXCEPTION · no available handler*,
+  mastered, or a lever no handler covers is yours to play: its row is edged amber, *EXCEPTION · no available handler*,
   and a cue sounds once a fight. The program plays the rest. A boss, a lair boss, a Resident or a crew boss is wholly
   yours.
 - **On the board** its next move sits ghosted in *You*'s Now cell (*⟳ crack encryptor*); anything you type overrides it.
@@ -3244,7 +3244,9 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
 - **The demo build** (`node scripts/build.mjs build --demo`, `demo.mjs`; docs/demo-plan.md): floors 1–2. XP stops at
   level 14 (the bar stays full, its tooltip says the demo ends there) and level 13's floor line names the full game;
   floor 2's exit card has **The full game** in place of Go down. Contracts, events, sites, runners and members' servers
-  are dealt on floor 2 at most (`dealFloor`). Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
+  are dealt on floor 2 at most (`dealFloor`). Goals and the Rig's *Nearly there* leave out what lies past floor 2 or
+  level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a set's top piece, level 50, the last daemon band);
+  its achievement rows say *Full game*. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits in the power-up's
   corner, on Settings' Save card and in every report. Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
   (*Floor 3 and below are in the full game.*, time played, level, bosses down, uniques found, Feedback, the itch follow and the Discord), which ends play.

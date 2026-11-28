@@ -175,3 +175,21 @@ test('the demo build: DEMO in the bundle, the developer pages left out', { skip:
   assert.deepEqual((await one(true)).DEMO, DEMO_BUILD, 'the switch: DEMO set');
   assert.equal((await one(false)).DEMO, null, 'and null in the game');
 });
+
+test('the demo sets aside the goals it cannot pay: Goals and Nearly there leave them out, their rows say Full game', async () => {
+  const { achById, inBuild } = await import('./dist/achievements.mjs');
+  const { goalsOf, refreshGoals } = await import('./dist/goals.mjs');
+  const { achievementsMarkup } = await import('./dist/achievements-view.mjs');
+  const hubs = achById('x-hubs'), f3 = achById('x-floor-3'), f2 = achById('x-floor-2'), cap = achById('cl-breaker'), d10 = achById('d-ten');
+  assert.ok([hubs, f3, f2, cap, d10].every((a) => inBuild(a)), 'the full game pays them all');
+  demo(() => {
+    assert.ok(!inBuild(hubs) && !inBuild(f3) && !inBuild(cap), 'NULL CHOIR\'s hub on floor 3, floor 3, level 50');
+    assert.ok(inBuild(f2) && inBuild(d10));
+    const s = mk(10); s.mail.boardOpen = true; // the hubs are open: Five Points stands at 1/5 (Halcyon's)
+    refreshGoals(s);
+    assert.ok(!goalsOf(s).some((g) => g.id === 'x-hubs'), 'Five Points stays off Goals');
+    const html = achievementsMarkup(s, { cat: 'explore' });
+    assert.match(html, /data-ach="x-hubs"[^>]*>(?:(?!<\/li>).)*Full game/s);
+    assert.doesNotMatch(html, /data-ach="x-floor-2"[^>]*>(?:(?!<\/li>).)*Full game/s);
+  });
+});
