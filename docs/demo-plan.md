@@ -515,9 +515,28 @@ Side by side, the earlier phase lands first and the later one merges main before
   (their art). My calls, unplayed: the four act 3s and the lash's size. Waits on the designer fighting each family once.
 - **The first 30 minutes** (28 Nov; the pacing bot, 4 classes × 3 seeds, fresh saves to level 6). Before: every
   floor-1 family by level 3 in all 12 runs (the Ghostroot is veiled below 3, by design), but about one fight in ten has
-  three parts, the first at level 2 to 4 (11% of wild fights at 1–5); a mutation first at 3–5 (2 runs met none by 5);
+  three parts, the first at level 2 to 4 (12% of wild fights at 1–5); a mutation first at 3–5 (2 runs met none by 5);
   thirds met: the Mirror in all, the Lockbox, Decoy, Zip Bomb and Hotspot in some. Why: SPRAWL-00 deals most fights to
   5 (its rings are levels 1–3), and its level-3 ring rolls the plan's 70% three-part share less the one-stranger rule.
   After: a stray in the outer ring brings three parts when its family has a third open (`CONFIG.zone.fullFrom`): the
   first three-part fight at level 2 in 11 of 12 runs (3 in the other), 15 a run to level 5 (10 before), the Lockbox
-  now met in 11 runs (6). No new rule. Mutations are unchanged.
+  met in 11 runs (10). No new rule. Mutations are unchanged.
+- **Adware and Scareware** (28 Nov), from the kept roster, as room bodies (families.mjs: only a room rolls them, by
+  author, level and floor). Adware (TOLLGATE, floors 1–2, from 3): the Ad Spawner's Ads, 3 alive at most, none after
+  cycle 12; each live Ad lifts the Popup's Pop 30% (*+N ▸ POP* on its row); the first 4 broken pay 4 credits each.
+  Scareware (PALEMASK, floor 2, from 8): the Alert's False Alarm is a bluff half the time, never the first; a bluff lands
+  plain and an answer on it is spent (*BLUFF*); the beat lamp by the cycle, a real chip pulsing with it, a bluff
+  flickering off it (opacity only, while the fight is on screen). Their sounds and themes are the Trojan's and the
+  Ghostroot's until the designer hears their own. Phone audit (a level-12 fight, three runs each): 25–31 frames a
+  second before and after, desk 17 both. My calls, unplayed: the 30% lift, the 4-credit pay, the bluff share, the
+  lamp's 1-second beat.
+- **Elites' two clocks** (28 Nov; `solved.mjs` elites, 12 a cell, the four classes' average, planner against a first
+  try, learner 30): before 87/94 at 7, 88/88 at 10, 86/80 at 14. Once a fight an elite with a clash times a one-off
+  Overcharge on another attacker onto its seal's or cast's cycle (tells.mjs `twoClocks`; it comes in 30 of 31 clash
+  fights), a red clock on both chips. After 89/92 at 7, 92/84 at 10, 92/81 at 14: a gap of 8 to 11 points at 10 and
+  14, none at 7, where the kit player (no tells read) wins every elite: the elites at 7 are too soft for any read to
+  matter. Not yet clear, because the planner answers both clocks in only about one fight in five: the seal's part wears
+  4–5 ◆ with 3 cycles' warning, and cutting the Overcharge needs its part brought to a tick ahead. Teaching it that is
+  tuning against the bot, so it waits on the designer's play. Ordinary fights untouched. **PAGE NINE now** (read /
+  misread / blind, 6 seeds × 8 subclasses): 63/54/79% at 6, 75/67/50% at 7, 83/92/75% at 8. Level 7 is no longer a wall
+  (19–38% in the Phase 3 log), but at 6 blind play beats reading.

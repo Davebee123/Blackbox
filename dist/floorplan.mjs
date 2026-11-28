@@ -53,12 +53,12 @@ import { openUp, isOpen } from './progression.mjs';
 import { warmUp, warmOf } from './visit.mjs';
 import { CREW } from './crew.mjs';
 import { hooks, emit, warn, active, selectEncounter, encounterVirus, command, maxSignal, hackerOf, hackerLevel, classOf, addItem, stashItem, gainXp, gainCode, xpFor, deedXpFor, rollDrop, fxPct, puzzleUnique } from './combat.mjs';
-import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf } from './data.mjs';
+import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf, floorFor } from './data.mjs';
 import { botTiers } from './talents.mjs';
 import { clearXp } from './sets.mjs';
 import { LOOT, vaultRarity, seeded, rollItem, itemLabel, protocolSlots, SLOT_KINDS, chaseStat, MATERIALS } from './gear.mjs';
 import { AUTHORS } from './authors.mjs';
-import { ROOM_RULES, AUTHOR_FAMILIES, OPENS, rollSet, applySet, jitterFirst, setsOf, familyName, setName } from './families.mjs';
+import { ROOM_RULES, AUTHOR_FAMILIES, OPENS, openOn, rollSet, applySet, jitterFirst, setsOf, familyName, setName } from './families.mjs';
 import { armTicks, bossRule, BOSS_RULES } from './interrupt.mjs';
 import { logSet } from './genome.mjs';
 import { weightOf, nativeFloor, PARTS, mechRolls } from './parts.mjs';
@@ -190,7 +190,7 @@ export const FIGHTS = ['process', 'elite', 'guard', 'core', 'boss', 'socket', 'n
 export const LONG_REFILL = ['cache', ...PUZZLE_KINDS];
 export const counted = (x) => !x.nook && !x.optional && !LONG_REFILL.includes(x.kind);
 hooks.counted = counted; // for mail.mjs, which this module imports (its contracts read Rooms n/N)
-hooks.familiesAt = (L) => Object.keys(OPENS).filter((f) => OPENS[f] <= L); // the virus families open at level L (a Grind contract's)
+hooks.familiesAt = (L) => Object.keys(OPENS).filter((f) => openOn(f, L, floorFor(L))); // the virus families open at level L (a Grind contract's)
 // A hidden room stays off the map until it opens (revealSecret): no link, no fog, no path, no address, no chip.
 export const onMap = (x) => !x.concealed;
 export const HUNTERS = {
@@ -593,7 +593,7 @@ function assign(g, r, { size, kind, level, floor, author, hunter, N, L }) {
   if (kind === 'Mailhub' && !g.route) markQueue(g); // no Patroller: its longest branch is the mail queue
   // What spawns where: a family from the author's open ones (each at least once where there's room), its attack set by
   // the author's taste, a third part fixed for the room. Guard posts take a guard (ICE from floor 2, half the time).
-  const fams = (AUTHOR_FAMILIES[author] || AUTHOR_FAMILIES.tollgate).filter((f) => OPENS[f] <= level);
+  const fams = (AUTHOR_FAMILIES[author] || AUTHOR_FAMILIES.tollgate).filter((f) => openOn(f, level, floor));
   const fights = all.filter((id) => ['process', 'elite'].includes(R[id].kind) || R[id].mirror).sort();
   const order = [...fams].sort(() => r() - 0.5);
   fights.forEach((id, i) => {
@@ -1810,7 +1810,7 @@ function programsPay(s, room, e) {
     say(s, `Code Siphon: +${n} ${material} code${R.world ? ' into your pack' : ''}.`, 'rooms-good');
   }
 }
-const FAM_CODE = { ransomware: 'cipher', worm: 'worm', ghostroot: 'kernel', trojan: 'worm', cryptominer: 'cipher', wiper: 'cipher', botnet: 'worm', logicbomb: 'cipher' };
+const FAM_CODE = { ransomware: 'cipher', worm: 'worm', ghostroot: 'kernel', trojan: 'worm', adware: 'worm', scareware: 'kernel', cryptominer: 'cipher', wiper: 'cipher', botnet: 'worm', logicbomb: 'cipher' };
 const serverCodeOf = (s) => FAM_CODE[roomList(s).find((x) => x.family)?.family] || 'cipher';
 // What a won fight drops into the pack: gear now and then at its tier's odds (trash, an elite, a ★ rare spawn: LOOT.odds),
 // a boss its sure item (bossLoot).

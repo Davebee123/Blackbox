@@ -112,8 +112,8 @@ comment saying what it does.
 | `dist/genes.mjs` | The gene library: every family, strain, third part, mutation, tell and guard rule in one shape, and the elites' clashes (`CLASHES`). Data only. |
 | `dist/authors.mjs` | The crews that write viruses, each with signature genes, builds and bosses. Data only. |
 | `dist/genome.mjs` | A virus's genes in play: `scan`, `inspect` and the rules' chips. |
-| `dist/families.mjs` | Attack sets, the Trojan (a room body), the Cryptominer's, Wiper's, Botnet's and Logic Bomb's rules (any fight), and the rules every room fight shares. |
-| `dist/tells.mjs` | Solo tells: the big moves a part announces ahead (charges, casts, seals). |
+| `dist/families.mjs` | Attack sets, the room bodies (the Trojan, Adware, Scareware: `openOn` by level and floor), the Cryptominer's, Wiper's, Botnet's and Logic Bomb's rules (any fight), and the rules every room fight shares. |
+| `dist/tells.mjs` | Solo tells: the big moves a part announces ahead (charges, casts, seals), Scareware's bluffs (`bluffed`), and an elite's two clocks (`twoClocks`). |
 | `dist/interrupt.mjs` | The interrupt: crossing a part's 50% or 25% tick on its due cycle cancels its move. |
 | `dist/order.mjs` | The order levers: parts whose right moment to break depends on the board. |
 | `dist/acts.mjs` | Boss acts: a boss's three acts as act bars (each a fresh board from act 1's board, rules and tells), their pacing (`ACT_BARS`: Integrity, hits, rounds and enrage an act), and its beat (the Backlash, a Mimic, a Decoy; the Resident's act 3, its family's, rides the Backlash: `LASH_VERBS`). |

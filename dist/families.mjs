@@ -26,6 +26,12 @@
 //   Botnet       Farm it or end it. The C&C's Volley fires every Zombie at once (data.mjs SWARM), so it shrinks as they
 //                break. Break the C&C and everything left scatters: the fight ends, paying BODY.botnet.end of a kill.
 //                Clear the Zombies first and the C&C falls silent, and the kill pays BODY.botnet.farm.
+//   Adware       Pop the ads, or the Popup. The Ad Spawner puts an Ad on the board every few cycles (one is there when
+//                the fight opens; BODY.ad: at most 3 alive, none after cycle 12). An Ad never attacks, but each live one
+//                makes the Popup's Pop hit harder. A broken Ad pays a few credits, the first 4 a fight only.
+//   Scareware    Answer the real ones. Some of the Alert's False Alarms are bluffs (data.mjs TELL.bluff; tells.mjs): a bluff
+//                lands as a plain hit, and a cut or a SIGINT spent on it is wasted. On the board a real charge pulses
+//                with the beat lamp by the cycle, and a bluff flickers off it (view.mjs). Floor 2, from level 8.
 //   Logic Bomb   Count your hits. The Payload's fuse burns down with hits on it: your commands' (Contact) or every hit,
 //                burns and helpers too, winding back up 1 a cycle (Timed). Its ticks take 2 more. At 0 it detonates
 //                (BODY.fuse.blast of your max Integrity) and is gone with its loot; the fight goes on against the rest.
@@ -41,6 +47,27 @@ Object.assign(ROOM_FAMILIES, {
     parts: [
       { id: 'courier', name: 'Courier', integrity: 34, armor: 1, loot: 'Courier Packet', special: true, attack: { name: 'Drop', effect: 'damage', amount: 10, interval: 5, first: 3 }, deliver: { interval: 3, first: 2 } },
       { id: 'loader', name: 'Loader', integrity: 30, armor: 2, loot: 'Loader Stub' },
+    ],
+  },
+  // Adware (docs/activities.md, Virus roster): floors 1 and 2 (floors), from level 3. Kept out of the parts roll like the
+  // Trojan: only a room rolls it.
+  adware: {
+    name: 'Adware', stem: 'POPUPZ', threatens: 'Integrity', art: 'worm', opens: 3, floors: [1, 2], code: 'worm',
+    summary: 'The Ad Spawner puts an Ad on the board every 3 cycles, and one is there when the fight opens. An Ad never attacks, but each live one makes the Popup\'s Pop hit harder. At most 3 are alive at once, and none spawn after cycle 12. A broken Ad pays a few credits, the first 4 a fight only.',
+    answer: 'Pop the Ads while they pay, or race the Popup.',
+    parts: [
+      { id: 'popup', name: 'Popup', integrity: 38, armor: 1, loot: 'Popup Frame', special: true, attack: { name: 'Pop', effect: 'damage', amount: 10, interval: 3, first: 3 } },
+      { id: 'spawner', name: 'Ad Spawner', integrity: 30, armor: 1, loot: 'Ad Tag', deliver: { interval: 3, first: 3 } },
+    ],
+  },
+  // Scareware (docs/activities.md, Virus roster): floor 2, from level 8, where tells are open. Only a room rolls it.
+  scareware: {
+    name: 'Scareware', stem: 'FAKEAV', threatens: 'Integrity', art: 'ghostroot', opens: 8, floors: [2], code: 'kernel',
+    summary: 'The Alert\'s False Alarm is a charge, and some are bluffs. A bluff lands as a plain hit, and a cut or a SIGINT spent on one is wasted. A real charge pulses with the beat lamp; a bluff flickers off it.',
+    answer: 'Cut the charges on the beat. Let the bluffs land.',
+    parts: [
+      { id: 'alert', name: 'Alert', integrity: 38, armor: 1, loot: 'Alert Banner', special: true, attack: { name: 'Warning', effect: 'damage', amount: 11, interval: 4, first: 3 } },
+      { id: 'scan', name: 'Fake Scan', integrity: 32, armor: 1, loot: 'Scan Report', attack: { name: 'Scan', effect: 'damage', amount: 8, interval: 3, first: 2 } },
     ],
   },
   // The Exfil (floorplan.mjs, EXFIL-####): a process smuggling a stolen archive off a rogue server. A runner, not a
@@ -65,20 +92,23 @@ export const BODY = {
   loader: 2, // a Loader's tick delays the Courier's next delivery this many cycles
   twin: 1, // a Twin Rig left alone climbs this many steps on top of the climb it takes from the broken one
   botnet: { end: 0.6, farm: 1.5 }, // a Botnet's kill: the C&C broken with a Zombie standing, or every Zombie first
-  fuse: { blast: 0.35, tick: 2 }, // a Payload's detonation (a share of your max Integrity), and what each of its ticks takes off the fuse
+  fuse: { blast: 0.35, tick: 2 },
+  ad: { integrity: 12, boost: 0.3, cap: 3, until: 12, opening: 1, credits: 4, pays: 4 }, // Adware: an Ad's size, the Pop it adds alive (a share of the Pop), at most 3 alive, none after cycle 12, 1 at the start, ¤ 4 for each of the first 4 broken // a Payload's detonation (a share of your max Integrity), and what each of its ticks takes off the fuse
 };
 // Which families a server's author writes (4.5), and from what level each opens (a P3 family's, data.mjs FAMILIES).
-export const OPENS = { ransomware: 1, worm: 1, ghostroot: 1, trojan: 4, cryptominer: FAMILIES.cryptominer.opens.level, wiper: FAMILIES.wiper.opens.level, botnet: FAMILIES.botnet.opens.level, logicbomb: FAMILIES.logicbomb.opens.level };
+export const OPENS = { ransomware: 1, worm: 1, ghostroot: 1, trojan: 4, adware: ROOM_FAMILIES.adware.opens, scareware: ROOM_FAMILIES.scareware.opens, cryptominer: FAMILIES.cryptominer.opens.level, wiper: FAMILIES.wiper.opens.level, botnet: FAMILIES.botnet.opens.level, logicbomb: FAMILIES.logicbomb.opens.level };
+// Open on a server at this level and floor: from its level, and only on its floors (a body's floors: Adware 1–2).
+export const openOn = (f, level, floor) => OPENS[f] <= level && (!ROOM_FAMILIES[f]?.floors || ROOM_FAMILIES[f].floors.includes(floor || 1));
 export const AUTHOR_FAMILIES = {
-  tollgate: ['ransomware', 'cryptominer', 'wiper', 'logicbomb'],
+  tollgate: ['ransomware', 'adware', 'cryptominer', 'wiper', 'logicbomb'],
   swarmline: ['worm', 'trojan', 'botnet'],
-  palemask: ['ghostroot'],
+  palemask: ['ghostroot', 'scareware'],
   nullchoir: ['ghostroot'],
   glassjaw: ['ransomware', 'worm', 'ghostroot', 'cryptominer', 'wiper'],
   lantern: ['worm', 'trojan'],
 };
 // Each family's icon (glyphs.mjs): the codex's row and a fight room's chip on the rooms map.
-export const FAMILY_ICON = { ransomware: 'lock', worm: 'worm', ghostroot: 'stealth', trojan: 'crate', cryptominer: 'fan', wiper: 'scrubber', botnet: 'spider', logicbomb: 'clock' };
+export const FAMILY_ICON = { ransomware: 'lock', worm: 'worm', ghostroot: 'stealth', trojan: 'crate', adware: 'credits', scareware: 'canary', cryptominer: 'fan', wiper: 'scrubber', botnet: 'spider', logicbomb: 'clock' };
 export const familyName = (id) => FAMILIES[id]?.name || ROOM_FAMILIES[id]?.name || id;
 
 // ---------- attack sets (4.1) ----------
@@ -107,6 +137,12 @@ export const ATTACK_SETS = {
     express: { name: 'Express', lead: 'courier', by: ['swarmline'], parts: { courier: { interval: 5, first: 3, deliver: { interval: 3, first: 2 } } } },
     freight: { name: 'Freight', lead: 'courier', by: ['lantern'], parts: { courier: { interval: 3, first: 3, deliver: { interval: 4, first: 2 } } } },
   },
+  adware: {
+    standard: { name: 'Standard', lead: 'popup', by: [], parts: { popup: { interval: 3, first: 3 }, spawner: { deliver: { interval: 3, first: 3 } } } },
+  },
+  scareware: {
+    standard: { name: 'Standard', lead: 'alert', by: [], parts: { alert: { interval: 4, first: 3 }, scan: { interval: 3, first: 2 } } },
+  },
   cryptominer: {
     cold: { name: 'Cold rig', lead: 'rig', by: ['tollgate'], heat: 0.8, parts: { rig: { interval: 2, first: 2, ramp: 1.5 } } },
     hot: { name: 'Hot rig', lead: 'rig', by: ['glassjaw'], heat: 1.4, parts: { rig: { interval: 2, first: 2, ramp: 0.5 } } },
@@ -124,7 +160,7 @@ export const ATTACK_SETS = {
     timed: { name: 'Timed', lead: 'pulse', by: [], fuse: { at: 6, counts: 'all', wind: 1 }, parts: {} },
   },
 };
-const STANDARD = { ransomware: 'standard', worm: 'standard', ghostroot: 'standard', trojan: 'express', cryptominer: 'cold', wiper: 'targeted', botnet: 'barrage', logicbomb: 'contact' };
+const STANDARD = { ransomware: 'standard', worm: 'standard', ghostroot: 'standard', trojan: 'express', adware: 'standard', scareware: 'standard', cryptominer: 'cold', wiper: 'targeted', botnet: 'barrage', logicbomb: 'contact' };
 export const setsOf = (family) => ATTACK_SETS[family] || null;
 const bodyOf = (family) => FAMILIES[family] || ROOM_FAMILIES[family];
 // A part's attack under a set (its spec with the set's timing on top).
@@ -204,6 +240,8 @@ export function applySet(v, setId, jitter = null) {
   for (const p of v.parts) if (p.deliver) p.deliver.due = p.deliver.first;
   // A Trojan opens with a Package already delivered (so the boxes are never optional), unpacking on the usual clock.
   if (v.family === 'trojan' && !v.parts.some((p) => p.pkg)) for (let k = 0; k < BODY.package.opening; k++) addPackage(v, 0, true);
+  // Adware opens with an Ad on the board (so the rule shows from the first cycle), and the Pop it lifts.
+  if (v.family === 'adware' && !v.parts.some((p) => p.ad)) { for (let k = 0; k < BODY.ad.opening; k++) addAd(v); adLift(v); }
   if (set.heat) v.heatRate = set.heat;
   if (set.fuse) v.fuse = { ...set.fuse };
   v.attackSet = setId;
@@ -231,6 +269,28 @@ function fragment(v, id, name, hp, extra = {}) {
 function addPackage(v, cycle, loader) {
   const id = nextId(v, 'pkg'), hp = Math.max(1, Math.round(BODY.package.integrity * scaleOf(v) * (v.roomHp || 1)));
   return fragment(v, id, `Package ${id.slice(3)}`, hp, { pkg: { opensAt: cycle + BODY.package.opens, inert: !loader } });
+}
+// Adware's Ads (BODY.ad): no attack; each live one lifts the Popup's Pop by BODY.ad.boost of it.
+const adsOf = (v) => v.parts.filter((x) => x.ad && x.integrity > 0);
+export const adBoost = (p) => (p?.attack ? Math.max(1, Math.round(p.attack.amount * BODY.ad.boost)) : 0);
+function addAd(v) {
+  const id = nextId(v, 'ad'), hp = Math.max(1, Math.round(BODY.ad.integrity * scaleOf(v) * (v.roomHp || 1)));
+  return fragment(v, id, `Ad ${id.slice(2)}`, hp, { ad: true });
+}
+function adLift(v) {
+  const pop = v.parts.find((x) => x.id === 'popup' && x.integrity > 0);
+  if (pop?.attack) pop.attack.lift = adBoost(pop) * adsOf(v).length;
+}
+export const adsPaid = (v) => v?.adsPaid || 0;
+// The Ad Spawner's beat: an Ad, unless 3 are alive or the fight is past cycle 12.
+function spawnAd(s, p) {
+  const e = s.encounter, v = e.virus;
+  if (e.cycle > BODY.ad.until) { p.deliver = null; return emit(s, 'info', `The ${p.name} stops. No Ads spawn after cycle ${BODY.ad.until}.`, { source: p.id }); }
+  p.deliver.due = e.cycle + p.deliver.interval;
+  if (adsOf(v).length >= BODY.ad.cap) return emit(s, 'info', `The ${p.name} is capped: ${BODY.ad.cap} Ads are alive.`, { source: p.id });
+  const ad = addAd(v), pop = v.parts.find((x) => x.id === 'popup' && x.integrity > 0);
+  adLift(v);
+  emit(s, 'spawn', `The ${p.name} spawns ${ad.name}.${pop ? ` The Popup's Pop deals ${attackAmount(pop)} while it lives.` : ''}`, { source: p.id, target: ad.id });
 }
 // A Courier delivers a Package (at most BODY.package.cap on the board).
 function deliver(s, p) {
@@ -362,6 +422,12 @@ hooks.roomHit = (s, p, was, dealt, opts) => {
   const e = s.encounter;
   // A Package hit while the Loader lives unpacks, whatever hit it.
   if (p.pkg && !p.pkg.inert && livingParts(s).some((x) => x.id === 'loader')) return unpack(s, p, `as ${opts.by || 'your hit'} lands on it`);
+  if (p.ad && p.integrity <= 0) {
+    const v = e.virus, paid = adsPaid(v) < BODY.ad.pays;
+    if (paid) { v.adsPaid = adsPaid(v) + 1; (e.roomsLoot ||= { credits: 0 }).credits += BODY.ad.credits; }
+    adLift(v);
+    emit(s, paid ? 'loot' : 'info', paid ? `${p.name} pops: ${BODY.ad.credits} credits (${v.adsPaid}/${BODY.ad.pays} paid).` : `${p.name} pops. The first ${BODY.ad.pays} Ads have paid already.`, { target: p.id, ...(paid ? { credits: BODY.ad.credits } : {}) });
+  }
   if (p.pkg && p.integrity <= 0 && p.pkg.inert) {
     const [lo, hi] = BODY.payload.credits, n = lo + ((e.seed + e.cycle * 7) % (hi - lo + 1));
     (e.roomsLoot ||= { credits: 0 }).credits += n;
@@ -418,9 +484,16 @@ hooks.roomLanded = (s, p, atk) => {
 hooks.roomIntents = (s, columns) => {
   const e = s.encounter, out = [];
   for (const p of livingParts(s)) {
-    if (p.deliver) for (let due = p.deliver.due; due - e.cycle < columns; due += p.deliver.interval) if (due - e.cycle >= 0) out.push({ source: p.id, name: 'Deliver', effect: 'deliver', amount: 0, col: due - e.cycle, hidden: false, kind: p.kind });
+    if (p.deliver && e.virus.family === 'adware') {
+      // The Ad Spawner's row: + AD on each beat (capped while 3 are alive), and where the Ads end.
+      const capped = adsOf(e.virus).length >= BODY.ad.cap;
+      for (let due = p.deliver.due; due - e.cycle < columns; due += p.deliver.interval) if (due - e.cycle >= 0) out.push({ source: p.id, name: due > BODY.ad.until ? 'Ads end' : capped ? 'Capped' : '+ AD', effect: due > BODY.ad.until ? 'adend' : capped ? 'adcap' : 'adspawn', amount: 0, col: due - e.cycle, hidden: false, kind: p.kind });
+    } else if (p.deliver) for (let due = p.deliver.due; due - e.cycle < columns; due += p.deliver.interval) if (due - e.cycle >= 0) out.push({ source: p.id, name: 'Deliver', effect: 'deliver', amount: 0, col: due - e.cycle, hidden: false, kind: p.kind });
     if (p.pkg && !p.pkg.inert && p.pkg.opensAt - e.cycle >= 0 && p.pkg.opensAt - e.cycle < columns) out.push({ source: p.id, name: 'Unpack', effect: 'unpack', amount: 2, col: p.pkg.opensAt - e.cycle, hidden: false, kind: p.kind });
   }
+  // Each live Ad: its share of the Popup's next Pop, in that column on its own row.
+  const pop = livingParts(s).find((x) => x.id === 'popup' && e.virus.family === 'adware'), at = pop?.attack ? pop.attack.due - e.cycle : -1;
+  if (at >= 0 && at < columns) for (const ad of livingParts(s).filter((x) => x.ad)) out.push({ source: ad.id, name: 'POP', effect: 'adpop', amount: adBoost(pop), col: at, hidden: false, kind: ad.kind });
   // A broken Courier's redeploy sits on the Loader's row (the Courier has none while it's down).
   const down = redeployOf(s);
   if (down && livingParts(s).some((x) => x.id === 'loader') && down.redeployAt - e.cycle >= 0 && down.redeployAt - e.cycle < columns) out.push({ source: 'loader', name: 'Redeploy', effect: 'redeploy', amount: Math.max(1, Math.round(down.max * BODY.redeploy.at)), col: down.redeployAt - e.cycle, hidden: false, kind: 'system' });
@@ -435,7 +508,8 @@ hooks.roomCycle = (s) => {
   const e = s.encounter, v = e.virus;
   const down = redeployOf(s);
   if (down && down.redeployAt <= e.cycle) { if (livingParts(s).some((x) => x.id === 'loader')) redeploy(s, down); else down.redeployAt = null; }
-  for (const p of livingParts(s).filter((x) => x.deliver && x.deliver.due <= e.cycle)) deliver(s, p);
+  for (const p of livingParts(s).filter((x) => x.deliver && x.deliver.due <= e.cycle)) (v.family === 'adware' ? spawnAd : deliver)(s, p);
+  if (v.family === 'adware') adLift(v);
   for (const box of livingParts(s).filter((x) => x.pkg && !x.pkg.inert && x.pkg.opensAt <= e.cycle)) unpack(s, box, 'on its own');
   const rigs = hashersOf(s), rig = rigs[0] || null;
   // The Cooler took over the Hash this cycle (combat.mjs fallback): it runs it uncooled, with the climb and the heat
@@ -480,6 +554,8 @@ export function bodyTags(s, p) {
   const e = s.encounter, v = e?.virus, out = [];
   if (!v || !alive(p)) return out;
   if (p.pkg) out.push(p.pkg.inert ? ['inert', 'Inert: holds a Payload Box of credits.\n▸ Break it for the credits.', ''] : [`opens ${Math.max(0, p.pkg.opensAt - e.cycle)}`, `Package: unpacks into two Droppers at the end of cycle ${p.pkg.opensAt}, or when anything damages it while the Loader stands.`, 'hot']);
+  if (p.ad) { const left = Math.max(0, BODY.ad.pays - adsPaid(v)); out.push([`${left ? BODY.ad.credits : 0}`, left ? `Ad: pays ${BODY.ad.credits} credits when it breaks. ${left} of the first ${BODY.ad.pays} left to pay.` : `Ad: pays nothing. The first ${BODY.ad.pays} Ads have paid.`, 'adpay']); }
+  if (p.deliver && v.family === 'adware') out.push([`${adsOf(v).length}/${BODY.ad.cap} alive`, `Ad Spawner: an Ad every ${p.deliver.interval} cycles, at most ${BODY.ad.cap} alive, none after cycle ${BODY.ad.until}.`, 'hot'], [`${adsPaid(v)}/${BODY.ad.pays} paid`, `Ads paid: the first ${BODY.ad.pays} broken pay ${BODY.ad.credits} credits each.`, 'adpay']);
   if (p.id === 'loader' && v.family === 'trojan') { const down = redeployOf(s); out.push(down ? [`redeploys in ${Math.max(0, down.redeployAt - e.cycle)}`, `Redeploy: brings the ${down.name} back at the end of cycle ${down.redeployAt} at half its Integrity, unless the Loader breaks first. The Loader's ticks delay the redeploy by ${BODY.loader} cycles.\n▸ Break the Loader before then.`, 'hot'] : ['loader', `Loader: while it stands, any damage to a Package unpacks it. Redeploys a broken Courier ${BODY.redeploy.in} cycles later at half its Integrity. Its ticks delay the next delivery by ${BODY.loader} cycles.`, 'hot']); }
   if (p === hasherOf(s)) out.push([v.overheated ? 'overheated' : `heat ${v.heat || 0}/${BODY.heat.at}`, v.overheated ? 'Overheated: burns itself every cycle until it breaks. Venting it starts it hashing again.' : `Heat: at ${BODY.heat.at}, overheats, stops hashing and burns itself until it breaks. Its ticks vent its heat and climb back to nothing.`, v.overheated ? 'you heat' : 'hot heat']);
   if (p.twinrig) out.push(['twin', 'Twin Rig: shares the Rig\'s heat. When one Rig breaks while the other stands, the other takes its climb on top of its own.\n▸ Bring both down close together.', 'hot twin']);

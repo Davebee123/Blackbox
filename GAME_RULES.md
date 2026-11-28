@@ -126,6 +126,10 @@ Hover it for what happens; nothing on the board says how to stop it. Breaking a 
   Below level 17 one tell is live at a time; from 17 two can be, never on the same cycle. **An elite** with a clash has one
   more live, and its tells may land together when a cast is among them (its window opens a cycle early: answer it then). After a tell lands or is
   answered, the next of its kind waits 7 cycles, plus up to 2.
+- **Two clocks.** Once a fight, as an elite with a clash says its seal or cast (a clash with neither: its first charge),
+  it times a one-off Overcharge on another attacker (none: on the same part) to land on that cycle (`TELL.elite.clocks`).
+  One command answers one; answer the other early (strip the seal's part, SIGINT the cast a cycle ahead). Both chips
+  carry a red clock.
 - **A fixed part.** Each tell sits on one part: the signature for its charge, cast and seal, the plain attacker for
   Overcharge, the rule's part for a strain's charge. A boss's charges and casts stay off its ♛ part while another can
   carry them.
@@ -246,15 +250,23 @@ Volley. **The Logic Bomb: count your hits.** A wild one's fuse is Contact's; the
 detonation. The Payload's ◆ are its own (none added), and it falls back on the fight's attacker: break that first and
 it takes the attack over.
 
-**The Trojan.** A traced server's rooms also field a body by its authors (`families.mjs`):
+**Room bodies.** A traced server's rooms also field bodies by their authors (`families.mjs`), each from its level and only on its floors:
 - **Trojan** (SWARMLINE, LANTERN). The Courier drops a hit and delivers Packages; the fight opens with one on the board.
   While the Loader lives, any damage to a Package unpacks it into two Droppers (Spray 2 every 2), and one left alone
   unpacks 5 cycles after delivery. **The Loader redeploys the Courier**: break it and it comes back 4 cycles later at
   half its max, every time (a Redeploy chip and a tether with a countdown while it's down). Break the Loader and the Courier stays
   down and the Packages go inert. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
+- **Adware** (TOLLGATE; floors 1–2, from 3). The Ad Spawner puts an Ad on the board every 3 cycles, one there when the
+  fight opens: at most 3 alive, none after cycle 12 (`BODY.ad`). An Ad never attacks; each live one makes the Popup's Pop
+  hit 30% harder (a red *+3 ▸ POP* in the Pop's column on its row). The first 4 Ads broken pay ¤ 4 each (*¤ 4* on the row,
+  *¤ 0* once paid); the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and its *+ AD*, *capped* and *ads end* beats.
+- **Scareware** (PALEMASK; floor 2, from 8). The Alert's charge, **False Alarm**, is a bluff half the time (`TELL.bluff`),
+  never the first of a fight. A bluff lands as the plain hit with no after-effect; a cut or a SIGINT spent on one is
+  wasted (*BLUFF* floats). A red beat lamp sits by the cycle: a real False Alarm's chip pulses with it, a bluff's flickers
+  off it.
 
 **Attack sets.** Each spawn rolls its set (Ransomware Standard, Lockout, Hammer or Lockstep; Worm Standard, Bloom or
-Wave; Ghostroot Standard, Ambush or Flicker; Trojan Express or Freight; Cryptominer Cold or Hot rig; Wiper Targeted or
+Wave; Ghostroot Standard, Ambush or Flicker; Trojan Express or Freight; Adware and Scareware Standard; Cryptominer Cold or Hot rig; Wiper Targeted or
 Rolling, the Rolling Wipe taking your last key for 2; Botnet Barrage or Drizzle, a Volley every 2; Logic Bomb Contact or
 Timed, a 6-hit fuse that every hit burns, burns and helpers too, winding back up 1 a cycle), and each part's first attack moves a cycle either way. A set changes when things land, not how much (within
 5% over 20 cycles). The room's card never names it: you read it on the board, and the Codex keeps every set you've

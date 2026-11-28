@@ -38,7 +38,7 @@ The designer: *"The mechanics should be difficult and rewarding to learn. Think 
 | **The order** | The wrong part first sets something off. | The Tripwire, the Spare, the Mirror's twin, the Mutex, the Lockbox. |
 | **Strip before** | A seal re-arms by the ◆ left on its part. | Seals. |
 | **Save the key** | A cast and a charge compete for one SIGINT. | Casts, charges and SIGINT. |
-| **Two clocks** | Two tells due on one cycle, on different parts: answer one early. | Elites and bosses only (*no pile-ups* lifted, checked fight by fight). |
+| **Two clocks** | Two tells due on one cycle, on different parts: answer one early. | Elites with a clash, once a fight (built: tells.mjs `twoClocks`); bosses not yet. |
 | **The one to leave** | A part that must stand until a phase is done. | Cut from bosses with act bars (docs/solo-bosses.md). |
 | **Phases** | Three or four short phases, so three or four tells get their turn. | Boss phases, in place of more Integrity. |
 

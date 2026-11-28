@@ -5210,3 +5210,22 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .pr-text.bad { color: var(--hot); }
 .pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .pr-in { flex: 1; min-width: 180px; padding: 8px 10px; background: var(--inset); border: 1px solid var(--line-strong); border-radius: var(--r-btn); color: var(--bright); font: 14px var(--mono); }
+/* Adware (families.mjs): an Ad's red +N ▸ POP in the Popup's column; the Ad Spawner's beats, muted once capped or over. */
+.intent.adpop { border: 1px solid var(--hot); color: var(--hot); background: var(--hot-soft); }
+.intent.adpop b { color: var(--hot); font-weight: 700; }
+.intent.ad { border: 1px dashed var(--line-strong); color: var(--muted); }
+.intent.ad.adspawn { border-style: solid; color: var(--text); }
+.intent.ad.adend { opacity: 0.7; }
+.tag.adpay { color: var(--amber); border-color: var(--amber-deep); display: inline-flex; align-items: center; }
+/* Scareware (tells.mjs TELL.bluff): the beat lamp by the cycle, in threat red, and a False Alarm's chip on it (real) or
+   flickering off it (bluff). Opacity only; it runs only while a Scareware fight is on the board. */
+.scare-lamp { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--hot); vertical-align: middle; animation: scare-beat 1s steps(1, end) infinite; }
+.intent.tell.scare-real { animation: scare-beat 1s steps(1, end) infinite; }
+.intent.tell.scare-bluff { animation: scare-flicker 1s linear infinite; }
+@keyframes scare-beat { 0% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes scare-flicker { 0%, 22%, 30%, 100% { opacity: 1; } 24% { opacity: 0.35; } 62% { opacity: 0.35; } 66% { opacity: 1; } 78% { opacity: 0.35; } 81% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .scare-lamp, .intent.tell.scare-real, .intent.tell.scare-bluff { animation: none; } .intent.tell.scare-bluff { border-style: dashed; } }
+.tag.adpay .tag-ico { width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+/* Two clocks (tells.mjs twoClocks): an elite's two tells due on one cycle, each chip with a red clock in its corner. */
+.intent.tell .tl-clocks { position: absolute; top: 2px; right: 3px; width: 11px; height: 11px; color: var(--hot); }
+.intent.tell .tl-clocks .glyph { width: 11px; height: 11px; }
