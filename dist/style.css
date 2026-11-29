@@ -2785,6 +2785,10 @@ body.phase-wait .cmdline, body.phase-wait #command-input { box-shadow: 0 0 0 1px
 .whoami #who-class { color: var(--you); text-transform: uppercase; font-size: 10px; letter-spacing: 0.16em; line-height: 1; }
 .whoami .who-bar { height: 2px; margin-top: 2px; background: rgba(127, 209, 199, 0.12); overflow: hidden; }
 .whoami .who-bar span { display: block; height: 100%; background: var(--you); }
+/* Rested (WoW's way): a dim teal band past the fill out to where kills stop paying double, a tick at its end. */
+.whoami .who-bar { position: relative; overflow: visible; }
+.whoami #who-rest { position: absolute; top: 0; bottom: 0; background: rgba(127, 209, 199, 0.28); }
+.whoami #who-rest::after { content: ''; position: absolute; right: -1px; top: -2px; bottom: -2px; width: 2px; background: var(--you); }
 /* The pager sits by the server's meters now, just left of Integrity. */
 .topbar .pager { margin-left: 0; }
 @media (max-width: 900px) { .whoami { display: none; } }

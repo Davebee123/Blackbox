@@ -20,6 +20,7 @@ const MAP = {
   'contract-ready': (e) => ({ ref: e.contract, kind: 'ready', label: 'Ready', from: 'Contract', text: e.message.replace(/^Contract ready: /, ''), go: e.contract ? `mail:j${e.contract}` : 'mail', beep: true }),
   'contract-done': (e) => ({ kind: 'paid', label: 'Paid', from: 'Halcyon Mutual', text: e.message.replace(/^DELIVERED: /, ''), go: 'mail', beep: false }),
   retainer: (e) => ({ kind: 'paid', label: 'Retainer', from: 'Halcyon Mutual', text: e.message.replace(/^Halcyon retainer: /, ''), go: 'mail', beep: true }),
+  back: (e) => ({ kind: 'paid', label: 'Back', from: 'HOME', text: e.message.replace(/^Back after [^:]+: /, ''), go: null, beep: false }), // back from away: Rested banked, the retainer's pay (invasion.mjs rest)
   'standing-up': (e) => ({ kind: 'standing', label: 'Standing', from: 'Halcyon Mutual', text: e.message, go: 'mail', beep: false }),
   'standing-down': (e) => ({ kind: 'standing', label: 'Standing', from: 'Halcyon Mutual', text: e.message, go: 'mail', beep: true }),
   store: () => ({ kind: 'store', label: 'Store', from: 'Agency stock', text: 'New stock at the Halcyon store.', go: 'store', beep: false }),

@@ -2279,7 +2279,11 @@ function renderMeters() {
   $('who-class').textContent = V.className(cls);
   $('who-lv').textContent = h.level;
   $('who-fill').style.width = (top ? 100 : (h.xp / V.xpNeeded(h.level)) * 100) + '%';
-  $('whoami').title = top ? (capped.trim() || 'max') : `${h.xp}/${V.xpNeeded(h.level)} XP`;
+  // Rested (data.mjs RESTED): a band past the fill, as far as kills pay double; it stops at the level's end.
+  const xpNeed = V.xpNeeded(h.level), rested = top ? 0 : Math.floor(campaign.rested || 0), rb = $('who-rest');
+  rb.hidden = !rested;
+  if (rested) { rb.style.left = (h.xp / xpNeed) * 100 + '%'; rb.style.width = (Math.min(rested, xpNeed - h.xp) / xpNeed) * 100 + '%'; }
+  $('whoami').title = top ? (capped.trim() || 'max') : `Level ${h.level}: ${h.xp}/${xpNeed} XP to level ${h.level + 1}.${rested ? ` Rested: kills pay double XP until the band runs out. Time logged off banks it, 5% of a level every 8 hours.\n▸ ${rested} XP rested.` : ''}`;
   // Integrity: your one health bar (combat.mjs serverMax), the server tower. On a run, the run's own; at home it rests
   // back, with a clock to full (to connecting, while too low for it), and the + pays for the rest now.
   const run = campaign.run, hp = run ? run.integrity : signalNow(campaign), max = run ? run.max : maxSignal(campaign);

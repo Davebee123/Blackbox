@@ -1386,7 +1386,10 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   at most a kill times the deed scale (*FRESH*). Gains under half a kill never count. Contracts count as the activity
   behind them. The spoils show it as its kind's bonus (*Intel bonus +40 XP*).
 - **Rested** (WoW's rule) comes only from time logged off: 5% of a level every 8 hours, up to 1.5 levels
-  (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row).
+  (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row). The Level chip's XP hairline shows it
+  as a dim teal band past the fill with a tick where it ends (capped at the level's end); the chip's tooltip gives the
+  rule and what's banked. Back after half an hour or more, one line says what it banked, the retainer's pay joined
+  to it (`invasion.mjs rest`, *Back after 14 h: Rested +412 XP, Halcyon retainer +160 credits.*).
 - **Hot strain:** every 4 hours one strain open at your level runs hot: +50% XP from it, on the pager.
 
 ### The level-up

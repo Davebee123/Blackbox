@@ -943,9 +943,11 @@ export function tickMail(s, at = now()) {
     const n = Math.min(periods, MAIL.maxPeriods), pay = retainer(s) * n;
     if (pay > 0) {
       s.server.credits += pay;
-      emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
+      const back = s.backId && n > 1 && s.logs.findLast((e) => e.id === s.backId); // back from away (invasion.mjs rest): one line
+      if (back) { back.message = back.message.replace(/\.$/, `, ${FACTIONS[commissionOf(s)].short} retainer +${pay} credits.`); back.credits = pay; } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
     }
   }
+  delete s.backId;
   const m = s.mail;
   arcTick(s, at); // the floors' chains (arcs.mjs), once the board is open: the tick after the letter that opens it
   storyTick(s, at);
