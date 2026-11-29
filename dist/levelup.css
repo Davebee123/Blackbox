@@ -36,7 +36,7 @@
 .levelup .k-daemon .lu-v { color: var(--daemon); }
 .levelup .lu-subs { display: inline-flex; gap: 6px; justify-self: end; } .levelup .lu-subs i { font: 600 11px var(--mono); font-style: normal; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--text); }
 .levelup .lu-row:hover .lu-k { color: var(--bright); }
-.levelup .lu-b-next { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px; align-items: center; margin: 6px 16px 0; padding: 12px 0 4px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+.levelup .lu-b-next { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px; align-items: center; margin: 6px 16px 0; padding: 22px 0 4px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
 .levelup .lu-nx-k { font: var(--kicker); letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--amber); }
 .levelup .lu-nx-big { color: var(--gray); text-shadow: none; opacity: 0.75; } .levelup .lu-nx-big i { color: rgba(125, 115, 98, 0.12); }
 .levelup .lu-nx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -61,7 +61,7 @@
 @keyframes lu-b-old { 0% { opacity: 0.3; } 100% { opacity: 0; } }
 @keyframes lu-b-glow { 0% { opacity: 0; } 1% { opacity: 1; text-shadow: 0 0 18px rgba(127, 209, 199, 1), 0 0 4px #fff; } 100% { opacity: 1; } }
 .levelup.show .lu-b-next { animation-name: lu-b-nx; } /* Next is taller than a row: its own reveal */
-@keyframes lu-b-nx { from { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; } to { max-height: 14em; padding-top: 12px; padding-bottom: 4px; opacity: 1; overflow: hidden; } }
+@keyframes lu-b-nx { from { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; } to { max-height: 14em; padding-top: 22px; padding-bottom: 4px; opacity: 1; overflow: hidden; } }
 @keyframes lu-b-row { from { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; } to { max-height: 3em; opacity: 1; overflow: hidden; } }
 @keyframes lu-b-pad { from { padding-top: 0; padding-bottom: 0; } to { padding-top: 8px; padding-bottom: 4px; } }
 @keyframes lu-pop { from { opacity: 0; } to { opacity: 1; } }
