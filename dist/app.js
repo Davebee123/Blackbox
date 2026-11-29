@@ -3,7 +3,7 @@ import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, 
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
-import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn } from './combat.mjs';
+import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
@@ -1970,8 +1970,51 @@ function prepare(abilityId) {
   // A part picked first (a click, or [ ]): the skill fires at it.
   if (active(campaign) && s === campaign && ['part', 'attack'].includes(a.target) && /\S \S/.test(text.trim())) { input.value = ''; run(text); focusPrompt(); markDirty(); return; }
   input.value = text;
+  historyIndex = -1; // ↑ ↓ aim it now (aimStep), not through your history
   focusPrompt();
   updateSuggestions();
+}
+// A skill a key armed in a fight: the prompt holds its word and at most its part. Its id, else null (a typed command
+// with more in it, a command or schedule skill, a skill off your bar).
+function armedSkill(text) {
+  const s = shown();
+  if (s !== campaign || !active(s)) return null;
+  const [w, k, more] = text.trim().split(/\s+/);
+  const id = w === spikeWord(s) ? 'spike' : w, a = ABILITIES[id];
+  if (!a || more !== undefined || ['command', 'schedule'].includes(a.target) || !Object.values(keyMap(s)).includes(id)) return null;
+  if (k !== undefined && !(['part', 'attack'].includes(a.target) && suggestions(s, `${w} `).includes(`${w} ${k}`))) return null;
+  return id;
+}
+// ↑ ↓ (and Tab, Shift+Tab) move an armed skill's aim through the parts it can hit, in the board's order, from where it
+// aims now (the part named, else the one it hits with none: the last part you hit, else the soonest attacker). The
+// board lights the aimed row; the suggestions mark it.
+function aimStep(input, dir) {
+  const s = shown(), id = armedSkill(input.value);
+  if (!id || !['part', 'attack'].includes(ABILITIES[id].target)) return false;
+  const w = input.value.trim().split(/\s+/)[0], list = suggestions(s, `${w} `);
+  if (!list.length) return false;
+  const at = parse(s, input.value.trim())?.target, now = at ? list.indexOf(`${w} ${partKey(s, part(s, at))}`) : -1;
+  const i = now < 0 ? (dir > 0 ? 0 : list.length - 1) : (now + dir + list.length) % list.length;
+  input.value = list[i];
+  suggestionList = list; suggestionIndex = i;
+  $('suggestions').hidden = false;
+  $('suggestions').innerHTML = list.map((x, j) => `<button type="button" role="option" data-suggestion="${V.esc(x)}" aria-selected="${j === i}">${V.esc(x)}</button>`).join('');
+  previewAim(s, input.value);
+  return true;
+}
+// A key pressed while a skill is armed: its own key fires it (as a second tap on the tray does); another swaps to that
+// skill, kept on the aimed part when it can hit it.
+function armedKey(input, id) {
+  const s = shown(), was = armedSkill(input.value);
+  if (!was) return false;
+  if (id === was) { $('command-form').requestSubmit(); return true; }
+  const wait = readyIn(s, id);
+  if (wait) { keyTag(id, wait); return true; }
+  const at = ['part', 'attack'].includes(ABILITIES[id]?.target) ? parse(s, input.value.trim())?.target : null;
+  const w = id === 'spike' ? spikeWord(s) : id, aim = at && `${w} ${partKey(s, part(s, at))}`;
+  input.value = '';
+  if (aim && suggestions(s, `${w} `).includes(aim)) { input.value = aim; updateSuggestions(); } else prepare(id);
+  return true;
 }
 
 // ---------- suggestions ----------
@@ -3570,6 +3613,7 @@ $('command-input').addEventListener('keydown', (e) => {
     markDirty();
     return;
   }
+  if ((e.key === 'Tab' || ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && historyIndex < 0)) && aimStep(input, e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1)) { e.preventDefault(); return; }
   if (e.key === 'Tab') {
     if (!suggestionList.length) return;
     e.preventDefault();
@@ -3595,9 +3639,9 @@ $('command-input').addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') { if (tip && !input.value) { hideTip(true); return; } input.value = ''; $('suggestions').hidden = true; return; }
-  if (/^[0-9-]$/.test(e.key) && !input.value.trim() && keyMap(shown())[e.key]) { // 1 Spike, 2–9 and 0 your skills, - SIGINT
+  if (/^[0-9-]$/.test(e.key) && keyMap(shown())[e.key] && (!input.value.trim() || armedSkill(input.value))) { // 1 Spike, 2–9 and 0 your skills, - SIGINT
     e.preventDefault();
-    prepare(keyMap(shown())[e.key]);
+    if (!armedKey(input, keyMap(shown())[e.key])) prepare(keyMap(shown())[e.key]);
   }
 });
 
