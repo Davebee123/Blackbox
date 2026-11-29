@@ -1396,8 +1396,9 @@ a protocol slot, new protocol bases, a floor's band, and a daemon slot when your
 level 6), your max Integrity (when it grows, or when nothing else comes) and the next level that brings something. The Subclass row names both subclasses; SIGINT's says *interrupt*, its tooltip's kind line its cooldown and key. Several levels at once are one level-up. It is a **firmware update**: a compact
 panel under the top bar, an amber *Firmware update · <class>.rom* strip, the level in big teal dot-font digits beside
 *v9 → v10*, then `[ OK ]` per unlock as the flash finishes. It powers on to its sound, the lift: the strip flickers on
-with the breaker, the bar climbs with the hum while the old level waits dim, and the new level snaps in bright. Then **Loadout** (when there's something to set) and
-**Continue**; with a subclass to pick, **Pick subclass** (to the Loadout) leads. It closes by itself 12 seconds after the flash, never comes up during a fight or over a card that waits,
+with the breaker, the bar climbs with the hum while the old level waits dim, and the new level snaps in bright. Under a line, **Next**:
+that level in the same big digits, grey, beside a row for each thing it brings, saying what it is (*new ability*,
+*kit talent*, *+4*). Then **Continue**, filled amber (with a subclass to pick, **Pick subclass** beside it, to the Loadout). It closes by itself 12 seconds after the flash, never comes up during a fight or over a card that waits,
 and waits for the next calm moment. `developer levelup preview` plays your next one (`preview <level>`, `preview all`),
 changing nothing.
 

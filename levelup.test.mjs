@@ -48,7 +48,7 @@ test('every unlock is a row, with its detail in a tooltip; the power line, the I
     assert.match(h, new RegExp(`class="lu-row k-${it.kind}"[^>]*title="[^"]+: [^"]+"`), `${it.kind} has a Name: sentence tooltip`);
   }
   assert.doesNotMatch(h, /undefined|NaN|\[object/);
-  assert.ok(h.includes('data-module="loadout"') && h.includes('data-lu-close'), 'Loadout and Continue');
+  assert.ok(h.includes('data-lu-close') && !/>Loadout</.test(h), 'Continue, and no Loadout button');
   const one = levelUpPreview(at('breaker', 9), 10), s1 = levelUpSummary([one]), h1 = plain(firmwareMarkup(s1));
   assert.ok(!s1.items.some((it) => it.kind === 'power') && s1.items.some((it) => it.kind === 'integrity') === (one.server !== one.was), 'past level 6 a level brings no power of its own (gear carries you); Integrity shows only when it grew');
   // Level 10: the subclass by name, SIGINT an interrupt in its tooltip's kind line, Pick subclass leads.
@@ -56,11 +56,11 @@ test('every unlock is a row, with its detail in a tooltip; the power line, the I
   assert.match(h10, /k-subclass[^]*?<span class="lu-subs"><i>Demolitionist<\/i><i>Overclocker<\/i><\/span>/);
   assert.match(h10, /k-sigint"[^>]*data-tt-kind="Interrupt · 8 cycle cooldown · Key -"/);
   assert.match(plain(h10), /SIGINT · interrupt/);
-  assert.match(h10, /class="btn small primary" data-module="loadout">Pick subclass<\/button><button type="button" class="btn small" data-lu-close>Continue/);
+  assert.match(h10, /class="btn small" data-module="loadout">Pick subclass<\/button><button type="button" class="btn small primary lu-go" data-lu-close>Continue/);
   const early = levelUpSummary([levelUpPreview(at('breaker', 4), 5)]);
   assert.ok(early.items.some((it) => it.kind === 'power' && it.value === '+6%'), 'to level 6: +6%');
   assert.ok(early.items.some((it) => it.kind === 'integrity'), 'to level 6 the Integrity row shows');
-  assert.ok(s1.next && s1.next.level === one.next.level && h1.includes('v11 · Protocol bases +4'), 'the next level that brings something');
+  assert.ok(s1.next && s1.next.level === one.next.level && /<span class="lu-nx-k">Next<\/span><pre class="lu-b-big lu-nx-big"[^>]*>[^]*?<li title="Protocol bases: [^"]*"><span class="lu-nx-at">\[ \.\. \]<\/span><span>Protocol bases<\/span><b>\+4<\/b>/.test(firmwareMarkup(s1)), 'the next level that brings something');
   assert.match(h1, /Firmware update · breaker\.rom/);
   assert.match(firmwareMarkup(s1), /v9 → <b>v10<\/b>/);
   assert.equal((h1.match(/\[ OK \]/g) || []).length, s1.items.length, '[ OK ] per unlock');

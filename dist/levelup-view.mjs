@@ -35,7 +35,7 @@ export function gainItem(g, e, keys = []) {
   if ((m = g.match(/^new protocol bases: (.+)$/))) { const names = m[1].split(', '); return { kind: 'bases', label: 'Protocol bases', value: `+${names.length}`, n: names.length, names, tip: basesTip(names) }; }
   if ((m = g.match(/^The full game \(floor (\d+)\)$/))) return { kind: 'floor', label: 'The full game', value: `floor ${m[1]}`, tip: `The full game: Floor ${m[1]} and below. The demo ends on floor ${m[1] - 1}.` };
   if ((m = g.match(/^(.+) \(floor (\d+)\)$/))) { const f = FLOORS[Number(m[2]) - 1]; return { kind: 'floor', label: m[1], value: `floor ${m[2]}`, tip: `${m[1]}: Floor ${m[2]}. Its viruses are level ${f?.band[0]} to ${f?.band[1]}.` }; }
-  if ((m = g.match(/^(.+) in your kit$/))) return { kind: 'kit', label: m[1], value: 'kit', tip: `${m[1]}: ${specRule(kitTalent(arch))} Part of your kit.` };
+  if ((m = g.match(/^(.+) in your kit$/))) return { kind: 'kit', label: m[1], value: 'kit talent', tip: `${m[1]}: ${specRule(kitTalent(arch))} Part of your kit.` };
   if (g === 'a daemon slot') return { kind: 'daemon', label: 'Daemon slot', value: '+1', n: 1, tip: 'Daemon slot: One more daemon runs on your server.' };
   if (/^server memory \+1$/.test(g)) return { kind: 'memory', label: 'Server memory', value: '+1', n: 1, tip: 'Server memory: One more server fits on your network.' };
   const id = skillId(arch, g, e.unlocked || []), key = keys.find(([, x]) => x === id)?.[0] || (id === 'sigint' ? '-' : null);
@@ -63,7 +63,7 @@ export function levelUpSummary(events, keys = []) {
   const short = (it) => (['skill', 'sigint', 'floor', 'kit', 'edge'].includes(it.kind) ? it.label : `${it.label} ${it.value}`);
   return {
     level: last.level, from: evs[0].level - 1, cls: ARCHETYPES[arch]?.name || '', arch, items,
-    next: nx ? { level: nx.level, text: nItems.map(short).join(' · '), tip: `Level ${nx.level}: ${nItems.map((it) => `${short(it)}.`).join(' ')}` } : null,
+    next: nx ? { level: nx.level, items: nItems, text: nItems.map(short).join(' · '), tip: `Level ${nx.level}: ${nItems.map((it) => `${short(it)}.`).join(' ')}` } : null,
     skill: evs.some((e) => (e.unlocked || []).some((id) => id !== 'edge')) || items.some((x) => ['subclass', 'talent', 'capstone'].includes(x.kind)),
     preview: evs.some((e) => e.preview),
   };
@@ -87,10 +87,9 @@ export function firmwareMarkup(sum) {
   return `<div class="lu-b-head"><span>Firmware update · ${esc(rom)}</span><button type="button" class="lu-x" data-lu-close aria-label="Close">×</button></div>`
     + `<div class="lu-b-top"><div class="lu-b-digits" aria-hidden="true"><pre class="lu-b-big lu-old">${bigDigits(sum.from)}</pre><pre class="lu-b-big">${bigDigits(sum.level)}</pre></div><div class="lu-b-flash"><span class="lu-b-ver">v${sum.from} → <b>v${sum.level}</b> <small>${esc(sum.cls)}</small></span><span class="lu-b-bar" aria-hidden="true"><i></i></span><span class="lu-b-pct" aria-hidden="true">100%</span></div></div>`
     + `<ul class="lu-b-list" aria-label="${esc(ariaOf(sum))}">${sum.items.map((it, i) => row(it, i, `<span class="lu-ok">[ OK ]</span><span class="lu-k">${esc(it.label)}</span>${valueOf(it)}`)).join('')}</ul>`
-    + (sum.next ? `<p class="lu-b-next" title="${esc(sum.next.tip)}" style="--i:${sum.items.length}"><span>next</span> v${sum.next.level} · ${esc(sum.next.text)}</p>` : '')
-    + (sum.items.some((it) => it.kind === 'subclass') // a subclass to pick leads: its button is the primary one
-      ? '<div class="lu-b-acts"><button type="button" class="btn small primary" data-module="loadout">Pick subclass</button><button type="button" class="btn small" data-lu-close>Continue <kbd>Enter</kbd></button></div>'
-      : `<div class="lu-b-acts">${sum.skill ? '<button type="button" class="btn small" data-module="loadout">Loadout</button>' : ''}<button type="button" class="btn small primary" data-lu-close>Continue <kbd>Enter</kbd></button></div>`);
+    // Next: behind a line, NEXT and the level in the same big digits, grey; each thing on a row saying what it is.
+    + (sum.next ? `<div class="lu-b-next" title="${esc(sum.next.tip)}" style="--i:${sum.items.length}"><span class="lu-nx-k">Next</span><pre class="lu-b-big lu-nx-big" aria-hidden="true">${bigDigits(sum.next.level)}</pre><ul class="lu-nx-list">${sum.next.items.map((it) => `<li title="${esc(it.tip)}"><span class="lu-nx-at">[ .. ]</span><span>${esc(it.label)}</span><b>${esc(it.subs ? 'pick one' : it.value)}</b></li>`).join('')}</ul></div>` : '')
+    + `<div class="lu-b-acts">${sum.items.some((it) => it.kind === 'subclass') ? '<button type="button" class="btn small" data-module="loadout">Pick subclass</button>' : ''}<button type="button" class="btn small primary lu-go" data-lu-close>Continue <kbd>Enter</kbd></button></div>`;
 }
 
 // When the level-up may come up: never during a fight, and not over a card that waits for you (the spoils of a won
