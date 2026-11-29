@@ -3,7 +3,8 @@
 // its own part (acts.mjs beat 'part').
 //
 //   PAGE NINE       Premium Paid: one part Insured a cycle, in board order (the next shown a cycle ahead), never the last
-//                   standing. It can't break, and what it took that cycle comes back at the cycle's end. Filed Early:
+//                   standing. It can't break, what it took that cycle comes back at the cycle's end, and you pay a quarter of what your
+//                   direct hits gave it (a burn's tick pays nothing). Filed Early:
 //                   its charges land a cycle before the attack they ride (tells.mjs). Act 2 (Claim): what comes back
 //                   also hits you. Act 3 (Double indemnity): two parts Insured a cycle.
 //   CENTRIFUGE      Bidding: each Surge the Gavel lands spins it faster (every 4, 3, 2); a delay or Throttle on it
@@ -67,7 +68,7 @@ import { BOSSES, CONFIG } from './data.mjs';
 import { mimicHit, copyKind, forceCharge, tellsOf, callOff, tellNext } from './tells.mjs';
 
 export const FB = {
-  prem: { claim: 1 }, // claim: what an Insured part gives back that lands on you in act 2, of it
+  prem: { paid: 0.25, claim: 1 }, // what an Insured part gives back that lands on you too, of it: paid in act 1 (the premium you pay), claim from act 2
   bid: { slow: 4, fast: 2, after: 4, sold: 0.3, heal: 0.1, buyers: ['tollgate', 'swarmline', 'palemask'] }, // sold: each sale makes the Gavel's Surge that much harder, for the act; heal: what each sale gives the Rotor ♛ back, of its max
   ransom: { clock: 14, restart: 7, pay: 3, leak: 0.35, grow: 0.15, most: 0.65, lever: 0.3 }, // lever: the most the Collector ♛ loses a cycle, of its max; a leak takes 35% of your max, 15 more each leak after in an act, up to 65%
   surf: { log: 2, again: 4, echo: 0.4, grow: 0.5 }, // grow: each Dump that lands makes the next one that much bigger, for the act; // echo: an Again note's share of its hit (40%: at half, a burst sung back took 95% of a reader's bar in three cycles)
@@ -125,9 +126,10 @@ export function insuredAt(s, k = 0) {
 }
 export const insured = (s, p) => !!p && insuredAt(s).includes(p);
 // A hit on the Insured part: it can't take it under 1, and what it takes is booked to come back at the cycle's end.
-function premiumCap(s, p, dealt, notes) {
-  const got = Math.min(dealt, Math.max(0, p.integrity - 1)), e = s.encounter;
-  p.claim = (p.claimAt === e.cycle ? p.claim : 0) + got; p.claimAt = e.cycle;
+// A direct hit (not a burn's tick) is booked apart: in act 1 you pay its premium.
+function premiumCap(s, p, dealt, notes, opts = {}) {
+  const got = Math.min(dealt, Math.max(0, p.integrity - 1)), e = s.encounter, fresh = p.claimAt !== e.cycle;
+  p.claim = (fresh ? 0 : p.claim) + got; p.claimHit = (fresh ? 0 : p.claimHit || 0) + (opts.dot ? 0 : got); p.claimAt = e.cycle;
   notes.push('insured');
   return got;
 }
@@ -135,12 +137,14 @@ function premiumCap(s, p, dealt, notes) {
 function premiumPaid(s) {
   const e = s.encounter, v = e.virus;
   for (const p of insuredAt(s)) {
-    const n = p.claimAt === e.cycle ? Math.min(p.claim, p.max - p.integrity) : 0;
-    p.claim = 0;
+    const n = p.claimAt === e.cycle ? Math.min(p.claim, p.max - p.integrity) : 0, direct = p.claimAt === e.cycle ? Math.min(n, p.claimHit || 0) : 0;
+    p.claim = 0; p.claimHit = 0;
     if (n <= 0) continue;
     p.integrity += n;
     emit(s, 'heal', `PREMIUM PAID. The ${p.name} was Insured: +${n}.`, { source: p.id, target: p.id, amount: n, insured: true });
-    if (v.prem.claim) { const d = takeDamage(s, Math.max(1, Math.round(n * FB.prem.claim)), p.id, 'Claim'); emit(s, 'server-hit', `CLAIM FILED: −${d}.`, { source: p.id, amount: d, claim: true }); if (defender(s).integrity <= 0) return 'crashed'; }
+    // Act 1: your direct hits on it pay its premium (FB.prem.paid of them); act 2's Claim: all of what comes back.
+    const due = v.prem.claim ? n * FB.prem.claim : direct * FB.prem.paid;
+    if (due > 0) { const d = takeDamage(s, Math.max(1, Math.round(due)), p.id, v.prem.claim ? 'Claim' : 'Premium'); emit(s, 'server-hit', `${v.prem.claim ? 'CLAIM FILED' : 'PREMIUM DUE'}: −${d}.`, { source: p.id, amount: d, claim: true }); if (defender(s).integrity <= 0) return 'crashed'; }
   }
   v.prem.k++;
   return null;
@@ -214,8 +218,8 @@ export function leverLeft(s, p) {
   return Math.max(0, Math.max(1, Math.round(p.max * FB.ransom.lever)) - (p.leverAt === e.cycle ? p.leverUsed : 0));
 }
 // A hit on it (combat.mjs hit, with the Limiter's cap): what gets through. The rest is lost.
-export function fbCap(s, p, dealt, notes) {
-  if (dealt > 0 && insured(s, p)) return premiumCap(s, p, dealt, notes); // PAGE NINE's Premium Paid
+export function fbCap(s, p, dealt, notes, opts) {
+  if (dealt > 0 && insured(s, p)) return premiumCap(s, p, dealt, notes, opts); // PAGE NINE's Premium Paid
   const left = dealt > 0 ? leverLeft(s, p) : null;
   if (left == null) return dealt;
   const got = Math.min(dealt, left);

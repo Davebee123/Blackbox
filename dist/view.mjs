@@ -786,7 +786,7 @@ function floorTags(s, p) {
   // PAGE NINE: Insured now, and next.
   if (v.prem) {
     const now = insuredAt(s).includes(p), next = !now && insuredAt(s, 1).includes(p);
-    if (now) tag('hot insured', `Insured\nBoss rule\nDamage on the ${p.name} comes back at the end of this cycle, and it can't break.${v.prem.claim ? ' What comes back hits you too.' : ''}${answerLine('Hit a part that isn\'t Insured.')}`, 'insured');
+    if (now) tag('hot insured', `Insured\nBoss rule\nDamage on the ${p.name} comes back at the end of this cycle, and it can't break.${v.prem.claim ? ' What comes back hits you too.' : ' Your direct hits on it cost you a quarter of what they deal.'}${answerLine('Hit a part that isn\'t Insured.')}`, 'insured');
     if (next) tag('insured', `Insured next\nBoss rule\nThe ${p.name} is Insured next cycle. Cover moves in order: Policy, Premium, Claims.`, 'next');
   }
   if (p.gavel && p.attack && v.bid) {

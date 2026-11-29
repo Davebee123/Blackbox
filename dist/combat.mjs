@@ -3297,7 +3297,7 @@ export function hit(s, p, base, opts = {}) {
   const notes = [];
   // Limiter: no single hit takes more than its share of its max. The rest is lost.
   if (dealt > 0 && !root && capOf(s, p)) { const cap = capOf(s, p); if (dealt > cap) { notes.push(`capped: ${dealt - cap} lost`); dealt = cap; } }
-  if (dealt > 0 && !root) dealt = fbCap(s, p, dealt, notes); // SHAKEDOWN's Leverage (floorbosses.mjs)
+  if (dealt > 0 && !root) dealt = fbCap(s, p, dealt, notes, opts); // SHAKEDOWN's Leverage (floorbosses.mjs)
   // Lockbox: while it lives, the part it wards loses at most a quarter of its max a cycle, from everything. HASHLORD's Pool
   // Lock (wardCommands) holds back your commands only: burns and helpers go through at full.
   const crush = opts.mine && !opts.server ? 1 + (fxHas(s, 'lock-crush')?.fx.value || 0) / 100 : 1; // Lockpick (a native unique): locks and wards give way faster
