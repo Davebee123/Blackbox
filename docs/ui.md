@@ -170,6 +170,10 @@ teal, violet or a threat's red.
 - **The lash** (lash.mjs): a virus attack throws a whip of the attacking part's characters into your Signal bar, which
   flares and splits its colours (it never moves); bigger hits and charges whip harder; encryption scrambles hex across
   your bar. About half a second.
+- **Brews** (brews.mjs, brews.css): an armed skill's key (its number pressed or its tap, the command not yet entered;
+  app.js `armedSkill`) turns teal and plays its brew where its icon and name were, until you fire it or Esc drops it:
+  its own piece from its ability effect, in teal, drawn in light. Transform and opacity only, built once each; still
+  with Motion off or Screen effects off.
 - **The tray:** a key is its icon and name, one height and padding (view.mjs `keyFace`); the rest is its tooltip, with
   what holds now as coloured lines under the kind (`data-tt-state`). Its keycap in the top-left corner (desktop only).
   On a desktop all 11 keys, always open (`trayMarkup` slots): an empty one dashed, the next unlock and SIGINT faint

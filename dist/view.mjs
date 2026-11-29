@@ -1,5 +1,6 @@
 // Markup builders. Pure functions of state; they never change it.
 import { chipTheme } from './chipfx.mjs'; // a part's themed chips (docs/ui.md The fight board)
+import { brewMarkup } from './brews.mjs'; // an armed skill's brew, on its key
 import { masteryLine } from './mastery.mjs';
 import { componentsOf } from './salvage.mjs';
 import { glyph } from './glyphs.mjs';
@@ -70,7 +71,7 @@ import { EMBLEMS } from './class-emblems.mjs';
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
 import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
-import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
+import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line } from './data.mjs';
@@ -1221,7 +1222,9 @@ export function tableMore(s) {
 }
 // slots (a desktop): every key, 1 to 0 and -, like WoW's bar: an empty key dashed (a click opens the Toolkit), the next
 // unlock and SIGINT faint on the keys they will take. A phone shows the keys you have.
-export function trayMarkup(s, selected = null, { slots = false } = {}) {
+// armed: the skill the prompt holds armed (app.js armedSkill): its key lights, and plays its brew (brews.mjs) until you
+// fire it while brews (the Graphics row, Motion and Screen effects) allow it.
+export function trayMarkup(s, selected = null, { slots = false, armed = null, brews = true } = {}) {
   const e = s.encounter;
   const fighting = active(s);
   // Key 1 Spike, 2–9 and 0 your equipped skills, - SIGINT.
@@ -1256,6 +1259,7 @@ export function trayMarkup(s, selected = null, { slots = false } = {}) {
     const crack = takes && barKeys(s).some(([, x]) => x === 'crack');
     const lines = !fighting ? [] : [
       queued && ['you', 'Queued for this cycle.'],
+      fighting && armed === id && !queued && ['you', 'Armed: Enter or its key fires it, and Esc drops it.'],
       junk && ['hot', 'Junk process: a dead key holds this skill. Firing it clears the junk, and that is your command this cycle.'],
       wiped && ['hot', `Wiped for ${e.wiped[id] - e.cycle + 1} more ${e.wiped[id] - e.cycle + 1 === 1 ? 'cycle' : 'cycles'}.`],
       offline && ['hot', 'Offline: a tell knocked this skill out.'],
@@ -1266,7 +1270,8 @@ export function trayMarkup(s, selected = null, { slots = false } = {}) {
       takes && ['steel', `Armor takes this hit: it breaks ${takes} ◆ and deals no damage. ${crack ? 'Crack it first.' : 'Break its ◆ first.'}`],
       ...(id === 'sigint' && !queued && !offline && !wiped ? sigintLines(s) : []),
     ].filter(Boolean);
-    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', wiped && 'wiped', queued && 'queued', takes && 'armd'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${count}<span class="charge" style="width:${charge}%"></span></button>`;
+    const isArmed = fighting && armed === id && !queued, brew = isArmed && brews ? brewMarkup(id, spikeWord(s)) : '';
+    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', wiped && 'wiped', queued && 'queued', takes && 'armd', isArmed && 'armed', brew && 'brewing'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${brew}${count}<span class="charge" style="width:${charge}%"></span></button>`;
   });
   // The next thing your level will unlock, as a faint slot.
   const nx = nextUnlock(s);
@@ -3127,6 +3132,7 @@ function graphicsCard(s, phone) {
       ${checkRow(`data-run="graphics ambient ${g.ambient ? 'off' : 'on'}"`, 'Ambient motion', g.ambient, { tip: 'Ambient motion: the map\'s pulses and files, the rooms\' bits and links, the backdrop\'s drift and the screen\'s roll.\n▸ Off, they hold still.', kind: LOOKS })}
       ${checkRow(`data-run="graphics chips ${g.chips ? 'off' : 'on'}"`, 'Effects a cycle early', g.chips, { tip: 'Effects a cycle early: A themed part\'s chips play its effect faintly a cycle ahead, as well as in Now.', kind: LOOKS })}
       ${checkRow(`data-run="graphics tether ${g.tether ? 'off' : 'on'}"`, 'Tether glow pulses', g.tether, { tip: 'Tether glow pulses: A tether\'s glow swells and fades.\n▸ Off, it glows steady.', kind: LOOKS })}
+      ${checkRow(`data-run="graphics brews ${g.brews ? 'off' : 'on'}"`, 'Brews', g.brews, { tip: 'Brews: An armed skill\'s key plays its brew until you fire it.\n▸ Off, the key just lights.', kind: LOOKS })}
     </div>
     <h3 class="gx-sub">Screen</h3>
     <div class="set-checks">

@@ -140,6 +140,9 @@ let logJr = { writer: null, read: null }; // the Ledger's Journals entry: the wr
 let codexSel = null, codexIdx = false, codexTab = 'codex', logSel = null, logFind = '', codexShut = false; // and its tab ('codex' or 'log', the Collection: collection-view.mjs) and the log's entry open; // the Codex tab: the entry open ('family:worm'), and the phone's index unfolded
 let history = [];
 let historyIndex = -1;
+// The skill the prompt holds armed: its key plays its brew (view.mjs trayMarkup, brews.mjs).
+let armedShown = null;
+const armedNow = () => (module === 'combat' ? armedSkill($('command-input').value) : null);
 let suggestionList = [];
 let suggestionIndex = -1;
 let noticeTimer = 0;
@@ -2023,6 +2026,7 @@ function updateSuggestions() {
   const s = shown();
   const text = input.value;
   previewAim(s, text);
+  if (armedNow() !== armedShown) markDirty(); // a skill armed or dropped: its key brews or stops
   const exploring = s === campaign && campaign.run && !active(campaign);
   suggestionList = text.trim() ? (exploring ? runSuggestions(s, text) : suggestions(s, text)).filter((x) => x !== text.trim()).slice(0, 8) : [];
   suggestionIndex = -1;
@@ -2677,7 +2681,7 @@ function render(force = false) {
   const netTray = module === 'net' && !!campaign.run;
   $('tray').hidden = !(combatLike || netTray);
   $('tray').classList.toggle('net-tray', netTray);
-  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone() }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); } // a phone: past eight keys, under +n
+  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone(), armed: armedShown = armedNow(), brews: gfx().brews && canMove() && fxLevel() !== 'minimal' }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); } // a phone: past eight keys, under +n
   phStage();
   phPicked();
   // An ability that just came off cooldown flashes once. A redraw that replaces its key carries the flash on where it
@@ -3638,7 +3642,7 @@ $('command-input').addEventListener('keydown', (e) => {
     previewAim(shown(), input.value);
     return;
   }
-  if (e.key === 'Escape') { if (tip && !input.value) { hideTip(true); return; } input.value = ''; $('suggestions').hidden = true; return; }
+  if (e.key === 'Escape') { if (tip && !input.value) { hideTip(true); return; } input.value = ''; updateSuggestions(); $('suggestions').hidden = true; return; }
   if (/^[0-9-]$/.test(e.key) && keyMap(shown())[e.key] && (!input.value.trim() || armedSkill(input.value))) { // 1 Spike, 2–9 and 0 your skills, - SIGINT
     e.preventDefault();
     if (!armedKey(input, keyMap(shown())[e.key])) prepare(keyMap(shown())[e.key]);
