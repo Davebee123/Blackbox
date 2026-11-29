@@ -1113,6 +1113,15 @@ const fxScale = (s, fx) => {
 // The fight state your gear's effects keep (e.fxs): stacks for the fight, timed buffs, boosts banked for later, counts.
 // Each player keeps their own (crew.mjs gives each crewmate a fresh one).
 const fxState = (e) => (e.fxs ||= {});
+// An effect with `every` (Beneficiary): it fires at most once in that many cycles, its last cycle kept by its item.
+const fxEvery = (e, x) => {
+  const n = Number(x.fx?.every), k = x.it?.id || x.name;
+  if (!n || !e) return true;
+  const at = ((fxState(e).every ||= {}))[k];
+  if (at != null && e.cycle - at < n) return false;
+  fxState(e).every[k] = e.cycle;
+  return true;
+};
 // A stat your effects add to for a while in a fight: the stacks (stack, Seawall) and the timed buffs (buff with a stat, Turbidity).
 function fightStat(s, uid, fx, i, stat) {
   const e = s.encounter;
@@ -4439,7 +4448,7 @@ function landAttack(s, p) {
       e.badBlock = { left: n, max: n, source: p.id, name: p.name };
       emit(s, 'blind', `${atk.name} cracks your next heals: they lose up to ${n}. Purge, Scrub or Rollback clears it.`, { source: p.id, badblock: n });
     }
-    for (const x of dealt ? fxFire(s, 'struck', { do: 'restore%', atk }) : []) heal(s, Math.max(1, Math.round((defender(s).max * x.value) / 100)), x.name || x.it.name, firedOf([x]));
+    for (const x of dealt ? fxFire(s, 'struck', { do: 'restore%', atk }).filter((x) => fxEvery(e, x)) : []) heal(s, Math.max(1, Math.round((defender(s).max * x.value) / 100)), x.name || x.it.name, firedOf([x]));
     if (dealt) { e.undo = { type: 'damage', amount: dealt }; e.grudge = p.id; } // Grudge (Bastion): it last hit you
     // Echo: while the Echo lives, the hit repeats next cycle at half.
     if (dealt && !atk.echoed && livingParts(s).some((x) => x.echo && !(x.echoCancelUntil >= e.cycle))) { // Echo Cancel: it stops repeating
