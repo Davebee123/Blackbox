@@ -1392,7 +1392,7 @@ a favoured card once it has come up twice, its rich code once it leans your way;
 ### The level-up
 
 It lists what the level brings: skills (*new ability*; the key each went on is in its tooltip), your subclass, SIGINT, a talent or capstone point,
-a protocol slot, new protocol bases, a floor's band, and a daemon slot when your server rises; then the power line (to
+a protocol slot, new protocol bases, a floor's band, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
 level 6), your max Integrity (when it grows, or when nothing else comes) and the next level that brings something. The Subclass row names both subclasses; SIGINT's says *interrupt*, its tooltip's kind line its cooldown and key. Several levels at once are one level-up. It is a **firmware update**: a compact
 panel under the top bar, an amber *Firmware update · <class>.rom* strip, the level in big teal dot-font digits beside
 *v9 → v10*, then `[ OK ]` per unlock as the flash finishes. It powers on to its sound, the lift: the strip flickers on

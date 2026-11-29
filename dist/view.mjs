@@ -3179,7 +3179,7 @@ export function spoilsOf(events) {
     else if (e.type === 'rested') add('Rested', `+${e.amount} XP`, 'fast', { text: `Rested +${e.amount} XP` });
     else if (e.type === 'set-xp') { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); add(who, `+${e.amount} XP`, 'fast', { text: `${who} +${e.amount} XP`, sub: 'the kill after a delivery' }); } // a set bonus (sets.mjs)
     else if (e.type === 'fresh') add(`${XP_KINDS[e.kind] || 'XP'} bonus`, `+${e.amount} XP`, 'fast', { text: `${XP_KINDS[e.kind] || 'XP'} bonus +${e.amount} XP` }); // the first of a kind in 20 minutes pays half again (combat.mjs FRESH)
-    else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', { sub: e.unlocked?.length ? 'New skill unlocked' : 'Power +4%' });
+    else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
     else if (e.type === 'server-level') add(`Server level ${e.level}`, '', 'level');
     else if (e.type === 'code' && e.gains) for (const [m, n] of Object.entries(e.gains)) add(MATERIALS[m]?.name || m, `+${n}`, m === 'exploit' ? 'exploit' : 'code', { pack: !!e.pack, text: `+${n} ${MATERIALS[m]?.name || m}` });
     else if (e.type === 'drop' && e.daemon && DAEMONS[e.daemon]) {

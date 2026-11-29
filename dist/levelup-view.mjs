@@ -57,7 +57,7 @@ export function levelUpSummary(events, keys = []) {
   }
   const pct = Math.round((own(last.level) / own(evs[0].level - 1) - 1) * 100), // your own line (data.mjs own): none past level 6, gear carries you
     srv = evs.findLast((e) => e.server)?.server, was = evs[0].was; // was: the max before (an older event has none: shown)
-  if (pct > 0) items.push({ kind: 'power', label: 'Power', value: `+${pct}%`, tip: `Power: Your skills deal ${pct}% more damage, and your Integrity grows with them.` });
+  if (pct > 0) items.push({ kind: 'power', label: 'Damage', value: `+${pct}%`, tip: `Damage: Your skills deal ${pct}% more damage, and your Integrity grows with them.` }); // power isn't a stat you see: it's named for what it does
   if (srv && (srv !== was || !items.length)) items.push({ kind: 'integrity', label: 'Integrity', value: String(srv), tip: `Integrity: Your max Integrity is now ${srv}.` }); // shown when it grows, or when the level brings nothing else
   const nx = last.next, nItems = nx ? nx.gains.map((g) => gainItem(g, { ...last, level: nx.level })) : [];
   const short = (it) => (['skill', 'sigint', 'floor', 'kit', 'edge'].includes(it.kind) ? it.label : `${it.label} ${it.value}`);
