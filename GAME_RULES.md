@@ -3348,7 +3348,10 @@ so it is safe to run twice; nothing a save held is lost.
   `SAVE_VERSION` is refused. It is how a demo save reaches the full game. After the class pick the game asks the
   browser once to keep its storage (`navigator.storage.persist()`).
 - **Feedback** (Settings → Save, the page-error card, the demo's end card) downloads a report (the build, the browser,
-  the screen, your level and floor, the last 100 log lines and the save) and opens the Discord (`demo.mjs LINKS`).
+  the screen, your level and floor, the play timeline, the last 100 log lines and the save) and opens the Discord
+  (`demo.mjs LINKS`). The timeline is minutes of logged-on play to each level, each boss's first kill, each floor, each
+  floor job step delivered and the end card, every disconnect, the last thing done and when, and the class and
+  subclass (`timeline.mjs`, `s.timeline`, kept as play happens; nothing is sent).
 
 - **The wall goes** (no version of its own): the firewall's tiers come back as what they cost at your base now (an
   older climbed wall, its climb), held and carried filters as the components they scrapped for, and an invasion of a

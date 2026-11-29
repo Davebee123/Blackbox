@@ -76,6 +76,7 @@ import * as BK from './bench-key.mjs';
 import { DEMO, LINKS } from './demo.mjs';
 import * as BU from './backup.mjs';
 import * as TM from './telemetry.mjs';
+import { markOnce } from './timeline.mjs';
 import { askMarkup as tmAskMarkup, endMarkup as demoEndMarkup } from './demo-view.mjs';
 import * as F from './form.mjs';
 import * as PH from './phone-shell.mjs';
@@ -367,7 +368,7 @@ function demoFinish() {
   if (!DEMO || campaign.demoDone || !campaign.arcs?.[DEMO.floor]?.done) return;
   const sc = campaign.scenes;
   if ([sc?.now, ...(sc?.queue || [])].some((q) => q?.id?.startsWith('centrifuge'))) return; // still to play
-  campaign.demoDone = Date.now(); TM.track(campaign, 'done'); tmSend(); save(); setTimeout(demoEnd, 2500);
+  campaign.demoDone = Date.now(); markOnce(campaign, 'end'); TM.track(campaign, 'done'); tmSend(); save(); setTimeout(demoEnd, 2500);
 }
 // While the end card is up, the game takes no keys.
 addEventListener('keydown', (e) => { if (DEMO && campaign.demoDone && !e.target.closest?.('.demo-end')) { e.preventDefault(); e.stopPropagation(); } }, true);

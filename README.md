@@ -302,6 +302,7 @@ comment saying what it does.
 | `dist/arena.mjs` | The Arena: every fightable thing from the data tables, and `developer fight`. |
 | `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps and the designer's links. |
 | `dist/backup.mjs` | Export and import of the save, and the feedback report. |
+| `dist/timeline.mjs` | The report's play timeline (`s.timeline`): minutes of play to each level, first boss kill, floor, chain step and the end card; disconnects; the last thing done. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |
 | `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card (with journals found, wick's sticky note and CENTRIFUGE's drop, `endDrops`). |
 | `tools/telemetry/` | The telemetry Worker (`worker.js`), its numbers (`stats.js`), D1 schema and `wrangler.toml`. |

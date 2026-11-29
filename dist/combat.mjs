@@ -64,6 +64,7 @@ import { researchOf, gainResearch, knows as knowsAt, masteryDmg, masteryDrop, TI
 import { PARTS, heatOf } from './parts.mjs';
 import { crewOf, factionAuthor, AUTHORS } from './authors.mjs';
 import { noteUse } from './mastery.mjs';
+import { markEvent, markOnce } from './timeline.mjs';
 import { nativeVerb, NATIVE_VERBS, nativeCycle, nativeTaken, remHit, hotfixBroke, nativeLand } from './nativeacts.mjs';
 import { fightNet, noteKill, nativeRoll, biasCode, richMult, networkRestore, networkCommand, lairUniques, lairFell, mine, netOf, isNative, named, nameOf, nameNative, openLair } from './network.mjs';
 
@@ -1513,6 +1514,7 @@ export function emit(s, type, message, detail = {}) {
   const event = { id: ++s.serial, cycle: s.encounter?.cycle || 0, type, message, ...(s.who ? { who: s.who } : {}), ...detail }; // who: a crewmate's name (crew.mjs)
   s.logs.push(event);
   if (s.logs.length > 600) s.logs.shift();
+  markEvent(s, event); // the Feedback report's timeline (timeline.mjs)
   return event;
 }
 
@@ -2564,6 +2566,7 @@ export function finish(s, result) {
   // Every tell in the fight read (two or more said, each answered by a command, none landed): a clean read (tells.mjs).
   if (result === 'victory' && e.metrics.tells) { const xs = Object.values(e.metrics.tells), said = xs.reduce((n, x) => n + x.said, 0); e.cleanRead = said >= TELL.read.min && xs.every((x) => x.read >= x.said && !x.landed); }
   if (result === 'victory' && e.virus.boss) { // its sure item and its uniques' roll; what it dropped, by id (the demo's end card shows CENTRIFUGE's)
+    markOnce(s, 'boss', e.virus.boss); // its first kill, on the report's timeline
     const from = s.nextItem || 0;
     bossLoot(s, e.virus.boss, e.virus.level);
     s.lastBossDrop = { boss: e.virus.boss, ids: (s.stash || []).filter((it) => Number(String(it.id).slice(1)) > from).map((it) => it.id) };

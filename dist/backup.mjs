@@ -1,7 +1,8 @@
 // Save backup and the feedback report (docs/demo-plan.md Phase 1, steps 4 and 5). Pure: app.js does the download, the
 // file picker and the reload. Settings → Export save writes the save as a file; Import save reads one back through
 // restore, refusing a save from a newer build. The report is what a tester attaches in the Discord.
-import { restore, SAVE_VERSION, hackerLevel, classOf } from './combat.mjs';
+import { restore, SAVE_VERSION, hackerLevel, classOf, subOf } from './combat.mjs';
+import { timelineReport } from './timeline.mjs';
 import { ARCHETYPES } from './data.mjs';
 import { version } from './demo.mjs';
 
@@ -27,12 +28,14 @@ export function readSave(text) {
   return { ok: true, raw, save, who: whoOf(save) };
 }
 
-// The feedback report: the build, the device, where you are, the last 100 log lines and the save.
+// The feedback report: the build, the device, where you are, the play timeline (timeline.mjs), the last 100 log lines
+// and the save.
 // env: { browser, screen, now }.
 export function reportOf(s, { browser = '', screen = '', now = Date.now() } = {}) {
   return {
     version: version(), save: SAVE_VERSION, at: new Date(now).toISOString(), browser, screen,
     level: hackerLevel(s), cls: classOf(s), floor: s.floors?.reached || 1,
+    timeline: timelineReport(s, { cls: ARCHETYPES[classOf(s)]?.name, sub: ARCHETYPES[classOf(s)]?.subs?.[subOf(s)]?.name }, now),
     log: (s.logs || []).slice(-100).map((e) => `${e.type}: ${typeof e.message === 'string' ? e.message : ''}`),
     state: s,
   };

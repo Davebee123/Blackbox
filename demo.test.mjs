@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fresh, command, hackerOf, gainXp, addLocation, SAVE_VERSION } from './dist/combat.mjs';
+import { fresh, command, hackerOf, gainXp, addLocation, SAVE_VERSION, disconnect } from './dist/combat.mjs';
+import { markOnce } from './dist/timeline.mjs';
 import { LOADOUT, FLOORS, floorFor, dealFloor, lastFloor } from './dist/data.mjs';
 import { DEMO_BUILD, LINKS, setDemo, version } from './dist/demo.mjs';
 import { graphOf, canDescend, floorsOf } from './dist/floors.mjs';
@@ -102,6 +103,32 @@ test('the feedback report: build, device, level, floor, the last 100 log lines a
   assert.equal(r.log.at(-1), 'info: line 149');
   assert.equal(r.state, s);
   assert.equal(demo(() => BU.reportOf(s).version), 'demo 0.1');
+});
+
+test('the report\'s timeline: minutes of play to each level, boss, floor, step, the end and every disconnect', () => {
+  const s = mk(1), at = (min) => { (s.pace ||= { kills: 0, ms: 0 }).ms = min * 60000; };
+  at(3);
+  const L = hackerOf(s).level; gainXp(s, 100000, 'test');
+  const up = hackerOf(s).level;
+  at(20); markOnce(s, 'boss', 'relayking'); markOnce(s, 'step', '1.0');
+  at(25); markOnce(s, 'boss', 'relayking'); // a second kill moves nothing
+  at(31); down(s);
+  at(40.5); s.run = { loc: s.zone?.id || 'zone', integrity: 0 }; disconnect(s, 'test');
+  at(50); markOnce(s, 'end');
+  const t = BU.reportOf(s, { now: Date.now() }).timeline;
+  assert.equal(t.played, 50);
+  assert.equal(t.cls, 'Breaker');
+  assert.equal(typeof t.sub, 'string');
+  assert.deepEqual(t.levels, Array.from({ length: up - L }, (_, i) => [L + i + 1, 3]));
+  assert.deepEqual(t.bosses, [['relayking', 20]]);
+  assert.deepEqual(t.steps, [['1.0', 20]]);
+  assert.deepEqual(t.floors, [[2, 31]]);
+  assert.equal(t.end, 50);
+  assert.equal(t.disconnects.count, 1);
+  assert.equal(t.disconnects.list[0].min, 40.5);
+  assert.equal(t.last.type, 'disconnected');
+  assert.equal(t.last.min, 40.5);
+  assert.equal(BU.reportOf(fresh()).timeline.levels.length, 0, 'a new save starts empty');
 });
 
 test('telemetry: off until yes, a random id never the handle, only in the demo', () => {
