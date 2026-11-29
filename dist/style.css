@@ -528,6 +528,7 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .tray { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* one row: Spike · 7 to 9 skills · SIGINT · next unlock */
 .tray:has(> :nth-child(11 of .ability)) .ability { column-gap: 8px; padding: 0 8px 3px; } /* eleven keys or more (an eighth slot at 22, a ninth at 30): a size down */
 .tray:has(> :nth-child(11 of .ability)) .ability .name { font-size: 13px; }
+:root:not([data-form='phone']) .tray:has(> :nth-child(11 of .ability)) .ability:has(.kc) { padding-left: 26px; } /* its keycap keeps clear of the icon */
 /* The Toolkit's button (view.mjs trayMarkup): small and quiet past the last key, out of the grid, so no key moves. */
 .tray:has(> .tk-open) { position: relative; padding-right: 32px; }
 .tk-open { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; background: none; border: 1px solid var(--line); border-radius: var(--r-btn); cursor: pointer; }
@@ -5259,3 +5260,11 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 /* Two clocks (tells.mjs twoClocks): an elite's two tells due on one cycle, each chip with a red clock in its corner. */
 .intent.tell .tl-clocks { position: absolute; top: 2px; right: 3px; width: 11px; height: 11px; color: var(--hot); }
 .intent.tell .tl-clocks .glyph { width: 11px; height: 11px; }
+/* The bar's every key (view.mjs trayMarkup slots): an empty key dashed, its keycap only (a click opens the Toolkit);
+   a key your level hasn't opened hatched, with the level it opens at. */
+.ability.empty, .ability.closed { display: flex; align-items: center; justify-content: center; background: transparent; border-style: dashed; }
+.ability.empty { cursor: pointer; }
+.ability.empty:hover, .ability.empty:focus-visible { border-color: var(--line-strong); }
+.ability.closed { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 6px, transparent 6px 12px); cursor: default; }
+.ability.closed small { font: 600 10px var(--mono); color: var(--dim); }
+.ability.empty .kc, .ability.closed .kc, .ability.ghost .kc { color: var(--dim); border-color: var(--line); }

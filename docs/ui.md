@@ -172,7 +172,8 @@ teal, violet or a threat's red.
   your bar. About half a second.
 - **The tray:** a key is its icon and name, one height and padding (view.mjs `keyFace`); the rest is its tooltip, with
   what holds now as coloured lines under the kind (`data-tt-state`). Its keycap in the top-left corner (desktop only).
-  A charge bar on every key (full amber when ready); on cooldown a hatched shade over what's left of the wait, draining
+  On a desktop all 11 keys, always (`trayMarkup` slots): an empty one dashed, a closed one hatched with its level, the
+  next unlock faint on its key. A charge bar on every key (full amber when ready); on cooldown a hatched shade over what's left of the wait, draining
   to the key's left edge (the cycles in its tooltip); off cooldown a glow, a light sweeping across and the icon popping
   (opacity and transform only); a steel icon when armor would take the hit. Pressing a key that recharges puts a tag
   on it (*ready in 2*, counted ×N if pressed again, gone in 1.5 s): no log line, no notice.

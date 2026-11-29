@@ -1219,7 +1219,9 @@ export function tableMore(s) {
   const moves = tableMoves().map(([what, cs]) => row(what, cs.map(([g, v]) => chip(g, v)).join(''))).join('');
   return `${bar}${rows}<span class="tb-moves">${moves}</span>`;
 }
-export function trayMarkup(s, selected = null) {
+// slots (a desktop): every key, 1 to 0 and -, like WoW's bar: an empty key dashed, a key your level hasn't opened with
+// the level it opens at, the next unlock faint on the key it will take. A phone shows the keys you have.
+export function trayMarkup(s, selected = null, { slots = false } = {}) {
   const e = s.encounter;
   const fighting = active(s);
   // Key 1 Spike, 2–9 and 0 your equipped skills, - SIGINT.
@@ -1268,7 +1270,20 @@ export function trayMarkup(s, selected = null) {
   });
   // The next thing your level will unlock, as a faint slot.
   const nx = nextUnlock(s);
-  if (nx) cards.push(`<div class="ability ghost" title="${esc(`${nx.name}: Unlocks at level ${nx.level}.`)}">${keyFace(ABILITIES[nx.id]?.icon || 'command', nx.name)}</div>`);
+  const ghost = (u, key = '') => `<div class="ability ghost" title="${esc(`${u.name}: Unlocks at level ${u.level}.`)}">${key ? `<kbd class="kc" aria-hidden="true">${key}</kbd>` : ''}${keyFace(ABILITIES[u.id]?.icon || 'command', u.name)}</div>`;
+  if (slots) {
+    const have = new Map(barKeys(s).map(([k, id], i) => [k, cards[i]])), open = barSlots(hackerLevel(s)), sig = CANTRIPS.find((c) => c.id === 'sigint');
+    let next = nx && !['sigint', 'edge'].includes(nx.id) ? nx : null; // (your subclass takes no key)
+    const out = ['1', ...LOADOUT.keys, sig.key].map((k, i) => {
+      if (have.has(k)) return have.get(k);
+      if (k === sig.key) return ghost({ id: 'sigint', name: ABILITIES.sigint.name, level: unlockLevel(classOf(s), 'sigint') }, k);
+      if (i - 1 >= open) { const lv = LOADOUT.bar.find(([, n]) => n > i - 1)?.[0]; return `<div class="ability closed" title="${esc(`Key ${k}: Opens at level ${lv}.`)}"><kbd class="kc" aria-hidden="true">${k}</kbd><small>Lv ${lv}</small></div>`; }
+      if (next) { const g = ghost(next, k); next = null; return g; }
+      return `<button type="button" class="ability empty" data-toolkit="${classOf(s)}" title="${esc(`Key ${k}: Empty. Put an ability on it in the Toolkit, between fights.`)}" data-tt-kind="Key T"><kbd class="kc" aria-hidden="true">${k}</kbd></button>`;
+    });
+    return out.join('') + `<button type="button" class="tk-open" data-toolkit="${classOf(s)}" title="Toolkit: Your abilities and your bar. Keys change between fights." data-tt-kind="Key T" aria-label="Toolkit"><span class="ico" ${icon('command')}></span></button>`;
+  }
+  if (nx) cards.push(ghost(nx));
   // The Toolkit (skills-view.mjs), quiet at the tray's end and out of its grid (style.css .tk-open): the way in on a phone.
   cards.push(`<button type="button" class="tk-open" data-toolkit="${classOf(s)}" title="Toolkit: Your abilities and your bar. Keys change between fights." data-tt-kind="Key T" aria-label="Toolkit"><span class="ico" ${icon('command')}></span></button>`);
   return cards.join('');

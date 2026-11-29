@@ -1416,7 +1416,7 @@ free:** until any class reaches level 5, switching to a class you haven't played
 | Infiltrator | DPS, Damage over time | **Ghost**: your first command of every fight is a Surprise (The Sync Window), and `slip` gets you past the hunter or out of a held room twice a visit | Inject, Backdoor, Keepalive, Tag |
 | Operator | Support, Summoner | **Extra thread**: +1 daemon slot | Deploy, Hook, Spawn, Botnet |
 
-**The bar** has up to 11 keys, each shown once unlocked:
+**The bar** has 11 keys, 1 to 0 and −. A desktop's fight bar shows them all from level 1, like WoW's: an empty key dashed (a click opens the Toolkit), a key your level hasn't opened with its level, and the next skill you'll unlock faint on the key it will take (SIGINT's on −). A phone shows only the keys you have.
 - **Key 1:** the free hit, 25 damage, no cooldown; it repeats when you give no order. Each class names it: Bash
   (Breaker), Ban (Bastion), Poke (Infiltrator), Ping (Operator); `spike` works for all.
 - **Keys 2–8, then 9 and 0:** your equipped skills: seven from level 1, an eighth at 22, a ninth at 30. A skill you
