@@ -680,7 +680,7 @@ function coverUp() {
 function firstLogin() {
   introOn = true;
   const uncover = coverUp();
-  aiNote({ reducedMotion: () => !canMove() }).then(() => powerOn({ sound: (v) => { feel.add(v, null); feel.flush(); }, reducedMotion: () => !canMove(), warm: (progress) => warmGame({ audio: !!campaign.settings.sound, progress }), version: DEMO ? `demo ${DEMO.version}` : '' })).then(playColdOpen).then(() => intro.run()).then(({ handle, pwLen }) => {
+  aiNote({ reducedMotion: () => !canMove() }).then(() => powerOn({ sound: (v) => { feel.add(v, null); feel.flush(); }, reducedMotion: () => !canMove(), warm: (progress) => warmGame({ audio: !!campaign.settings.sound, progress }), version: DEMO ? `demo ${DEMO.version} · early build` : '' })).then(playColdOpen).then(() => intro.run()).then(({ handle, pwLen }) => {
     campaign.profile = { ...campaign.profile, handle, pwLen, since: Date.now() };
     return pickClass();
   }).then(() => (PRACTICE.offer || params.has('practice') ? practice() : null)).then(() => {

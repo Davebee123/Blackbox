@@ -3291,8 +3291,9 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   *Bloodhound* and *Squatter's Rights*
   are out; an earned piece past its level is too (`pieceInBuild`). Their achievement rows and Ledger lines say *Full
   game*, a pin on one is refused and an old pin sits out. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
-  nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits in the power-up's
-  corner, on Settings' Save card and in every report. Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
+  nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits on Settings' Save card and in
+  every report, *demo 0.1 · early build* in the power-up's corner, and the AI note adds *This is an early demo, so
+  anything here may change before release.* Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
   (top to bottom: *End of the demo* large; time played, level, bosses down, uniques found, journals found of floors 1
   and 2's 14; wick's sticky note once moth's entry about it is found; CENTRIFUGE's drop as found items marked *→ full
   game* with their datasheets on hover; *In the full game*, spelled out with an icon each: floors 3–8, levels to 50,
