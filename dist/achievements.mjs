@@ -17,9 +17,9 @@
 import { noteFinish, tracked } from './finish.mjs';
 import { openUp } from './progression.mjs';
 import { emit, warn, hooks, defender, classOf, UNIQUES } from './combat.mjs';
-import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS } from './data.mjs';
+import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS, levelMinutes } from './data.mjs';
 import { FLOOR } from './floors.mjs';
-import { floorCap, levelCap } from './demo.mjs';
+import { floorCap, levelCap, DEMO } from './demo.mjs';
 import { FACTIONS, FACTION_IDS, REP_TIERS, hubFound, hubsOpen } from './factions.mjs';
 import { PIECES } from './faction-gear.mjs';
 import { SETS, piecesOf } from './sets.mjs';
@@ -252,7 +252,39 @@ export function needOf(a) {
   if (id === 'd-all') return { level: DAEMON_BANDS.at(-1)[0] };
   return {};
 }
-export const inBuild = (a) => { const n = needOf(a); return (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1); };
+// What a demo run reaches by the end card: the median run at the demo's pace (data.mjs levelMinutes, about 8 hours to
+// 14). A count past it can't be finished inside the demo, so it's set aside like a deeper floor. Boards: the median
+// boards of a kind on the demo's floors (demo-reach.test.mjs measures them), each won once and again every refill (a
+// cache's two hours, floorplan.mjs ROOMS.respawn.cache) of logged-on time from the floor's band. Contracts: the most
+// the earned pieces at or under the cap ask (their level is where the count is meant to fill). Uniques: those at or
+// under the cap. Traced: the server slots on the demo's floors (each traced once).
+export const BOARDS = { chase: { floor: 2, n: 2 }, cascade: { n: 3 }, quarantine: { n: 4 } };
+const REFILL_H = 2;
+const hoursTo = (from, to) => { let m = 0; for (let l = from; l < to; l++) m += levelMinutes(l); return m / 60; };
+export function demoReach(d = DEMO) {
+  if (!d) return null;
+  const wins = (k) => BOARDS[k].n * (1 + Math.floor(hoursTo(BOARDS[k].floor ? FLOORS[BOARDS[k].floor - 1].band[0] : 1, d.level) / REFILL_H));
+  return {
+    hours: hoursTo(1, d.level), chase: wins('chase'), cascade: wins('cascade'), quarantine: wins('quarantine'),
+    contracts: Math.max(0, ...Object.entries(EARN).filter(([id, e]) => e.on?.some((x) => x.kind === 'contract') && (UNIQUES[id]?.level || 1) <= d.level).map(([, e]) => e.n)),
+    uniques: Object.values(UNIQUES).filter((u) => (u.level || 1) <= d.level).length,
+    traced: FLOORS.slice(0, d.floor).reduce((n, f) => n + f.servers, 0),
+  };
+}
+// The counted achievements and what each counts against the reach: [kind, its target].
+export const REACH_OF = { 'x-hours': ['hours', 100], 'f-contracts': ['contracts', 25], 'k-collector': ['uniques', 25], 'k-curator': ['uniques', 100], 'x-cascade': ['cascade', 25], 'x-quarantine': ['quarantine', 25], 'x-traced': ['traced', 100] };
+const reachable = (kind, n) => { const r = demoReach(); return !r || r[kind] == null || n <= r[kind]; };
+export const inBuild = (a) => { const n = needOf(a); return (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1) && (!REACH_OF[a.id] || reachable(...REACH_OF[a.id])); };
+// An earned piece this build pays: its floor in the build, its level at or under the cap, and its count within the
+// reach (contracts, chase boards).
+const PIECE_KIND = (e) => (e.on?.some((x) => x.kind === 'contract') ? 'contracts' : e.on?.some((x) => x.kind === 'puzzle' && BOARDS[x.id]) ? e.on.find((x) => x.kind === 'puzzle').id : null);
+export function pieceInBuild(u) {
+  const e = u?.earn;
+  if (!e) return true;
+  if ((e.floor || 1) > floorCap(e.floor || 1) || (u.level || 1) > levelCap(u.level || 1)) return false;
+  const k = PIECE_KIND(e);
+  return !k || !e.n || reachable(k, e.n);
+}
 
 // ---------- earning ----------
 // Mark them earned and hand out their rewards (a title joins your titles: profile.mjs). quiet: no pager line.

@@ -540,3 +540,18 @@ Side by side, the earlier phase lands first and the later one merges main before
   tuning against the bot, so it waits on the designer's play. Ordinary fights untouched. **PAGE NINE now** (read /
   misread / blind, 6 seeds × 8 subclasses): 63/54/79% at 6, 75/67/50% at 7, 83/92/75% at 8. Level 7 is no longer a wall
   (19–38% in the Phase 3 log), but at 6 blind play beats reading.
+- **Motivation fixes** (29 Nov, from the demo audit; the designer's picks): (1) the Feedback report carries a **play
+  timeline** (`timeline.mjs`): minutes of logged-on play to each level, each boss's first kill, floor, chain step and
+  the end card, every disconnect, the last thing done and when, the class and subclass; nothing is sent. (2) **Rested**
+  on the Level chip as *Ghost + tick* (picked over *Ghost* and *Dashes*), its rule in the tooltip, and one line back
+  from half an hour away (*Back after 14 h: Rested +N XP, Halcyon retainer +N credits.*). Numbers unchanged. A phone
+  hides the Level chip, so it shows no band. (3) The **end card** in the designer's order: *End of the demo* large,
+  the stats, CENTRIFUGE's drop, *In the full game* spelled out (floors 3–8, levels to 50, Implants from 15, subclass
+  skills to 38; the designer: words over icons here), *Your save carries over.*, Follow on itch.io filled first.
+  Crew bosses at 18 was dropped: KESSLER-FARM-00's open at 7 in the demo. *Floor 3 and below…* is gone (the list says
+  it). Whether the drop stays on the card is still the designer's call. (4) **Goals the demo can't finish** are *Full
+  game* (`achievements.mjs demoReach`, the median run at the pace table's 7 hours to 14): One Way and Turnout (a run
+  has about 2 Hunter chase boards on floor 2, 6 wins with refills), Dray and Tailgate (past the cap; 10 contracts),
+  On Retainer, Curator (99 uniques at or under 14), Rack Down and Quarantine's 25 (12 and 16 wins), Bloodhound (22
+  servers on floors 1–2), Squatter's Rights. Street Atlas, Dead End, Waybill and Regular stay in reach. Out of Goals,
+  Nearly there and pins; their Ledger lines say *Full game*.

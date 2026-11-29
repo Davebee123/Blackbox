@@ -8,7 +8,7 @@ import { glyph } from './glyphs.mjs';
 import { UNIQUES, tierPair } from './combat.mjs';
 import { JACKPOT } from './gear.mjs';
 import { RESEARCH } from './research.mjs';
-import { achById } from './achievements.mjs';
+import { achById, pieceInBuild } from './achievements.mjs';
 import { logOf, logTotals } from './collection-log.mjs';
 import { journalLedgerMarkup } from './journals-view.mjs';
 
@@ -38,6 +38,7 @@ const since = (t) => (t > 1 ? ` First on ${day(t)}.` : t === 1 ? ' From before t
 // An earned piece you lack (earned.mjs, the Segments look): its name muted from the start; in the hint column a cell a
 // count and the goal with n/N; where the date goes, its pin (up to three, on the map under Contracts).
 function earnLine(s, x) {
+  if (!pieceInBuild(UNIQUES[x.key])) return `<li class="lg-line earn later${x.kind === 'set' ? ' set' : ''}" title="${esc(`${x.name}: Full game. The demo ends before its count can fill.`)}"><span class="lg-ico" aria-hidden="true">${glyph(SLOT_ICON[x.slot] || 'item')}</span><b class="lg-earn">${esc(x.name)}</b><span class="lg-goal"><small class="ach-later">Full game</small></span></li>`; // past what a demo run reaches (achievements.mjs pieceInBuild)
   const p = earnedOf(s, x.key), pinned = pinsOf(s).includes(x.key), full = !pinned && pinsOf(s).length >= PIN_MAX;
   const pin = `<button type="button" class="lg-pin${pinned ? ' on' : ''}" data-command="${pinned ? 'unpin' : 'pin'} ${esc(x.key)}" aria-pressed="${pinned}"${full ? ' disabled' : ''} title="${esc(pinned ? 'Unpin it from the map.' : full ? `Pins are full (${PIN_MAX}).` : 'Pin it to the map.')}" aria-label="${pinned ? 'Unpin' : 'Pin'} ${esc(x.name)}">${glyph('pin')}</button>`;
   return `<li class="lg-line earn${x.kind === 'set' ? ' set' : ''}" title="${esc(earnTip(s, x.key))}"><span class="lg-ico" aria-hidden="true">${glyph(SLOT_ICON[x.slot] || 'item')}</span><b class="lg-earn">${esc(x.name)}</b><span class="lg-goal">${earnCells(p)}<small>${esc(p.text)} ${p.n}/${p.of}</small></span>${pin}</li>`;

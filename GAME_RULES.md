@@ -3282,8 +3282,14 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   level 14 (the bar stays full, its tooltip says the demo ends there) and level 13's floor line names the full game;
   floor 2's exit card has **The full game** in place of Go down. Contracts, events, sites, runners and members' servers
   are dealt on floor 2 at most (`dealFloor`). Goals and the Rig's *Nearly there* leave out what lies past floor 2 or
-  level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a set's top piece, level 50, the last daemon band);
-  its achievement rows say *Full game*. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
+  level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a set's top piece, level 50, the last daemon band),
+  or past what a run reaches by the end card (`demoReach`: the median run at the pace table's 7 hours to 14; boards
+  are the median boards a run has, won again every two-hour refill: 6 Hunter chases on floor 2, 12 Cascades, 16
+  Quarantines; 10 contracts, the most an earned piece at or under the cap asks; 99 uniques at or under 14; 22 servers
+  to trace). So *One Way*, *Turnout*, *Dray*, *Tailgate*, *On Retainer*, *Curator*, *Rack Down*, Quarantine's 25,
+  *Bloodhound* and *Squatter's Rights*
+  are out; an earned piece past its level is too (`pieceInBuild`). Their achievement rows and Ledger lines say *Full
+  game*, a pin on one is refused and an old pin sits out. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits in the power-up's
   corner, on Settings' Save card and in every report. Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
   (top to bottom: *End of the demo* large; time played, level, bosses down, uniques found, journals found of floors 1

@@ -22,6 +22,7 @@ import { PUZZLES } from './puzzles.mjs';
 import { owned, rootOf } from './root.mjs';
 import { sizeOf } from './sockets.mjs';
 import { specialsOf } from './specials.mjs';
+import { pieceInBuild } from './achievements.mjs';
 
 export const EARNED = Object.values(UNIQUES).filter((u) => u.earn);
 export const isEarned = (id) => !!UNIQUES[id]?.earn;
@@ -155,6 +156,7 @@ export function pinCommand(s, text) {
   const pins = (s.pins = pinsOf(s));
   if (pins.includes(u.id)) { s.pins = pins.filter((x) => x !== u.id); return emit(s, 'info', `Unpinned ${u.name}.`, { pin: u.id }); }
   if (/^unpin/.test(text)) return warn(s, `${u.name} isn't pinned.`);
+  if (!pieceInBuild(u)) return warn(s, `${u.name} is in the full game.`);
   if (pins.length >= PIN_MAX) return warn(s, `Pins are full (${PIN_MAX}). Unpin one first.`);
   pins.push(u.id);
   return emit(s, 'info', `Pinned ${u.name} to the map.`, { pin: u.id });
