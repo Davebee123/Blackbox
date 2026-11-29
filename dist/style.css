@@ -93,7 +93,7 @@ code { font-family: var(--mono); color: var(--amber); }
   .modules button:active { transform: translateY(1px); }
 }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); margin-left: 6px; vertical-align: middle; }
-.meters { display: flex; gap: 22px; margin-left: auto; align-items: center; }
+.meters { display: flex; gap: 22px; align-items: center; }
 .meter { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
 .meter-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
 .meter strong { font-size: 16px; color: var(--bright); }
@@ -870,22 +870,9 @@ body.no-motion .pmark, body.no-motion .pmark.m-exposed { animation: none; }
 }
 @media (max-width: 1360px) {
   .hints { display: none; }
-  .topbar { gap: 14px; }
-  .meters { gap: 14px; }
-  .meter-bar { width: 80px; }
-  .modules button { padding: 6px 8px; }
   .virus-head h1 { font-size: 22px; }
 }
-@media (max-width: 1240px) and (min-width: 901px) {
-  .brand-name { display: none; }
-}
-@media (max-width: 1440px) and (min-width: 901px) {
-  .meter-integrity.noted .meter-label { display: none; }
-  .topbar { gap: 10px; }
-  .meters { gap: 10px; }
-  .meter-bar { width: 56px; }
-  .modules button { padding: 6px 6px; }
-}
+/* The top bar never tightens by the screen's width: fitTopbar's .fit-N steps tighten it only when it would wrap. */
 @media (max-height: 760px) and (min-width: 901px) {
   .workspace { padding: 8px 16px; }
   .bcell { padding: 5px 6px; }
@@ -1500,7 +1487,6 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .comms .k.net { color: var(--daemon); } .comms .k.alert { color: var(--hot); } .comms .k.store { color: var(--muted); } .comms .k.standing { color: var(--you); }
 .comms .act { font: 600 11px var(--mono); color: var(--amber); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .comms .quiet { padding: 12px; }
-@media (max-width: 1300px) and (min-width: 901px) { .modules button { padding: 6px 4px; } }
 @media (max-width: 900px) { .comms { top: 96px; right: 12px; } }
 
 
@@ -1561,8 +1547,6 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 @keyframes sp-fill { from { width: var(--from); } to { width: var(--to); } }
 @media (prefers-reduced-motion: reduce) { .spoils, .sp-card, .sp-xp, .sp-level, .sp-row, .sp-bar .sp-now { animation: none; opacity: 1; } }
 body.no-motion .spoils, body.no-motion .sp-card, body.no-motion .sp-xp, body.no-motion .sp-level, body.no-motion .sp-row, body.no-motion .sp-bar .sp-now { animation: none; opacity: 1; }
-/* Run and Fight tabs add width: tighten the tabs. */
-@media (min-width: 1301px) { .ctx-tabs .modules button { padding-left: 7px; padding-right: 7px; } }
 
 /* ---------- juice: hits, shattered shields, hurts ---------- */
 /* The chunk of health that just went: white, then it drains away. */
@@ -1842,12 +1826,6 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template
 .meter-integrity.critical .srv-tower b { background: var(--hot); }
 .meter-integrity strong { min-width: 3ch; color: var(--you); }
 .meter-integrity.weak strong, .meter-integrity.critical strong { color: var(--hot); }
-@media (max-width: 1700px) and (min-width: 901px) { .meters { gap: 14px; } }
-@media (max-width: 1440px) and (min-width: 901px) { .meters { gap: 10px; } }
-@media (max-width: 1300px) and (min-width: 901px) { .meter-level .meter-bar { display: none; } }
-@media (max-width: 1700px) and (min-width: 901px) { .meter-level { min-width: 0; } .meter-level .meter-bar { width: 40px; } .topbar { gap: 6px 14px; } }
-@media (max-width: 1560px) and (min-width: 901px) { .meter-integrity .meter-label { display: none; } }
-@media (max-width: 1320px) and (min-width: 901px) { .ctx-tabs .brand-name { display: none; } }
 /* Lists of rows (a hub's work and payloads); protocols on the Loadout page */
 .craft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .craft-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; background: var(--inset); border: 1px solid var(--line); border-radius: 3px; }
@@ -2358,8 +2336,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 
 /* The top bar keeps to one line: app.js fitTopbar() steps these on while it would wrap. */
 .topbar.fit-1 .brand-name { display: none; }
-.topbar.fit-2 { gap: 6px 10px; } .topbar.fit-2 .meters { gap: 10px; } .topbar.fit-2 .meter-bar { width: 56px; } .topbar.fit-2 .modules button { padding: 6px 6px; }
-.topbar.fit-3 .meter-bar { display: none; }
+.topbar.fit-2 { gap: 6px 10px; } .topbar.fit-2 .modules button { padding: 6px 6px; }
+@media (min-width: 901px) { .topbar.fit-2 .meters > .meter { padding-left: 10px; padding-right: 10px; } .topbar.fit-3 .modules button { padding: 6px 4px; } } /* a phone's grid always counts as wrapped */
 .topbar.fit-4 .meter-label { display: none; }
 
 /* Who's aiming at a part this cycle: round initials stacked in a rail down the row's left edge
@@ -2776,9 +2754,9 @@ body.phase-wait .cmdline, body.phase-wait #command-input { box-shadow: 0 0 0 1px
 .mnode.server .mbars .you .hb-fill { fill: var(--you); stroke: none; }
 .mbars .hb-n { font: 600 9px var(--mono); }
 .mbars .srv .hb-n { fill: var(--amber); } .mbars .you .hb-n { fill: var(--you); }
-/* Top centre: who you are. Handle · class · level, the class's XP as a thin bar under it. */
-/* The *Level chip*: the level in a teal square, the handle over the class beside it, XP as a hairline under them. */
-.whoami { margin: 0 auto; display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--muted); }
+/* The *Level chip*: the level in a teal square, the handle over the class beside it, XP as a hairline under them. It leads
+   the right end (the *Two ends*: pages left; you and what you hold right, one gap between). */
+.whoami { margin: 0 0 0 auto; display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--muted); }
 .whoami .who-lv { width: 30px; height: 30px; flex: none; display: grid; place-items: center; background: var(--you); color: var(--bg); font: 700 16px var(--mono); border-radius: 2px; }
 .whoami .who-id { display: grid; row-gap: 2px; }
 .whoami #who-handle { color: var(--bright); font-size: 13px; font-weight: 600; line-height: 1; }
