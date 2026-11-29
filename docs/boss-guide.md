@@ -13,6 +13,43 @@ you interrupt it. **Cutting** means taking a part across a tick on the cycle its
 
 ## Floor 1
 
+### The Resident · every server's Core · the server's level
+
+**Overview.** The owner's process, a boss of the server's family, in three acts. Its beat is the **Backlash**: hit a
+part with an attack on the beat and it lashes back for at least a fifth of your max. The fight is what you fire on the
+beat, and where.
+
+**Abilities**
+- **Backlash** (every 4 cycles, on the board as *↩ −N if hit*): a command hit on a part with an attack lashes back for
+  its attack doubled, at least 20% of your max. A hit that breaks the part doesn't lash, nor do burns or helpers sent
+  before. A Decoy that bends your command onto a part lashes from that part.
+- **The ♛** holds half each act's Integrity, its ticks a part's.
+- Its family's own parts and tells.
+
+**Act 1 · Backlash**
+- *Strategy:* on the beat, fire a shield or buff, hit a part with no attack (the Lockbox, the Decoy, the Payload), or
+  break a part outright. Off the beat, hit as hard as you like.
+- *How you die:* a big key into a full part on the beat, every beat.
+
+**Act 2 · Watchdog**
+- *What happens:* every 5 cycles, while the ♛ stands above its next tick, every other part patches a ◆.
+- *Strategy:* take the ♛ across its tick early, then work the rest.
+
+**Act 3 · its family's**
+- *What happens:* each lash also does its family's thing, while the part that does it stands. Worm **Outbreak**:
+  hatches a fragment. Ransomware **Lockdown**: encrypts you. Ghostroot **Haunt**: Scrambles you. Botnet **Horde**: the
+  C&C fires its Volley. Cryptominer **Overclock**: the Rig's Hash lands and climbs. Logic bomb **Short Fuse**: 2 off the
+  Payload's fuse.
+- *Strategy:* break the part that does it first (the Replicator, Encryptor, Scrambler, C&C or Rig); the Payload you
+  may want blown.
+- *How you die:* one lash that lands twice.
+
+**Tips.** In blues at 12 a reader wins 60–81% by family, a player who never reads the beat 6–47% (docs/solo-bosses.md
+has the table). The Warden and the Sysop rarely win it: they die to the worm's fragments in act 1 and run out of time on
+the slow ones. The Hijacker struggles with the ransomware and the botnet.
+
+---
+
 ### RELAY-KING · SPRAWL-00's Core · level 5, open from level 3
 
 **Overview.** A worm crowned on a relay. Its Broadcast grows with every fragment on the board, so the fight is how fast
@@ -53,8 +90,9 @@ what isn't covered.
 
 **Abilities**
 - **Premium Paid**: each cycle one part is Insured, in board order (Policy ♛, Premium, Claims), the next tagged a cycle
-  ahead. The Insured part can't break, and what it took that cycle comes back at the cycle's end. A ◆ broken on it
-  stays broken. Never the last part standing.
+  ahead. The Insured part can't break, and what it took that cycle comes back at the cycle's end. Your direct hits on
+  it cost you a quarter of what they dealt (*PREMIUM DUE*); a burn's tick costs nothing. A ◆ broken on it stays broken.
+  Never the last part standing.
 - **Filed Early**: its charge (Overcharge, on the Claims) lands a cycle before the attack it rides, so it shows 2 cycles
   ahead, not 3.
 - **Surge** (Policy ♛, every 4), **Claim** (Claims, every 5), **Debit** (Premium, every 6): encrypts you, stacking,
@@ -63,10 +101,11 @@ what isn't covered.
 **Act 1 · Premium Paid**
 - *Strategy:* hit the part that was just Insured: it stays open for the next two cycles. Strip ◆ on the Insured part if
   you must; that sticks. Break the Premium early to stop the Debit.
-- *How you die:* hitting whatever's biggest, a third of your damage refunded, while the Debit stacks.
+- *How you die:* hitting whatever's biggest: a third of your damage refunded, a quarter of it billed to you, while the
+  Debit stacks.
 
 **Act 2 · Claim**
-- *What happens:* what an Insured part gets back also hits you.
+- *What happens:* everything an Insured part gets back hits you, burns included.
 - *Strategy:* never put damage on the Insured part. Hold, strip or shield on a cycle where nothing else is worth hitting.
 - *How you die:* one big hit on the Insured part comes straight back at you.
 
@@ -75,9 +114,8 @@ what isn't covered.
 - *Strategy:* the open part changes every cycle; follow it. Once one part breaks, only one of the two left is covered.
 - *How you die:* chasing one part through its covered cycles.
 
-**Tips.** A burn ticking on the Insured part comes back too, and in act 2 it hits you. It's sized for whites and blues a
-level behind you; at 7 that gear is short (it steps up at item level 7). Its own uniques aren't in yet; it pays the
-chain's pick of three.
+**Tips.** A burn ticking on the Insured part comes back too; in act 1 it costs you nothing, in act 2 it hits you.
+Its uniques are Standing Order and Beneficiary.
 
 ---
 
@@ -136,13 +174,13 @@ invoice.
   nothing, and the clock gains nothing.
 - **Ward** (Lockbox): while the Lockbox stands, the Demand loses at most 25% of its max a cycle.
 - **Surge** (Collector ♛, every 4).
-- **Leverage**: while a Demand stands, the Collector loses at most 10% of its max a cycle. The rest of a hit is lost.
+- **Leverage**: the Collector loses at most 30% of its max a cycle, Demand or not. The rest of a hit is lost.
 - **Missed payment**: a Demand broken while the Collector stands halves the clock.
 
 **Act 1 · Ransom Clock**
 - *Strategy:* work the Collector with hits that fit the cap. Let a Deadline land when the clock would run out before the
   Collector breaks; else call it off. The clock stops when the Collector breaks.
-- *How you die:* calling off every Deadline out of habit, or breaking the Demand first and halving the clock.
+- *How you die:* breaking the Demand to rush the Collector. The cap holds anyway, the clock halves, and the leaks stack.
 
 **Act 2 · Second demand**
 - *What happens:* a second Demand takes the Lockbox's seat, its Deadline on the same cycle as the first.
@@ -152,7 +190,120 @@ invoice.
 - *What happens:* the Lockbox is back, and every leak re-arms the Demand and rebuilds the Lockbox.
 - *Strategy:* never let the clock reach 0.
 
-**Tips.** Shields make letting Deadlines land cheap. Bastions can buy time almost for free.
+**Tips.** Shields make letting Deadlines land cheap. Bastions can buy time almost for free. In blues at 12 a reader wins
+four in five, a player who breaks the Demands about a quarter; area hits and burns that reach the Demands cost you
+clock (the Phantom wins 3 in 12).
+
+---
+
+### DEADBOLT · floor 2 lair · level 12
+
+**Overview.** A vault on a lock. A Mutex shields its Encryptor, and from act 2 a cast resets the pins. The fight is
+your interrupt: keep it for Tumblers.
+
+**Abilities**
+- **Encrypt** (Encryptor ♛, every 5): stacks damage on you every cycle until the Encryptor breaks.
+- **Lock** (Mutex): while it stands, the Encryptor carries a shield that takes hits first.
+- **Surge** (Pulse Node, every 4).
+- **Tells:** Deadbolt (its charge), Double Extortion (a cast), Overcharge, Key Rotation.
+
+**Act 1 · Lock**
+- *Strategy:* the Mutex, then the Pulse Node, then the Encryptor. Cut what you can.
+- *How you die:* hitting the shield while Encrypt stacks.
+
+**Act 2 · Tumblers**
+- *What happens:* every 8 cycles the Encryptor casts Tumblers. Compiled, a broken Mutex reboots at half, the lock comes
+  back at full and the pins spring on you for 45% of your Integrity.
+- *Strategy:* SIGINT every Tumblers. Its rhythm is SIGINT's cooldown, so spend it on nothing else while one is coming.
+- *How you die:* SIGINT gone on Double Extortion when Tumblers opens.
+
+**Act 3 · Double lock**
+- *What happens:* a second Mutex takes the Pulse Node's seat. The lock holds while either stands.
+- *Strategy:* both Mutexes, then the Encryptor.
+
+**Tips.** In blues at 12 a reader wins about two in three; a player who never interrupts, under a third. The Herder and
+the Hijacker rarely win it in blues.
+
+---
+
+### BACK ORIFICE · floor 2 lair · level 12
+
+**Overview.** A worm run from a C2 Node. In act 2 its ports take turns, and the C2 Node calls the roll.
+
+**Abilities**
+- **Replicate** (Replicator ♛): fragments that gnaw you. **Beacon** (C2 Node): fragments hit harder while it stands.
+- **Surge** (Pulse Node, every 4).
+- **Tells:** Spam Run (hatches two), Self-Update, Overcharge, Resync.
+
+**Act 1 · C2**
+- *Strategy:* the C2 Node, then the fragments as they come, then the Replicator.
+
+**Act 2 · Round robin**
+- *What happens:* one part is open and the next takes its turn every 3 cycles; the rest take 65%. Every 8 cycles the C2
+  Node casts Roll call. Compiled, every part's attack lands at once, doubled.
+- *Strategy:* hit the open part, and SIGINT every Roll call.
+- *How you die:* a Roll call on a full board.
+
+**Act 3 · Mirror**
+- *What happens:* a Mirror twins the Replicator in the Pulse Node's seat. Each reboots the other, twice.
+- *Strategy:* bring both low, then break them in the same three cycles.
+
+**Tips.** In blues at 12 a reader wins two in three, a player who never interrupts one in three. The Warden and the
+Sysop can't keep up with its fragments.
+
+---
+
+### PATCH TUESDAY · floor 2 lair · level 12
+
+**Overview.** A Patchwork worm: a Patcher that heals what you hurt, and in act 2 a forced restart on a timer.
+
+**Abilities**
+- **Patch** (Patcher ♛, every 3): heals the most damaged part. It takes over the Surge if the Pulse Node breaks first.
+- **Surge** (Pulse Node, every 4).
+- **Tells:** Rollup (its charge), and the Patchwork's others.
+
+**Act 1 · Patch**
+- *Strategy:* cut the Rollup on the Pulse Node's tick; push one part through the Patch.
+
+**Act 2 · Out of band**
+- *What happens:* a hit that takes a part across a tick is patched at once. Every 8 cycles the Patcher casts Forced
+  restart. Compiled, the Surge lands five times over.
+- *Strategy:* SIGINT every Forced restart. Cross both ticks in one hit, or break the Patcher first.
+- *How you die:* SIGINT spent elsewhere when the restart opens.
+
+**Act 3 · Hotfix**
+- *What happens:* the last part you break comes back once at 25%.
+- *Strategy:* save a big hit for it.
+
+**Tips.** In blues at 12 a reader wins seven in ten, a player who never interrupts three. The Warden and the Sysop
+rarely win it.
+
+---
+
+### SLEEPWALKER · floor 2 lair · level 12
+
+**Overview.** A Sleeper. It wakes on your first hit each act, and its Cell sounds the Alarm.
+
+**Abilities**
+- **Alarm** (Cell ♛): lands as it wakes, and when you wake a dozer.
+- **Surge** (Pulse Node, every 4).
+- **Tells:** Night Terror (its charge), and the Sleeper's others.
+
+**Act 1 · Dormant**
+- *Strategy:* open on the Cell; the Alarm comes either way.
+
+**Act 2 · REM**
+- *What happens:* every 4 cycles the healthiest part dozes and takes double; a hit on it wakes it and sounds the Alarm.
+  Every 8 cycles the Cell casts Sleep talk. Compiled, the Alarm lands six times over.
+- *Strategy:* SIGINT every Sleep talk. Wake a dozer only with a hit that's worth the Alarm.
+- *How you die:* one Sleep talk you let through.
+
+**Act 3 · Night Terror**
+- *What happens:* the dozer charges instead of waiting. A hit wakes it, calls the charge off and sounds the Alarm.
+- *Strategy:* take the Alarm or the charge, whichever is smaller.
+
+**Tips.** In blues at 12 a reader wins about three in four, a player who never interrupts one in four. The Sysop
+rarely wins it.
 
 ---
 

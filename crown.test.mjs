@@ -95,7 +95,7 @@ test("CENTRIFUGE's Sold: each sale heals the Rotor ♛ 10% of its max", () => {
   assert.match(boardMarkup(s), /Each sale heals the Rotor 10% of its max/);
 });
 
-test("SHAKEDOWN's Leverage: while a Demand stands the Collector ♛ loses at most 10% of its max a cycle", () => {
+test("SHAKEDOWN's Leverage: the Collector ♛ loses at most 30% of its max a cycle, and breaking a Demand doesn't lift it", () => {
   const s = boss('shakedown'), col = crown(s), cap = Math.round(col.max * FB.ransom.lever);
   col.armor = 0;
   assert.equal(leverLeft(s, col), cap);
@@ -104,13 +104,10 @@ test("SHAKEDOWN's Leverage: while a Demand stands the Collector ♛ loses at mos
   assert.match(boardMarkup(s), /Leverage\nBoss rule/);
   hold(s);
   assert.equal(leverLeft(s, col), cap, 'a new cycle, a new cap');
-  // No Demand, no cap.
+  // No Demand: the cap holds.
   for (const d of livingParts(s).filter((p) => p.deadline)) d.integrity = 0;
-  assert.equal(leverLeft(s, col), null);
-  const before = col.integrity;
-  hitServer(s, col, cap + 20);
-  assert.ok(before - col.integrity > cap);
-  assert.doesNotMatch(boardMarkup(s), /Leverage\nBoss rule/);
+  assert.equal(leverLeft(s, col), cap);
+  assert.equal(hitServer(s, col, cap + 20).dealt, cap);
 });
 
 test('the planner works SHAKEDOWN\'s ♛ while its Demand stands (BOSSES work.lead), where another boss\'s ♛ waits', () => {

@@ -53,7 +53,7 @@ everything else when you do something. An older save keeps everything it has; a 
 **By your level (your kit):** core skills at 1, 3, 5 and 7; the kit talent and routines at 5; the subclass, SIGINT and
 talents at 10; subclass skills at 12 and 14.
 
-**By the enemy's level:** mutations from a server level of 4; tells, levers and objectives from 6; champions from 8, a
+**By the enemy's level:** mutations from a server level of 4; levers from 6, tells and elites' clashes from 7, objectives from 8 (staggered 28 Nov: one new rule a level); champions from 8, a
 part's second tell from 17. RELAY-KING's Core is always open, its level on its card. Floor 2, KESSLER-FARM-00 and
 GLASSJAW's hub open as you trace your way to them. The director deals REPO MAN and the Hollow Choir on a traced server
 near their level.
@@ -480,10 +480,88 @@ Side by side, the earlier phase lands first and the later one merges main before
 - **Phase 3, PAGE NINE** (24 Nov): floor 1's chain boss in the Boss step's road server's Core, its letter at level 6, at
   your level from 6 to 8. *Premium Paid* (one part Insured a cycle in board order, the next shown; it can't break and
   gets back what it took), *Filed Early* (its charge lands a cycle before its attack), act 2 *Claim* (what comes back
-  hits you), act 3 *Double indemnity* (two Insured); its ledger art; its uniques wait (`noUniques`). Sized for whites and
+  hits you), act 3 *Double indemnity* (two Insured); its ledger art; its uniques, Standing Order and Beneficiary (6), came on 28 Nov as the mid-point chase. Sized for whites and
   blues a level behind (`long.dmg` 0.3, `bar` 0.9): the reader wins 59% at 6 and 19–38% at 7, where gear steps up at
   item level 7. A save holding the step from RELAY-KING's stand-in moves to PAGE NINE's server from level 6. The
   designer: "assume greens and whites a level behind, land pagenine". Filed Early's reading and acts 2 and 3 are my
   calls, unplayed.
 - **Discord linked** (24 Nov): `LINKS.discord` is the invite (discord.gg/KyBUKuDRF); the Feedback button and the end
   card open it.
+- **Phase 4, floor 2's bosses** (28 Nov; blues at their level, 12 seeds, read / misread / blind): each lair boss's act 2
+  brings a cast of its own on an 8-cycle rhythm (SIGINT's cooldown; `nativeacts.mjs ruleCast`), and the planner keeps
+  SIGINT for it. DEADBOLT *Tumblers* (a broken Mutex reboots, the lock comes back, 45% of your max) 68/59/30; BACK
+  ORIFICE *Roll call* (every part strikes at once, ×2; shut ports take 65%) 65/56/32; PATCH TUESDAY *Forced restart* (the
+  Surge ×5) 70/60/30; SLEEPWALKER *Sleep talk* (the Alarm ×6) 73/70/25. SHAKEDOWN's *Leverage* holds with the Demands
+  broken (30% of the Collector a cycle; breaking a Demand rushed it before): 82/70/27. MIRRORSHADE 73/38/10 and
+  CENTRIFUGE (14) 66/33/23 untouched. A floor 2 row in genesim.test.mjs; their sheets in docs/boss-guide.md. The audit's
+  `nb-patchtuesday` is `nb-patchday`. Per subclass (of 12): the Warden and the Sysop 0–1 on the worms and MIRRORSHADE,
+  the Sysop 0 on SLEEPWALKER, the Herder 3 and the Hijacker 0 on DEADBOLT, the Phantom 2–3 on SHAKEDOWN and CENTRIFUGE;
+  flagged, not tuned. My calls, unplayed: each cast, its size, and SHAKEDOWN's cap. **The Resident is next** (not
+  started): at 12 the blind bot matches or beats the reader for every family (worm 75/75/78, ransomware 47/44/38,
+  ghostroot 75/72/84, botnet 81/84/91; cryptominer and logic bomb 100 for all), solved.mjs not yet checked.
+- **Phase 4, the Resident** (28 Nov; blues, 12 seeds, read / misread / blind at 12): every floor 1–2 family in three acts,
+  act 3 its nature on each lash: ghostroot **Haunt** (Scrambles you), botnet **Horde** (the C&C's Volley), cryptominer
+  **Overclock** (the Hash lands and climbs), logic bomb **Short Fuse** (2 off the fuse), beside the worm's Outbreak and
+  the ransomware's Lockdown (`acts.mjs LASH_VERBS`). Why the Backlash never separated: the planner dodged it even blind
+  (read under `ignores`, not `answers()`), and the lash cost less than the dodge. It now lands at least 20% of your max
+  (`ACTS.max`), read under `answers()`, through a Decoy's bend. Worm 75/68/47, ransomware 60/60/34, ghostroot 66/49/27,
+  botnet 69/29/6, cryptominer 81/45/13, logic bomb 79/45/14; acts 13–20 cycles (`bar` per family). Off band: ransomware
+  90 at 8 and 52 at 5, worm 96 at 5 (below 10 it's the four classes). solved.mjs's incoherence was the same dodge, plus
+  the 80-cycle cap: at 14 the Bastion's planner still loses on time (uncapped, the Warden wins the ransomware's in 74–85
+  cycles); at 10 the planner now beats the kit and blind players in every class. Per subclass (of 12): the Warden and the
+  Sysop 0–1 on the worm, ransomware and ghostroot (fragments kill them in act 1; the rest is the cap), the Sysop 0 on the
+  botnet and cryptominer, the Hijacker 0–3 on the botnet and ransomware; flagged, not tuned. A genesim row at 12; the
+  sheet in docs/boss-guide.md. The botnet's Resident wears the cobra, the cryptominer's and logic bomb's the strongbox
+  (their art). My calls, unplayed: the four act 3s and the lash's size. Waits on the designer fighting each family once.
+- **The first 30 minutes** (28 Nov; the pacing bot, 4 classes × 3 seeds, fresh saves to level 6). Before: every
+  floor-1 family by level 3 in all 12 runs (the Ghostroot is veiled below 3, by design), but about one fight in ten has
+  three parts, the first at level 2 to 4 (12% of wild fights at 1–5); a mutation first at 3–5 (2 runs met none by 5);
+  thirds met: the Mirror in all, the Lockbox, Decoy, Zip Bomb and Hotspot in some. Why: SPRAWL-00 deals most fights to
+  5 (its rings are levels 1–3), and its level-3 ring rolls the plan's 70% three-part share less the one-stranger rule.
+  After: a stray in the outer ring brings three parts when its family has a third open (`CONFIG.zone.fullFrom`): the
+  first three-part fight at level 2 in 11 of 12 runs (3 in the other), 15 a run to level 5 (10 before), the Lockbox
+  met in 11 runs (10). No new rule. Mutations are unchanged.
+- **Adware and Scareware** (28 Nov), from the kept roster, as room bodies (families.mjs: only a room rolls them, by
+  author, level and floor). Adware (TOLLGATE, floors 1–2, from 3): the Ad Spawner's Ads, 3 alive at most, none after
+  cycle 12; each live Ad lifts the Popup's Pop 30% (*+N ▸ POP* on its row); the first 4 broken pay 4 credits each.
+  Scareware (PALEMASK, floor 2, from 8): the Alert's False Alarm is a bluff half the time, never the first; a bluff lands
+  plain and an answer on it is spent (*BLUFF*); the beat lamp by the cycle, a real chip pulsing with it, a bluff
+  flickering off it (opacity only, while the fight is on screen). Their sounds and themes are the Trojan's and the
+  Ghostroot's until the designer hears their own. Phone audit (a level-12 fight, three runs each): 25–31 frames a
+  second before and after, desk 17 both. My calls, unplayed: the 30% lift, the 4-credit pay, the bluff share, the
+  lamp's 1-second beat.
+- **Elites' two clocks** (28 Nov; `solved.mjs` elites, 12 a cell, the four classes' average, planner against a first
+  try, learner 30): before 87/94 at 7, 88/88 at 10, 86/80 at 14. Once a fight an elite with a clash times a one-off
+  Overcharge on another attacker onto its seal's or cast's cycle (tells.mjs `twoClocks`; it comes in 30 of 31 clash
+  fights), a red clock on both chips. After 89/92 at 7, 92/84 at 10, 92/81 at 14: a gap of 8 to 11 points at 10 and
+  14, none at 7, where the kit player (no tells read) wins every elite: the elites at 7 are too soft for any read to
+  matter. Not yet clear, because the planner answers both clocks in only about one fight in five: the seal's part wears
+  4–5 ◆ with 3 cycles' warning, and cutting the Overcharge needs its part brought to a tick ahead. Teaching it that is
+  tuning against the bot, so it waits on the designer's play. Ordinary fights untouched. **PAGE NINE now** (read /
+  misread / blind, 6 seeds × 8 subclasses): 63/54/79% at 6, 75/67/50% at 7, 83/92/75% at 8. Level 7 is no longer a wall
+  (19–38% in the Phase 3 log), but at 6 blind play beats reading.
+- **PAGE NINE, blind loses** (29 Nov; blues at your level, read / misread / blind, 8 subclasses). Why blind won at 6:
+  the planner never read Insured (its aim checked it, then a class plan or proc retargeted onto it), so reader and
+  blind both fed it and ate the same ~110 a fight from act 2's Claim, and act 1's refund only slowed anyone. Now the
+  planner never hits the Insured part (`heedFloor`), and in act 1 a direct hit on it bills you a quarter of what it dealt
+  (*PREMIUM DUE*; a burn's tick pays nothing; `FB.prem.paid`); `bar` 0.9 → 1.2 so the acts run 15–20 cycles (13/13/20
+  before, 11/13/16 once the reader stopped wasting hits). Before (6 seeds) 63/54/79 at 6, 75/67/50 at 7, 83/92/75 at 8;
+  after (12 seeds) 92/42/0, 100/63/4, 94/50/2. The Infiltrators win 8–9 of 12 at 6 and 8 (their burns tick on the
+  Insured part); a level behind, blues 75/17/0, 67/17/0, 75/25/0 and whites the same but 29% read at 8 (before 29); the
+  Infiltrators 0–3 of 6 there at 7–8. Phone audit (level
+  6, fight): 23.8 → 24.4 frames a second, desk 10.6 → 10.8. My calls, unplayed: the quarter and the bar.
+- **Motivation fixes** (29 Nov, from the demo audit; the designer's picks): (1) the Feedback report carries a **play
+  timeline** (`timeline.mjs`): minutes of logged-on play to each level, each boss's first kill, floor, chain step and
+  the end card, every disconnect, the last thing done and when, the class and subclass; nothing is sent. (2) **Rested**
+  on the Level chip as *Ghost + tick* (picked over *Ghost* and *Dashes*), its rule in the tooltip, and one line back
+  from half an hour away (*Back after 14 h: Rested +N XP, Halcyon retainer +N credits.*). Numbers unchanged. A phone
+  hides the Level chip, so it shows no band. (3) The **end card** in the designer's order: *End of the demo* large,
+  the stats, CENTRIFUGE's drop, *In the full game* spelled out (floors 3–8, levels to 50, Implants from 15, subclass
+  skills to 38; the designer: words over icons here), *Your save carries over.*, Follow on itch.io filled first.
+  Crew bosses at 18 was dropped: KESSLER-FARM-00's open at 7 in the demo. *Floor 3 and below…* is gone (the list says
+  it). Whether the drop stays on the card is still the designer's call. (4) **Goals the demo can't finish** are *Full
+  game* (`achievements.mjs demoReach`, the median run at the pace table's 7 hours to 14): One Way and Turnout (a run
+  has about 2 Hunter chase boards on floor 2, 6 wins with refills), Dray and Tailgate (past the cap; 10 contracts),
+  On Retainer, Curator (99 uniques at or under 14), Rack Down and Quarantine's 25 (12 and 16 wins), Bloodhound (22
+  servers on floors 1–2), Squatter's Rights. Street Atlas, Dead End, Waybill and Regular stay in reach. Out of Goals,
+  Nearly there and pins; their Ledger lines say *Full game*.

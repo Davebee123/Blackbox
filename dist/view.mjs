@@ -1,11 +1,12 @@
 // Markup builders. Pure functions of state; they never change it.
 import { chipTheme } from './chipfx.mjs'; // a part's themed chips (docs/ui.md The fight board)
+import { brewMarkup } from './brews.mjs'; // an armed skill's brew, on its key
 import { masteryLine } from './mastery.mjs';
 import { componentsOf } from './salvage.mjs';
 import { glyph } from './glyphs.mjs';
 import { TELL_ICON } from './recap.mjs';
-import { actInfo, actBar } from './acts.mjs';
-import { robinOpen, robinIn, dozer } from './nativeacts.mjs';
+import { actInfo, actBar, lashVerb, LASH_VERBS } from './acts.mjs';
+import { robinOpen, robinIn, dozer, NATIVE } from './nativeacts.mjs';
 import { FB, BUYER, nextBuyer, insuredAt, dumpOf, topFrame, canCall, frames, leakOf, depthOf, pendingOf, tradeOf, voteOf, forkOf, nodesOf, camerasOf, hatchers, parentOf, leverLeft, rollTo } from './floorbosses.mjs';
 import { glyphMarkup } from './protocol-glyphs.mjs';
 import { isLive, liveCount, memoryCap, memoryCost, joinCost, MEMORY } from './memory.mjs';
@@ -54,7 +55,7 @@ import { shownHidden, flagged as hiddenFlagged, items as kitOf, HIDDEN, leadOf, 
 import { floorsOf, graphOf, locAt, hiddenAt, exitOpen, floorOfSlot, floorName, FLOOR, canDescend, waypointOf, holderOf } from './floors.mjs';
 import { ROOT, ROOT_RULES, rootOf, rootProgress, procOf, freeOfMemory } from './root.mjs';
 import { situationOf } from './situations.mjs';
-import { SETS, setOf, setCard, activeSets, piecesOf, greenOf, sourceText, seesRare, tierLine, rebaseLevel, rebasedStats } from './sets.mjs';
+import { SETS, setOf, setCard, activeSets, piecesOf, greenOf, sourceText, seesRare, tierLine, rebaseLevel, rebasedStats, SET_PITY, SET_LOOT, SET_EVENT } from './sets.mjs';
 import { earnedOf, cellsOf, pinsOf, PIN_MAX } from './earned.mjs';
 import { logGo, homeOfUnique } from './collection.mjs';
 import { tellTip, gearLive, cycleGear, gearOnParts, partTip, partCue, partRead, partLinks, lockOf, wardOf, GEAR_ICON, DAMPED, answerLine, helperPlan, beatCopy } from './fightread.mjs';
@@ -64,13 +65,13 @@ import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
 import { chipRate, leavesIn, LEAVE_MS, fighting, fmtLeft, bountyOf, tellOf, quirkLine, labelOf, sendersOf, senderGrade, sendsAt, streakOf, streakMult, STREAK, daemonChance, SCOUTED, KINDS as INV_KINDS, scoutedLine, sendTop } from './invasion.mjs';
-import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE } from './gear.mjs';
+import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
-import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow } from './combat.mjs';
+import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
-import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem } from './combat.mjs';
+import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line } from './data.mjs';
@@ -413,7 +414,7 @@ function leanRow(s) {
   const L = s.encounter?.leaning, x = L && LEANINGS[L.id];
   if (!x) return '';
   const lit = !!leanShown(s.encounter), paid = L.paid || 0;
-  return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k">${glyph(x.glyph, 'hg-ico')}Leaning</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}<b class="lean-n">+${paid}</b></span></span></div>`;
+  return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k">${glyph(x.glyph, 'hg-ico')}Server</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}${paid ? `<b class="lean-n">+${paid}</b>` : ''}</span></span></div>`; // its count once it has paid, never +0
 }
 // Your gear's conditional rules (fightread.mjs gearLive): a chip each, lit while its condition holds, dim while it
 // doesn't, struck through once a once-a-fight one is spent. Only what you have equipped; nothing when none wait on a
@@ -442,8 +443,9 @@ function tellChip(s, i, c, k = '', to = null) {
   const sig = usable(s).includes('sigint') && (i.tell === 'cast' || (i.tell === 'charge' && sigintCharges(s)));
   // A price in your Integrity reads in threat red, a seal's ◆ in steel.
   const kindOf = i.tell === 'seal' ? ' tl-armor' : (i.tell === 'charge' && ['damage', 'encrypt'].includes(i.effect)) || (i.tell === 'cast' && ['loud', 'haste'].includes(i.does)) ? ' tl-price' : '';
-  return `<div class="intent tell t-${esc(i.tell)}${i.effect === 'replicate' ? ' replicate' : ''} ${c === 0 ? 'now' : ''} ${open ? 'win' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tellTip(s, i, c, to))}">`
+  return `<div class="intent tell t-${esc(i.tell)}${i.effect === 'replicate' ? ' replicate' : ''}${i.scare ? ` scare-${i.scare}` : ''} ${c === 0 ? 'now' : ''} ${open ? 'win' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tellTip(s, i, c, to))}">`
     + `<div class="tl-kick"><span class="ico" ${icon(TELL_ICON[i.tell])}></span><span class="tl-kind">${TELL_KICK[i.tell] || ''}</span>${sig ? `<span class="ico tl-sig" ${icon('interrupt')} aria-label="SIGINT stops it"></span>` : ''}${open ? '<b class="tl-win">NOW</b>' : `<span class="tl-when">${c ? `in ${c}` : 'now'}</span>`}</div>`
+    + (i.clocks ? `<i class="tl-clocks" title="${esc(`Two clocks\nElite\nThis lands on the same cycle as another tell, on another part. One command answers one.${answerLine('Answer the other a cycle early.')}`)}">${glyph('clock')}</i>` : '')
     + `<div class="tl-main"><b>${esc(i.name)}</b><small class="tl-what${kindOf}${i.copy ? ` copy${i.copy.dear ? ' dear' : ''}` : ''}">${esc(what)}</small></div>`
     + `${to ? `<small class="at">→ ${esc(to)}</small>` : ''}</div>`;
 }
@@ -483,6 +485,14 @@ function bendChip(i, c, k = '') {
 }
 // A P4 boss's Backlash (acts.mjs): a dashed red chip on each part with an attack, in the columns the beat falls in, with
 // what the lash costs. Its tooltip: the rule, and the answer.
+// Adware's marks (families.mjs roomIntents): an Ad's red +N ▸ POP in the Popup's column, and the Ad Spawner's beats.
+function adChip(i, c, k = '') {
+  const when = bendWhen(c), cls = `${c === 0 ? ' now' : c === 1 ? ' next' : ''}`, at = k ? `data-k="${esc(k)}"` : '';
+  if (i.effect === 'adpop') return `<div class="intent adpop${cls}" ${at} title="${esc(`Pop boost\nAd\nWhile this Ad lives, the Popup's Pop deals ${i.amount} more when it lands, ${when}.${answerLine('Pop it before then.')}`)}"><b>+${i.amount}</b><small>▸ POP</small></div>`;
+  const tip = i.effect === 'adspawn' ? `Spawn\nAd Spawner\nAn Ad joins the board ${when}.${answerLine('Break the Ad Spawner to stop it.')}`
+    : i.effect === 'adcap' ? `Capped\nAd Spawner\n3 Ads are alive, so none spawns ${when} unless one breaks first.` : `Ads end\nAd Spawner\nNo Ads spawn after cycle 12.`;
+  return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? '+ AD' : i.effect === 'adcap' ? 'capped' : 'ads end')}</b></div>`;
+}
 function lashChip(i, c, k = '') {
   const tip = `Backlash, ${bendWhen(c)}. A beat: hit this part with a command then and it lashes back for ${i.amount}${i.also ? `, with its ${i.also}` : ''}${i.plus ? `, and ${i.plus}` : ''}. A hit that breaks it doesn't.${answerLine('Hit a part with no attack, break one, or fire a shield or buff then.')}`;
   // The *Return chip*: hatched, pointing back at you, so it never reads as one of the part's attacks.
@@ -517,6 +527,7 @@ function attackChip(i, c, k = '', to = null) {
   if (i.trade) return tradeChip(i, c, k);
   if (i.effect === 'mirror') return bendChip(i, c, k);
   if (i.effect === 'backlash') return lashChip(i, c, k);
+  if (['adpop', 'adspawn', 'adcap', 'adend'].includes(i.effect)) return adChip(i, c, k);
   if (i.packed) i = { ...i, syn: false, scrape: false, bad: false, taps: 0 };
   return `<div class="intent ${c === 0 ? 'now' : c === 1 ? 'next' : ''}${i.held ? ' held' : ''}${chipCls(i)}${i.bk ? ' to-bk' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(i.name)}: ${effectLabel(i)} ${i.bk ? 'to the Backup' : to ? `at ${esc(to)}` : i.packed && !['damage', 'fuse'].includes(i.effect) ? '' : effectTarget[i.effect] || ''}${heldTip(i)}${esc(i.packed ? '' : chipTip(i))}">${i.bk ? glyph('backup', 'bk-ico') : `<span class="ico" ${icon(ICON[i.effect])}></span>`}${heldMark(i)}<b${longChip(i) ? ' class="long"' : ''}>${esc(i.name)}</b><i class="code${longChip(i) ? ' long' : ''}">${esc(attackCode(i.name))}</i><small>${effectLabel(i)}</small>${i.syn ? '<em class="synmark">SYN</em>' : ''}${i.scrape ? `<em class="scrapemark" title="Takes your buffs">${glyph('scraper')}</em>` : ''}${i.bad ? '<em class="badmark" title="Cracks your next heals">▦</em>' : ''}${i.taps ? `<em class="tapmark">${i.tap}/${i.taps}</em>` : ''}${to ? `<small class="at">→ ${esc(to)}</small>` : ''}</div>`;
 }
@@ -604,6 +615,10 @@ const pieceSource = (s, u) => {
   const src = (u.sources || [])[0];
   if (src?.kind === 'guard') return `${collSource(s, src)} · floor ${floorOfLayer(src.layer || 1)}+ · <span class="coll-odds" title="${esc('The chance its next kill drops it. Each kill without one adds to it while you lack its piece.')}">${Math.round(guardSetChance(s, src.id) * 100)}% a kill</span>`;
   if (src?.kind === 'story') return `${esc(collSource(s, src))} · Lv ${u.level}`;
+  if (SET_PITY[setOf(u.id)?.id] && ['lair', 'thread'].includes(src?.kind)) { // a slow set (sets.mjs SET_PITY): its next chance, its pity on top
+    const ctx = { kind: src.kind, floor: Array.isArray(src.floor) ? src.floor[0] : src.floor }, odds = SET_LOOT[src.kind], ev = SET_EVENT[src.kind] || 'kill';
+    return `${esc(sourceText(src, SOURCE_NAMES))} · Lv ${u.level}+ · <span class="coll-odds" title="${esc(`The chance the next ${ev} drops a piece: ${Math.round(odds.chance * 100)}%, +${Math.round((odds.pity + SET_PITY[setOf(u.id).id]) * 100)}% for each ${ev} without one while you lack a piece.`)}">${Math.round(setChance(s, ctx) * 100)}% a ${ev}</span>`;
+  }
   return `${esc((u.sources || []).map((x) => sourceText(x, SOURCE_NAMES)).join(', '))} · Lv ${u.level}+`; // the loot plan's sources (sets.mjs)
 };
 const SOURCE_NAMES = { boss: (id) => BOSSES[id]?.name || id, lineage: (id) => FAMILIES[id]?.name || id, author: (id) => AUTHORS[id]?.name || id, puzzle: (id) => PUZZLES[id]?.name || id };
@@ -631,11 +646,11 @@ export function partAbout(p, v = null, s = null) {
 function nativeTags(s, p) {
   const e = s.encounter, v = e.virus, out = [], tag = (label, tip) => out.push(`<span class="tag hot" title="${esc(tip)}">${label}</span>`);
   const cyc = (n) => `${n} ${n === 1 ? 'cycle' : 'cycles'}`;
-  if (v.tumblers && p.lockMax && livingParts(s).some((m) => m.lock === p.id)) tag('tumblers', `Tumblers\nBoss rule\nA Deadbolt that lands locks the ${p.name} again at full.${answerLine('Cut the Deadbolt.')}`);
+  if (v.tumblers && p.lockMax && livingParts(s).some((m) => m.lock === p.id)) tag('tumblers', `Tumblers\nBoss rule\nEvery ${NATIVE.tumblers.every} cycles the ${p.name} casts Tumblers. Compiled, it reboots a broken Mutex, locks the ${p.name} again and hits you for ${Math.round(NATIVE.tumblers.hit * 100)}% of your Integrity. A Deadbolt that lands relocks it too.${answerLine('Keep SIGINT for Tumblers.')}`);
   const open = v.robin && p.kind === 'system' ? robinOpen(s) : null;
-  if (open === p) { const n = robinIn(s); tag(`open ${n}`, `Round robin\nBoss rule\nThe ${p.name} is open and takes full damage. The other parts take half. The turn moves on in ${cyc(n)}.${answerLine('Hit the open part.')}`); }
-  else if (open) tag('½', `Round robin\nBoss rule\nThe ${p.name} is shut and takes half damage. The ${open.name} is open.${answerLine('Hit the open part.')}`);
-  if (v.oob && p.attack?.effect === 'heal') tag('oob', `Out of band\nBoss rule\nWhen your hit takes a part across a tick, the ${p.name} patches it at once for ${p.attack.amount}.${answerLine('Cross both ticks in one hit, or break the Patcher first.')}`);
+  if (open === p) { const n = robinIn(s); tag(`open ${n}`, `Round robin\nBoss rule\nThe ${p.name} is open and takes full damage. The other parts take ${Math.round(NATIVE.robin.shut * 100)}%. The turn moves on in ${cyc(n)}. Every ${NATIVE.robin.cast} cycles the C2 Node casts Roll call, and every part strikes at once.${answerLine('Hit the open part, and SIGINT Roll call.')}`); }
+  else if (open) tag('⅔', `Round robin\nBoss rule\nThe ${p.name} is shut and takes ${Math.round(NATIVE.robin.shut * 100)}% damage. The ${open.name} is open.${answerLine('Hit the open part.')}`);
+  if (v.oob && p.attack?.effect === 'heal') tag('oob', `Out of band\nBoss rule\nWhen your hit takes a part across a tick, the ${p.name} patches it at once for ${p.attack.amount}. Every ${NATIVE.oob.cast} cycles it casts Forced restart, and the Surge lands ×${NATIVE.oob.restart}.${answerLine('Cross both ticks in one hit, or break the Patcher first. SIGINT Forced restart.')}`);
   if (v.hotfix === true && p.core) tag('hotfix', `Hotfix\nBoss rule\nThe last part you break this act comes back once at 25%.${answerLine('Save a big hit for the last part.')}`);
   if (dozer(s) === p) {
     const a = livingParts(s).find((x) => x.attack?.alarm), alarm = a ? ` and sounds the Alarm for ${a.attack.amount}` : '';
@@ -696,10 +711,10 @@ function partTags(s, p) {
   // The solo bosses (docs/solo-bosses.md): the ♛ part, RELAY-KING's Broadcast, REPO MAN's Liens, HOLLOW CHOIR's Round.
   const v = e.virus;
   if (p.core && p.integrity > 0) tags.push(`<span class="tag hot crown" title="${esc(`${p.name}\nBoss part\nIt carries the boss's signature. Break every part to end the act.`)}">♛</span>`);
-  // The act rules on the board (combat.mjs bossPhases): RELAY-KING's Crown Hop and Flood, the Resident's Outbreak or Lockdown.
+  // The act rules on the board (combat.mjs bossPhases): RELAY-KING's Crown Hop and Flood, the Resident's act 3.
   if (p.core && p.integrity > 0 && v.hop === true) tags.push(`<span class="tag hot" title="${esc(`Crown Hop\nBoss rule\nWhen the ${p.name} crosses half, the ♛ hops to the healthiest other part, and the two swap how full they are. Once this act.${answerLine('Bring the other parts down first, so the swap gives little back.')}`)}">${glyph('relay')}hop</span>`);
   if (p.broadcast && p.integrity > 0 && v.flood) tags.push(`<span class="tag hot" title="${esc(`Flood\nBoss rule\nEach ${p.attack?.name || 'Broadcast'} that lands hatches a fragment on every part, up to ${CONFIG.fragmentCap} on the board.${answerLine('Cut the Broadcast, or break parts before it lands.')}`)}">flood</span>`);
-  if (p.core && p.integrity > 0 && (v.outbreak || v.lockdown)) tags.push(`<span class="tag hot" title="${esc(v.outbreak ? `Outbreak\nBoss rule\nEach Backlash also hatches a fragment.${answerLine('Stay off the beat.')}` : `Lockdown\nBoss rule\nEach Backlash also encrypts you while the Encryptor stands.${answerLine('Stay off the beat, or break the Encryptor first.')}`)}">${v.outbreak ? 'outbreak' : 'lockdown'}</span>`);
+  { const k = p.core && p.integrity > 0 && lashVerb(v), L = k && LASH_VERBS[k]; if (L) tags.push(`<span class="tag hot" title="${esc(`${L.name}\nBoss rule\n${L.rule}${answerLine(L.answer)}`)}">${L.name.toLowerCase()}</span>`); } // the Resident's act 3, its family's (acts.mjs)
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
   if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection that lands or is cut clears them.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Take ◆ off with strips, burns or helpers, and cut the Collection.')}`)}">§${n}</span>`); }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
@@ -716,7 +731,7 @@ function partTags(s, p) {
     tags.push(`<span class="tag you burn-tag" title="${esc(tip)}">${esc(name)}${mine.length > 1 ? ` ×${mine.length}` : ''} · ${dmg}</span>`);
   }
   if (e.helpers?.some((h) => h.target === p.id)) tags.push(`<span class="tag daemon" title="Your helper hits it every cycle">helper</span>`);
-  for (const [text, tip, kind] of bodyTags(s, p)) tags.push(`<span class="tag ${kind}" title="${esc(tip)}">${esc(text)}</span>`); // a server room's bodies (families.mjs)
+  for (const [text, tip, kind] of bodyTags(s, p)) tags.push(`<span class="tag ${kind}" title="${esc(tip)}">${kind === 'adpay' ? glyph('credits', 'tag-ico') : ''}${esc(text)}</span>`); // an Ad's pay: the credits icon // a server room's bodies (families.mjs)
   // A packed part: no tag of its own rule says what it is. Its ??? tag, its veil and what you put on it stay.
   return (pk ? tags.filter((t) => /^<span class="tag (packed|you|daemon)\b/.test(t) || t.includes(`title="${VEIL_NOTE}"`)) : tags).join('');
 }
@@ -771,7 +786,7 @@ function floorTags(s, p) {
   // PAGE NINE: Insured now, and next.
   if (v.prem) {
     const now = insuredAt(s).includes(p), next = !now && insuredAt(s, 1).includes(p);
-    if (now) tag('hot insured', `Insured\nBoss rule\nDamage on the ${p.name} comes back at the end of this cycle, and it can't break.${v.prem.claim ? ' What comes back hits you too.' : ''}${answerLine('Hit a part that isn\'t Insured.')}`, 'insured');
+    if (now) tag('hot insured', `Insured\nBoss rule\nDamage on the ${p.name} comes back at the end of this cycle, and it can't break.${v.prem.claim ? ' What comes back hits you too.' : ' Your direct hits on it cost you a quarter of what they deal.'}${answerLine('Hit a part that isn\'t Insured.')}`, 'insured');
     if (next) tag('insured', `Insured next\nBoss rule\nThe ${p.name} is Insured next cycle. Cover moves in order: Policy, Premium, Claims.`, 'next');
   }
   if (p.gavel && p.attack && v.bid) {
@@ -787,7 +802,7 @@ function floorTags(s, p) {
     tag(L <= 3 ? 'hot ransom' : 'ransom', `Ransom Clock\nBoss rule\nIt leaks ${n} (${Math.round(k * 100)}% of your max) ${when(L - 1)}, then restarts at ${FB.ransom.restart}. Each leak in an act takes ${Math.round(FB.ransom.grow * 100)}% more than the last, up to ${Math.round(FB.ransom.most * 100)}%, and each act starts a new clock. Breaking a Demand while the Collector stands halves the time left. A Deadline that lands adds ${FB.ransom.pay} cycles. One you call off buys nothing.${v.ransom.notice ? ' Each leak re-arms the Demand and brings the Lockbox back.' : ''}${answerLine('Let a Deadline land when the clock would run out first.')}`, `${glyph('clock')}${L}`);
   }
   const lev = leverLeft(s, p);
-  if (lev != null) tag(lev <= 0 ? 'hot' : '', `Leverage\nBoss rule\nWhile a Demand stands, the ${p.name} loses at most ${Math.round(FB.ransom.lever * 100)}% of its max a cycle: ${lev} more this cycle. The rest of a hit is lost.${answerLine('Fit your hit to the cap, or spend the big one on a Demand.')}`, `cap ${lev}`);
+  if (lev != null) tag(lev <= 0 ? 'hot' : '', `Leverage\nBoss rule\nThe ${p.name} loses at most ${Math.round(FB.ransom.lever * 100)}% of its max a cycle: ${lev} more this cycle. The rest of a hit is lost.${answerLine('Fit your hit to the cap. Keep the Demands standing.')}`, `cap ${lev}`);
   if (p.syncOnly && v.surf) {
     const shut = e.cycle % 2 === 1, d = dumpOf(s);
     tag(shut ? 'hot window' : 'window', `Replay\nBoss rule\nThe Sync Window ${shut ? 'is shut this cycle and opens next cycle' : 'is open this cycle'}. The ${p.name} takes damage only from commands fired in it, and logs each one fired outside it: ${e.keylog || 0} of ${FB.surf.log}. At ${FB.surf.log} its Dump plays back ${d ? `your ${ABILITIES[d.id]?.name || d.id} for ${d.amount}` : 'your last logged command'}${v.surf.dumps ? `, ${Math.round(FB.surf.grow * v.surf.dumps * 100)}% harder for the Dumps before it` : ''}. Each Dump that plays your command back makes the next ${Math.round(FB.surf.grow * 100)}% bigger.${v.surf.top ? ' The log never clears now.' : ''}${answerLine('Fire at it in the window. On a shut cycle, hold or fire small.')}`, `${shut ? 'shut' : 'open'} · ${e.keylog || 0}/${FB.surf.log}`);
@@ -965,8 +980,10 @@ export function boardMarkup(s, selected, preview = null) {
   // A rule of yours that holds on odd (or even) cycles marks the columns it is live in (fightread.mjs cycleGear).
   const gearCyc = (c) => { const names = fighting ? cycleGear(s, e.cycle + c) : []; return names.length ? `<i class="gcyc" title="${esc(`${list2(names)}: live on cycle ${e.cycle + c}.`)}">${glyph('clock')}</i>` : ''; };
   const live = fighting ? gearLive(s) : [], onParts = gearOnParts(live);
+  // Scareware's beat lamp (tells.mjs TELL.bluff): a real False Alarm's chip pulses with it, a bluff's flickers off it.
+  const lamp = fighting && e.virus?.tells?.list?.some((t) => t.bluffs) ? `<i class="scare-lamp" title="${esc(`Beat lamp\nScareware\nA real False Alarm pulses with this lamp. A bluff flickers off its beat.${answerLine('Cut the ones on the beat.')}`)}"></i>` : '';
   const head = `<div class="brow bhead"><div class="bcell bname">Part</div>
-    <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: fire your command while the bar is here for +${Math.round(CONFIG.sync.bonus * 100)}% damage. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
+    <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${lamp}${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: fire your command while the bar is here for +${Math.round(CONFIG.sync.bonus * 100)}% damage. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
     ${[1, 2, 3].map((c) => `<div class="bcell${gearCyc(c) ? ' gear-cyc' : ''}">+${c}${gearCyc(c)}${quietCol(c) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div>`).join('')}</div>`;
   // Your row mirrors the parts: what you'll do in each upcoming cycle.
   const cutNote = (q) => { const x = q?.target && e.ticked ? crossBy(s, q.ability, part(s, q.target)) : null; return x === 'cut' ? ' <small class="cuts">cuts</small>' : x === 'both' ? ' <small class="cuts">cuts · −tick</small>' : x === 'waste' ? ' <small class="cuts waste">−tick</small>' : ''; };
@@ -1058,7 +1075,7 @@ export function boardMarkup(s, selected, preview = null) {
     const cueTag = cue ? `<span class="pcue"${cue.link ? ` data-link="${esc(cue.link)}"` : ''}>${glyph(cue.icon, 'pcue-ico')}${esc(cue.text)}</span>` : '';
     const guard = alive(p) ? guardMarks(s, e.virus, p, fc) : '';
     const gearMark = onParts[p.id] ? `<span class="gpart" title="${esc(`${list2(onParts[p.id])}: live on the ${p.name} now.`)}">${glyph('protocol')}</span>` : '';
-    return `<button type="button"${fade} class="brow bpart ${dissolving(p) ? 'dying' : ''} ${selected === p.id ? 'selected' : ''} ${nowHit ? 'now' : ''} ${p.maxArmor && !p.armor ? 'cracked' : ''}${frozenNow(s, p) && !packed(s, e.virus, p) ? ' frozen' : ''}${asleep(p) && alive(p) && !packed(s, e.virus, p) ? ' standby' : ''}${alive(p) && Object.values(GENES).some((g) => g.lever && g.carried(p)) ? ' lever' : ''} ${marks.map((k) => 'm-' + k).join(' ')}${fighting && progExc(s, p) ? ' m-exc' : ''}" data-target="${esc(p.id)}"${chipTheme(p.name) && !packed(s, e.virus, p) ? ` data-th="${chipTheme(p.name)}"` : ''} ${fighting ? '' : 'disabled'} title="Target ${esc(p.name)}: ${spike}">
+    return `<button type="button"${fade} class="brow bpart ${dissolving(p) ? 'dying' : ''} ${(preview?.target || selected) === p.id ? 'selected' : ''} ${nowHit ? 'now' : ''} ${p.maxArmor && !p.armor ? 'cracked' : ''}${frozenNow(s, p) && !packed(s, e.virus, p) ? ' frozen' : ''}${asleep(p) && alive(p) && !packed(s, e.virus, p) ? ' standby' : ''}${alive(p) && Object.values(GENES).some((g) => g.lever && g.carried(p)) ? ' lever' : ''} ${marks.map((k) => 'm-' + k).join(' ')}${fighting && progExc(s, p) ? ' m-exc' : ''}" data-target="${esc(p.id)}"${chipTheme(p.name) && !packed(s, e.virus, p) ? ` data-th="${chipTheme(p.name)}"` : ''} ${fighting ? '' : 'disabled'} title="Target ${esc(p.name)}: ${spike}">
       <div class="bcell bname" title="${esc(partTip(s, e.virus, p))}">${ties[ri]}${pips(p.id)}<span class="part-top"><span class="part-name">${exeName(p)}${known ? '' : '<sup class="unk">?</sup>'}${mastered(s, e.virus, p) && !packed(s, e.virus, p) ? masteredMark(p) : ''}</span>${gearMark}${marksMarkup(marks)}${chitsMarkup(p, fc.chits[p.id] || 0)}${leanTag(s, p)}<span class="part-hp">${p.integrity}/${p.max}</span></span><span class="part-bar${guard ? ' guarded' : ''}"><span style="width:${pct}%"></span>${lossMark(p.integrity, p.max, fc.parts[p.id] || 0)}${ghosts(p)}${guard}${capLine(s, p)}${ticksMarkup(s, p)}</span><span class="part-tags">${fighting ? progTag(s, p) : ''}${cueTag}${partTags(s, p)}</span></div>
       ${showCells ? cells : '<div class="bcell span4"></div>'}</button>`;
   }).join('');
@@ -1203,7 +1220,11 @@ export function tableMore(s) {
   const moves = tableMoves().map(([what, cs]) => row(what, cs.map(([g, v]) => chip(g, v)).join(''))).join('');
   return `${bar}${rows}<span class="tb-moves">${moves}</span>`;
 }
-export function trayMarkup(s, selected = null) {
+// slots (a desktop): every key, 1 to 0 and -, like WoW's bar: an empty key dashed (a click opens the Toolkit), the next
+// unlock and SIGINT faint on the keys they will take. A phone shows the keys you have.
+// armed: the skill the prompt holds armed (app.js armedSkill): its key lights, and plays its brew (brews.mjs) until you
+// fire it while brews (the Graphics row, Motion and Screen effects) allow it.
+export function trayMarkup(s, selected = null, { slots = false, armed = null, brews = true } = {}) {
   const e = s.encounter;
   const fighting = active(s);
   // Key 1 Spike, 2–9 and 0 your equipped skills, - SIGINT.
@@ -1227,7 +1248,9 @@ export function trayMarkup(s, selected = null) {
     const junk = fighting && junkKey(s) === id; // a Junker's junk process (mechanics.mjs): firing the key clears it
     // The charge bar along the bottom: full when it's ready, filling back up while it recharges.
     const cd = cooldownOf(s, id), charge = dark ? 0 : !fighting || !wait ? 100 : cd ? Math.round((1 - wait / Math.max(cd, wait)) * 100) : 0;
-    const count = fighting && wait ? `<span class="cd" aria-label="${wait} ${wait === 1 ? 'cycle' : 'cycles'} to go">${wait}</span>` : '';
+    // The wait as a shade over the key that drains to its left edge (the count is in its tooltip), and its keycap.
+    const count = fighting && wait ? `<span class="cd-fill" style="width:${100 - charge}%" aria-label="${wait} ${wait === 1 ? 'cycle' : 'cycles'} to go"></span>` : '';
+    const cap = `<kbd class="kc" aria-hidden="true">${key}</kbd>`;
     const name = id === 'spike' ? spikeName(s) : a.name;
     const help = (id === 'spike' ? said(s, a.help).replace(/Spike/g, name) : a.help).replace(/^[^—]*— /, '').replace(/ \d+ cycle cooldown\.$/, ''); // key 1 under your class's name; the command's syntax and cooldown off (the kind line has it)
     const ml = masteryLine(s, classOf(s), id); // its mastery, on its own line (mastery.mjs; app.js ttShow lights it)
@@ -1236,6 +1259,7 @@ export function trayMarkup(s, selected = null) {
     const crack = takes && barKeys(s).some(([, x]) => x === 'crack');
     const lines = !fighting ? [] : [
       queued && ['you', 'Queued for this cycle.'],
+      fighting && armed === id && !queued && ['you', 'Armed: Enter or its key fires it, and Esc drops it.'],
       junk && ['hot', 'Junk process: a dead key holds this skill. Firing it clears the junk, and that is your command this cycle.'],
       wiped && ['hot', `Wiped for ${e.wiped[id] - e.cycle + 1} more ${e.wiped[id] - e.cycle + 1 === 1 ? 'cycle' : 'cycles'}.`],
       offline && ['hot', 'Offline: a tell knocked this skill out.'],
@@ -1246,11 +1270,23 @@ export function trayMarkup(s, selected = null) {
       takes && ['steel', `Armor takes this hit: it breaks ${takes} ◆ and deals no damage. ${crack ? 'Crack it first.' : 'Break its ◆ first.'}`],
       ...(id === 'sigint' && !queued && !offline && !wiped ? sigintLines(s) : []),
     ].filter(Boolean);
-    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', wiped && 'wiped', queued && 'queued', takes && 'armd'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${keyFace(a.icon, name)}${count}<span class="charge" style="width:${charge}%"></span></button>`;
+    const isArmed = fighting && armed === id && !queued, brew = isArmed && brews ? brewMarkup(id, spikeWord(s)) : '';
+    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', wiped && 'wiped', queued && 'queued', takes && 'armd', isArmed && 'armed', brew && 'brewing'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${brew}${count}<span class="charge" style="width:${charge}%"></span></button>`;
   });
   // The next thing your level will unlock, as a faint slot.
   const nx = nextUnlock(s);
-  if (nx) cards.push(`<div class="ability ghost" title="${esc(`${nx.name}: Unlocks at level ${nx.level}.`)}">${keyFace(ABILITIES[nx.id]?.icon || 'command', nx.name)}</div>`);
+  const ghost = (u, key = '') => `<div class="ability ghost" title="${esc(`${u.name}: Unlocks at level ${u.level}.`)}">${key ? `<kbd class="kc" aria-hidden="true">${key}</kbd>` : ''}${keyFace(ABILITIES[u.id]?.icon || 'command', u.name)}</div>`;
+  if (slots) {
+    const have = new Map(barKeys(s).map(([k], i) => [k, cards[i]])), arch = classOf(s), sk = equippedSkills(s, arch);
+    // Where the next unlock lands (a skill only while a slot is free; your subclass takes no key), and SIGINT's.
+    const soon = {};
+    if (nx && nx.id !== 'edge' && (nx.id === 'sigint' || sk.length < barSlots(hackerLevel(s)))) { const at = placeBar(s, arch, sk, [nx.id]); soon[Object.keys(at).find((k) => at[k] === nx.id)] = nx; }
+    if (unlockLevel(arch, 'sigint') > hackerLevel(s) && nx?.id !== 'sigint') { const at = placeBar(s, arch, sk, ['sigint']); soon[Object.keys(at).find((k) => at[k] === 'sigint')] ||= { id: 'sigint', name: ABILITIES.sigint.name, level: unlockLevel(arch, 'sigint') }; }
+    const out = BAR_KEYS.map((k) => have.get(k) || (soon[k] ? ghost(soon[k], k)
+      : `<button type="button" class="ability empty" data-toolkit="${arch}" title="${esc(`Key ${k}: Empty. Put an ability on it in the Toolkit, between fights.`)}" data-tt-kind="Key T"><kbd class="kc" aria-hidden="true">${k}</kbd></button>`));
+    return out.join('') + `<button type="button" class="tk-open" data-toolkit="${arch}" title="Toolkit: Your abilities and your bar. Keys change between fights." data-tt-kind="Key T" aria-label="Toolkit"><span class="ico" ${icon('command')}></span></button>`;
+  }
+  if (nx) cards.push(ghost(nx));
   // The Toolkit (skills-view.mjs), quiet at the tray's end and out of its grid (style.css .tk-open): the way in on a phone.
   cards.push(`<button type="button" class="tk-open" data-toolkit="${classOf(s)}" title="Toolkit: Your abilities and your bar. Keys change between fights." data-tt-kind="Key T" aria-label="Toolkit"><span class="ico" ${icon('command')}></span></button>`);
   return cards.join('');
@@ -1446,16 +1482,23 @@ const loadOut = (s, it) => { const at = loadSlot(s, it); return at >= 0 && freeS
 // Why it can't load now, or ''.
 const loadBlock = (s, it, busy) => (busy ? 'At home only' : !meetsReq(s, it, hackerLevel(s)) ? `Requires Level ${reqLevel(it)}` : loadSlot(s, it) < 0 ? `No ${SLOTS[groupOf(it)]?.name || ''} slot yet`
   : (it.zeroDay && zeroDay(s, it.zeroDay)) || (it.unique && loaded(s).some((x) => x.unique === it.unique)) ? 'You already run this one' : '');
-// How much loading it gains against what its slot runs now: each stat's change in its budget points (STATS base), so
-// Damage and Crit weigh alike. One with no slot open yet sorts last.
+// How much loading it gains against what its slot runs now, in budget points: each stat's change over its STATS base
+// (UP_WEIGHT: what doesn't fight with you counts less), and a rule, a unique's effect or a Zero-day as one rarity step
+// (UP_FX of a good yellow at your level, gear.mjs goodYellow). A swap that loses an effect for none needs more than
+// UP_LOSS of what it drops to count. One with no slot open yet sorts last.
 // An upgrade (the amber ▲, on its stash row and the Loadout tab): a protocol you could load now (busy or not) that beats
-// what its slot runs, summed over its stats as shares of each stat's base (upScore), or fills an empty slot.
+// what its slot runs (upScore > 0), or fills an empty slot.
 export const isUpgrade = (s, it) => loadedOn(s, it.id) !== classOf(s) && !loadBlock(s, it, false) && upScore(s, it) > 0;
 export const upgradeCount = (s) => (s.stash || []).filter((it) => isUpgrade(s, it)).length;
-function upScore(s, it) {
+const UP_WEIGHT = { scavenge: 0.25, stealth: 0.5, sync: 0.5, ram: 0.5 }, UP_FX = 0.2, UP_LOSS = 0.25;
+const hasFx = (it) => !!(it && (it.rule || it.unique || it.zeroDay));
+const upStats = (st) => Object.entries(st || {}).reduce((n, [k, v]) => n + (STATS[k] ? (v / STATS[k].base) * (UP_WEIGHT[k] ?? 1) : 0), 0);
+export function upScore(s, it) {
   if (loadSlot(s, it) < 0) return -1e9;
-  const out = loadOut(s, it), a = asWorn(s, it, out).stats, b = out ? asWorn(s, out).stats : {};
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => STATS[k]).reduce((n, k) => n + ((a[k] || 0) - (b[k] || 0)) / STATS[k].base, 0);
+  const out = loadOut(s, it), fx = UP_FX * goodYellow(hackerLevel(s), groupOf(it));
+  const worth = (x, w) => upStats(w) + (hasFx(x) ? fx : 0);
+  const was = out ? worth(out, asWorn(s, out).stats) : 0, n = worth(it, asWorn(s, it, out).stats) - was;
+  return hasFx(out) && !hasFx(it) && n <= UP_LOSS * was ? Math.min(n, 0) : n;
 }
 // Load (or Swap, when its slot is full). long: the datasheet's, which names the slot.
 function loadButton(s, it, busy, long = false) {
@@ -1557,7 +1600,18 @@ export function protocolSlotsCard(s) {
 export const protocolStatsCard = (s) => `<section class="card silk-statcard"><h2>Stats</h2>${setBonusCard(s)}${statSheet(s, 'hacker')}</section>`;
 export function protocolStashCard(s) {
   const p = protocolsParts(s);
-  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+}
+// The stash's bulk scraps, each an icon and a count with the page's two-click confirm (data-confirm, app.js): every white
+// no class runs, and every protocol that isn't ▲ (no unique or Zero-day, nothing a class runs, nothing above your level).
+export const scrapAll = (s) => {
+  const free = (s.stash || []).filter((it) => !loadedOn(s, it.id) && !keptItem(it));
+  return { whites: free.filter((it) => it.rarity === 'stock'), notUp: free.filter((it) => !it.unique && !it.zeroDay && meetsReq(s, it, hackerLevel(s)) && !isUpgrade(s, it)) };
+};
+function scrapAllButtons(s, p) {
+  const { whites, notUp } = scrapAll(s);
+  const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
+  return `<span class="scrap-alls">${btn(whites, '<i class="sa-white" aria-hidden="true"></i>', 'Scrap all whites\nDeconstructs every white in the stash that no class runs.', 'Scrap all whites')}${btn(notUp, '<i class="sa-noup" aria-hidden="true">△</i>', 'Scrap all not ▲\nDeconstructs every protocol that isn’t an upgrade.\nSpares uniques, Zero-days, what a class runs, and anything above your level.', 'Scrap all not upgrades')}</span>`;
 }
 export const protocolGearMarkup = (s) => protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
 export const protocolsMarkup = (s) => `<div class="page-grid gear-page"><div style="display:grid;gap:12px;align-content:start">${protocolGearMarkup(s)}</div></div>`;
@@ -2513,6 +2567,9 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
   // Labels that would overlap: the more important one keeps its label, the other's comes back on
   // hover, selection or zoom. Importance: selected, under threat, a contract or fresh find, an
   // outpost or where you are, then the rest (quiet servers have no label to begin with).
+  // The Path's flag (arcs.mjs pathOf): its floor's number on the server its step points at, over the nodes; clicks pass
+  // through to the server. A step on another floor, or a floor down, flags that floor in the lift instead (floorLift).
+  const path = con ? null : pathOf(s), pathAt = path && find(path.job ? trackedJobs(s).find((j) => j.id === path.job.id)?.locate : path.exit);
   const crowded = new Set(), avoid = []; // avoid: every node's mark and every name shown, which runners keep off (runners-view.mjs)
   {
     const z = mapScale || 1, CH = (11 * 0.62 + 1) / z, H = 30 / z, boxes = []; // text keeps its on-screen size: its width in map units grows as the map shrinks
@@ -2523,6 +2580,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     const nameOf = (n) => n.loc?.name || n.inv?.name || n.roamer?.name || n.virus?.name || (n.hub ? FX[n.hub.faction]?.short : '') || (n.fleet ? `Swarm ×${n.fleet.ships}` : '') || n.handle || (n.kind === 'exit' || n.kind === 'entry' ? 'Floor 8' : n.kind === 'zone' ? CONFIG.zone.name : n.kind === 'post' ? POST.name : '');
     const cands = nodes.filter((n) => (n.kind === 'location' && n.loc) || OTHER[n.kind]).map((n) => ({ n, r: n.kind === 'location' ? rank(n) : n.id === sel ? 0 : OTHER[n.kind] })).filter((c) => c.r < 9).sort((a, b) => a.r - b.r);
     { const h = find('server'); boxes.push([h.x - 5 * CH, h.y + 26 / z, h.x + 5 * CH, h.y + 26 / z + H]); } // HOME's label, under the server
+    if (pathAt) boxes.push([pathAt.x + 7, pathAt.y - 26, pathAt.x + 24, pathAt.y - 6]); // the Path's flag: no name under it
     // Every node's mark is in the way too: a name never sits on another server, an exit or a ?.
     const marks = nodes.filter((n) => n.kind !== 'transit').map((n) => { const r = n.kind === 'location' ? SV_R : 13; return { id: n.id, b: [n.x - r, n.y - r, n.x + r, n.y + r] }; });
     const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; const pad = 4 / z; // two names keep a little apart
@@ -2544,9 +2602,6 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     return `<g class="mhunt"><title>${esc(`${ev.name} hops to ${b.loc?.name || 'its next server'} in ${fmtLeft(hopLeft(ev))}`)}</title>${flowSvg([{ x: a.x + ux * 14, y: a.y + uy * 14 }, { x: tx, y: ty }], 'mhunt-line', 8, { id: 'm' })}<path d="M${r(tx)} ${r(ty)} L${r(tx - ux * 7 - uy * 4)} ${r(ty - uy * 7 + ux * 4)} L${r(tx - ux * 7 + uy * 4)} ${r(ty - uy * 7 - ux * 4)} Z"/></g>`;
   }).join('');
   const thMarks = serverMarks(s); // the servers a thread marks (threads.mjs)
-  // The Path's flag (arcs.mjs pathOf): its floor's number on the server its step points at, over the nodes; clicks pass
-  // through to the server. A step on another floor, or a floor down, flags that floor in the lift instead (floorLift).
-  const path = con ? null : pathOf(s), pathAt = path && find(path.job ? trackedJobs(s).find((j) => j.id === path.job.id)?.locate : path.exit);
   const flagged = pathAt ? `<g class="mpath" transform="translate(${pathAt.x} ${pathAt.y})" aria-hidden="true"><path d="M8 -7V-25"/><rect x="8" y="-25" width="15" height="12" rx="1"/><text x="15.5" y="-16" text-anchor="middle">${path.floor}</text></g>` : '';
   const draw = nodes.map((n) => {
     const on = !none && n.id === sel ? ' selected' : '';
@@ -3075,13 +3130,14 @@ function graphicsCard(s, phone) {
     ${slideRow('screen fx', 'Screen effects', SFX.levels.map((l) => [l, l[0].toUpperCase() + l.slice(1)]), lvl, { tip: 'Screen effects: light around the game (the backdrop, the screen\'s edges, the casing\'s lamps) and how much moves in a fight. Off is numbers and bars only; Subtle and Medium add the number, the bar and who did it; Bold adds impact bursts, sparks and flashes.', kind: LOOKS })}
     <div class="set-checks">
       ${checkRow(`data-run="graphics ambient ${g.ambient ? 'off' : 'on'}"`, 'Ambient motion', g.ambient, { tip: 'Ambient motion: the map\'s pulses and files, the rooms\' bits and links, the backdrop\'s drift and the screen\'s roll.\n▸ Off, they hold still.', kind: LOOKS })}
-      ${checkRow(`data-run="graphics chips ${g.chips ? 'off' : 'on'}"`, 'Chip effects at +1', g.chips, { tip: 'Chip effects at +1: a themed part\'s chips play its effect faintly a cycle ahead, as well as in Now.', kind: LOOKS })}
-      ${checkRow(`data-run="graphics tether ${g.tether ? 'off' : 'on'}"`, 'Breathing tether', g.tether, { tip: 'Breathing tether: a tether\'s glow swells and fades.\n▸ Off, it glows steady.', kind: LOOKS })}
+      ${checkRow(`data-run="graphics chips ${g.chips ? 'off' : 'on'}"`, 'Effects a cycle early', g.chips, { tip: 'Effects a cycle early: A themed part\'s chips play its effect faintly a cycle ahead, as well as in Now.', kind: LOOKS })}
+      ${checkRow(`data-run="graphics tether ${g.tether ? 'off' : 'on'}"`, 'Tether glow pulses', g.tether, { tip: 'Tether glow pulses: A tether\'s glow swells and fades.\n▸ Off, it glows steady.', kind: LOOKS })}
+      ${checkRow(`data-run="graphics brews ${g.brews ? 'off' : 'on'}"`, 'Brews', g.brews, { tip: 'Brews: An armed skill\'s key plays its brew until you fire it.\n▸ Off, the key just lights.', kind: LOOKS })}
     </div>
     <h3 class="gx-sub">Screen</h3>
     <div class="set-checks">
       ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
-      ${checkRow('data-run="shell toggle"', 'Immersive shell', !plain, { tip: 'Immersive shell: the CRT screen, the boot sequence, the status line and the glitches when you\'re hit.', kind: 'Setting' })}
+      ${checkRow('data-run="shell toggle"', 'CRT effects', !plain, { tip: 'CRT effects: The CRT screen, the boot sequence, the status line and the glitches when you\'re hit.', kind: 'Setting' })}
       ${checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: the monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
       ${checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: the city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
       ${((g2) => checkRow(`data-run="grain ${g2 ? 'off' : 'on'}"`, 'Grain', g2, { tip: 'Grain: film grain moving over the screen.\n▸ It starts off on a phone.', kind: 'Setting', disabled: plain }))(s.settings.grain ?? !phone)}
@@ -3141,8 +3197,8 @@ export function spoilsOf(events) {
     else if (e.type === 'xp' && / decoded$/.test(e.message?.split(' · ')[1]?.replace(/\.$/, '') || '')) add(`Decoded: ${e.message.split(' · ')[1].replace(/ decoded\.?$/, '')}`, `+${e.amount} XP`, 'fast', { text: `${e.message.split(' · ')[1]} +${e.amount} XP` });
     else if (e.type === 'rested') add('Rested', `+${e.amount} XP`, 'fast', { text: `Rested +${e.amount} XP` });
     else if (e.type === 'set-xp') { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); add(who, `+${e.amount} XP`, 'fast', { text: `${who} +${e.amount} XP`, sub: 'the kill after a delivery' }); } // a set bonus (sets.mjs)
-    else if (e.type === 'fresh') add(`Fresh: ${XP_KINDS[e.kind] || ''}`, `+${e.amount} XP`, 'fast', { text: `Fresh ${XP_KINDS[e.kind] || ''} +${e.amount} XP` });
-    else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', { sub: e.unlocked?.length ? 'New skill unlocked' : 'Power +4%' });
+    else if (e.type === 'fresh') add(`${XP_KINDS[e.kind] || 'XP'} bonus`, `+${e.amount} XP`, 'fast', { text: `${XP_KINDS[e.kind] || 'XP'} bonus +${e.amount} XP` }); // the first of a kind in 20 minutes pays half again (combat.mjs FRESH)
+    else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
     else if (e.type === 'server-level') add(`Server level ${e.level}`, '', 'level');
     else if (e.type === 'code' && e.gains) for (const [m, n] of Object.entries(e.gains)) add(MATERIALS[m]?.name || m, `+${n}`, m === 'exploit' ? 'exploit' : 'code', { pack: !!e.pack, text: `+${n} ${MATERIALS[m]?.name || m}` });
     else if (e.type === 'drop' && e.daemon && DAEMONS[e.daemon]) {
@@ -3224,7 +3280,7 @@ export function receiptLead(s, id) {
     const tip = `${S.verb}\n${FX[f].short} · Receipt\n${S.what}\n+${RECEIPT.rep} ${FX[f].short} rep · ${n}/${RECEIPT.perPart} toward ${piece}\n▸ Three receipts make one part.`;
     return `<button type="button" class="rc-stamp" style="--fc:${FX[f].color}" data-gain-cmd="receipt ${esc(x.id)} ${f}" title="${esc(tip)}">${glyph('f-' + f)}<b>${esc(S.verb)}</b><span class="rc-pips">${Array.from({ length: RECEIPT.perPart }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></button>`;
   };
-  return `<div class="rc-block"><span class="rc-id">${esc(x.id)}</span><span>${esc(x.payer)} → ${esc(x.payee)}</span><b class="rc-sum">${esc(sumText(x.sum))}</b><span>${esc(x.date)} · ${esc(x.c)}</span><span class="rc-wait">awaiting counterparty</span></div>
+  return `<div class="rc-block"><span class="rc-id">${esc(x.id)}</span><span>${esc(x.payer)} → ${esc(x.payee)}</span>${x.what ? `<span class="rc-what">${esc(x.what)}</span>` : ''}<b class="rc-sum">${esc(sumText(x.sum))}</b><span>${esc(x.date)} · ${esc(x.c)}</span><span class="rc-wait">awaiting counterparty</span></div>
     <div class="rc-stamps">${STAMP_ORDER.map(stamp).join('')}</div>
     <button type="button" class="sp-go rc-later" data-gain-cmd="receipt later" title="Keep it in your files. Hand it in at your commission’s hub.">Later</button>`;
 }
@@ -3596,8 +3652,8 @@ export const pkGoMarkup = (name = '') => `<span class="pk-cmd"><span class="pk-d
 export function classPickMarkup() {
   const cards = Object.entries(ARCHETYPES).map(([k, a], i) => {
     const traits = pkRow(glyph('damage'), `<small class="pk-lb">Passive</small><b>${esc(a.passive.name)}</b>`, '', pkTip(a.passive.name, a.passive.rule, 'Passive'), ' gl')
-      + pkRow(glyph('sync'), `<small class="pk-lb">Sync</small><b>${ruleHtml(SYNC[k].tag)}</b>`, '', pkTip('Sync bonus', `Fired in a Sync Window, your command deals ${Math.round(CONFIG.sync.bonus * 100)}% more damage and ${SYNC[k].rule.replace(/^./, (c) => c.toLowerCase())}`, 'Sync bonus'), ' gl');
-    const skills = [{ id: 'spike', name: spikeOf(k).name, rule: spikeOf(k).rule }, ...a.skills.filter((x) => unlockLevel(k, x.id) <= 1)].map((x) => { const ab = ABILITIES[x.id] || {}; return pkRow(pkIco(ab.icon || 'command'), `<b>${esc(x.name)}</b>`, `<small>${ruleHtml(ab.short || '')}</small>`, pkTip(x.name, x.rule || '', `${PK_KIND[ab.verb] || 'Utility'} · ${ab.cooldown || 0} cycle cooldown`)); }).join('');
+      + pkRow(glyph('sync'), `<small class="pk-lb">Sync</small><b>${ruleHtml(SYNC[k].plain)}</b>`, '', pkTip('Sync bonus', `Fired in a Sync Window, your command deals ${Math.round(CONFIG.sync.bonus * 100)}% more damage and ${SYNC[k].rule.replace(/^./, (c) => c.toLowerCase())}`, 'Sync bonus'), ' gl');
+    const skills = [{ id: 'spike', name: spikeOf(k).name, rule: spikeOf(k).rule }, ...a.skills.filter((x) => unlockLevel(k, x.id) <= 1)].map((x) => { const ab = ABILITIES[x.id] || {}; return pkRow(pkIco(ab.icon || 'command'), `<b>${esc(x.name)}</b>`, `<small>${ruleHtml(ab.short || '')}</small>`, pkTip(x.name, x.rule || '', `${PK_KIND[ab.verb] || 'Utility'} · ${ab.cooldown ? `${ab.cooldown} cycle cooldown` : 'No cooldown'}`)); }).join('');
     const subs = Object.entries(a.subs || {}).map(([id, x]) => pkRow(pkIco(`sub-${id}`), `<b>${esc(x.name)}</b>`, `<small>${esc(x.role.join(' · '))}</small>`, pkTip(x.name, x.solo, `Subclass · Level ${SUBCLASS.from}`), ' gl')).join('');
     return `<div class="pk-card" data-pick-class="${k}" role="radio" aria-checked="false" tabindex="0">
       <span class="pk-fx" aria-hidden="true">${'<i></i>'.repeat(14)}</span>

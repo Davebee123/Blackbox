@@ -99,7 +99,7 @@ function choir(s, ev) {
 // Courier: a packet crossing a line through your server, as far along as its time is gone; its cargo on it.
 function courier(s, ev) {
   const gone = 1 - ev.left / CARDS.courier.ms, cargo = ev.unique ? uniqueGlyph(ev.unique) : glyph('protocol');
-  const pay = ev.unique ? rw(glyph('item'), null, UNIQUES[ev.unique].name, 'r-zeroday') : rw(glyph('protocol'), null, 'A Custom protocol', 'r-custom');
+  const pay = ev.unique ? rw(glyph('item'), null, UNIQUES[ev.unique].name, 'r-zeroday') : rw(glyph('protocol'), null, 'A Tuned protocol, Custom one time in four', 'r-tuned');
   return shell(s, ev, {
     body: `<div class="cr-line" style="--at:${(gone * 100).toFixed(1)}%" title="${esc(`It leaves in ${mins(ev.left)} min`)}"><i class="cr-track"></i><i class="cr-srv">${glyph('integrity')}</i><span class="cr-pkt">${glyph('upload')}</span></div>${target(s, ev, { cls: ev.unique ? 'courier unique' : 'courier', face: cargo, tags: ev.unique ? `<span class="iname r-zeroday">${esc(UNIQUES[ev.unique].name)}</span>` : '', pay, tip: `Intercept ${ev.name}. ${CARDS.courier.reward(ev)}.` })}`,
   });

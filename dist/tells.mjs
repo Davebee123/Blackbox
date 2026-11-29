@@ -26,7 +26,7 @@
 // +50% from everyone for 2 cycles) and adds XP to the kill; reading every tell in a fight rolls its loot once more.
 // Ignoring hurts: a tell that lands leaves an after-effect (your last skill locked, Corrupted, Hung) by level.
 //
-// Counts: none at levels 1 to 5 (the ticks are the lesson), one from 6, two from 17; an elite one more from 6; a
+// Counts: none at levels 1 to 6 (the ticks, then the levers), one from 7, two from 17; an elite one more from 7; a
 // solo boss its fixed set.
 //
 // State lives on the shared virus (v.tells), so a crewmate sees the same tells:
@@ -38,7 +38,7 @@
 import { screened, sellingGavel, fbSlowed, callingNow, stopCall } from './floorbosses.mjs';
 import { hit, implanted, emit, alive, part, livingParts, attackers, defender, hackerLevel, skillBase, gearStat, attackAmount, strikeWith, toIntent, usable, readyIn, alliesOf, fxAnswer, fxOn, cooldownOf, armorTakes, ignoresArmor, tellStarted } from './combat.mjs';
 import { CONFIG, TELL, TELLS, TELL_SETS, SEAL_FROM, STRAINS, ABILITIES, BOSSES } from './data.mjs';
-import { previewDamage, delayAttack, blocked, scaled, gearDamage } from './combat.mjs';
+import { previewDamage, delayAttack, blocked, scaled, gearDamage, spikeName } from './combat.mjs';
 import { raidDef } from './raid.mjs';
 import { readGene, seeGene, logTell } from './genome.mjs';
 import { gainResearch } from './research.mjs';
@@ -47,7 +47,7 @@ import { cancelAttack, crossBy, interruptMove, nextTick, fronted } from './inter
 import { ignores, CLASHES } from './genes.mjs';
 import { contractDid } from './mail.mjs';
 import { tellAct, actOf } from './acts.mjs';
-import { nativeCharge, NATIVE } from './nativeacts.mjs';
+import { nativeCharge, nativeCast, NATIVE_CASTS, NATIVE } from './nativeacts.mjs';
 
 // What a fight's tells did, on its metrics (the gap test reads them): said, answered, read (answered by a command
 // of yours, not by breaking the part), landed, and the Integrity they cost you, by tell.
@@ -150,12 +150,45 @@ export function tellStart(s) {
   const list = plannedTells(v);
   const extra = elite ? TELL.elite.extra : v.champion ? TELL.champion.extra : v.boss ? TELL.boss.extra : 1; // on a charge's extra
   // An elite with a clash (docs/puzzle-fights.md 3, Two clocks): one more tell live at once, and no pile-ups lifted (announce).
-  const two = elite && !!v.clash;
-  v.tells = { list: list.map((t, i) => ({ ...t, told: false, next: null, n: null, said: null, count: 0, after: t.kind === 'mimic' ? t.first : TELL.first + (t.kind === 'seal' ? TELL.sealAfter : i ? 1 : 0) })), tier: { ...tier, extra, ...(v.boss && !elite ? { mult: TELL.boss.mult } : {}), live: tier.live + (two ? TELL.elite.live : 0) }, piles: two };
+  const two = elite && !!v.clash && !v.boss;
+  v.tells = { list: list.map((t, i) => ({ ...t, told: false, next: null, n: null, said: null, count: 0, after: t.kind === 'mimic' ? t.first : TELL.first + (t.kind === 'seal' ? TELL.sealAfter : i ? 1 : 0) })), tier: { ...tier, extra, ...(v.boss && !elite ? { mult: BOSSES[v.boss]?.tellMult ?? TELL.boss.mult } : {}), live: tier.live + (two ? TELL.elite.live : 0) }, piles: two };
+  if (two && TELL.elite.clocks) v.tells.clocks = { left: TELL.elite.clocks, kind: [c0(v)?.a, c0(v)?.b].find((k) => k === 'seal' || k === 'cast') || 'charge' };
   for (const t of v.tells.list) if (t.kind !== 'mimic') t.after += jitter(v, t);
   announce(s);
 }
 const live = (s, t = null) => tellsOf(s).list.filter((x) => x !== t && x.told && x.kind !== 'mimic');
+const c0 = (v) => CLASHES.find((x) => x.id === v.clash) || null;
+// Two clocks (docs/puzzle-fights.md 3; TELL.elite.clocks): once a fight, as an elite with a clash says its clash's tell
+// (its seal or its cast; a clash with neither, its first charge), it times a one-off Overcharge on another attacker (none:
+// on the same part) to land on that same cycle. One command answers one of them; the other has to be answered early (strip the seal's part,
+// SIGINT the cast in its window a cycle ahead), or taken. The board marks both (view.mjs: the clock).
+function twoClocks(s, t, p, x) {
+  const T = tellsOf(s), e = s.encounter, C = T?.clocks;
+  if (!C?.left || t.kind !== C.kind || t.once || x - e.cycle < 2) return null;
+  const beats = T.list.filter((b) => b.kind === 'mimic' && alive(sourceOf(s, b)));
+  let best = null;
+  // Another attacker first; with none, the tell's own part (its ◆ must be gone before a cut on it lands, so the seal is
+  // answered early there too).
+  const others = attackers(s).filter((q) => q !== p), pool = others.some((q) => !q.core && !q.accum && !q.taps && q.kind === 'system' && q.attack.due < 900) ? others : attackers(s).filter((q) => q === p);
+  for (const q of pool) {
+    if (q.core || q.accum || q.taps || q.kind !== 'system' || q.attack.due >= 900 || !alive(q)) continue;
+    if (T.list.some((o) => o.told && o.part === q.id && o.kind === 'charge')) continue;
+    if (beats.some((b) => beatAt(b, x))) return null; // never on the Mimic's beat
+    for (let n = q.attack.n || 0; n < (q.attack.n || 0) + 4; n++) {
+      const d = x - landsAt(q, n);
+      if (Math.abs(d) < q.attack.interval && q.attack.due + d > e.cycle) { if (!best || Math.abs(d) < Math.abs(best.d)) best = { q, n, d }; }
+    }
+  }
+  if (!best) return null;
+  best.q.attack.due += best.d; // the elite times it: this one attack moves, the rest of its schedule with it
+  C.left--; C.at = x;
+  t.clocks = x;
+  const o = { kind: 'charge', name: 'Overcharge', gene: 'overcharge', id: 'clocks', part: best.q.id, once: true, clocks: x, told: false, next: null, n: null, said: null, count: 0, after: e.cycle };
+  T.list.push(o);
+  say(s, o, best.q, x, best.n);
+  emit(s, 'telegraph', `TWO CLOCKS: the ${p.name}'s ${label(t)} and the ${best.q.name}'s ${label(o)} land on the same cycle.`, { source: best.q.id, tell: o.id, clocks: true, at: x });
+  return o;
+}
 // The cycle a part's attack lands for the n-th time (attack.n counts its landings): its timer, then its interval.
 export const landsAt = (p, n) => p.attack.due + (n - (p.attack.n || 0)) * p.attack.interval;
 // The cycle a told tell lands: a charge rides its attack, the rest sit on their own cell.
@@ -202,7 +235,7 @@ function announce(s) {
       for (let x = c; x <= c + 3; x++) if (beatAt(t, x)) { say(s, t, p, x, null); break; }
       continue;
     }
-    if (live(s, t).length >= T.tier.live) continue;
+    if (!t.rule && live(s, t).length >= T.tier.live) continue; // an act's own cast is its rule: it never waits for a slot
     if (t.kind === 'charge') {
       if (!p.attack || p.attack.due >= 900) continue;
       const n0 = p.attack.n || 0;
@@ -221,9 +254,18 @@ function announce(s) {
     }
   }
 }
+// Scareware's False Alarm (TELL.bluff): whether this one is a bluff, by its own seeded roll (never the game's dice). The
+// first of a fight is real, so the lamp's beat is shown before a bluff breaks it.
+const bluffRoll = (v, t) => { if (!(t.count > 0)) return false; const x = Math.sin(((parseInt(String(v.id).split('-').pop(), 10) || 7) * 0.0173 + (t.count || 0) * 12.9898 + (v.level || 1) * 4.1414) * 43758.5453); return x - Math.floor(x) < TELL.bluff; };
+// A bluff answered (a cut, SIGINT, a skill built for it): the answer is spent, BLUFF floats, and its hit lands plain.
+export function bluffed(s, t, p) {
+  emit(s, 'tick-wasted', `BLUFF. The ${p.name}'s ${label(t)} was a bluff: it lands plain.`, { source: p.id, target: p.id, tell: t.id, bluff: true, wasted: true });
+  (s.encounter.metrics.bluffs ||= { answered: 0 }).answered++;
+  return false;
+}
 function say(s, t, p, next, n) {
   const e = s.encounter;
-  Object.assign(t, { told: true, said: e.cycle, next, n, opened: null });
+  Object.assign(t, { told: true, said: e.cycle, next, n, opened: null, bluff: !!t.bluffs && bluffRoll(e.virus, t) });
   if (t.kind !== 'mimic') tally(s, t, 'said');
   seeGene(s.host || s, t.gene, e.virus.author); // its chip: a tell you've met is seen (genome.mjs)
   logTell(s.host || s, t); // the Codex tab: this tell, by name
@@ -233,6 +275,7 @@ function say(s, t, p, next, n) {
   if (t.kind === 'charge') daemonsOn(s, 'charge', { part: p.id }); // Lightning Rod
   const w = windowOf(s, t);
   if (w && w.from <= e.cycle) t.opened = e.cycle; // said inside its window: the line above says so
+  if (tellsOf(s).clocks?.left && !t.clocks) twoClocks(s, t, p, tellNext(s, t));
 }
 const when = (n) => (n <= 0 ? 'this cycle' : n === 1 ? 'next cycle' : `in ${n} cycles`);
 // The answer, exactly, for the chip's hover and the log: what counts, and when.
@@ -290,6 +333,7 @@ const credit = (who, t, p) => { if (who && ['charge', 'cast', 'seal'].includes(t
 export function tellAnswer(s, t, p, msg, { open = t.kind !== 'seal', skill = null, at = null, moved = 0, stagger = TELL.open.built !== false } = {}) {
   const e = s.encounter, cmd = e.commanding;
   if (t.kind !== 'seal' && !inWindow(s, t, moved)) return false;
+  if (t.bluff) return bluffed(s, t, p);
   emit(s, t.kind === 'cast' ? 'interrupt' : 'blocked', msg, { source: p.id, target: p.id, tell: t.id, answered: true });
   contractDid(s, 'interrupt'); // an Interrupt contract counts every attack answered
   if (at != null ? at >= t.said : cmd && !cmd.auto && (cmd.at ?? e.cycle) >= t.said) read(s, t, p, { open, stagger, skill: skill || (open ? null : cmd?.id) });
@@ -328,7 +372,7 @@ function rest(s, t, from, answered = false) {
   if (answered) { t.answered = (t.answered || 0) + 1; tally(s, t, 'answered'); const e = s.encounter; e.cuts = [...(e.cuts || []).filter((x) => x.cycle === e.cycle), { id: t.id, name: t.name, part: t.part, kind: t.kind, cycle: e.cycle }]; } // this cycle's cuts (floorbosses.mjs: EXIT NODE's Kept charges)
   if (t.once) { t.gone = true; const T = tellsOf(s); T.list = T.list.filter((x) => x !== t); return; }
   if (t.kind === 'mimic') { t.next = null; return; }
-  t.after = from + (TELL.rest[t.kind] ?? 3) + jitter(s.encounter.virus, t);
+  t.after = from + (t.every ?? TELL.rest[t.kind] ?? 3) + (t.every ? 0 : jitter(s.encounter.virus, t)); // an act's own cast (nativeacts.mjs ruleCast) keeps its rhythm
   t.next = null;
 }
 // Hotspot (genes.mjs hotspot): a command hit on it turns the virus's next attack 2 or more cycles away into a charge,
@@ -401,7 +445,7 @@ function chargeAttack(s, t, p) {
   if (a.effect === 'heal') return { ...base, amount: Math.round(a.amount * (1 + (T.tier.mult - 1) * k)) };
   return { ...base, hit: a.hit ? big(a.hit, 0.5) : 0 }; // replicate: the spawns come on top (spawn)
 }
-// After-effects: a tell that lands leaves something behind (from level 6; the tier's `after` cycles).
+// After-effects: a tell that lands leaves something behind (from level 7; the tier's `after` cycles).
 // Corrupted: a charge that got through leaves damage on you for 3 cycles (the tier's burn of your max a cycle),
 // until it runs out or you cleanse it (Purge, Scrub, Rollback).
 // Sandman (a native unique): a tell that lands leaves nothing behind.
@@ -438,7 +482,7 @@ function lockTakes(s) {
   if (!a) return;
   e.readyAt[id] = Math.max(was, until + 1);
   (e.locked ||= {})[id] = Math.max(e.locked[id] || 0, until);
-  const name = id === 'spike' ? 'key 1' : a.name;
+  const name = id === 'spike' ? spikeName(s) : a.name;
   emit(s, 'locked', was > until ? `${L.name.toUpperCase()} locks ${name}, which was cooling for longer anyway.` : `${L.name.toUpperCase()} locks ${name} for ${cycles(L.cycles)}.`, { ability: id, tell: L.tell, cycles: L.cycles, fed: was > until });
 }
 // The virus's half, after its parts' attacks: each tell due lands. True if the fight ended.
@@ -451,7 +495,12 @@ export function tellLand(s) {
     const was = defender(s).integrity;
     const done = () => { const lost = was - defender(s).integrity; if (lost > 0) tally(s, t, 'cost', lost); };
     if (t.kind !== 'seal' || p.armor > 0) { if (t.kind !== 'mimic') tally(s, t, 'landed'); }
-    if (t.kind === 'charge') {
+    if (t.kind === 'charge' && t.bluff) { // Scareware's bluff: its plain hit, and nothing after
+      emit(s, 'status', `${label(t)} was a bluff.`, { source: p.id, tell: t.id, bluff: true });
+      if (strikeWith(s, p, { ...p.attack, tell: t.id })) return done(), true;
+      advance(p, e);
+      done();
+    } else if (t.kind === 'charge') {
       // Blackhole (Hijacker): the charged attack goes into it like any other (Event Horizon: one of its two).
       if (p.blackhole) { if (p.blackhole > 1) p.blackhole--; else delete p.blackhole; emit(s, 'blocked', `${label(t)} falls into the blackhole and does nothing.`, { source: p.id, tell: t.id, answered: true }); advance(p, e); tally(s, t, 'answered'); credit(s, t, p); rest(s, t, e.cycle, false); continue; }
       const atk = chargeAttack(s, t, p), locked = s.encounter.encrypt || 0, shield = e.shield || 0;
@@ -503,6 +552,7 @@ export function tellLand(s) {
       read(s, t, p, { open: true }); credit(s, t, p);
     } else if (t.kind === 'cast') {
       castLands(s, t, p);
+      if (s.encounter?.phase !== 'active') return done(), true; // an act's own cast can end the fight (nativeacts.mjs)
       if (t.does !== 'overclock') { lockLast(s, t, label(t)); corrupt(s, t, p); hang(s, t); } // Overclock's cost is the gamble itself
     } else if (t.kind === 'lock') {
       e.lockArmed = { at: e.cycle, name: t.name, cycles: t.cycles || 3, tell: t.id, source: p.id };
@@ -526,6 +576,7 @@ function advance(p, e) {
 }
 // A cast that compiled: a buff on the virus for TELL.castLasts cycles (a second one starts the clock over).
 function castLands(s, t, p) {
+  if (NATIVE_CASTS.has(t.does)) return nativeCast(s, t, p); // floor 2's lair bosses: an act's own cast (nativeacts.mjs), no buff
   const v = s.encounter.virus, c = s.encounter.cycle, lasts = Math.max(1, (t.lasts ?? TELL.castLasts) - (fxOn(s, 'cast-short')?.fx.value || 0)), until = c + lasts; // Hush Money (a native unique): it ends sooner
   const fresh = !(v.buffs?.[t.does] >= c);
   (v.buffs ||= {})[t.does] = until;
@@ -627,7 +678,7 @@ export function copyOf(s, id, target = null) {
   const host = s.host || s, e = host.encounter, m = mimicOf(host);
   if (!e || !m) return null;
   const a = ABILITIES[id], kind = copyKind(id), C = TELL.copy, max = defender(host).max, pace = paceOf(host);
-  const name = id === 'spike' ? 'key 1' : a?.name || 'hold', out = { kind, id, name, cost: 0, text: '', short: '' };
+  const name = id === 'spike' ? spikeName(host) : a?.name || 'hold', out = { kind, id, name, cost: 0, text: '', short: '' };
   if (kind === 'hold') return { ...out, cost: pace, text: 'copies nothing, and the cycle is gone', short: 'nothing' };
   if (kind === 'hit') {
     // A boss's Mimic that sits on its Scramble (BOSSES mimic, MIRRORSHADE's): while you're Scrambled it plays your hit
@@ -822,6 +873,7 @@ export function tellSigint(s) {
   e.metrics.interrupts++;
   // A charge: SIGINT cuts it as a cut on its part does (interrupt.mjs cancelAttack): the attack it rides is cancelled,
   // charge and all, and its schedule goes on as if it had landed.
+  if (t.kind === 'charge' && t.bluff) return bluffed(s, t, p), true; // spent on a bluff: its cooldown goes, the hit lands plain
   if (t.kind === 'charge') {
     tellAnswer(s, t, p, `SIGINT cuts ${label(t)}: the ${p.name}'s ${p.attack?.name || 'attack'} is cancelled.`, { stagger: false });
     if (p.attack) cancelAttack(s, p);
@@ -932,7 +984,7 @@ export function tellIntents(s, columns = 4) {
     const w = windowOf(s, t);
     const winFrom = Math.max(0, (w?.from ?? next) - e.cycle);
     const x = { source: p.id, name: t.name, tell: t.kind, id: t.id, gene: t.gene || null, col, hidden: false, kind: p.kind, does: t.does || null, effect: 'tell', amount: 0, answer: answerOf(t, p, sigintCharges(s)),
-      winFrom, open: winFrom === 0, armored: p.armor > 0 };
+      winFrom, open: winFrom === 0, armored: p.armor > 0, ...(t.bluffs ? { scare: t.bluff ? 'bluff' : 'real' } : {}), ...(t.clocks === next ? { clocks: true } : {}) }; // Scareware: the chip's beat (view.mjs)
     if (t.kind === 'charge' && p.attack) {
       const atk = chargeAttack(s, t, p);
       x.effect = atk.effect;
@@ -996,6 +1048,7 @@ function sigintNow(s, planned = null) {
   if (TELL.bots.sigint === false || hackerLevel(s) < TELL.castFrom || !ok(s, 'sigint')) return null;
   const t = sigintTarget(s);
   if (!t || ignores(t.gene)) return null;
+  if (!t.rule && tellsOf(s).list.some((x) => x.rule && x.told)) return null; // an act's own cast is told: SIGINT waits for it (nativeacts.mjs ruleCast)
   const [id, at] = (planned || '').split(' '), p = sourceOf(s, t);
   if (t.kind === 'charge' && at === p.id && ABILITIES[id] && (BUILT_CHARGE.includes(id) || kills(s, planned) || ['cut', 'both'].includes(crossBy(s, id, p)))) return null;
   // A fixed habit (solved.mjs FIXED.sigint, TELL.bots.sigintOn): SIGINT every tell of one kind, and none of the other.
@@ -1047,7 +1100,7 @@ export function bestStrip(s, p) {
 // at your best strip's rate. The planner waits while it has commands to spare, keeps a plan that strips the part as
 // well, and strips when what that saves (sealCost) is at least TELL.weigh.sealCmd ◆ for each command it takes.
 function sealStrip(s, t, p, planned = null) {
-  const left = tellNext(s, t) - s.encounter.cycle + 1, best = bestStrip(s, p);
+  const left = tellNext(s, t) - s.encounter.cycle + (t.clocks === tellNext(s, t) ? 0 : 1), best = bestStrip(s, p); // two clocks: its cycle is the cut's
   if (left < 1 || !best) return null;
   const [id, at] = String(planned || '').split(' ');
   if ((at === p.id || (ABILITIES[id] && ['none', 'aggro'].includes(ABILITIES[id].target))) && stripBy(s, id, p) >= best.n) return null; // the plan strips it as well
@@ -1140,6 +1193,7 @@ export function tellMove(s, t0 = null, planned = null) {
     // the plan doesn't cut, when it costs more than every other live one. The cheaper one is cut, or let land.
     // On the Mimic's beat SIGINT is copied (it Hangs you): a cast whose window is open next cycle too waits a cycle.
     if (sigintNow(s, planned) === t && !(recording && t.kind === 'cast' && next > c)) return 'sigint';
+    if (t.kind === 'cast' && t.clocks === next && next > c && inWindow(s, t) && ok(s, 'sigint') && !echoes('sigint')) return 'sigint'; // two clocks: the cast a cycle early, the cut on its cycle
     // A seal (a dial, 3.5): strip its part when that saves enough of what it would hand out (sealStrip).
     if (t.kind === 'seal' && TELL.bots.strip !== false && TELL.bots.seal !== false && p.armor > 0) {
       const strip = sealStrip(s, t, p, planned);

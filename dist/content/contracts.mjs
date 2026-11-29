@@ -6,7 +6,7 @@ export default {
       "title": "Page nine",
       "from": "wick",
       "faction": null,
-      "reason": "wick read the claims ledger. Page nine is an account whose holders died thirty years ago.",
+      "reason": "wick read the claims ledger. Page nine is a dead docker's account, still paying its premium.",
       "lore": "fourteen payments cancelled, each claimed for the day before. somebody gave a dead account the schedule.",
       "steps": [
         {
@@ -17,7 +17,7 @@ export default {
           "subject": "page nine",
           "body": [
             "i read the ledger. so did you, or you lie better than i do.",
-            "page nine is marrow & vane. both partners died before the cascade. halcyon still takes their premium every month, and still pays their claims.",
+            "page nine is anton marr's account. a docker. he died in 2079. halcyon still takes his guarantee premium every month, and someone files claims in his name, a day before each trade is cancelled. halcyon pays them. i want to know where the money goes.",
             "a process called {name} files those claims from SPRAWL-00. take it down before it files another."
           ],
           "reward": {
@@ -48,8 +48,8 @@ export default {
           "kind": "item",
           "at": "road",
           "k": 1,
-          "file": "mv-claims.log",
-          "label": "marrow & vane’s claim log",
+          "file": "marr-claims.log",
+          "label": "anton marr’s claim log",
           "line": "text: fourteen claims. each dated the day before the payment it claims for was cancelled.",
           "subject": "filed early",
           "body": [
@@ -141,6 +141,7 @@ export default {
         },
         {
           "kind": "rooms",
+          "lv": 8,
           "at": "road",
           "k": 1,
           "count": 4,
@@ -159,6 +160,7 @@ export default {
         },
         {
           "kind": "heist",
+          "lv": 10,
           "at": "track",
           "k": 2,
           "file": "sched.0412",
@@ -187,6 +189,7 @@ export default {
         },
         {
           "kind": "sweep",
+          "lv": 12,
           "at": "road",
           "k": 3,
           "subject": "Who’s counting",
@@ -204,6 +207,7 @@ export default {
         },
         {
           "kind": "boss",
+          "lv": 13,
           "at": "road",
           "k": 4,
           "subject": "It heard us",

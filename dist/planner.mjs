@@ -174,22 +174,29 @@ function heedFloor(s, move) {
     const n = g && g.attack.interval <= 2 && g.attack.due === c ? toCross(g) : null;
     if (n != null && !(g.armor > 0)) { const cut = first(s, [id, ...HITS].map((k) => `${k} ${g.id}`).filter((m) => previewDamage(s, m.split(' ')[0], g) >= n)); if (cut) return cut; }
   }
+  // PAGE NINE's Premium Paid: a hit on the Insured part comes back, so it goes at a part that isn't Insured.
+  if (v.prem && at && hits1(id) && insured(s, part(s, at))) {
+    const open = livingParts(s).filter((p) => !insured(s, p)).sort((a, b) => dueOf(s, a) - dueOf(s, b));
+    const alt = first(s, open.flatMap((p) => [id, ...HITS].map((k) => `${k} ${p.id}`)));
+    if (alt) return alt;
+  }
   if (v.ransom && at) {
     const d = part(s, at);
-    // The Collector runs the clock and the Demand's Deadlines pay it: never break the last Demand while the Collector stands.
+    // The Collector runs the clock and the Demands' Deadlines pay it: never break a Demand while the Collector stands (a
+    // missed payment runs the clock out).
     const col = livingParts(s).find((p) => p.core);
     // Leverage: while a Demand stands the Collector loses only so much a cycle. A hit that would waste a third of itself
-    // on that cap goes at a Demand winding up a Deadline the clock doesn't need (never breaking the last one); else the
+    // on that cap goes at a Demand winding up a Deadline the clock doesn't need (never breaking it); else the
     // biggest hit that fits the cap goes at the Collector.
     const left = col ? leverLeft(s, col) : null;
     if (left != null && d === col && hits1(id) && !(col.armor > 0) && previewDamage(s, id, col) > 1.5 * left) {
       const dem = livingParts(s).filter((p) => p.deadline && p.attack && p.attack.due - c <= 2 && v.ransom.left > p.attack.due - c + p.attack.interval).sort((a, b) => a.attack.due - b.attack.due)[0];
-      const off = dem && !(killing(s, `${id} ${dem.id}`, dem) && livingParts(s).filter((p) => p.deadline).length === 1) && first(s, [`${id} ${dem.id}`]);
+      const off = dem && !killing(s, `${id} ${dem.id}`, dem) && first(s, [`${id} ${dem.id}`]);
       if (off) return off;
       const fit = [...HITS, 'spike'].filter((k) => hits1(k) && ok(s, `${k} ${col.id}`) && previewDamage(s, k, col) <= 1.5 * left).sort((a, b) => previewDamage(s, b, col) - previewDamage(s, a, col))[0];
       if (fit) return `${fit} ${col.id}`;
     }
-    if (d?.deadline && col && killing(s, move, d) && livingParts(s).filter((p) => p.deadline).length === 1) { const alt = first(s, [`${id} ${col.id}`, ...HITS.map((k) => `${k} ${col.id}`)]); if (alt) return alt; }
+    if (d?.deadline && col && killing(s, move, d)) { const alt = first(s, [`${id} ${col.id}`, ...HITS.map((k) => `${k} ${col.id}`)]); if (alt) return alt; }
     if (d?.deadline && d.attack && !chargeNow(s, d) && d.attack.due - c <= 2 && v.ransom.left >= d.attack.due - c + 1 && v.ransom.left <= d.attack.due - c + d.attack.interval && !killing(s, move, d)) { // it lands before the leak, and the clock would leak before the next one
       const to = livingParts(s).find((p) => p.core) || livingParts(s).find((p) => !p.deadline);
       const alt = to && first(s, [`${id} ${to.id}`, ...HITS.map((k) => `${k} ${to.id}`)]);
@@ -298,12 +305,13 @@ function heedActs(s, move) {
     if (!p) return false;
     const breaks = !(p.armor > 0 && !ignoresArmor(s, k)) && previewDamage(s, k, p) >= p.integrity;
     if (breaks) return false;
-    if (!ignores('backlash') && lashOn(s, p)) return true;
+    if (answers() && !ignores('backlash') && lashOn(s, p)) return true;
     return false;
   };
-  const hit = AREA.has(id) ? livingParts(s) : aim ? [aim] : [];
+  const dec = mirrorOn(s), to = (p) => { const b = dec && p && !(dec.unmaskUntil >= s.encounter.cycle) && !(s.encounter.buffs?.sudo >= s.encounter.cycle) && bends(s, id, bendOf(s, dec)?.to) ? bendOf(s, dec).to : null; return b && b !== dec ? b : p; }; // a Decoy on its beat sends it on
+  const hit = AREA.has(id) ? livingParts(s) : aim ? [to(aim)] : [];
   if (!hit.some((p) => bad(p))) return move;
-  if (!AREA.has(id)) { const to = livingParts(s).filter((x) => x !== aim && !frozenNow(s, x)).sort((a, b) => dueOf(s, a) - dueOf(s, b)).map((x) => `${id} ${x.id}`).find((t) => ok(s, t) && !bad(part(s, t.split(' ')[1]))); if (to) return to; }
+  if (!AREA.has(id)) { const alt = livingParts(s).filter((x) => x !== aim && !frozenNow(s, x)).sort((a, b) => dueOf(s, a) - dueOf(s, b)).map((x) => `${id} ${x.id}`).find((t) => ok(s, t) && !bad(to(part(s, t.split(' ')[1])))); if (alt) return alt; }
   return first(s, quietOf(s).filter((q) => !AREA.has(q))) || 'hold';
 }
 // The Decoy (docs/puzzle-levers.md 3.8): on its beat a command at one part goes to the part it points at (combat.mjs

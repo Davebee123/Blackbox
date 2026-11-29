@@ -1,5 +1,5 @@
-// The loot model (World of Warcraft's): trash rarely drops an item, elites and guards better, a rare spawn usually
-// something, a boss always one item and its uniques at BOSS_LOOT's odds with slow, visible pity, a crew boss better.
+// The loot model (Diablo 2's tables): trash rarely drops an item, elites and guards blue or better, a rare spawn always
+// something, a boss one item and its uniques at BOSS_LOOT's odds with slow, visible pity, a crew boss better.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, selectEncounter, finish, rollDrop, tierOf, bossChance, bossTable, sureDrop, hackerOf, UNIQUES } from './dist/combat.mjs';
@@ -36,31 +36,32 @@ test('elites, guards and rare spawns: better than trash, a rare spawn usually dr
   assert.ok(rare.item / 4000 > 0.5 && rare.tuned / 4000 > 4 * guard.tuned / 20000, `rare ${JSON.stringify(rare)}`);
 });
 
-test('a dungeon boss always drops one item at its level, a blue or a yellow, and rolls its uniques at 15% with slow pity', () => {
+test('a boss drops an item at its level, a blue or a yellow (the first kill\'s a yellow), and rolls its uniques at 6% with slow pity', () => {
   const s = at(12), was = BOSS_LOOT.chance;
   try {
     BOSS_LOOT.chance = -1; // a miss for sure
     const log = kill(s, 'relayking'), got = drops(log);
-    assert.equal(got.length, 1, 'one item');
-    assert.ok(['tuned', 'custom'].includes(got[0].rarity) && got[0].level === 12 && !got[0].unique);
+    assert.equal(got.length, BOSS_LOOT.items, 'one item');
+    assert.ok(got.every((x) => ['tuned', 'custom'].includes(x.rarity) && x.level === 12 && !x.unique));
+    assert.equal(got[0].rarity, 'custom', 'the first kill\'s is a yellow (D2\'s quest kill)');
     assert.equal(s.pity.relayking, 1);
     assert.match(log.find((e) => /No unique from RELAY-KING/.test(e.message)).message, /next kill has a/);
     BOSS_LOOT.chance = was;
     assert.ok(Math.abs(bossChance(s, 'relayking') - (BOSS_LOOT.chance + BOSS_LOOT.pity)) < 1e-9, 'the next kill: its chance plus one miss of pity');
     // Yellows about BOSS_LOOT.yellow of the time.
-    let yellow = 0; for (let i = 0; i < 400; i++, s.stash = []) yellow += drops(kill(s, 'relayking')).some((x) => x.rarity === 'custom' && !x.unique) ? 1 : 0;
-    assert.ok(Math.abs(yellow / 400 - BOSS_LOOT.yellow) < 0.08, `${yellow} yellows in 400`);
+    let yellow = 0; for (let i = 0; i < 400; i++, s.stash = []) yellow += drops(kill(s, 'relayking')).filter((x) => x.rarity === 'custom' && !x.unique).length;
+    assert.ok(Math.abs(yellow / (400 * BOSS_LOOT.items) - BOSS_LOOT.yellow) < 0.05, `${yellow} yellows in ${400 * BOSS_LOOT.items} items`);
   } finally { BOSS_LOOT.chance = was; }
-  assert.ok(BOSS_LOOT.chance === 0.15 && BOSS_LOOT.pity > 0 && BOSS_LOOT.pity <= 0.05, 'about 15% a kill, pity far gentler than +10% a miss');
+  assert.ok(BOSS_LOOT.chance === 0.06 && BOSS_LOOT.pity > 0 && BOSS_LOOT.pity <= 0.02, 'about 6% a kill, pity gentle');
 });
 
-test('a boss\'s uniques take a handful of kills: under 5 on average for the first, with pity back to the base on a drop', () => {
+test('a boss\'s uniques take a while: 7 to 11 kills on average for the first, with pity back to the base on a drop', () => {
   // The expected kills to the first unique, from BOSS_LOOT's odds.
   let alive = 1, mean = 0;
   for (let k = 0; k < 100 && alive > 1e-9; k++) { mean += alive; alive *= 1 - Math.min(1, BOSS_LOOT.chance + BOSS_LOOT.pity * k); }
-  assert.ok(mean > 3 && mean < 5, `${mean.toFixed(2)} kills`);
+  assert.ok(mean > 7 && mean < 11, `${mean.toFixed(2)} kills`);
   const s = at(12);
-  s.pity = { relayking: 20 }; // a drop for sure
+  s.pity = { relayking: 100 }; // a drop for sure
   const got = drops(kill(s, 'relayking'));
   assert.ok(got.some((x) => x.unique && UNIQUES[x.unique].sources.some((src) => src.kind === 'boss' && src.id === 'relayking')));
   assert.equal(s.pity.relayking, 0);
@@ -106,8 +107,8 @@ test('the Codex: a boss\'s page lists its loot table, the odds and the next kill
   assert.ok(e.loot.uniques.length === 2 && e.loot.uniques.every((u) => u.name === null));
   const html = codexPageMarkup(s, 'boss:relayking');
   // Grouped (docs/floor-items.md): every kill, its uniques, its set pieces, each with the next kill's odds as a bar.
-  assert.match(html, /Every kill<\/span>.*at its level · Custom 25%/s);
-  assert.match(html, /title="Next kill: 25%\. 15% a kill, \+5% for each kill without one[^"]*"><i class="cxg-bar"[^>]*><b style="width:25%"><\/b><\/i><em>25%<\/em>/);
+  assert.match(html, /Every kill<\/span>.*Tuned<\/b><small>at its level · Custom 10%/s);
+  assert.match(html, /title="Next kill: 8%\. 6% a kill, \+1% for each kill without one[^"]*"><i class="cxg-bar"[^>]*><b style="width:8%"><\/b><\/i><em>8%<\/em>/);
   assert.match(html, /Set pieces<\/span><small><span class="lg-setname">Boot Disk<\/span>/, 'its set pieces, the set named in green');
   assert.match(html, /\?\?\?/);
   s.collection = { 'crown-packet': 1 };

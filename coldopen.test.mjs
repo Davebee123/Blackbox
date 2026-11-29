@@ -33,6 +33,6 @@ test('a stuck buffer repeats faster and faster until the cut', () => {
   assert.ok(c.at(-1)[0] + c.at(-1)[1] <= 2.7 + 1e-9);
 });
 
-test('with motion off it does not play', async () => {
-  await coldOpen({ reducedMotion: () => true });
+test('without a page it resolves at once', async () => {
+  await coldOpen();
 });

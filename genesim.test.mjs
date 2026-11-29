@@ -84,6 +84,47 @@ test('the floor 2, 3 and 4 bosses sit in the reader\'s band at their floors (12 
   }
 });
 
+// Floor 2's bosses at their levels, in blues (docs/demo-plan.md Phase 4): its lair bosses at 12 (their lair sits most of the
+// way across Backhaul), SHAKEDOWN at 12, CENTRIFUGE at 14. The reader wins 60–86%, the blind bot at most half and 20
+// points under it. Each lair boss has one read of its own the planner answers: a cast on its own rhythm (nativeacts.mjs
+// ruleCast) that SIGINT stops, or MIRRORSHADE's Mimic; SHAKEDOWN's is keeping the Demands (Leverage holds anyway).
+// Measured (12 seeds): DEADBOLT read 68%, misread 59%, blind 30%; BACK ORIFICE 65%, 56%, 32%; PATCH TUESDAY 70%, 60%,
+// 30%; SLEEPWALKER 73%, 70%, 25%; MIRRORSHADE 73%, 38%, 10%; SHAKEDOWN 82%, 70%, 27%; CENTRIFUGE 66%, 33%, 23%. Flagged
+// for their kits: the Warden and the Sysop against the worms and MIRRORSHADE, the Sysop against SLEEPWALKER, the Herder
+// and the Hijacker against DEADBOLT's lock, the Phantom against SHAKEDOWN's and CENTRIFUGE's clocks.
+const LAIRS2 = { 'nb-deadbolt': 12, 'nb-backorifice': 12, 'nb-patchday': 12, 'nb-sleepwalker': 12, 'nb-mirrorshade': 12, shakedown: 12, centrifuge: 14 };
+const LAIRS2_FLAGGED = { 'nb-deadbolt': ['herder', 'hijacker'], 'nb-backorifice': ['warden', 'sysop'], 'nb-patchday': ['warden', 'sysop'], 'nb-sleepwalker': ['sysop'], 'nb-mirrorshade': ['warden', 'sysop'], shakedown: ['phantom'], centrifuge: ['phantom'] };
+const lairBand = (id) => (bands[id + ':lair'] ||= bossBand(id, LAIRS2[id], undefined, SEEDS12));
+test('floor 2\'s bosses at their levels: the reader wins, the blind bot loses', () => {
+  for (const id of Object.keys(LAIRS2)) {
+    const b = lairBand(id), line = `${id} at ${b.level}: read ${b.read.toFixed(2)} misread ${b.misread.toFixed(2)} blind ${b.blind.toFixed(2)} ${JSON.stringify(b.subs)}`;
+    assert.ok(b.read >= 0.6 && b.read <= 0.86, line);
+    assert.ok(b.blind <= 0.5 && b.read - b.blind >= 0.2, `a blind player loses: ${line}`);
+    assert.ok(b.misread <= b.read, `a misreader wins no more than the reader: ${line}`);
+    for (const [sub, w] of Object.entries(b.subs)) if (!(LAIRS2_FLAGGED[id] || []).includes(sub)) assert.ok(w >= 4, `${sub}: ${line}`);
+  }
+});
+
+// The Resident by family at 12 (demo Phase 4), in blues: the Backlash at least a fifth of your max (acts.mjs ACTS), which the
+// planner reads under answers() and the blind bot doesn't. Measured (12 seeds, read / misread / blind): worm 75/68/47,
+// ransomware 60/60/34, ghostroot 66/49/27, botnet 69/29/6, cryptominer 81/45/13, logic bomb 79/45/14. Flagged for their
+// kits: the Warden and the Sysop (slow: the 80-cycle cap, or they die in act 1 to the worm), the Hijacker against the
+// ransomware's and the botnet's.
+const RESIDENT_FLAGGED = { worm: ['warden', 'sysop'], ransomware: ['warden', 'sysop', 'hijacker'], ghostroot: ['warden', 'sysop'], botnet: ['sysop', 'hijacker'], cryptominer: ['sysop'], logicbomb: [] };
+test('the Resident at 12, every floor 1–2 family: the reader wins, the blind bot loses', () => {
+  const was = BOSSES.resident.family;
+  try {
+    for (const fam of Object.keys(RESIDENT_FLAGGED)) {
+      BOSSES.resident.family = fam;
+      const b = bossBand('resident', 12, undefined, SEEDS12), line = `${fam}: read ${b.read.toFixed(2)} misread ${b.misread.toFixed(2)} blind ${b.blind.toFixed(2)} ${JSON.stringify(b.subs)}`;
+      assert.ok(b.read >= 0.6 && b.read <= 0.86, line);
+      assert.ok(b.blind <= 0.5 && b.read - b.blind >= 0.2, `a blind player loses: ${line}`);
+      assert.ok(b.misread <= b.read, `a misreader wins no more than the reader: ${line}`);
+      for (const [sub, w] of Object.entries(b.subs)) if (!RESIDENT_FLAGGED[fam].includes(sub)) assert.ok(w >= 4, `${sub}: ${line}`);
+    }
+  } finally { if (was === undefined) delete BOSSES.resident.family; else BOSSES.resident.family = was; }
+});
+
 test('the rebuilt bosses keep their designs: one punishment per axis, one beat, and the signatures', async () => {
   const { compatible } = await import('./dist/genes.mjs');
   const { createVirus, TELL_SETS, TELLS } = await import('./dist/data.mjs');

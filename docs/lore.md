@@ -199,7 +199,7 @@ sentence or two, ??? until found, never timed.
 | The market | INIT's count, each answer's cost and the institutions' cards move its prices (docs/market.md). |
 | Invasions | Attacks on your wall come mid-settlement: the strip shows a trade at risk. |
 | KESSLER-FARM-00 | A Kessler farm still mining for an owner who died in the Cascade; its ledger vault says whose. |
-| Pager | LANTERN's broadcasts arrive as numbers, decoded once you stand with LANTERN. |
+| Pager | LANTERN's broadcasts arrive as numbers, decoded once you stand with LANTERN. Floor 2's three are built, decoded (`broadcasts.mjs`). |
 | Collection log (the Ledger) | Each boss's page ends on the trade it orphaned. |
 | Achievements | One per stance, at INIT's first fall (3). |
 | NET ID badge | The stance line (3). |

@@ -21,7 +21,7 @@ export default {
       places: { archive: { same: true, label: 'Cold storage' }, point: { near: [1, 2], label: 'Restore point' } },
       steps: [
         { kind: 'talk', at: 'start', who: 'restore job 4471', icon: 'npc', verb: 'Talk',
-          lines: ['> restore 4471 · owner m.wren · STALLED', 'Source locked at {archive.at}. Destination dark.', 'Her archive is a slow process. It walks. You clear.', 'The restore point is on {point}. Get it there.'],
+          lines: ['> restore 4471 · owner m.wren · STALLED', 'Source locked at {archive.at}. Destination dark.', 'Her archive moves one room at a time. Clear the rooms ahead of it.', 'The restore point is on {point}. Get it there.'],
           text: 'Hear out the stalled restore job.' },
         { kind: 'goto', at: 'archive', text: 'Reach her archive at {archive.at}.', lines: ['wren-photos.tar · 2,114 files. It wakes and starts to walk.'] },
         { kind: 'escort', from: 'archive', to: 'point', name: 'wren-photos.tar', text: 'Walk the archive to the restore point on {point}.' },
@@ -92,7 +92,7 @@ export default {
       places: { to: { near: [1, 2], label: 'Drop box' } },
       variants: [
         { title: 'Orphaned Ledger', giver: 'ledger.db', file: 'ledger.db', reason: 'A tenant\'s books, cut loose from their owner.',
-          lines: ['> owner: tenant 9 · last sync: never', "Its owner's box is on {to}.", "It can walk. It can't fight."], done: '> sync complete. tenant 9 is solvent again.', lore: 'Tenant 9 made rent.' },
+          lines: ['> owner: tenant 9 · last sync: never', "Its owner's box is on {to}.", "It moves one room at a time and can't defend itself."], done: '> sync complete. tenant 9 is solvent again.', lore: 'Tenant 9 made rent.' },
         { title: 'The Long Way Home', giver: 'homing.bin', file: 'homing.bin', reason: 'A homing process, lost three hops out.',
           lines: ['> homing.bin · hops from home: 3', 'Home is {to}.', 'It knows the way. It needs the way clear.'], done: '> home.', lore: 'A homing process got home.' },
         { title: 'Witness', giver: 'statement.txt', file: 'statement.txt', reason: 'A statement nobody carried.',

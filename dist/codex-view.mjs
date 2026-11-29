@@ -151,12 +151,12 @@ const group = (cls, label, sub, odds, rows) => `<div class="cxg-grp ${cls}"><div
 const lootRow = (u, cls, tail) => `<li class="${u.name ? '' : 'unknown'}">${glyph('item')}<b${u.name ? ` class="iname ${cls}"` : ''}>${esc(u.name || UNKNOWN)}</b><small>Lv ${u.level}${u.got ? ' · found' : ''}${tail || ''}</small></li>`;
 function lootTable(t) {
   const sure = t.sure === 'custom' ? `<li>${glyph('item')}<b class="iname r-custom">Custom</b><small>at its level</small></li>`
-    : t.sure ? `<li>${glyph('item')}<b class="iname r-tuned">Tuned</b><small>at its level · Custom ${pc(t.yellow)}</small></li>`
+    : t.sure ? `<li>${glyph('item')}<b class="iname r-tuned">Tuned${t.items > 1 ? ` ×${t.items}` : ''}</b><small>at its level · Custom ${pc(t.yellow)}</small></li>`
     : `<li>${glyph('item')}<b>Like an elite</b><small>no sure drop</small></li>`;
   const gold = t.gold ? `<li>${glyph('item')}<b class="iname r-zeroday">A world unique</b><small>${pc(t.gold)} a kill</small></li>` : '';
-  const every = group('every', 'Every kill', '', t.sure ? oddsBar(1, 'Every kill drops an item at its level.') : '', sure + gold);
+  const every = group('every', 'Every kill', '', t.sure ? oddsBar(1, `Every kill drops ${t.items > 1 ? `${t.items} items` : 'an item'} at its level.${t.sure === 'tuned' ? " The first kill's is a Custom." : ''}`) : '', sure + gold);
   const pity = (base, step) => `${pc(base)} a kill, +${pc(step)} for each kill without one, back to ${pc(base)} when one drops.`;
-  const uniq = t.done ? group('uniq', 'Uniques', 'both found: it drops only as an elite now', '', t.uniques.map((u) => lootRow(u, 'r-zeroday')).join(''))
+  const uniq = t.done ? group('uniq', 'Uniques', t.sure ? 'both found: no more roll for them' : 'both found: it drops only as an elite now', '', t.uniques.map((u) => lootRow(u, 'r-zeroday')).join(''))
     : t.uniques.length || t.native ? group('uniq', t.native && !t.own ? 'Native uniques' : 'Uniques', t.native && t.own ? 'its own first, then one you lack' : 'one you lack first', oddsBar(t.chance, `Next kill: ${pc(t.chance)}. ${pity(t.base, t.pity)}`), t.uniques.map((u) => lootRow(u, 'r-zeroday')).join('') || `<li class="unknown">${glyph('item')}<b>${UNKNOWN}</b><small>named on its first fall</small></li>`) : '';
   const st = t.set, set = st ? group('set', st.pieces.length > 1 ? 'Set pieces' : 'Set piece', `<span class="lg-setname">${esc(st.names.join(' · '))}</span>`,
     oddsBar(st.chance, st.lacking ? `Next kill: ${pc(st.chance)}. ${pity(st.base, st.pity)}` : `All found. It still drops one ${pc(st.found)} of kills.`), st.pieces.map((u) => lootRow(u, 'r-set', st.names.length > 1 ? ` · ${esc(u.set)}` : '')).join('')) : '';

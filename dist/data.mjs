@@ -192,7 +192,7 @@ export const CONFIG = {
   // The rogue server: where you go to fight from the start. Viruses sit in its folders at
   // your level, up to level 3 (it's a starter area), and come back a while after you kill them. Integrity carries between connections
   // (and rests back up like the server); you need a quarter of it to connect.
-  zone: { id: 'sprawl', name: 'SPRAWL-00', respawnMs: 90000, minSignal: 0.25, maxLevel: 5, starterKills: 2, starterHit: 0.6, firstLevel: 3, bossRespawnMs: 30 * 60000 }, // your first two kills: SPRAWL's hits land at 60% while you learn the board; firstLevel: your first server is SPRAWL's neighbour nearest it // SPRAWL follows you up to level 5 (a spawn now and then one higher); past that it's grey-ish filler
+  zone: { id: 'sprawl', name: 'SPRAWL-00', respawnMs: 90000, minSignal: 0.25, maxLevel: 5, starterKills: 2, starterHit: 0.6, firstLevel: 3, bossRespawnMs: 30 * 60000, fullFrom: 3 }, // your first two kills: SPRAWL's hits land at 60% while you learn the board; firstLevel: your first server is SPRAWL's neighbour nearest it // fullFrom: a stray at this level or more brings three parts (run.mjs spawnFight; a third when its family has one open) // SPRAWL follows you up to level 5 (a spawn now and then one higher); past that it's grey-ish filler
   relockMs: 30000, // any server but an outpost won't take you back for 30 seconds after you leave: no jack out, top up, return
   // Each disconnect on a server's run (Integrity 0, a lost fight) adds this to its wait, up to the cap in all; a clean jack
   // out clears the count (combat.mjs relockWait, loc.deaths).
@@ -1057,6 +1057,8 @@ const STRAIN_BOSS_LATE = [[8, 1], [10, 0.8], [18, 1.1], [30, 1.45]];
 // HASHLORD's own step, flatter and longer: its Pulse Node carried the fight (a Surge took half your Integrity at 30), and a
 // charge on top of a plain hit that big went past the spike cap (docs/genome.md rule 5). More Integrity, smaller hits.
 const HASHLORD_LATE = [[8, 1], [10, 0.8], [18, 0.95], [30, 1.1]];
+// The Resident's act 2, the same for every family (combat.mjs watchdog).
+const WATCHDOG = { at: 0.5, do: ['watchdog'], name: 'Watchdog', emote: 'Watchdog armed. Every handler reports to me now.', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' };
 // The Resident's act 1, named as the fight opens (combat.mjs engage, the act break's strip): name, emote, say (the log).
 const LASH_OPEN = { name: 'Backlash', emote: 'Touch a handler on the beat and it answers.', say: 'Hit a part on the Resident\'s beat and it lashes back.' };
 export const BOSSES = {
@@ -1068,14 +1070,20 @@ export const BOSSES = {
   // watchdog: every that many cycles the ♛ stands above its next tick, every other part patches a ◆ (combat.mjs): all
   // fight for a Resident not in acts, act 2 only for one in acts.
   // P4 (acts.mjs, docs/puzzle-fights.md 7): a P4 boss plays in three acts, each from a tick on its ♛ part. acts: its beat
-  // (backlash, copy, bend, broadcast or collect), every and first its rhythm; a phase's every quickens it. The Resident's are by family: the
-  // worm's and the ransomware's are built, the ghostroot's keeps the old phase until P4's next batch.
+  // (backlash, copy, bend, broadcast or collect), every and first its rhythm; a phase's every quickens it. The Resident's are by family, for
+  // every family a floor 1–2 server can have; a family without (floor 3 and down) keeps the old phase.
   resident: { long: { hp: 1.6, dmg: 0.54, enrageAt: 36 }, name: 'Resident', hp: 1.4, dmg: 1, enrageAt: 18, work: { share: 0.5 }, watchdog: { every: 5 }, phases: [{ at: 0.5, do: ['rearm'], say: 'The Resident re-arms every part.' }],
-    acts: { worm: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.6, ...LASH_OPEN }, ransomware: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.2, ...LASH_OPEN } },
-    // Its acts by family (docs/solo-bosses.md "The act-bars redesign"): act 2 the Watchdog, act 3 the worm's Outbreak (a lash
-    // hatches a fragment) or the ransomware's Lockdown (a lash encrypts you).
-    actPhases: { worm: [{ at: 0.5, do: ['watchdog'], name: 'Watchdog', emote: 'Watchdog armed. Every handler reports to me now.', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' }, { at: 0.25, do: ['outbreak'], name: 'Outbreak', emote: 'Every handler spawns now. Hit me and I spread.', say: 'The Resident breaks out. Each Backlash hatches a fragment.' }],
-      ransomware: [{ at: 0.5, do: ['watchdog'], name: 'Watchdog', emote: 'Watchdog armed. Every handler reports to me now.', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' }, { at: 0.25, do: ['lockdown'], name: 'Lockdown', emote: 'Lockdown. Every handler carries a key.', say: 'The Resident locks down. Each Backlash encrypts you while the Encryptor stands.' }] } },
+    acts: { worm: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.6, ...LASH_OPEN }, ransomware: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.08, ...LASH_OPEN },
+      ghostroot: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.9, ...LASH_OPEN }, botnet: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.15, ...LASH_OPEN },
+      cryptominer: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 1.3, ...LASH_OPEN }, logicbomb: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.92, ...LASH_OPEN } },
+    // Its acts by family (docs/solo-bosses.md "The act-bars redesign"): act 2 the Watchdog, act 3 its family's nature on
+    // each Backlash (acts.mjs LASH_VERBS).
+    actPhases: { worm: [WATCHDOG, { at: 0.25, do: ['outbreak'], name: 'Outbreak', emote: 'Every handler spawns now. Hit me and I spread.', say: 'The Resident breaks out. Each Backlash hatches a fragment.' }],
+      ransomware: [WATCHDOG, { at: 0.25, do: ['lockdown'], name: 'Lockdown', emote: 'Lockdown. Every handler carries a key.', say: 'The Resident locks down. Each Backlash encrypts you while the Encryptor stands.' }],
+      ghostroot: [WATCHDOG, { at: 0.25, do: ['haunt'], name: 'Haunt', emote: 'Every handler is me now. Touch one and see.', say: 'The Resident haunts its handlers. Each Backlash scrambles you while the Scrambler stands.' }],
+      botnet: [WATCHDOG, { at: 0.25, do: ['horde'], name: 'Horde', emote: 'Every node answers the call.', say: 'The Resident calls the horde. Each Backlash fires the C&C\'s Volley while it stands.' }],
+      cryptominer: [WATCHDOG, { at: 0.25, do: ['overclock'], name: 'Overclock', emote: 'Clock up. Every handler mines for me.', say: 'The Resident overclocks the Rig. Each Backlash lands its Hash, and the Hash climbs.' }],
+      logicbomb: [WATCHDOG, { at: 0.25, do: ['shortfuse'], name: 'Short Fuse', emote: 'Every handler is wired to the charge.', say: 'The Resident shortens the fuse. Each Backlash burns the Payload\'s fuse by 2.' }] } },
   // The three solo bosses (docs/solo-bosses.md) play in acts too: each has a part and a rule of its own, its beat on that
   // part (acts.mjs), and a mechanic an act, from its ♛ part's ticks (combat.mjs bossPhases).
   // RELAY-KING (run.mjs): a worm boss in SPRAWL-00's /net from level 3, back every half hour. Its Relay's Broadcast grows
@@ -1106,21 +1114,21 @@ export const BOSSES = {
   // The floor 2 and 3 bosses (docs/solo-bosses.md "Proposed: floors 2–8", floorbosses.mjs): own parts only (own), a
   // crown (♛) carrying its signature rule, their beat on a part of their own (acts 'part'), and a verb an act.
   // throne: the rogue server kind and floor whose last room it holds (rogue.mjs); the others, a floor job's Core (arcs.mjs).
-  // PAGE NINE: floor 1's floor job (arcs.mjs), a dead firm's account still paying its premium. Premium Paid: one part
-  // Insured a cycle, in board order, the next shown; what it takes that cycle comes back at the cycle's end. Filed
+  // PAGE NINE: floor 1's floor job (arcs.mjs), a dead docker's account still paying its premium. Premium Paid: one part
+  // Insured a cycle, in board order, the next shown; what it takes that cycle comes back at the cycle's end, and you pay a quarter of what your direct hits gave it. Filed
   // Early: its charges land a cycle before the attack they ride. It fights at your level from 6 to 8 (band). Sized for
   // whites and blues a level behind you (the designer).
-  pagenine: { long: { hp: 1, dmg: 0.3, enrageAt: 36 }, name: 'PAGE NINE', bar: 0.9, family: 'ransomware', author: '', own: true, crown: 'policy', floor: 6, band: [6, 8], early: true, noUniques: true, // its uniques wait (docs/demo-plan.md Phase 3)
+  pagenine: { long: { hp: 1, dmg: 0.3, enrageAt: 36 }, name: 'PAGE NINE', bar: 1.2, family: 'ransomware', author: '', own: true, crown: 'policy', floor: 6, band: [6, 8], early: true,
     hp: 0.6, dmg: 1, enrageAt: 18, acts: { beat: 'none' },
     extra: [{ id: 'policy', name: 'Policy', integrity: 60, armor: 1, loot: 'Policy Number', special: true, attack: { name: 'Surge', effect: 'damage', amount: 12, interval: 4, first: 3 } },
       { id: 'premium', name: 'Premium', integrity: 40, armor: 1, loot: 'Premium Stub', attack: { name: 'Debit', effect: 'encrypt', amount: 3, interval: 6, first: 4 } },
       { id: 'claims', name: 'Claims', integrity: 44, armor: 1, loot: 'Claim Form', attack: { name: 'Claim', effect: 'damage', amount: 13, interval: 5, first: 4 } }],
-    guide: { open: [['Premium Paid', 'One part is Insured each cycle, in order (Policy, Premium, Claims), and the next one is shown. Damage on the Insured part comes back at the end of the cycle, and it can\'t break.'],
+    guide: { open: [['Premium Paid', 'One part is Insured each cycle, in order (Policy, Premium, Claims), and the next one is shown. Damage on the Insured part comes back at the end of the cycle, and it can\'t break. Your direct hits on it cost you a quarter of what they deal.'],
       ['Filed Early', 'Its charges land a cycle before the attack they ride was due.'],
       ['Debit', 'The Premium encrypts you every 6 cycles. Breaking it clears the stack.']],
       phases: [[['Claim', 'Damage the Insured part gives back also hits you.']], [['Double indemnity', 'Two parts are Insured each cycle, never the last one standing.']]] },
-    signature: { name: 'Premium Paid', rule: 'One part is Insured each cycle, in a fixed order, the next shown a cycle ahead. Damage on it comes back at the end of the cycle.' },
-    about: 'A dead firm\'s account, paying its premium and filing claims a day early.',
+    signature: { name: 'Premium Paid', rule: 'One part is Insured each cycle, in a fixed order, the next shown a cycle ahead. Damage on it comes back at the end of the cycle, and your direct hits on it cost you a quarter.' },
+    about: 'A dead docker\'s account, paying its premium and filing claims a day early.',
     phases: [{ at: 0.5, do: ['claim'], name: 'Claim', emote: 'CLAIM FILED. DAMAGE TO INSURED PROPERTY IS RECOVERABLE.', say: 'PAGE NINE files a claim. Damage the Insured part gives back also hits you.' }, { at: 0.25, do: ['indemnity'], name: 'Double indemnity', emote: 'POLICY RENEWED. DOUBLE INDEMNITY.', say: 'PAGE NINE doubles its cover. Two parts are Insured each cycle.' }] },
   // CENTRIFUGE: floor 2's floor job (arcs.mjs), GLASSJAW's. Bidding on the Gavel; its buyers join from its sales.
   centrifuge: { long: { hp: 1, dmg: 0.36, enrageAt: 36 }, name: 'CENTRIFUGE', bar: 1.1, family: 'ransomware', author: 'glassjaw', own: true, crown: 'rotor', floor: 14, hp: 0.91, dmg: 1, enrageAt: 18, acts: { beat: 'none' }, // no beat: withdrawing the Gavel is the answer, so nothing holds its ♛ ticks
@@ -1138,7 +1146,7 @@ export const BOSSES = {
     about: 'A two-part fight that grows parts if its Gavel runs fast. TOLLGATE\'s Lockbox wards the Rotor, SWARMLINE\'s Mirror twins the Gavel, and PALEMASK\'s Veil hides its timers.',
     phases: [{ at: 0.6, do: ['reserve'], name: 'Reserve price', emote: 'Reserve price set. You can only slow the gavel so much.', say: 'CENTRIFUGE sets a reserve price. A delay or Throttle steps the Gavel back only one.' }, { at: 0.3, do: ['lot2'], name: 'Second lot', emote: 'Second lot. Two buyers for every sale.', say: 'CENTRIFUGE opens a second lot. Each sale brings two buyers.' }] },
   // SHAKEDOWN: the throne of floor 2's Pits (rogue.mjs), TOLLGATE's. The Ransom Clock on its bar; its Demand's Deadline pays it.
-  shakedown: { long: { hp: 1, dmg: 0.36, enrageAt: 36 }, name: 'SHAKEDOWN', bar: 1.2, family: 'ransomware', author: 'tollgate', own: true, crown: 'collector', floor: 12, hp: 0.4, dmg: 1, enrageAt: 18, acts: { beat: 'part', part: 'demand' }, work: { lead: -1 }, throne: { kind: 'pit', floor: 2 },
+  shakedown: { long: { hp: 1, dmg: 0.36, enrageAt: 36 }, name: 'SHAKEDOWN', bar: 1.5, family: 'ransomware', author: 'tollgate', own: true, crown: 'collector', floor: 12, hp: 0.4, dmg: 1, enrageAt: 18, acts: { beat: 'part', part: 'demand' }, work: { lead: -1 }, throne: { kind: 'pit', floor: 2 },
     extra: [{ id: 'collector', name: 'Collector', integrity: 76, armor: 1, loot: 'Collection Plate', special: true, attack: { name: 'Surge', effect: 'damage', amount: 12, interval: 4, first: 3 } },
       { id: 'demand', name: 'Demand', integrity: 34, armor: 1, loot: 'Ransom Note', deadline: true, beat: true, attack: { name: 'Deadline', effect: 'damage', amount: 15, interval: 5, first: 4, windup: 14 } },
       { id: 'lockbox', name: 'Lockbox', integrity: 16, armor: 0, loot: 'Lock Pin', ward: 'demand' }],
@@ -1148,7 +1156,7 @@ export const BOSSES = {
       ['Wind-up', 'Enough damage to the Demand in the 2 cycles before its Deadline calls it off.'],
       ['Ward', 'While the Lockbox stands, the Demand loses at most a quarter of its max a cycle.'],
       ['Surge', 'The Collector ♛ hits you every 4 cycles. It runs the clock, and the clock stops when it breaks.'],
-      ['Leverage', 'While a Demand stands, the Collector ♛ loses at most 10% of its max a cycle.']],
+      ['Leverage', 'The Collector ♛ loses at most 30% of its max a cycle. Breaking a Demand doesn\'t lift it.']],
       phases: [[['Second demand', 'A second Demand takes the Lockbox\'s place. Its Deadline lands on the same cycle as the first.']], [['Final notice', 'Each leak re-arms the Demand and brings the Lockbox back.']]] },
     signature: { name: 'Ransom Clock', rule: 'A 14-cycle clock on the Collector, new each act. At 0 it leaks 35% of your max, 15% more each leak after in that act, and restarts at 7. A Deadline you let land adds 3. One you call off buys nothing. The clock stops when the Collector breaks.' },
     about: 'A race against its clock, where taking a Deadline buys time. While its Lockbox stands, the Demand loses at most a quarter of its max a cycle.',
@@ -1265,8 +1273,8 @@ export const BOSSES = {
   // on the tells framework: every tell open at their level, a signature charge of their own (TELLS, TELL_SETS by id;
   // a strain boss renames its strain's charge), a third part they always bring (third), and phases. Their drops are
   // their network's native uniques (BOSS_LOOT odds and pity).
-  'nb-deadbolt': { long: { hp: 1.6, dmg: 0.38, enrageAt: 37 }, name: 'DEADBOLT', bar: 1.1, family: 'ransomware', third: 'mutex', native: true, lair: 'DEADBOLT-VAULT', hp: 1.25, dmg: 1, enrageAt: 18, about: 'A Mutex locks its Encryptor. In act 2 a Deadbolt that lands locks it again at full. In act 3 a second Mutex takes the Pulse Node\'s place.',
-    phases: [{ at: 0.6, do: ['tumblers'], name: 'Tumblers', emote: 'Every Deadbolt resets the pins.', say: 'DEADBOLT sets its tumblers. A Deadbolt that lands locks the Encryptor again at full.' }, { at: 0.3, do: ['spawn:mutex', 'seat:pulse'], name: 'Double lock', emote: 'Two keys now. Both have to turn.', say: 'DEADBOLT throws a second Mutex in the Pulse Node\'s place. The Encryptor holds its lock while either stands.' }] },
+  'nb-deadbolt': { long: { hp: 1.6, dmg: 1.1, enrageAt: 37 }, name: 'DEADBOLT', bar: 0.95, family: 'ransomware', third: 'mutex', native: true, lair: 'DEADBOLT-VAULT', hp: 1.25, dmg: 1, enrageAt: 18, about: 'A Mutex locks its Encryptor. In act 2 it casts Tumblers every 8 cycles. Each one that compiles reboots a broken Mutex, locks the Encryptor again and hits you for 45% of your Integrity. In act 3 a second Mutex takes the Pulse Node\'s place.',
+    phases: [{ at: 0.6, do: ['tumblers'], name: 'Tumblers', emote: 'Every Deadbolt resets the pins.', say: 'DEADBOLT sets its tumblers. Stop every Tumblers it casts, or the Mutex reboots and the pins spring on you.' }, { at: 0.3, do: ['spawn:mutex', 'seat:pulse'], name: 'Double lock', emote: 'Two keys now. Both have to turn.', say: 'DEADBOLT throws a second Mutex in the Pulse Node\'s place. The Encryptor holds its lock while either stands.' }] },
   'nb-tripmine': { long: { hp: 1.95, dmg: 0.36, enrageAt: 35 }, name: 'TRIPMINE', bar: 0.6, family: 'ransomware', third: 'tripwire', native: true, lair: 'TRIPMINE-YARD', hp: 1.6, dmg: 1, enrageAt: 18, about: 'If its Tripwire breaks first, the other parts go loud. Below level 20 it brings a Lockbox instead. At 60% Integrity, every attack comes 1 cycle sooner.', phases: [{ at: 0.5, do: ['faster'], say: 'TRIPMINE arms the yard. Every attack comes a cycle sooner.' }] },
   // Since R1 (docs/servers.md 3.5) the interrupt answers a charge for every class, and a boss's charges and casts sit off
   // its ♛ part, so HASHLORD hits harder (dmg 1.5, was 1.1) and MIRRORSHADE too (1.15, was 0.9) to stay in the boss band.
@@ -1282,10 +1290,10 @@ export const BOSSES = {
     signature: { name: 'Chain Fork', rule: 'At 30% Integrity, a second Miner spins up. Its cycle tax returns if the first Miner is gone, and the Pool Lock wards it too while the Lock stands.' },
     // hp 3.9 → 4.3 with the seal a dial and Block Reward on current Integrity (docs/puzzle-levers.md 3.5, 3.6): its band holds (genesim.test.mjs)
     hp: 4.3, dmg: 1.45, healerDmg: HASHLORD_LATE, enrageAt: 18, about: 'A Hashrat boss. While its Miner stands, your cooldowns tick down only every other cycle. A Pool Lock wards the Miner against your commands. Burns and helpers deal full damage. At 60% Integrity it re-arms every part, and at 30% the Chain Fork spins up a second Miner.', phases: [{ at: 0.6, do: ['rearm'], say: 'HASHLORD re-arms every part.' }, { at: 0.5, do: ['spawn:miner'], say: 'HASHLORD forks the chain. A second Miner spins up.' }] },
-  'nb-backorifice': { long: { hp: 1.4, dmg: 1.25, enrageAt: 37 }, name: 'BACK ORIFICE', bar: 1.0, family: 'worm', third: 'c2', native: true, lair: 'BACKORIFICE-C2', hp: 1.3, dmg: 0.95, enrageAt: 17, about: 'A C2 Node commands its fragments. In act 2 one part at a time is open and the rest take half. In act 3 a Mirror twins the Replicator in the Pulse Node\'s place.',
-    phases: [{ at: 0.6, do: ['robin'], name: 'Round robin', emote: 'Each of us takes a turn. Guess whose.', say: 'BACK ORIFICE runs a round robin. One part is open, and it moves every 3 cycles. The rest take half.' }, { at: 0.3, do: ['spawn:mirror', 'seat:pulse', 'twice'], name: 'Mirror', emote: 'The Replicator has a twin now. Break them together.', say: 'BACK ORIFICE spins up a Mirror in the Pulse Node\'s place. Break it and the Replicator together: each reboots the other twice.' }] },
-  'nb-patchday': { long: { hp: 1.45, dmg: 0.59, enrageAt: 34 }, name: 'PATCH TUESDAY', bar: 0.8, family: 'worm', strain: 'patchwork', native: true, lair: 'PATCHDAY-WSUS', charge: 'Rollup', hp: 2.2, dmg: 1.45, healerDmg: STRAIN_BOSS_LATE, enrageAt: 18, about: 'A Patchwork boss. Its Patcher heals the most damaged part, and takes over the Surge if its Pulse Node breaks first. In act 2 a part that crosses a tick is patched at once. In act 3 the last part you break comes back once at 25%.',
-    phases: [{ at: 0.6, do: ['outofband'], name: 'Out of band', emote: 'Emergency release. Every crack gets a patch.', say: 'PATCH TUESDAY ships out of band. A part that crosses a tick is patched at once.' }, { at: 0.3, do: ['hotfix'], name: 'Hotfix', emote: 'One more build is staged. The last thing you break comes back.', say: 'PATCH TUESDAY stages a hotfix. The last part you break comes back once at 25%.' }] },
+  'nb-backorifice': { long: { hp: 1.4, dmg: 1.1, enrageAt: 37 }, name: 'BACK ORIFICE', bar: 0.95, family: 'worm', third: 'c2', native: true, lair: 'BACKORIFICE-C2', hp: 1.3, dmg: 0.95, enrageAt: 17, about: 'A C2 Node commands its fragments. In act 2 one part at a time is open and the rest take less, and the C2 Node casts Roll call every 8 cycles. Each one that compiles strikes with every part at once, doubled. In act 3 a Mirror twins the Replicator in the Pulse Node\'s place.',
+    phases: [{ at: 0.6, do: ['robin'], name: 'Round robin', emote: 'Each of us takes a turn. Guess whose.', say: 'BACK ORIFICE runs a round robin. One part is open, and the rest take less. Stop every Roll call, or every part strikes at once.' }, { at: 0.3, do: ['spawn:mirror', 'seat:pulse', 'twice'], name: 'Mirror', emote: 'The Replicator has a twin now. Break them together.', say: 'BACK ORIFICE spins up a Mirror in the Pulse Node\'s place. Break it and the Replicator together: each reboots the other twice.' }] },
+  'nb-patchday': { long: { hp: 1.45, dmg: 0.45, enrageAt: 34 }, name: 'PATCH TUESDAY', bar: 0.7, family: 'worm', strain: 'patchwork', native: true, lair: 'PATCHDAY-WSUS', charge: 'Rollup', hp: 2.2, dmg: 1.45, healerDmg: STRAIN_BOSS_LATE, enrageAt: 18, about: 'A Patchwork boss. Its Patcher heals the most damaged part, and takes over the Surge if its Pulse Node breaks first. In act 2 a part that crosses a tick is patched at once, and every 8 cycles the Patcher casts Forced restart. Each one that compiles lands the Surge five times over. In act 3 the last part you break comes back once at 25%.',
+    phases: [{ at: 0.6, do: ['outofband'], name: 'Out of band', emote: 'Emergency release. Every crack gets a patch.', say: 'PATCH TUESDAY ships out of band. A part that crosses a tick is patched at once. Stop every Forced restart, or the Surge lands all at once.' }, { at: 0.3, do: ['hotfix'], name: 'Hotfix', emote: 'One more build is staged. The last thing you break comes back.', say: 'PATCH TUESDAY stages a hotfix. The last part you break comes back once at 25%.' }] },
   'nb-floodwall': { long: { hp: 2.3, dmg: 0.158, enrageAt: 31 }, name: 'FLOODWALL', bar: 0.6, family: 'worm', strain: 'floodgate', native: true, lair: 'FLOODWALL-SLUICE', charge: 'Storm Surge', hp: 1.6, dmg: 0.95, healerDmg: STRAIN_BOSS_LATE, enrageAt: 18, about: 'A Floodgate boss. Its Flooder attacks every cycle, harder each time, and any delay resets it. At 60% Integrity it re-arms every part.', phases: [{ at: 0.5, do: ['rearm'], say: 'FLOODWALL re-arms every part.' }] },
   // MIRRORSHADE, rebuilt (GAME_RULES.md "Solo bosses"): NULL CHOIR's, from level 12. One feedback amplifier (the Mimic) on its Scramble,
   // a plain charge (Glass Cut), and the Doppelganger at half: the Mimic stops recording and takes the shape of the first part
@@ -1298,8 +1306,8 @@ export const BOSSES = {
     signature: { name: 'Feedback', rule: 'While you are Scrambled, the Mimic plays your hit back twice over.' },
     hp: 1.34, dmg: 1.08, mimic: 2, enrageAt: 17, about: 'A Mimic plays your commands back at you on its beat, at double damage while you are Scrambled. In act 2 the Mimic stops recording and becomes a Doppelganger of the first part you broke in act 1. In act 3 its beat plays your command back as three shards, a third each.',
     phases: [{ at: 0.6, do: ['doppelganger'], name: 'Doppelganger', emote: 'I kept the first thing you broke. Here it is.', say: 'MIRRORSHADE\'s Mimic stops recording and takes a shape.' }, { at: 0.3, do: ['shatter'], name: 'Shatter', emote: 'The glass breaks. Every piece still shows you.', say: 'MIRRORSHADE shatters. Each beat plays your command back as three shards, a third each.' }] },
-  'nb-sleepwalker': { long: { hp: 2.5, dmg: 0.6, enrageAt: 34 }, name: 'SLEEPWALKER', bar: 0.76, family: 'ghostroot', strain: 'sleeper', native: true, lair: 'SLEEPWALKER-WARD', charge: 'Night Terror', hp: 1.5, dmg: 1, healerDmg: STRAIN_BOSS_LATE, enrageAt: 18, about: 'A Sleeper boss. Dormant at the start of each act, until you hit it. Then its Cell sounds the Alarm. In act 2 one part dozes and takes double damage, and a hit on it sounds the Alarm. In act 3 the dozer charges.',
-    phases: [{ at: 0.6, do: ['rem'], name: 'REM', emote: 'One of us is still dreaming. Hit it and the whole ward hears.', say: 'SLEEPWALKER drifts into REM. One part dozes and takes double damage, and a hit on it sounds the Alarm.' }, { at: 0.3, do: ['terror'], name: 'Night Terror', emote: 'The dreamer is getting up. Wake it, or it comes for you.', say: 'SLEEPWALKER has night terrors. The part that dozes charges. Wake it, or take the charge.' }] },
+  'nb-sleepwalker': { long: { hp: 2.5, dmg: 0.6, enrageAt: 34 }, name: 'SLEEPWALKER', bar: 0.76, family: 'ghostroot', strain: 'sleeper', native: true, lair: 'SLEEPWALKER-WARD', charge: 'Night Terror', hp: 1.5, dmg: 1, healerDmg: STRAIN_BOSS_LATE, enrageAt: 18, about: 'A Sleeper boss. Dormant at the start of each act, until you hit it. Then its Cell sounds the Alarm. In act 2 one part dozes and takes double damage, and a hit on it sounds the Alarm. Every 8 cycles its Cell casts Sleep talk, and each one that compiles sounds the Alarm six times over. In act 3 the dozer charges.',
+    phases: [{ at: 0.6, do: ['rem'], name: 'REM', emote: 'One of us is still dreaming. Hit it and the whole ward hears.', say: 'SLEEPWALKER drifts into REM. One part dozes and takes double damage, and a hit on it sounds the Alarm. Stop every Sleep talk, or the whole ward hears.' }, { at: 0.3, do: ['terror'], name: 'Night Terror', emote: 'The dreamer is getting up. Wake it, or it comes for you.', say: 'SLEEPWALKER has night terrors. The part that dozes charges. Wake it, or take the charge.' }] },
   'nb-echolalia': { long: { hp: 2.4, dmg: 0.59, enrageAt: 34 }, name: 'ECHOLALIA', bar: 0.75, family: 'ghostroot', strain: 'echo', native: true, lair: 'ECHOLALIA-CHAMBER', charge: 'Last Word', hp: 1.6, dmg: 1, healerDmg: STRAIN_BOSS_LATE, enrageAt: 18, about: 'An Echo boss. Every hit that gets through to you repeats 1 cycle later at half damage. At 60% Integrity it re-arms every part, and at 30% every attack comes 1 cycle sooner.', phases: [{ at: 0.6, do: ['rearm'], say: 'ECHOLALIA re-arms every part.' }, { at: 0.3, do: ['faster'], say: 'ECHOLALIA starts talking over you. Every attack comes a cycle sooner.' }] },
 };
 export const NATIVE_BOSSES = Object.keys(BOSSES).filter((k) => BOSSES[k].native);
@@ -1307,13 +1315,14 @@ export const ENRAGE = { dmg: 1.25, warn: 3 };
 // Boss rounds (docs/scaling.md step 5, WoW's damage check): a solo boss fights in rounds of `every` cycles, and each round
 // its hits are × (1 + grow) the last's (combat.mjs roundOf). A slow kill meets a round it can't survive.
 export const ROUNDS = { every: 4, grow: 0.08 };
-// A boss's loot (WoW's dungeon bosses, combat.mjs bossLoot): one item every kill, a blue at its level or a yellow
-// `yellow` of the time, and its uniques (two each, content/items.mjs source kind 'boss'; a native boss, its network's):
+// A boss's loot (Diablo 2's act bosses, combat.mjs bossLoot): `items` items every kill, each a blue at
+// its level or a yellow `yellow` of the time; the first kill's first is a `first` (D2's quest kill), and its uniques
+// (two each, content/items.mjs source kind 'boss'; a native boss, its network's):
 // `chance` a kill, `pity` more for each kill that gave none, back to `chance` on a drop (the log, the Collection and
 // the Codex show it). A crew boss (raid.mjs) is better: always a yellow, its uniques at `raid`'s odds, and `raid.gold`
 // a kill for a world unique too. once: bosses that drop each of their own uniques only once (bossUnique).
 // resident: 'elite' rolls the Resident like an elite (no sure item: one is met on every takeover), 'boss' like the rest.
-export const BOSS_LOOT = { chance: 0.15, pity: 0.05, yellow: 0.25, raid: { chance: 0.3, pity: 0.1, gold: 0.1 }, once: ['resident'], resident: 'elite' };
+export const BOSS_LOOT = { chance: 0.06, pity: 0.01, yellow: 0.1, items: 1, first: 'custom', raid: { chance: 0.3, pity: 0.1, gold: 0.1 }, once: ['resident'], resident: 'elite' };
 // Elites are puzzles (docs/puzzle-fights.md P3): Integrity and hits down (5.2 and 1.3 before) until the planner wins 85%
 // of them, the difficulty back as their clash (parts.mjs, genes.mjs CLASHES). A server room's elite takes these too.
 // sizedDmg: the hits of an elite sized on its own (a champion, a feud, the farm's packs: eliteHp), as before P3, with no clash.
@@ -1336,22 +1345,22 @@ export const ELITE = { hp: 1.65, dmg: 0.62, // 1.5 and 0.7 before fight length (
 //   mimic   the Mimic copies the command you fire on its beat and turns it on you (tells.mjs copyOf). Fire what costs least then.
 // Breaking a tell's part always stops it.
 export const TELL = {
-  // By the virus's level: how many tells it brings (count: none to level 5, the ticks are the lesson; one from 6;
+  // By the virus's level: how many tells it brings (count: none to level 6, the ticks and then the levers are the lesson; one from 7;
   // two from 17), how many can be live at once (live), how far ahead each shows (lead), how much bigger a charge is
   // (mult: its hit × mult; Full Disk's burst a cycle its Encrypt × (mult − 1); no cap, as in WoW), and the
   // after-effects of a tell that lands (after: your last skill locked that many cycles; burn: Corrupted, a share of
   // your max a cycle for 3; hang: your next command doesn't fire).
   tiers: [
-    { to: 5, count: 0, live: 1, lead: 3, mult: 2.5, after: 0, burn: 0, hang: 0 },
+    { to: 6, count: 0, live: 1, lead: 3, mult: 2.5, after: 0, burn: 0, hang: 0 },
     { to: 9, count: 1, live: 1, lead: 3, mult: 2.5, after: 1, burn: 0, hang: 0 },
     { to: 16, count: 1, live: 1, lead: 3, mult: 2.5, after: 1, burn: 0.03, hang: 0 },
     { to: 99, count: 2, live: 2, lead: 3, mult: 3, after: 1, burn: 0.04, hang: 0 },
   ],
   castWindow: 2, // a cast can be answered on the cycle it lands and the one before
-  // An elite brings one more tell (from level 6), and a charge's extra is 15% more (extra). A solo boss
+  // An elite brings one more tell (from level 7), and a charge's extra is 15% more (extra). A solo boss
   // brings every tell open at its level, at least `count`. A boss staggers Open like any part, but keeps its clock
   // (delay 0).
-  elite: { count: 1, extra: 1.15, live: 1 }, // live: an elite with a clash has one more at once, and its pile-ups are lifted where a cast is in them (tells.mjs announce)
+  elite: { count: 1, extra: 1.15, live: 1, clocks: 1 }, // clocks: an elite with a clash, once a fight, times a charge on another part to land with its seal or cast (tells.mjs twoClocks) // live: an elite with a clash has one more at once, and its pile-ups are lifted where a cast is in them (tells.mjs announce)
   boss: { count: 3, extra: 1, mult: 2, delay: 0 }, // a solo boss's charge is its hit × 2: its plain hits carry the pressure, its big move about twice one
   champion: { extra: 1.1 }, // a champion invasion (elite-grade, but sized for one): the usual tells, its charges a little bigger
 
@@ -1368,6 +1377,7 @@ export const TELL = {
   seal: 1, // a seal that lands gives every part this many ◆ back for each ◆ its own part still wears (never past a part's max)
   sigintCharge: true, // SIGINT cuts a charge on its cycle as well as a cast in its window: one key, two clocks (docs/puzzle-levers.md 3.6)
   sigintChargeFrom: 17, // from the virus level two tells are live at once (a charge and a cast compete for it); below it SIGINT stops casts only, since an idle SIGINT on every lone charge made a fight at 10 to 16 about half as costly (balance.test.mjs)
+  bluff: 0.5, // Scareware's False Alarm: this share are bluffs (tells.mjs say): a plain hit, and an answer on one is spent
   mimic: 1, // the Mimic hits you with your last command's direct damage, all of it
   // The Mimic copies everything you fire on its beat and turns it on you (docs/puzzle-levers.md 3.1, tells.mjs copyOf). A
   // hit hits you (mimic, above); a hit with no listed damage of its own (a cash-in, a proc, an area hit) copies as your
@@ -1410,6 +1420,7 @@ export const TELLS = {
   infest: { kind: 'charge', name: 'Infest', gene: 'massmailer', part: 'special', spawn: 0 }, // Crawler: the Brood
   deepshred: { kind: 'charge', name: 'Deep Shred', gene: 'overcharge', part: 'special', shred: true }, // Shredder: it shreds a file in your pack too
   overcharge: { kind: 'charge', name: 'Overcharge', gene: 'overcharge', part: 'basic' }, // from level 17 (the tier's third tell): a second charge, on the other attacker
+  falsealarm: { kind: 'charge', name: 'False Alarm', gene: 'overcharge', part: 'special', bluffs: true }, // Scareware (families.mjs): some are bluffs (TELL.bluff)
   ram: { kind: 'charge', name: 'Battering Ram', gene: 'batteringram', part: 'basic' }, // Bouncer (only its Gate attacks): the Gate wears ◆, so it mostly asks for ◆2 in the window
   // Casts (from level 10): SIGINT or a cut in its window, or break the part.
   extortion: { kind: 'cast', name: 'Double Extortion', gene: 'doubleextortion', part: 'special', does: 'loud' }, // its attacks hit 35% harder for 4 cycles
@@ -1443,7 +1454,7 @@ export const TELLS = {
 // Which tells each virus brings, in order: a tier's count takes the first ones open at the virus's level
 // (a cast from TELL.castFrom; a seal from SEAL_FROM, on a part that wears ◆). Strains bring their own charge
 // (STRAINS[id].tell, on their rule's part) and their lineage's cast and seal.
-export const SEAL_FROM = 6;
+export const SEAL_FROM = 7; // with the first tells (TELL.tiers): levers open at 6, tells at 7
 export const TELL_SETS = {
   ransomware: ['fulldisk', 'extortion', 'overcharge', 'keyrotation'],
   worm: ['massmailer', 'selfupdate', 'overcharge', 'resync'],
@@ -1452,6 +1463,7 @@ export const TELL_SETS = {
   wiper: ['zerofill', 'fastwipe', 'overcharge', 'writelock'],
   botnet: ['ddos', 'recruit', 'overcharge', 'rollcall'],
   logicbomb: ['shortfuse', 'armtimer', 'overcharge', 'failsafe'],
+  scareware: ['falsealarm', 'overcharge'],
   watchdog: ['lockon', 'callhome', 'overcharge'],
   sentinel: ['blacklist', 'callhome'],
   crawler: ['infest', 'callhome', 'overcharge'],
@@ -1617,7 +1629,7 @@ export function createVirus(key = 'cryptjack', seed = 1, overrides = {}) {
   // signature and the forced genes' third (if any): { basic, signature, thirds } as the roll would have it.
   const forced2 = overrides.basic && random && !strain && !overrides.boss && FAMILIES[familyId] ? family.parts.find((x) => (x.pool === 'basic' || x.id === 'pulse') && x.id === overrides.basic) : null;
   const rolled2 = forced2 ? { basic: forced2, dup: false, signature: true, thirds: family.parts.filter((x) => x.pool === 'third' && genes?.includes(x.gene)), strangers: 0 }
-    : PARTS.on && !overrides.classic && random && !strain && !overrides.boss && !genes && FAMILIES[familyId] ? rollParts({ family: familyId, body: family, level, rand: rng((seed ^ 0x2545f491) >>> 0), elite: !!overrides.elite, puzzle: !!overrides.elite && overrides.eliteHp == null, rare: !!overrides.rare, floor: overrides.floor || floorFor(level), spread: spreadOf(familyId, level, overrides.floor || floorFor(level)), seen: overrides.seen || null, extra: [...(mutation && MUTATIONS[mutation] ? [MUTATIONS[mutation].gene] : []), ...(grade >= 2 ? ['linked'] : [])] }) : null;
+    : PARTS.on && !overrides.classic && random && !strain && !overrides.boss && !genes && FAMILIES[familyId] ? rollParts({ family: familyId, body: family, level, rand: rng((seed ^ 0x2545f491) >>> 0), elite: !!overrides.elite, puzzle: !!overrides.elite && overrides.eliteHp == null, rare: !!overrides.rare, min: overrides.minParts || 0, floor: overrides.floor || floorFor(level), spread: spreadOf(familyId, level, overrides.floor || floorFor(level)), seen: overrides.seen || null, extra: [...(mutation && MUTATIONS[mutation] ? [MUTATIONS[mutation].gene] : []), ...(grade >= 2 ? ['linked'] : [])] }) : null;
   const open = (strain ? strain.parts : family.parts).filter((spec) => spec.pool !== 'basic' && (!spec.from || ((random || overrides.family || spec.kestrel) && level >= spec.from)));
   // The third part: a gene's part (genes.mjs), one of those open at its level (the family's pool, in order), picked by its own hash of the
   // seed so it never moves the virus's other rolls. A boss keeps its family's first (the classic one).
@@ -1940,11 +1952,11 @@ export const EDGE = {
 };
 // Sync Window bonuses: each class syncs its own way.
 export const SYNC = {
-  // tag: the word that floats up with SYNCED when the bonus lands.
-  breaker: { amount: 1, rule: 'Breaks 1 more ◆ on the part you hit.', tag: '+1 ◆' },
-  bastion: { amount: 8, rule: 'Shields you for 8.', tag: '+8 shield' },
-  infiltrator: { amount: 1, rule: 'Extends your burns on the part you hit by 1 cycle.', tag: 'burns +1' },
-  operator: { amount: 1, rule: 'Makes each of your helpers strike once more.', tag: 'helpers again' },
+  // tag: the word that floats up with SYNCED when the bonus lands; plain: the class pick's line.
+  breaker: { amount: 1, rule: 'Breaks 1 more ◆ on the part you hit.', tag: '+1 ◆', plain: 'Breaks 1 more ◆' },
+  bastion: { amount: 8, rule: 'Shields you for 8.', tag: '+8 shield', plain: 'Shields you for 8' },
+  infiltrator: { amount: 1, rule: 'Extends your burns on the part you hit by 1 cycle.', tag: 'burns +1', plain: 'Burns last 1 cycle longer' },
+  operator: { amount: 1, rule: 'Makes each of your helpers strike once more.', tag: 'helpers again', plain: 'Helpers strike once more' },
 };
 // Shared statuses: each class makes one; anyone's hits cash it in.
 export const STATUSES = {

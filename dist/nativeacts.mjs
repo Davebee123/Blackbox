@@ -1,27 +1,55 @@
 // Floor 2's lair bosses in acts (docs/solo-bosses.md "The act-bars redesign", session 3): each act's own rule, a flag on
 // the virus set by its phase verb (combat.mjs bossPhases), so the next act's refill takes it away (acts.mjs barsTurn).
 //
-//   DEADBOLT       act 2 Tumblers: a Deadbolt that lands locks the Encryptor again at full. Act 3 Double lock: a
+//   DEADBOLT       act 2 Tumblers: a cast on the Encryptor every 8 cycles (SIGINT it); compiled, it reboots a broken
+//                  Mutex at half and locks the Encryptor again at full, as a Deadbolt that lands does. Act 3 Double lock: a
 //                  second Mutex in the Pulse Node's seat (seat:pulse).
-//   BACK ORIFICE   act 2 Round robin: one part is open, moving every 3 cycles; the rest take half. Act 3: a Mirror in
+//   BACK ORIFICE   act 2 Round robin: one part is open, moving every 3 cycles; the rest take 65%. The C2 Node casts
+//                  Roll call every 8 (SIGINT it); compiled, every part strikes at once, doubled. Act 3: a Mirror in
 //                  the Pulse Node's seat, the twins rebooting each other twice (combat.mjs bossPhases 'twice').
-//   PATCH TUESDAY  act 2 Out of band: a part that crosses a tick is patched at once. Act 3 Hotfix: the last part you
+//   PATCH TUESDAY  act 2 Out of band: a part that crosses a tick is patched at once, and the Patcher casts Forced
+//                  restart every 8 (SIGINT it); compiled, the Surge lands ×5. Act 3 Hotfix: the last part you
 //                  break comes back once at 25%.
 //   SLEEPWALKER    dormant at each act's start (acts.mjs barsTurn). Act 2 REM: one part dozes (its attack waits) and
-//                  takes double damage; a hit on it wakes it and sounds the Alarm. Act 3 Night Terror: the dozer
+//                  takes double damage; a hit on it wakes it and sounds the Alarm. The Cell casts Sleep talk every 8
+//                  (SIGINT it); compiled, the Alarm sounds ×6. Act 3 Night Terror: the dozer
 //                  charges instead of waiting; a hit wakes it, sounds the Alarm and calls the charge off.
 //   MIRRORSHADE    act 2 Doppelganger (combat.mjs). Act 3 Shatter: the Mimic's beat plays your hit back as three
 //                  shards, a third each (tells.mjs mimicLands).
-import { emit, alive, part, livingParts, strikeWith } from './combat.mjs';
+import { emit, alive, part, livingParts, strikeWith, defender } from './combat.mjs';
 import { tellsOf, forceCharge, callOff } from './tells.mjs';
 import { TICKS } from './interrupt.mjs';
 
 export const NATIVE = {
-  robin: { every: 3, shut: 0.5 }, // Round robin: the open part moves every 3 cycles; a shut part takes half
+  tumblers: { every: 8, mutex: 0.5, hit: 0.45 }, // Tumblers: a cast every 8 cycles (SIGINT's cooldown); compiled, it reboots a broken Mutex at half
+  robin: { every: 3, shut: 0.65, cast: 8, roll: 2 }, // Round robin: the open part moves every 3 cycles; a shut part takes 65%. Roll call, a cast every 8: every part strikes at once, doubled
+  oob: { cast: 8, restart: 5 }, // Out of band: Forced restart, a cast on the Patcher every 8: the Surge lands ×5
   hotfix: 0.25, // Hotfix: the last part broken comes back at a quarter of its max
-  rem: { every: 4, taken: 2 }, // REM: a part dozes every 4 cycles; a dozer takes double
+  rem: { every: 4, taken: 2, cast: 8, talk: 6 }, // REM: a part dozes every 4 cycles; a dozer takes double. Sleep talk, a cast on the Cell every 8: the Alarm, ×6
   shards: 3, // Shatter
 };
+export const NATIVE_CASTS = new Set(['tumblers', 'rollcall', 'sleeptalk', 'restart']);
+// An act's own cast (its rule): on a part, on a fixed rhythm, never waiting for another tell (tells.mjs announce), told
+// and answered like any cast (SIGINT in its window). It goes with the act (the refill deals the tells again).
+function ruleCast(s, p, name, does, every) {
+  const T = tellsOf(s), c = s.encounter.cycle;
+  if (!T || !p) return;
+  T.list.push({ kind: 'cast', name, gene: 'doubleextortion', id: does, does, part: p.id, rule: true, every, told: false, next: null, n: null, said: null, count: 0, after: c + 1 });
+}
+// What each one does, for its chip (fightread.mjs).
+export function castText(does) {
+  if (does === 'tumblers') return `Reboots a broken Mutex at half, locks the Encryptor again at full and deals ${Math.round(NATIVE.tumblers.hit * 100)}% of your max Integrity to you.`;
+  if (does === 'rollcall') return `Every part's attack lands at once, ×${NATIVE.robin.roll}.`;
+  if (does === 'restart') return `The Surge lands at once, ×${NATIVE.oob.restart}.`;
+  if (does === 'sleeptalk') return `The Cell's Alarm lands, ×${NATIVE.rem.talk}.`;
+  return null;
+}
+export function nativeCast(s, t, p) {
+  if (t.does === 'tumblers') tumblersLand(s, t);
+  if (t.does === 'rollcall') rollCall(s);
+  if (t.does === 'restart') { const q = livingParts(s).find((x) => x.attack?.effect === 'damage' && x.attack.due < 900) || p; if (q?.attack) strikeWith(s, q, { ...q.attack, effect: 'damage', amount: Math.round(q.attack.amount * NATIVE.oob.restart), name: 'Forced restart', interval: 99, noCrit: true }); }
+  if (t.does === 'sleeptalk') { const c = alarmOf(s); if (c) strikeWith(s, c, { ...c.attack, amount: Math.round(c.attack.amount * NATIVE.rem.talk), name: 'Sleep talk', interval: 99, noCrit: true }); }
+}
 export const NATIVE_VERBS = new Set(['tumblers', 'robin', 'outofband', 'hotfix', 'rem', 'terror', 'shatter']);
 
 const sys = (s) => livingParts(s).filter((x) => x.kind === 'system');
@@ -29,23 +57,38 @@ const sys = (s) => livingParts(s).filter((x) => x.kind === 'system');
 // A phase's verb (combat.mjs bossPhases), as the act begins.
 export function nativeVerb(s, act) {
   const e = s.encounter, v = e.virus;
-  if (act === 'tumblers') v.tumblers = true;
-  if (act === 'robin') { const p = sys(s)[0]; v.robin = { open: p?.id || null, next: e.cycle + 1 + NATIVE.robin.every }; }
-  if (act === 'outofband') v.oob = true;
+  if (act === 'tumblers') { v.tumblers = true; ruleCast(s, livingParts(s).find((x) => x.lockMax) || livingParts(s).find((x) => x.core), 'Tumblers', 'tumblers', NATIVE.tumblers.every); }
+  if (act === 'robin') { const p = sys(s)[0]; v.robin = { open: p?.id || null, next: e.cycle + 1 + NATIVE.robin.every }; ruleCast(s, livingParts(s).find((x) => x.command) || livingParts(s).find((x) => x.core), 'Roll call', 'rollcall', NATIVE.robin.cast); }
+  if (act === 'outofband') { v.oob = true; ruleCast(s, patcher(s) || livingParts(s).find((x) => x.core), 'Forced restart', 'restart', NATIVE.oob.cast); }
   if (act === 'hotfix') v.hotfix = true;
   if (act === 'rem' || act === 'terror') v.rem = { part: null, next: null, until: null, terror: act === 'terror' };
+  if (act === 'rem') ruleCast(s, alarmOf(s) || livingParts(s).find((x) => x.core), 'Sleep talk', 'sleeptalk', NATIVE.rem.cast);
   if (act === 'shatter') v.shatter = true;
 }
 
 // ---------- DEADBOLT ----------
-// A charge landed (tells.mjs tellLand): Tumblers relocks every part a Mutex holds.
+// A charge landed (tells.mjs tellLand): under Tumblers a Deadbolt locks the Encryptor again at full.
 export function nativeCharge(s, t) {
-  const v = s.encounter.virus;
-  if (!v.tumblers || t.id !== 'deadbolt') return;
+  if (s.encounter.virus.tumblers && t.id === 'deadbolt') relock(s);
+}
+function relock(s) {
   for (const p of livingParts(s).filter((x) => x.lockMax && x.lockHp < x.lockMax && livingParts(s).some((m) => m.lock === x.id))) {
     p.lockHp = p.lockMax; p.lockAt = null;
-    emit(s, 'patch', `TUMBLERS. The ${t.name} lands, and the Mutex locks the ${p.name} again with a ${p.lockMax} shield.`, { target: p.id, lock: true, tumblers: true });
+    emit(s, 'patch', `TUMBLERS. The Mutex locks the ${p.name} again with a ${p.lockMax} shield.`, { target: p.id, lock: true, tumblers: true });
   }
+}
+// Tumblers compiles (a cast; tells.mjs castLands): a broken Mutex reboots at half, and every Mutex locks its part
+// again at full.
+function tumblersLand(s, t) {
+  const v = s.encounter.virus;
+  for (const m of v.parts.filter((x) => x.lock && x.integrity <= 0 && alive(part(s, x.lock)))) {
+    Object.assign(m, { integrity: Math.max(1, Math.round(m.max * NATIVE.tumblers.mutex)), armor: m.maxArmor, patchAt: null });
+    m.ticks = TICKS.at.map((at) => ({ at, spent: m.integrity <= at * m.max }));
+    emit(s, 'patch', `TUMBLERS compiles. The ${m.name} reboots at ${m.integrity}/${m.max}.`, { target: m.id, reboot: true, tumblers: true });
+  }
+  const q = livingParts(s).find((x) => x.id === t.part), d = defender(s);
+  if (q && d) strikeWith(s, q, { name: 'Tumblers', effect: 'damage', amount: Math.max(1, Math.round(d.max * NATIVE.tumblers.hit)), interval: 99, noCrit: true });
+  relock(s);
 }
 
 // ---------- BACK ORIFICE ----------
@@ -61,6 +104,11 @@ function robinCycle(s) {
   const to = xs.find((x) => all.indexOf(x) > from) || xs[0];
   k.open = to.id; k.next = e.cycle + 1 + NATIVE.robin.every;
   if (to !== open) emit(s, 'status', `ROUND ROBIN. The ${to.name} is open for ${NATIVE.robin.every} cycles. The other parts take half.`, { target: to.id, robin: true });
+}
+
+// Roll call compiles (a cast; tells.mjs castLands): every part strikes at once, its own attack, doubled.
+function rollCall(s) {
+  for (const p of livingParts(s).filter((x) => x.attack && x.attack.due < 900)) if (strikeWith(s, p, { ...p.attack, amount: Math.round(p.attack.amount * NATIVE.robin.roll), name: 'Roll call', interval: 99, noCrit: true })) return;
 }
 
 // ---------- PATCH TUESDAY ----------

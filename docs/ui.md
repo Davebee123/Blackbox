@@ -18,7 +18,7 @@ emoji markers, nothing centred that is meant to be scanned.
 | `--next` | lands next cycle |
 | `--you` (teal) | only ever you: your command, your bars, your level, what is on and yours |
 | `--daemon` (violet) | your daemons and your crew acting for you |
-| `--exception` (orchid) | a part your program leaves to you (*EXCEPTION · no available handler*): its row, the Now cell, the log line, a boss fight's header |
+| `--exception` (amber) | a part your program leaves to you (*EXCEPTION · no available handler*), yours to play: its row, the Now cell, the log line, a boss fight's header. Orchid read as violet. |
 | `--steel` | armor and what protects a virus part: a hit on ◆, a Mutex's lock, a Lockbox's cap, the tethers between parts |
 | `--gray` / `--dim` | broken, unavailable, small print |
 | `--ready` (green) | done and waiting on you: a contract to turn in (the map's tracker) |
@@ -170,10 +170,17 @@ teal, violet or a threat's red.
 - **The lash** (lash.mjs): a virus attack throws a whip of the attacking part's characters into your Signal bar, which
   flares and splits its colours (it never moves); bigger hits and charges whip harder; encryption scrambles hex across
   your bar. About half a second.
+- **Brews** (brews.mjs, brews.css): an armed skill's key (its number pressed or its tap, the command not yet entered;
+  app.js `armedSkill`) turns teal and plays its brew where its icon and name were, until you fire it or Esc drops it:
+  its own piece from its ability effect, in teal, drawn in light. Transform and opacity only, built once each; still
+  with Motion off or Screen effects off.
 - **The tray:** a key is its icon and name, one height and padding (view.mjs `keyFace`); the rest is its tooltip, with
-  what holds now as coloured lines under the kind (`data-tt-state`). A charge bar on every key (full amber when ready);
-  on cooldown striped, with the count over the dimmed icon; a key off cooldown flashes once; a steel icon when armor
-  would take the hit.
+  what holds now as coloured lines under the kind (`data-tt-state`). Its keycap in the top-left corner (desktop only).
+  On a desktop all 11 keys, always open (`trayMarkup` slots): an empty one dashed, the next unlock and SIGINT faint
+  on the keys they will take. A charge bar on every key (full amber when ready); on cooldown a hatched shade over what's left of the wait, draining
+  to the key's left edge (the cycles in its tooltip); off cooldown a glow, a light sweeping across and the icon popping
+  (opacity and transform only); a steel icon when armor would take the hit. Pressing a key that recharges puts a tag
+  on it (*ready in 2*, counted ×N if pressed again, gone in 1.5 s): no log line, no notice.
 - **How much moves** follows Screen effects: subtle and medium show the number, the bar and the strike (a crewmate's
   quieter); bold adds impact bursts, sparks and row flashes; off shows numbers and bars only, a soft red edge when you're
   hit, and a cycle's numbers stacked at once. Two things move the screen: an attack that hurts you shakes it as its
@@ -206,9 +213,10 @@ short vibration on phones that have it.
 
 ## The pages, at a glance
 
-- **The top bar:** the pages on the left, each with a one-line tooltip; in the middle your handle · class · level with the class's XP as a thin bar;
-  on the right the people button (a phone's strip: the pager's lamp), then Integrity (a server tower that drains), Signal (five bars) and
-  credits, each with its **+**.
+- **The top bar** (the *Two ends*): the pages on the left, each with a one-line tooltip; on the right your handle · class · level with
+  the class's XP as a thin bar, the people button (a phone's strip: the pager's lamp), then Integrity (a server tower that drains),
+  Signal (five bars) and credits, each with its **+**; one gap between. It tightens only when it would wrap (`fitTopbar`'s steps),
+  never by the screen's width.
 - **The map** shows one floor at a time. A server (the *Glyph*, `view.mjs` serverIcon) is its kind's glyph on a dark
   plate, a bar under it filling as you clear it, and a ring round one you haven't been into, a pulse going out from it;
   amber, gray when done, teal where you are and what's yours, yellow for a contract's. Its kind's rule is the glyph's

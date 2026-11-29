@@ -34,15 +34,24 @@
 .levelup .lu-k { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .levelup .lu-v { color: var(--bright); font-weight: 600; }
 .levelup .k-daemon .lu-v { color: var(--daemon); }
+.levelup .lu-subs { display: inline-flex; gap: 6px; justify-self: end; } .levelup .lu-subs i { font: 600 11px var(--mono); font-style: normal; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--text); }
 .levelup .lu-row:hover .lu-k { color: var(--bright); }
-.levelup .lu-b-next { margin: 0; padding: 2px 16px 8px; font: 11.5px var(--mono); color: var(--dim); cursor: help; }
-.levelup .lu-b-next span { margin-right: 6px; }
-.levelup .lu-b-acts { display: flex; justify-content: flex-end; gap: 6px; padding: 0 12px 12px; }
+.levelup .lu-b-next { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 12px; align-items: center; margin: 6px 16px 0; padding: 22px 0 4px; border-top: 1px solid var(--line); font: 12px var(--mono); color: var(--muted); }
+.levelup .lu-nx-k { font: var(--kicker); letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--amber); }
+.levelup .lu-nx-big { color: var(--gray); text-shadow: none; opacity: 0.75; } .levelup .lu-nx-big i { color: rgba(125, 115, 98, 0.12); }
+.levelup .lu-nx-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.levelup .lu-nx-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; cursor: help; }
+.levelup .lu-nx-at { color: var(--dim); } .levelup .lu-nx-list b { font-weight: 600; color: var(--muted); }
+/* Continue: the one way on, filled amber. */
+.levelup .lu-go { background: var(--amber); border-color: var(--amber); color: #140d03; font-weight: 600; }
+.levelup .lu-go kbd { color: #140d03; border-color: rgba(20, 13, 3, 0.45); background: transparent; }
+.levelup .lu-b-acts { display: flex; justify-content: flex-end; gap: 6px; padding: 28px 12px 12px; }
 .levelup.show .lu-b-head { animation: lu-b-on 0.22s steps(1, end) both; }
 .levelup.show .lu-b-bar i { animation: lu-b-flash 0.72s cubic-bezier(0.55, 0, 0.9, 0.55) both; }
 .levelup.show .lu-b-pct { animation: lu-pop 0.01s 0.72s both; }
 .levelup.show .lu-old { animation: lu-b-old 0.72s steps(1, end) both; }
 .levelup.show .lu-b-big:not(.lu-old) { animation: lu-b-glow 0.6s 0.72s ease-out both; }
+.levelup.show .lu-nx-big { animation: none; } /* the next level stays grey: it has not flashed */
 /* A row (and the next line) lands after the flash, one every 120 ms: until then it has no height, so the list grows as
    it fills. */
 .levelup.show .lu-b-list li, .levelup.show .lu-b-next { animation: lu-b-row 0.12s ease-out both; animation-delay: calc(0.9s + (var(--i, 0) + 1) * 120ms); }
@@ -51,6 +60,8 @@
 @keyframes lu-b-on { 0% { opacity: 0; } 25% { opacity: 1; } 50% { opacity: 0.3; } 75%, 100% { opacity: 1; } }
 @keyframes lu-b-old { 0% { opacity: 0.3; } 100% { opacity: 0; } }
 @keyframes lu-b-glow { 0% { opacity: 0; } 1% { opacity: 1; text-shadow: 0 0 18px rgba(127, 209, 199, 1), 0 0 4px #fff; } 100% { opacity: 1; } }
+.levelup.show .lu-b-next { animation-name: lu-b-nx; } /* Next is taller than a row: its own reveal */
+@keyframes lu-b-nx { from { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; } to { max-height: 14em; padding-top: 22px; padding-bottom: 4px; opacity: 1; overflow: hidden; } }
 @keyframes lu-b-row { from { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; } to { max-height: 3em; opacity: 1; overflow: hidden; } }
 @keyframes lu-b-pad { from { padding-top: 0; padding-bottom: 0; } to { padding-top: 8px; padding-bottom: 4px; } }
 @keyframes lu-pop { from { opacity: 0; } to { opacity: 1; } }

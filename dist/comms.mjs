@@ -20,6 +20,7 @@ const MAP = {
   'contract-ready': (e) => ({ ref: e.contract, kind: 'ready', label: 'Ready', from: 'Contract', text: e.message.replace(/^Contract ready: /, ''), go: e.contract ? `mail:j${e.contract}` : 'mail', beep: true }),
   'contract-done': (e) => ({ kind: 'paid', label: 'Paid', from: 'Halcyon Mutual', text: e.message.replace(/^DELIVERED: /, ''), go: 'mail', beep: false }),
   retainer: (e) => ({ kind: 'paid', label: 'Retainer', from: 'Halcyon Mutual', text: e.message.replace(/^Halcyon retainer: /, ''), go: 'mail', beep: true }),
+  back: (e) => ({ kind: 'paid', label: 'Back', from: 'HOME', text: e.message.replace(/^Back after [^:]+: /, ''), go: null, beep: false }), // back from away: Rested banked, the retainer's pay (invasion.mjs rest)
   'standing-up': (e) => ({ kind: 'standing', label: 'Standing', from: 'Halcyon Mutual', text: e.message, go: 'mail', beep: false }),
   'standing-down': (e) => ({ kind: 'standing', label: 'Standing', from: 'Halcyon Mutual', text: e.message, go: 'mail', beep: true }),
   store: () => ({ kind: 'store', label: 'Store', from: 'Agency stock', text: 'New stock at the Halcyon store.', go: 'store', beep: false }),
@@ -47,6 +48,8 @@ const MAP = {
   'fleet-broken': (e) => ({ kind: 'net', label: 'Broken', from: 'Swarm', text: e.message.replace(/^SWARM BROKEN\. /, ''), go: e.location ? `map:${e.location}` : 'map', beep: false }),
   infest: (e) => ({ kind: 'net', label: 'Infested', from: 'Outpost', text: e.message.replace(/^INFESTED: /, ''), go: e.location ? `map:${e.location}` : 'map', beep: true }),
   harvest: (e) => ({ kind: 'paid', label: 'Harvest', from: 'Outpost', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: false }),
+  // A faction's broadcast (broadcasts.mjs): a quiet line from its voice.
+  broadcast: (e) => ({ kind: 'net', label: e.faction === 'lantern' ? 'Broadcast' : 'Notice', from: e.faction === 'lantern' ? 'LANTERN' : 'GLASSJAW', text: e.message, go: null, beep: false }),
   'table-cancel': (e) => ({ kind: 'net', label: 'Cancel', from: 'LANTERN', text: e.message, go: 'map', beep: false }),
   'hot-strain': (e) => ({ kind: 'net', label: 'Hot', from: 'Network', text: e.message, go: 'map', beep: true }),
   // Threads (threads.mjs): found, each step on, a temporary server raised, the end. A step's line replaces the last.

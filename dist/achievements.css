@@ -34,6 +34,8 @@
 .ach-prog { display: flex; align-items: center; gap: var(--s3); max-width: 280px; }
 .ach-prog .ach-bar { flex: 1; min-width: 60px; }
 .ach-prog small { font: 600 11px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.ach-later { font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim, var(--muted)); border: 1px solid var(--line, currentColor); border-radius: 2px; padding: 1px 5px; justify-self: start; width: max-content; }
+.ach-row.later { opacity: 0.6; }
 .ach-rule { font: 12px var(--sans); color: var(--muted); }
 .ach-row.got .ach-rule { color: var(--text); }
 .ach-hint { font: italic 12px var(--sans); color: var(--dim); }

@@ -8,10 +8,10 @@
 //                on the beat, and where, is the puzzle.
 //   the acts     act n deals tell n (charge, cast, then the third); a phase's every quickens the beat. An act ends when its last part breaks (act bars, below).
 import { BOSSES, STRAINS, TELLS } from './data.mjs';
-import { emit, alive, part, livingParts, strikeWith, attackAmount, landingsOf, hatch, active } from './combat.mjs';
+import { emit, alive, part, livingParts, strikeWith, attackAmount, landingsOf, hatch, active, defender, hooks } from './combat.mjs';
 import { tellsOf, findSource } from './tells.mjs';
 
-export const ACTS = { lash: 2 }; // the Backlash's multiple
+export const ACTS = { lash: 2, max: 0.2 }; // the Backlash: its part's attack doubled, at least a fifth of your max Integrity
 
 // The boss's acts (its family's, for the Resident), or null: not a P4 boss.
 export function actsOf(v) {
@@ -86,17 +86,43 @@ export function lashHit(s, p, sent = null) {
 // (an Encrypt, a Replicate or a Scramble counts its hit, and does its own thing once on top: lashLand).
 export function lashAttack(s, p) {
   const a = p.attack, n = a.effect === 'damage' ? attackAmount(p) : a.hit || 0;
-  const amount = Math.max(1, Math.round(n * ACTS.lash));
+  const d = defender(s), amount = Math.max(1, Math.round(n * ACTS.lash), Math.round((d?.max || 0) * ACTS.max));
   return { name: 'Backlash', effect: 'damage', amount, interval: a.interval, noCrit: true };
 }
-// The Resident's act 3 on top of a lash (BOSSES actPhases): the worm's Outbreak hatches a fragment, the ransomware's
-// Lockdown encrypts you (while an Encryptor stands, on its Encrypt). What the chip says it adds, or null.
-const encryptor = (s) => livingParts(s).find((x) => x.attack?.effect === 'encrypt') || null;
-export function lashPlus(s, p) {
-  const v = s.encounter.virus;
-  if (v.outbreak && p.attack?.effect !== 'replicate') return 'hatches a fragment';
-  if (v.lockdown && p.attack?.effect !== 'encrypt' && encryptor(s)) return 'encrypts you';
-  return null;
+// The Resident's act 3 on top of a lash (BOSSES actPhases), its family's nature, while the part that does it stands:
+// the worm's Outbreak hatches a fragment, the ransomware's Lockdown encrypts you, the ghostroot's Haunt scrambles you,
+// the botnet's Horde fires the C&C's Volley, the cryptominer's Overclock lands the Rig's Hash (and it climbs), the logic
+// bomb's Short Fuse burns the Payload's fuse (BODY.fuse.tick, a tick's worth).
+const FUSE_BURN = 2; // Short Fuse: what a lash takes off the Payload's fuse (families.mjs BODY.fuse.tick)
+export const LASH_VERBS = {
+  outbreak: { name: 'Outbreak', plus: 'hatches a fragment', by: (x) => x.attack?.effect === 'replicate', rule: 'Each Backlash also hatches a fragment.', answer: 'Stay off the beat.' },
+  lockdown: { name: 'Lockdown', plus: 'encrypts you', by: (x) => x.attack?.effect === 'encrypt', rule: 'Each Backlash also encrypts you while the Encryptor stands.', answer: 'Stay off the beat, or break the Encryptor first.' },
+  haunt: { name: 'Haunt', plus: 'scrambles you', by: (x) => x.attack?.effect === 'scramble', rule: 'Each Backlash also Scrambles you while the Scrambler stands.', answer: 'Stay off the beat, or break the Scrambler first.' },
+  horde: { name: 'Horde', plus: 'fires the Volley', by: (x) => !!x.cnc && !!x.attack, rule: 'Each Backlash also fires the C&C\'s Volley while it stands.', answer: 'Stay off the beat, or break the C&C first.' },
+  overclock: { name: 'Overclock', plus: 'lands the Hash', by: (x) => !!x.hash && !!x.attack, rule: 'Each Backlash also lands the Rig\'s Hash, and the Hash climbs.', answer: 'Stay off the beat, or break the Rig first.' },
+  shortfuse: { name: 'Short Fuse', plus: 'burns the fuse', by: (x) => !!x.payload && !x.detonated, rule: `Each Backlash also burns ${FUSE_BURN} off the Payload's fuse.`, answer: 'Stay off the beat, or blow the Payload when you can take it.' },
+};
+export const lashVerb = (v) => Object.keys(LASH_VERBS).find((k) => v?.[k]) || null; // the act-3 rule on now, or null
+// The act-3 part a lash from p sets off (the worm's needs none: the lashing part hatches), or null.
+function lashBy(s, p) {
+  const k = lashVerb(s.encounter.virus);
+  if (!k) return null;
+  if (k === 'outbreak') return p.attack?.effect !== 'replicate' ? p : null;
+  const q = livingParts(s).find(LASH_VERBS[k].by);
+  return q && q !== p ? q : null;
+}
+export function lashPlus(s, p) { const q = lashBy(s, p); return q ? LASH_VERBS[lashVerb(s.encounter.virus)].plus : null; }
+// The act-3 rule on top of a lash. True if the fight ended.
+function lashMore(s, p) {
+  const v = s.encounter.virus, k = lashVerb(v), q = lashBy(s, p);
+  if (!q) return false;
+  if (k === 'outbreak') { hatch(s, p, `the ${p.name}'s lash`); return false; }
+  if (k === 'shortfuse') { hooks.burnFuse?.(s, q, FUSE_BURN); return !active(s); }
+  const { name } = LASH_VERBS[k];
+  const hitOnly = k === 'lockdown' || k === 'haunt'; // its effect, not its hit: the lash was the hit
+  const done = strikeWith(s, q, { ...q.attack, name, ...(hitOnly ? { hit: 0 } : {}), noCrit: true });
+  if (k === 'overclock' && q.attack?.ramp) q.attack.step = (q.attack.step || 0) + 1;
+  return done;
 }
 // The virus's half (combat.mjs endCycle, before its attacks due): each lash lands. True if the fight ended.
 export function lashLand(s) {
@@ -107,8 +133,7 @@ export function lashLand(s) {
     emit(s, 'telegraph', `BACKLASH: you hit the ${p.name} on the beat. It lashes back${plus ? ` and ${plus}` : ''}.`, { source: p.id, tell: 'backlash', kind: 'backlash', at: e.cycle, name: 'BACKLASH' });
     if (strikeWith(s, p, lashAttack(s, p))) return true;
     if (p.attack.effect !== 'damage' && strikeWith(s, p, { ...p.attack, name: p.attack.name, hit: 0 })) return true;
-    if (plus && e.virus.outbreak) hatch(s, p, `the ${p.name}'s lash`);
-    if (plus && e.virus.lockdown) { const k = encryptor(s); if (strikeWith(s, k, { ...k.attack, name: 'Lockdown', hit: 0 })) return true; }
+    if (plus && lashMore(s, p)) return true;
     if (!active(s)) return true;
   }
   return false;
@@ -228,6 +253,7 @@ export function barsTurn(s) {
   }
   v.parts = board;
   // Act 1's tells come back with their parts (every tell died as its part broke), on the same clock as the board.
+  if (v.tells) v.tells.list = v.tells.list.filter((t) => !t.rule); // an act's own cast goes with it (nativeacts.mjs ruleCast)
   if (v.tells && e.actBoard.tells) {
     const have = new Set(v.tells.list.map((t) => t.id));
     for (const t of structuredClone(e.actBoard.tells)) if (!have.has(t.id)) { for (const k of ['after', 'next', 'said', 'first']) if (t[k] != null) t[k] += by; v.tells.list.push(t); }

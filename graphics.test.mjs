@@ -60,7 +60,7 @@ test('commands: rows take only their own values', () => {
 
 test('each effect obeys its row', () => {
   assert.deepEqual(chipLevel(1, 5000), [0.4, 0.36]);
-  assert.deepEqual(chipLevel(1, 5000, false), [0, 0], 'Chip effects at +1 off: Now only');
+  assert.deepEqual(chipLevel(1, 5000, false), [0, 0], 'Effects a cycle early off: Now only');
   assert.deepEqual(chipLevel(0, 5000, false), [1, 0.55]);
   assert.deepEqual(GFX.frameMs, { full: 40, slow: 125, still: 250 });
   const app = read('./dist/app.js'), css = read('./dist/style.css'), sfx = read('./dist/screenfx.css');
@@ -84,7 +84,22 @@ test('the Settings page: a preset over sliders and checkboxes, the rows that cos
   assert.match(html, /data-slide="graphics virus" data-opts="still slow full"/);
   assert.match(html, /value="1" data-slide="graphics virus"/, 'Slow on a phone');
   assert.match(html, /data-slide="screen fx" data-opts="off subtle medium bold"/);
-  assert.match(html, /data-run="graphics tether on"  [^>]*><span>Breathing tether</, 'unchecked');
+  assert.match(html, /data-run="graphics tether on"  [^>]*><span>Tether glow pulses</, 'unchecked');
   assert.match(html, /data-tt-kind="Graphics · costs looks"/);
   assert.doesNotMatch(html, /Screen effects: medium|aria-pressed="true">Motion on/, 'no old toggle buttons');
+});
+
+test('Brews: on in Quality, off in Balanced and Performance; a save on a preset\'s rows gets its Brews', async () => {
+  const { PRESETS, graphicsOf, graphicsCommand, migrateGraphics } = await import('./dist/graphics.mjs');
+  assert.deepEqual([PRESETS.quality.brews, PRESETS.balanced.brews, PRESETS.performance.brews], [true, false, false]);
+  const s = { settings: {} };
+  graphicsCommand(s, 'graphics brews off');
+  assert.equal(graphicsOf(s).brews, false);
+  const { screenFx, brews, ...perf } = PRESETS.performance, old = { settings: { graphics: { auto: false, ...perf }, screenFx } };
+  assert.equal(migrateGraphics(old), true);
+  assert.equal(old.settings.graphics.brews, false, 'Performance\'s rows: Brews off');
+  assert.equal(migrateGraphics(old), false, 'safe to run twice');
+  const q = { settings: { graphics: { auto: true, virus: 'full', ambient: true, dissolve: 'all', chips: true, tether: true } } };
+  migrateGraphics(q);
+  assert.equal(q.settings.graphics.brews, true);
 });

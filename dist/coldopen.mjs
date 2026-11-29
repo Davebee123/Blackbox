@@ -1,8 +1,8 @@
 // The cold open: a new game only, between the start screen and the login (app.js). KESSLER's settlement clearing house
 // over fifty years: its process table fills until the frame sticks and the network goes down; years later a colder
-// machine recovers. Any key or tap skips it. With motion off it doesn't play.
+// machine recovers. Any key or tap skips it. It plays with motion off too (the designer).
 //
-// coldOpen({ audio, reducedMotion }) → Promise that resolves when it ends or is skipped.
+// coldOpen({ audio }) → Promise that resolves when it ends or is skipped.
 //   audio() → { ctx, out } or null: feel.scene(), an output at the effects volume (null with Sound off).
 // SCRIPT: the steps with when each starts (ms), TOTAL and the sound cues (for tests).
 import { loadBank } from './sound.mjs';
@@ -311,8 +311,8 @@ export const SCRIPT = { steps, TOTAL, cues: steps.filter((s) => s.snd).map((s) =
 
 // ---------- playing it ----------
 const esc = (s) => (s || ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-export function coldOpen({ audio = () => null, reducedMotion = () => false } = {}) {
-  if (reducedMotion() || typeof document === 'undefined') return Promise.resolve();
+export function coldOpen({ audio = () => null } = {}) {
+  if (typeof document === 'undefined') return Promise.resolve();
   const tap = matchMedia('(pointer: coarse)').matches;
   const el = document.createElement('div');
   el.className = 'coldopen';

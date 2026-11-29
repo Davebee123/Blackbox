@@ -31,9 +31,9 @@ the game brings you here once ("Choose your subclass.").
 ## The Toolkit (key T; never "spellbook")
 
 An overlay over the game: the class's core abilities and cantrips on the left page, your subclass's on the
-right, each with its icon, name, and kind · cooldown (locked: dim, "Level n"). The bar along its foot: the keys, the
-slots that open later, and the preset chips (rotation, area, + save). **Drag an ability onto a key** (one on another key
-swaps); drag it off to clear. On a phone: tap an ability, then tap a key (a key's ability tapped twice comes off).
+right, each with its icon, name, and kind · cooldown (locked: dim, "Level n"). The bar along its foot: all 11 keys, open, the
+skills loaded of the most (*5/7*), and the preset chips (rotation, area, + save). **Drag an ability onto any key** (one
+on another key swaps; Spike and SIGINT too); drag a skill off to clear. On a phone: tap an ability, then tap a key (a key's ability tapped twice comes off).
 Keys change between fights, as now. T works anywhere but a text field; on an empty prompt only as a capital, since a
 lower-case t starts commands. A mastered ability's effect tier is picked on its Toolkit entry.
 

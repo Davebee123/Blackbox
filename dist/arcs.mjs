@@ -39,6 +39,7 @@ import { FACTIONS } from './factions.mjs';
 import { fill } from './content.mjs';
 import STORY_TEXT from './content/story.mjs';
 import CONTRACT_TEXT from './content/contracts.mjs';
+import { markOnce } from './timeline.mjs';
 
 export const ARC = {
   rarity: { last: 'custom', mid: 'tuned' }, // a pick's three: the last step's a rarity over a contract's item (a blue), a middle step's a blue
@@ -294,6 +295,7 @@ export const TABLE_PAGE = 'sched.0412';
 export function arcDelivered(s, c, at = nowOf()) {
   const A = arcsOf(s), n = c.chain, ch = chainOf(n), st = (A[n] ||= { step: c.step, at, titles: [] });
   (st.titles ||= [])[c.step] = title(s, c);
+  markOnce(s, 'step', `${n}.${c.step}`); // the report's timeline (timeline.mjs)
   const step = ch?.steps[c.step];
   if (step?.file === TABLE_PAGE) openUp(s, 'table'); // Carrier's schedule page read: INIT's table (progression.mjs)
   const last = !ch || c.step >= ch.steps.length - 1;

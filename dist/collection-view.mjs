@@ -5,9 +5,10 @@
 import { esc, earnCells, earnTip } from './view.mjs';
 import { earnedOf, pinsOf, PIN_MAX } from './earned.mjs';
 import { glyph } from './glyphs.mjs';
-import { UNIQUES } from './combat.mjs';
+import { UNIQUES, tierPair } from './combat.mjs';
+import { JACKPOT } from './gear.mjs';
 import { RESEARCH } from './research.mjs';
-import { achById } from './achievements.mjs';
+import { achById, pieceInBuild } from './achievements.mjs';
 import { logOf, logTotals } from './collection-log.mjs';
 import { journalLedgerMarkup } from './journals-view.mjs';
 
@@ -18,6 +19,17 @@ const SLOT_ICON = { Exploit: 'exploit', Proxy: 'relay', Shell: 'module', Script:
 const ICON = { family: 'worm', strain: 'cipher', guard: 'watchman', boss: 'bounty', floor: 'node', other: 'crate', journal: 'letter' };
 const KIND = { family: 'Family', strain: 'Strain', guard: 'Guard', boss: 'Boss', floor: 'Floor', other: 'Source', journal: 'Lore' };
 const LABEL = { unique: 'Uniques', mastered: 'Mastered', beaten: 'Beaten', feat: 'Feats' };
+// A Hall of Fame's or a head start's odds (gear.mjs JACKPOT, combat.mjs jackpotOdds), the item's own (a pair splits its
+// roll): a kill on its floors, an elite's, a boss's, and a Hall of Fame's deeper. '' for any other unique.
+const TIER_NAME = { jackpot: 'Hall of Fame', headstart: 'head start' };
+const oneIn = (p) => `1 in ${Math.round(1 / p).toLocaleString('en-US')}`;
+export function tierOdds(u) {
+  const J = u && JACKPOT[u.tier];
+  if (!J || !TIER_NAME[u.tier]) return '';
+  const p = J.odds / Math.max(1, tierPair(u.tier, u.floor).length);
+  const to = Math.min(8, u.floor + (J.reach || 0)), where = to > u.floor ? `floors ${u.floor}–${to}` : `floor ${u.floor}`;
+  return `${oneIn(p)} a kill on ${where}, ${oneIn(p * J.elite)} an elite, ${oneIn(p * J.boss)} a boss${J.deeper ? '; a tenth as often deeper' : ''}.`;
+}
 const bar = (n, N, cls = '') => `<i class="lg-bar${cls ? ' ' + cls : ''}" aria-hidden="true"><b style="width:${Math.round((n / Math.max(1, N)) * 100)}%"></b></i>`;
 const count = (n, N, tip) => `<small class="lg-n${N && n >= N ? ' full' : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${n}/${N}</small>`;
 const cap = (t) => t.replace(/^[a-z]/, (c) => c.toUpperCase());
@@ -26,6 +38,7 @@ const since = (t) => (t > 1 ? ` First on ${day(t)}.` : t === 1 ? ' From before t
 // An earned piece you lack (earned.mjs, the Segments look): its name muted from the start; in the hint column a cell a
 // count and the goal with n/N; where the date goes, its pin (up to three, on the map under Contracts).
 function earnLine(s, x) {
+  if (!pieceInBuild(UNIQUES[x.key])) return `<li class="lg-line earn later${x.kind === 'set' ? ' set' : ''}" title="${esc(`${x.name}: Full game. The demo ends before its count can fill.`)}"><span class="lg-ico" aria-hidden="true">${glyph(SLOT_ICON[x.slot] || 'item')}</span><b class="lg-earn">${esc(x.name)}</b><span class="lg-goal"><small class="ach-later">Full game</small></span></li>`; // past what a demo run reaches (achievements.mjs pieceInBuild)
   const p = earnedOf(s, x.key), pinned = pinsOf(s).includes(x.key), full = !pinned && pinsOf(s).length >= PIN_MAX;
   const pin = `<button type="button" class="lg-pin${pinned ? ' on' : ''}" data-command="${pinned ? 'unpin' : 'pin'} ${esc(x.key)}" aria-pressed="${pinned}"${full ? ' disabled' : ''} title="${esc(pinned ? 'Unpin it from the map.' : full ? `Pins are full (${PIN_MAX}).` : 'Pin it to the map.')}" aria-label="${pinned ? 'Unpin' : 'Pin'} ${esc(x.name)}">${glyph('pin')}</button>`;
   return `<li class="lg-line earn${x.kind === 'set' ? ' set' : ''}" title="${esc(earnTip(s, x.key))}"><span class="lg-ico" aria-hidden="true">${glyph(SLOT_ICON[x.slot] || 'item')}</span><b class="lg-earn">${esc(x.name)}</b><span class="lg-goal">${earnCells(p)}<small>${esc(p.text)} ${p.n}/${p.of}</small></span>${pin}</li>`;
@@ -36,11 +49,11 @@ function line(e, x, s) {
   const where = (e.group === 'floor' ? `${e.name}'s ${x.where?.toLowerCase()}` : e.name) || 'its source';
   let icon = 'item', name = null, hint = '', tip = '', cls = '';
   if (x.kind === 'unique' || x.kind === 'set') {
-    const u = UNIQUES[x.key], kind = x.kind === 'set' ? `${x.slot} from the ${x.setName} set` : `unique ${x.slot}`;
+    const u = UNIQUES[x.key], odds = tierOdds(u), kind = x.kind === 'set' ? `${x.slot} from the ${x.setName} set` : `${TIER_NAME[u?.tier] || 'unique'} ${x.slot}`;
     icon = SLOT_ICON[x.slot] || 'item'; cls = x.got ? (x.kind === 'set' ? 'iname r-set' : 'iname r-zeroday') : '';
     name = x.got ? x.name : null;
     hint = x.got ? x.slot : [`Lv ${x.level}`, e.group === 'floor' ? x.where : ''].filter(Boolean).join(' · ');
-    tip = x.got ? `${x.name}: ${cap(kind)}, level ${x.level}.${since(x.when)}${u?.flavour ? `\n▸ ${u.flavour}` : ''}` : `${UNKNOWN}: A ${kind}, level ${x.level}.\n▸ Drops from ${where}.`;
+    tip = x.got ? `${x.name}: ${cap(kind)}, level ${x.level}.${since(x.when)}${odds ? `\n▸ ${odds}` : ''}${u?.flavour ? `\n▸ ${u.flavour}` : ''}` : `${UNKNOWN}: A ${kind}, level ${x.level}.\n▸ ${odds || `Drops from ${where}.`}`;
   } else if (x.kind === 'mastered') {
     icon = 'mastered'; name = x.name;
     tip = x.name ? `${x.name}: ${x.got ? `Mastered.${since(x.when)}` : `Research ${Math.min(x.n, RESEARCH.max)} of ${RESEARCH.max}.\n▸ Break it, cut its move and answer its tells.`}` : `${UNKNOWN}: A part met from level ${x.level}.`;

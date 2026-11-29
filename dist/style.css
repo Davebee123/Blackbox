@@ -6,7 +6,7 @@
    gold   = lands next cycle
    teal   = you (your command, your log lines)
    violet = your daemons acting for you
-   orchid = an exception: a part your program leaves to you
+   (amber also marks an exception: a part your program leaves to you to play)
    gray   = broken / unavailable */
 :root {
   color-scheme: dark;
@@ -28,8 +28,8 @@
   --next: #ffd85c;
   --you: #7fd1c7;
   --daemon: #c3a6ff;
-  --exception: #e07bff; /* a part your program leaves to you (routines.mjs): not red (a threat), teal (you), amber or violet (daemons) */
-  --exception-soft: rgba(224, 123, 255, 0.14);
+  --exception: var(--amber); /* a part your program leaves to you (routines.mjs): yours to play, so amber (what you use); orchid read as a daemon's violet */
+  --exception-soft: rgba(241, 185, 47, 0.14);
   --steel: #86b6c6; /* what protects a virus part: a lock, a ward, the tethers between parts (docs/ui.md) */
   --steel-glow: rgba(134, 182, 198, 0.6);
   --gray: #7d7362;
@@ -93,7 +93,7 @@ code { font-family: var(--mono); color: var(--amber); }
   .modules button:active { transform: translateY(1px); }
 }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); margin-left: 6px; vertical-align: middle; }
-.meters { display: flex; gap: 22px; margin-left: auto; align-items: center; }
+.meters { display: flex; gap: 22px; align-items: center; }
 .meter { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
 .meter-label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
 .meter strong { font-size: 16px; color: var(--bright); }
@@ -528,7 +528,7 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .tray { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* one row: Spike · 7 to 9 skills · SIGINT · next unlock */
 .tray:has(> :nth-child(11 of .ability)) .ability { column-gap: 8px; padding: 0 8px 3px; } /* eleven keys or more (an eighth slot at 22, a ninth at 30): a size down */
 .tray:has(> :nth-child(11 of .ability)) .ability .name { font-size: 13px; }
-.tray:has(> :nth-child(11 of .ability)) .ability .cd { left: 8px; }
+:root:not([data-form='phone']) .tray:has(> :nth-child(11 of .ability)) .ability:has(.kc) { padding-left: 26px; } /* its keycap keeps clear of the icon */
 /* The Toolkit's button (view.mjs trayMarkup): small and quiet past the last key, out of the grid, so no key moves. */
 .tray:has(> .tk-open) { position: relative; padding-right: 32px; }
 .tk-open { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; background: none; border: 1px solid var(--line); border-radius: var(--r-btn); cursor: pointer; }
@@ -550,12 +550,29 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .ability.cooling .name { color: var(--muted); }
 .ability.cooling .charge { background: var(--gray); opacity: 0.8; }
 /* The cycles to go, over the dimmed icon, like WoW's cooldown count. */
-.ability .cd { position: absolute; left: 12px; top: calc(50% - 1.5px); width: 20px; transform: translateY(-50%); text-align: center; font: 700 17px/1 var(--mono); color: var(--bright); }
-.ability:has(.cd) .ico { opacity: 0.22; }
+/* The wait: a hatched shade over what's left of it, draining to the key's left edge (the cycles in its tooltip). */
+/* A key pressed while it recharges (app.js keyTag): a tag over the key, counted if pressed again. */
+.key-tag { position: fixed; z-index: 70; transform: translate(-50%, calc(-100% - 8px)); white-space: nowrap; padding: 3px 8px; background: var(--panel-2); border: 1px solid var(--amber); border-radius: 2px; font: 600 12px var(--mono); color: var(--bright); pointer-events: none; }
+.key-tag::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--amber); }
+.key-tag small { color: var(--amber); margin-left: 6px; font-size: 11px; }
+.ability.cooling:has(.cd-fill) { background: var(--panel); }
+.ability .cd-fill { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 12px), rgba(0, 0, 0, 0.55); border-left: 1px solid var(--line-strong); pointer-events: none; transition: width 0.4s ease; }
+.ability:has(.cd-fill) .charge { display: none; }
+/* Its keycap (the class pick's), top left; not on a phone, which has no keys in a fight. */
+.ability .kc { position: absolute; top: 4px; left: 5px; z-index: 2; font: 600 9px/1.35 var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; background: var(--inset); pointer-events: none; }
+.ability.ready .kc { color: var(--muted); border-color: var(--line-strong); }
+.tray .ability:has(.kc) { padding-left: 26px; }
+[data-form='phone'] .ability .kc { display: none; }
+[data-form='phone'] .tray .ability:has(.kc) { padding-left: revert; }
 .ability.ready .ico { filter: drop-shadow(0 0 4px rgba(241, 185, 47, 0.45)); }
-.ability.just-ready { animation: just-ready 0.7s ease-out; }
-@keyframes just-ready { 0% { box-shadow: 0 0 0 2px var(--amber), 0 0 18px rgba(241, 185, 47, 0.6); } 100% { box-shadow: none; } }
-.no-motion .ability.just-ready { animation: none; }
+/* Ready again: a glow inside the key and a light sweeping across it, the icon popping. Opacity and transform only. */
+.ability.just-ready::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--amber), inset 0 0 18px rgba(241, 185, 47, 0.55); opacity: 0; pointer-events: none; animation: ready-glow 0.9s ease-out var(--rd, 0ms) both; }
+.ability.just-ready::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 216, 110, 0.35), transparent); transform: translateX(-100%); pointer-events: none; animation: ready-sweep 0.6s ease-out var(--rd, 0ms) both; }
+.ability.just-ready .ico { animation: ready-pop 0.5s ease-out var(--rd, 0ms) both; }
+@keyframes ready-glow { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ready-sweep { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes ready-pop { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.no-motion .ability.just-ready, .no-motion .ability.just-ready::before, .no-motion .ability.just-ready::after, .no-motion .ability.just-ready .ico { animation: none; }
 .ability.queued { border-color: var(--you); box-shadow: 0 0 0 1px var(--you) inset; }
 /* Armor takes this hit: a key's icon turns steel (view.mjs trayMarkup), and your Now chip wears a small steel ◆
    (armorBadge). Steel is what protects a part (docs/ui.md). */
@@ -853,22 +870,9 @@ body.no-motion .pmark, body.no-motion .pmark.m-exposed { animation: none; }
 }
 @media (max-width: 1360px) {
   .hints { display: none; }
-  .topbar { gap: 14px; }
-  .meters { gap: 14px; }
-  .meter-bar { width: 80px; }
-  .modules button { padding: 6px 8px; }
   .virus-head h1 { font-size: 22px; }
 }
-@media (max-width: 1240px) and (min-width: 901px) {
-  .brand-name { display: none; }
-}
-@media (max-width: 1440px) and (min-width: 901px) {
-  .meter-integrity.noted .meter-label { display: none; }
-  .topbar { gap: 10px; }
-  .meters { gap: 10px; }
-  .meter-bar { width: 56px; }
-  .modules button { padding: 6px 6px; }
-}
+/* The top bar never tightens by the screen's width: fitTopbar's .fit-N steps tighten it only when it would wrap. */
 @media (max-height: 760px) and (min-width: 901px) {
   .workspace { padding: 8px 16px; }
   .bcell { padding: 5px 6px; }
@@ -923,7 +927,6 @@ body.no-motion .pmark, body.no-motion .pmark.m-exposed { animation: none; }
   .tray { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ability { height: 44px; column-gap: 8px; padding: 0 8px 3px; }
   .ability .name { font-size: 13px; }
-  .ability .cd { left: 8px; }
   .notice { max-width: 100%; left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1484,7 +1487,6 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .comms .k.net { color: var(--daemon); } .comms .k.alert { color: var(--hot); } .comms .k.store { color: var(--muted); } .comms .k.standing { color: var(--you); }
 .comms .act { font: 600 11px var(--mono); color: var(--amber); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .comms .quiet { padding: 12px; }
-@media (max-width: 1300px) and (min-width: 901px) { .modules button { padding: 6px 4px; } }
 @media (max-width: 900px) { .comms { top: 96px; right: 12px; } }
 
 
@@ -1545,8 +1547,6 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 @keyframes sp-fill { from { width: var(--from); } to { width: var(--to); } }
 @media (prefers-reduced-motion: reduce) { .spoils, .sp-card, .sp-xp, .sp-level, .sp-row, .sp-bar .sp-now { animation: none; opacity: 1; } }
 body.no-motion .spoils, body.no-motion .sp-card, body.no-motion .sp-xp, body.no-motion .sp-level, body.no-motion .sp-row, body.no-motion .sp-bar .sp-now { animation: none; opacity: 1; }
-/* Run and Fight tabs add width: tighten the tabs. */
-@media (min-width: 1301px) { .ctx-tabs .modules button { padding-left: 7px; padding-right: 7px; } }
 
 /* ---------- juice: hits, shattered shields, hurts ---------- */
 /* The chunk of health that just went: white, then it drains away. */
@@ -1826,12 +1826,6 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template
 .meter-integrity.critical .srv-tower b { background: var(--hot); }
 .meter-integrity strong { min-width: 3ch; color: var(--you); }
 .meter-integrity.weak strong, .meter-integrity.critical strong { color: var(--hot); }
-@media (max-width: 1700px) and (min-width: 901px) { .meters { gap: 14px; } }
-@media (max-width: 1440px) and (min-width: 901px) { .meters { gap: 10px; } }
-@media (max-width: 1300px) and (min-width: 901px) { .meter-level .meter-bar { display: none; } }
-@media (max-width: 1700px) and (min-width: 901px) { .meter-level { min-width: 0; } .meter-level .meter-bar { width: 40px; } .topbar { gap: 6px 14px; } }
-@media (max-width: 1560px) and (min-width: 901px) { .meter-integrity .meter-label { display: none; } }
-@media (max-width: 1320px) and (min-width: 901px) { .ctx-tabs .brand-name { display: none; } }
 /* Lists of rows (a hub's work and payloads); protocols on the Loadout page */
 .craft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .craft-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; background: var(--inset); border: 1px solid var(--line); border-radius: 3px; }
@@ -2342,8 +2336,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 
 /* The top bar keeps to one line: app.js fitTopbar() steps these on while it would wrap. */
 .topbar.fit-1 .brand-name { display: none; }
-.topbar.fit-2 { gap: 6px 10px; } .topbar.fit-2 .meters { gap: 10px; } .topbar.fit-2 .meter-bar { width: 56px; } .topbar.fit-2 .modules button { padding: 6px 6px; }
-.topbar.fit-3 .meter-bar { display: none; }
+.topbar.fit-2 { gap: 6px 10px; } .topbar.fit-2 .modules button { padding: 6px 6px; }
+@media (min-width: 901px) { .topbar.fit-2 .meters > .meter { padding-left: 10px; padding-right: 10px; } .topbar.fit-3 .modules button { padding: 6px 4px; } } /* a phone's grid always counts as wrapped */
 .topbar.fit-4 .meter-label { display: none; }
 
 /* Who's aiming at a part this cycle: round initials stacked in a rail down the row's left edge
@@ -2760,15 +2754,19 @@ body.phase-wait .cmdline, body.phase-wait #command-input { box-shadow: 0 0 0 1px
 .mnode.server .mbars .you .hb-fill { fill: var(--you); stroke: none; }
 .mbars .hb-n { font: 600 9px var(--mono); }
 .mbars .srv .hb-n { fill: var(--amber); } .mbars .you .hb-n { fill: var(--you); }
-/* Top centre: who you are. Handle · class · level, the class's XP as a thin bar under it. */
-/* The *Level chip*: the level in a teal square, the handle over the class beside it, XP as a hairline under them. */
-.whoami { margin: 0 auto; display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--muted); }
+/* The *Level chip*: the level in a teal square, the handle over the class beside it, XP as a hairline under them. It leads
+   the right end (the *Two ends*: pages left; you and what you hold right, one gap between). */
+.whoami { margin: 0 0 0 auto; display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--muted); }
 .whoami .who-lv { width: 30px; height: 30px; flex: none; display: grid; place-items: center; background: var(--you); color: var(--bg); font: 700 16px var(--mono); border-radius: 2px; }
 .whoami .who-id { display: grid; row-gap: 2px; }
 .whoami #who-handle { color: var(--bright); font-size: 13px; font-weight: 600; line-height: 1; }
 .whoami #who-class { color: var(--you); text-transform: uppercase; font-size: 10px; letter-spacing: 0.16em; line-height: 1; }
 .whoami .who-bar { height: 2px; margin-top: 2px; background: rgba(127, 209, 199, 0.12); overflow: hidden; }
 .whoami .who-bar span { display: block; height: 100%; background: var(--you); }
+/* Rested (WoW's way): a dim teal band past the fill out to where kills stop paying double, a tick at its end. */
+.whoami .who-bar { position: relative; overflow: visible; }
+.whoami #who-rest { position: absolute; top: 0; bottom: 0; background: rgba(127, 209, 199, 0.28); }
+.whoami #who-rest::after { content: ''; position: absolute; right: -1px; top: -2px; bottom: -2px; width: 2px; background: var(--you); }
 /* The pager sits by the server's meters now, just left of Integrity. */
 .topbar .pager { margin-left: 0; }
 @media (max-width: 900px) { .whoami { display: none; } }
@@ -3360,8 +3358,9 @@ details.map-pick { pointer-events: auto; }
 [aria-checked='true'] .pk-plate::before { opacity: 1; transform: none; }
 .pk-art { margin: 0; max-height: none; overflow: visible; font: 600 12px/1.12 var(--mono); color: var(--amber); white-space: pre; text-shadow: 0 0 8px rgba(241, 185, 47, 0.4); opacity: 0.75; transition: opacity 0.2s, color 0.2s; }
 .pk-card:hover .pk-art, [aria-checked='true'] .pk-art { opacity: 1; color: #ffd86e; }
-.pk-id { position: absolute; left: 0; right: 0; bottom: 22px; display: grid; justify-items: center; gap: 8px; padding: 0 12px; text-align: center; transition: opacity 0.25s 0.15s, bottom var(--pk-t) var(--pk-ease); }
-[aria-checked='true'] .pk-id { bottom: 18px; }
+/* Its top is fixed, so every name sits on one line; a second row of roles (the Infiltrator's) hangs below. */
+.pk-id { position: absolute; left: 0; right: 0; top: calc(100% - 78px); display: grid; justify-items: center; gap: 8px; padding: 0 12px; text-align: center; transition: opacity 0.25s 0.15s, top var(--pk-t) var(--pk-ease); }
+[aria-checked='true'] .pk-id { top: calc(100% - 82px); }
 .pk-name { font: 600 18px var(--mono); letter-spacing: 3px; text-transform: uppercase; color: var(--bright); }
 .pk-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .pk-roles span { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-tag); font: var(--label); font-size: 9.5px; letter-spacing: var(--label-track); text-transform: uppercase; color: var(--muted); }
@@ -5185,11 +5184,24 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .tm-ask-wrap { left: 50%; bottom: 24px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); }
 .demo-end-wrap { inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(5, 3, 2, 0.94); }
 .demo-end { width: min(520px, 100%); }
-.de-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+.de-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 16px; }
 .de-stat { display: grid; gap: 2px; text-align: center; }
 .de-stat b { font: 600 22px var(--mono); color: var(--amber); }
 .de-stat small { color: var(--dim); }
+.demo-end .de-thread { margin: -4px 0 16px; font: 400 12px var(--mono); color: var(--muted); }
 .demo-end .row { flex-wrap: wrap; }
+/* The end card, top to bottom: the title, the run's stats, the full game's squares, the carry-over, the buttons. */
+.demo-end h2 { font: 700 26px var(--mono); color: var(--bright); letter-spacing: 0.04em; text-transform: none; margin: 0 0 4px; }
+.demo-end h2 small { font-size: 11px; color: var(--dim); font-weight: 500; letter-spacing: 0.1em; }
+.de-ahead { margin: 0 0 14px; }
+.de-ahead h3 { margin: 0 0 8px; font: 600 11px var(--mono); color: var(--dim); letter-spacing: 0.14em; text-transform: uppercase; }
+.de-ahead ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+.de-ahead li { display: flex; align-items: center; gap: 8px; color: var(--bright); font: 500 13px var(--mono); cursor: help; }
+.de-ahead li .glyph { width: 16px; height: 16px; flex: none; color: var(--muted); }
+@media (max-width: 420px) { .de-ahead ul { grid-template-columns: 1fr; } }
+.demo-end .de-carry { margin: 0 0 14px; font: 400 12px var(--mono); color: var(--you); }
+.demo-end a.btn { text-decoration: none; }
+.demo-end .btn.primary { background: var(--amber); color: var(--bg); font-weight: 600; }
 .save-ver, .po-ver { font: 400 11px var(--mono); color: var(--dim); letter-spacing: 0.08em; }
 .po-ver { position: absolute; right: 16px; bottom: 12px; margin: 0; }
 
@@ -5209,3 +5221,41 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .pr-text.bad { color: var(--hot); }
 .pr-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .pr-in { flex: 1; min-width: 180px; padding: 8px 10px; background: var(--inset); border: 1px solid var(--line-strong); border-radius: var(--r-btn); color: var(--bright); font: 14px var(--mono); }
+/* The demo's end card: CENTRIFUGE's drop, headed for the full game (demo-view.mjs endDrops) */
+.de-loot { margin: 0 0 16px; }
+.de-loot h3 { margin: 0 0 6px; font: 600 12px var(--mono); color: var(--dim); letter-spacing: 0.06em; display: flex; align-items: center; gap: 8px; }
+.de-loot .de-full { color: var(--amber); border-color: currentColor; }
+.de-loot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.de-loot li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); }
+.de-loot li small { color: var(--dim); font-family: var(--mono); }
+/* The stash's Scrap all buttons (view.mjs scrapAllButtons): the scrap glyph, what it takes, how many */
+.silk-stash h2 { display: flex; align-items: center; gap: 8px; }
+.scrap-alls { margin-left: auto; display: inline-flex; gap: 6px; }
+.scrap-all { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; text-transform: none; letter-spacing: 0; }
+.scrap-all b { font: 600 12px var(--mono); }
+.sa-white { width: 8px; height: 8px; background: var(--r-stock); display: inline-block; }
+.sa-noup { font-style: normal; color: var(--dim); }
+/* Adware (families.mjs): an Ad's red +N ▸ POP in the Popup's column; the Ad Spawner's beats, muted once capped or over. */
+.intent.adpop { border: 1px solid var(--hot); color: var(--hot); background: var(--hot-soft); }
+.intent.adpop b { color: var(--hot); font-weight: 700; }
+.intent.ad { border: 1px dashed var(--line-strong); color: var(--muted); }
+.intent.ad.adspawn { border-style: solid; color: var(--text); }
+.intent.ad.adend { opacity: 0.7; }
+.tag.adpay { color: var(--amber); border-color: var(--amber-deep); display: inline-flex; align-items: center; }
+/* Scareware (tells.mjs TELL.bluff): the beat lamp by the cycle, in threat red, and a False Alarm's chip on it (real) or
+   flickering off it (bluff). Opacity only; it runs only while a Scareware fight is on the board. */
+.scare-lamp { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--hot); vertical-align: middle; animation: scare-beat 1s steps(1, end) infinite; }
+.intent.tell.scare-real { animation: scare-beat 1s steps(1, end) infinite; }
+.intent.tell.scare-bluff { animation: scare-flicker 1s linear infinite; }
+@keyframes scare-beat { 0% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes scare-flicker { 0%, 22%, 30%, 100% { opacity: 1; } 24% { opacity: 0.35; } 62% { opacity: 0.35; } 66% { opacity: 1; } 78% { opacity: 0.35; } 81% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .scare-lamp, .intent.tell.scare-real, .intent.tell.scare-bluff { animation: none; } .intent.tell.scare-bluff { border-style: dashed; } }
+.tag.adpay .tag-ico { width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+/* Two clocks (tells.mjs twoClocks): an elite's two tells due on one cycle, each chip with a red clock in its corner. */
+.intent.tell .tl-clocks { position: absolute; top: 2px; right: 3px; width: 11px; height: 11px; color: var(--hot); }
+.intent.tell .tl-clocks .glyph { width: 11px; height: 11px; }
+/* The bar's every key (view.mjs trayMarkup slots): an empty key dashed, its keycap only (a click opens the Toolkit). */
+.ability.empty { display: flex; align-items: center; justify-content: center; background: transparent; border-style: dashed; cursor: pointer; }
+.ability.empty:hover, .ability.empty:focus-visible { border-color: var(--line-strong); }
+.ability.empty .kc, .ability.ghost .kc { color: var(--dim); border-color: var(--line); }
+.tk-count b { color: var(--muted); font-weight: 600; letter-spacing: 0; margin-left: 4px; }

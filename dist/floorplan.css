@@ -183,6 +183,7 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
    designer's call, November 2026). */
 .fp-cost { opacity: 0; transition: opacity 0.12s; }
 .fp-room:hover .fp-cost, .fp-room:focus-within .fp-cost, .fp-svg.tall .fp-cost { opacity: 1; }
+.fp-svg:has(.fp-room.reach.tip-target) .fp-room.reach .fp-cost { opacity: 1; } /* the tour's first step names the number on its corner */
 @media (hover: none) { .fp-cost { opacity: 1; } }
 .fp-you-tab rect { fill: var(--you); }
 .fp-you-tab text { font-size: 10px; font-weight: 700; letter-spacing: 1px; fill: #06100e; }

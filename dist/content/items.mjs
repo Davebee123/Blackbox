@@ -27,7 +27,7 @@ export default {
           "id": "claimjack"
         }
       ],
-      "flavour": "Comments in three languages. None of them polite.",
+      "flavour": "wick's handle in the header, and a function called cancel() he never mentions.",
       "keep": true,
       "effect": {
         "when": "hit",
@@ -53,7 +53,7 @@ export default {
           "kind": "sprawl"
         }
       ],
-      "flavour": "Password was on a sticky note in a photo they posted.",
+      "flavour": "Forty flats in Harrow Cross share one line, with a Tenements Board seal on the router.",
       "effect": {
         "when": "struck",
         "do": "stack",
@@ -82,7 +82,7 @@ export default {
           "layer": 1
         }
       ],
-      "flavour": "Dies, comes back, dies, comes back.",
+      "flavour": "It has rebooted every night since the Sprawl mounted in 2086.",
       "effect": {
         "when": "struck",
         "if": "below-half",
@@ -291,7 +291,7 @@ export default {
           "id": "extortion"
         }
       ],
-      "flavour": "Pay up, or I hit first.",
+      "flavour": "Signed TOLLGATE. The sum it asks is always the client's premium, to the credit.",
       "why": "Crit the virus's signature part."
     },
     {
@@ -322,7 +322,7 @@ export default {
           "id": "leech"
         }
       ],
-      "flavour": "Bites, holds, drinks.",
+      "flavour": "It hooks a stray's handshake and drinks from the line while the stray waits for an answer.",
       "why": "Crit to heal through Leech."
     },
     {
@@ -350,7 +350,7 @@ export default {
           "id": "watchdog"
         }
       ],
-      "flavour": "Your hash, on the allow list. Don't ask how.",
+      "flavour": "Halcyon's watchdogs pass anything with a Guarantee seal on it. This has one.",
       "secondary": {
         "regen": 3,
         "evasion": 3
@@ -383,7 +383,7 @@ export default {
           "id": "bricker"
         }
       ],
-      "flavour": "Finishes what it starts.",
+      "flavour": "Halcyon writes off the box it lands on and pays the claim in two business days.",
       "why": "Hit parts that have gone loud."
     },
     {
@@ -440,7 +440,7 @@ export default {
           "id": "overrun"
         }
       ],
-      "flavour": "Many hands. One thought.",
+      "flavour": "SWARMLINE rents it out by the hour, a thousand boxes at a time.",
       "why": "Burn while your helpers work."
     },
     {
@@ -492,7 +492,7 @@ export default {
           "id": "bouncer"
         }
       ],
-      "flavour": "The bouncer never saw you.",
+      "flavour": "TOLLGATE charges a fee to cross its servers. This pays it in someone else's name.",
       "secondary": {
         "payload": 4,
         "clock": 4
@@ -3122,7 +3122,7 @@ export default {
           "id": "relayking"
         }
       ],
-      "flavour": "Every hop costs it something. Not you.",
+      "flavour": "Each hop takes one off its count. At zero it drops, wherever it is.",
       "secondary": {
         "reduction": 1,
         "evasion": 2
@@ -3184,6 +3184,63 @@ export default {
       ],
       "flavour": "Thirty days. Or thirty cycles.",
       "why": "Break parts to bring your skills back sooner."
+    },
+    {
+      "id": "standing-order",
+      "name": "Standing Order",
+      "base": "cron-job",
+      "level": 6,
+      "primary": {
+        "damage": 4,
+        "signal": 18,
+        "payload": 2
+      },
+      "secondary": {
+        "crit": 3
+      },
+      "effect": {
+        "when": "hit",
+        "if": "even-cycle",
+        "do": "damage%",
+        "value": 20
+      },
+      "sources": [
+        {
+          "kind": "boss",
+          "id": "pagenine"
+        }
+      ],
+      "flavour": "Debited on the first of every month for thirty years.",
+      "why": "Time your big hits to the even cycles."
+    },
+    {
+      "id": "beneficiary",
+      "name": "Beneficiary",
+      "base": "tty-upgrade",
+      "level": 6,
+      "primary": {
+        "signal": 22,
+        "regen": 5
+      },
+      "secondary": {
+        "evasion": 2
+      },
+      "effect": {
+        "when": "struck",
+        "if": "below-half",
+        "do": "restore%",
+        "value": 3,
+        "every": 3,
+        "text": "Heals you for 3% of your max health when an attack lands on you while you are below half health. Once every 3 cycles."
+      },
+      "sources": [
+        {
+          "kind": "boss",
+          "id": "pagenine"
+        }
+      ],
+      "flavour": "The beneficiary line on Anton Marr's policy is blank.",
+      "why": "Heal back from hits you take below half."
     },
     {
       "id": "lien",
@@ -3261,7 +3318,7 @@ export default {
           "id": "choir"
         }
       ],
-      "flavour": "Sings on key. Never on cue.",
+      "flavour": "Tuned to the machine's hum, which is B flat everywhere in the city.",
       "secondary": {
         "regen": 3,
         "evasion": 3
@@ -3355,7 +3412,7 @@ export default {
           "kind": "rogue"
         }
       ],
-      "flavour": "Nobody notices a leak until the floor gives.",
+      "flavour": "It skims a hundredth of a credit off every trade on the Backhaul. Nobody has filed a claim.",
       "secondary": {
         "crit": 4,
         "critDamage": 6
@@ -3422,7 +3479,7 @@ export default {
           "kind": "rogue"
         }
       ],
-      "flavour": "Subtlety is a setting. It's turned off.",
+      "flavour": "Kestrel's demolition crews use it on racks nobody pays for.",
       "secondary": {
         "clock": 4,
         "crit": 4
@@ -3513,7 +3570,7 @@ export default {
           "kind": "sprawl"
         }
       ],
-      "flavour": "Applied live. Reboot is for cowards.",
+      "flavour": "Applied live, because a reboot cancels every trade in flight.",
       "secondary": {
         "clock": 3,
         "crit": 4
@@ -3605,7 +3662,7 @@ export default {
           "id": "foreman"
         }
       ],
-      "flavour": "Badge in. Nobody checks the photo.",
+      "flavour": "Signed out to a night foreman in 2079. Nobody signed it back in.",
       "secondary": {
         "regen": 2,
         "evasion": 3
@@ -3717,7 +3774,7 @@ export default {
           "id": "coldwallet"
         }
       ],
-      "flavour": "Offline. Unhackable. Until now.",
+      "flavour": "Its keys were in a Brandt & Vey safe-deposit box, which froze with the bank.",
       "secondary": {
         "crit": 5,
         "critDamage": 8
@@ -3796,7 +3853,7 @@ export default {
           "kind": "farm"
         }
       ],
-      "flavour": "The mining pool paid out to nobody for a year. It pays you now.",
+      "flavour": "Since 2061 it has paid every block to a Kessler farm's owner, who died in the Cascade.",
       "secondary": {
         "crit": 4,
         "critDamage": 7
@@ -4323,7 +4380,7 @@ export default {
           "tag": "ransomware"
         }
       ],
-      "flavour": "Tension wrench, rake, patience.",
+      "flavour": "For the rack doors on Coldline, which rust shut between visits.",
       "why": "Crack Mutex locks and Lockbox wards."
     },
     {
@@ -4405,7 +4462,7 @@ export default {
           "tag": "tells"
         }
       ],
-      "flavour": "You knew it was coming. You wrote it down.",
+      "flavour": "Ferrante wrote the strings down in pencil every night for eighteen years.",
       "secondary": {
         "regen": 3,
         "evasion": 3

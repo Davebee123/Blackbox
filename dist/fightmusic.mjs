@@ -290,8 +290,9 @@ function eraChain(ctx, from, to, E, hold) {
   if (E.hum) { const o = ctx.createOscillator(), g = amp(ctx, E.hum); o.frequency.value = 50; o.connect(g).connect(to); hold(o); }
 }
 export const FIGHT_THEMES = Object.fromEntries(THEMES.map((t) => [t.id, t]));
-// Stand-ins until the designer hears their own: the Botnet plays the Worm's, the Logic Bomb the Ransomware's.
-Object.assign(FIGHT_THEMES, { botnet: FIGHT_THEMES.worm, logicbomb: FIGHT_THEMES.ransomware });
+// Stand-ins until the designer hears their own: the Botnet plays the Worm's, the Logic Bomb the Ransomware's, Adware the
+// Trojan's, Scareware the Ghostroot's.
+Object.assign(FIGHT_THEMES, { botnet: FIGHT_THEMES.worm, logicbomb: FIGHT_THEMES.ransomware, adware: FIGHT_THEMES.trojan, scareware: FIGHT_THEMES.ghostroot });
 const AHEAD = 1; // seconds of notes scheduled ahead: a part breaking holds the page up long enough that 0.4 s ran dry and the music dropped out
 
 // Play a family's theme into dest, fading in over fadeIn seconds. Returns { id, setHeat(0-1), stop(fade) }, or null

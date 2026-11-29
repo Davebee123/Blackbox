@@ -24,7 +24,7 @@ export const CHIP_THEMES = {
 const SPAWNED = /^(Fragment|Hatchling) \d+$/;
 export const chipTheme = (name) => { const n = String(name || '').replace(/\.exe$/i, '').trim(); return CHIP_THEMES[n] || (SPAWNED.test(n) ? 'byte' : null); };
 // How hard a chip plays, by its column (0 is Now) and the ms left in the cycle: [intensity, opacity]. plusOne false
-// (the Graphics setting Chip effects at +1 off, graphics.mjs): Now only.
+// (the Graphics setting Effects a cycle early off, graphics.mjs): Now only.
 export function chipLevel(col, left, plusOne = true) {
   if (col === 0) return left <= 1500 ? [1.6, 0.7] : [1, 0.55];
   if (col === 1 && plusOne) return [0.4, 0.36];

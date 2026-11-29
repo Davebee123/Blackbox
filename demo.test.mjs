@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fresh, command, hackerOf, gainXp, addLocation, SAVE_VERSION } from './dist/combat.mjs';
+import { fresh, command, hackerOf, gainXp, addLocation, SAVE_VERSION, disconnect } from './dist/combat.mjs';
+import { markOnce } from './dist/timeline.mjs';
 import { LOADOUT, FLOORS, floorFor, dealFloor, lastFloor } from './dist/data.mjs';
 import { DEMO_BUILD, LINKS, setDemo, version } from './dist/demo.mjs';
 import { graphOf, canDescend, floorsOf } from './dist/floors.mjs';
@@ -104,6 +105,32 @@ test('the feedback report: build, device, level, floor, the last 100 log lines a
   assert.equal(demo(() => BU.reportOf(s).version), 'demo 0.1');
 });
 
+test('the report\'s timeline: minutes of play to each level, boss, floor, step, the end and every disconnect', () => {
+  const s = mk(1), at = (min) => { (s.pace ||= { kills: 0, ms: 0 }).ms = min * 60000; };
+  at(3);
+  const L = hackerOf(s).level; gainXp(s, 100000, 'test');
+  const up = hackerOf(s).level;
+  at(20); markOnce(s, 'boss', 'relayking'); markOnce(s, 'step', '1.0');
+  at(25); markOnce(s, 'boss', 'relayking'); // a second kill moves nothing
+  at(31); down(s);
+  at(40.5); s.run = { loc: s.zone?.id || 'zone', integrity: 0 }; disconnect(s, 'test');
+  at(50); markOnce(s, 'end');
+  const t = BU.reportOf(s, { now: Date.now() }).timeline;
+  assert.equal(t.played, 50);
+  assert.equal(t.cls, 'Breaker');
+  assert.equal(typeof t.sub, 'string');
+  assert.deepEqual(t.levels, Array.from({ length: up - L }, (_, i) => [L + i + 1, 3]));
+  assert.deepEqual(t.bosses, [['relayking', 20]]);
+  assert.deepEqual(t.steps, [['1.0', 20]]);
+  assert.deepEqual(t.floors, [[2, 31]]);
+  assert.equal(t.end, 50);
+  assert.equal(t.disconnects.count, 1);
+  assert.equal(t.disconnects.list[0].min, 40.5);
+  assert.equal(t.last.type, 'disconnected');
+  assert.equal(t.last.min, 40.5);
+  assert.equal(BU.reportOf(fresh()).timeline.levels.length, 0, 'a new save starts empty');
+});
+
 test('telemetry: off until yes, a random id never the handle, only in the demo', () => {
   const s = mk(3);
   assert.equal(TM.askable(s), false, 'never asked outside the demo');
@@ -149,14 +176,37 @@ test("the Worker's numbers: median play, hours to 5/10/14, where players stop, b
   assert.deepEqual(s.lastScreen, { map: 1, combat: 1 });
 });
 
-test('the end card: time played, level, bosses down, uniques found, Feedback', () => {
+test('the end card: time played, level, bosses down, uniques and journals found, wick\'s note, Feedback', () => {
   const s = mk(14);
   s.pace = { kills: 0, ms: 5 * 3600000 + 7 * 60000 };
   s.dex = { won: { relayking: 2, centrifuge: 1, nonsense: 1 } };
-  assert.deepEqual(endStats(s), { ms: s.pace.ms, level: 14, bosses: 2, uniques: 0 });
+  assert.deepEqual(endStats(s), { ms: s.pace.ms, level: 14, bosses: 2, uniques: 0, journals: 0, of: 14 });
   const html = endMarkup(s);
   assert.match(html, /5:07/);
+  assert.match(html, /<b>0\/14<\/b><small>journals<\/small>/);
   assert.match(html, /data-backup="feedback"/);
+  assert.deepEqual([...html.matchAll(/<li title="[^"]+">.*?<span>([^<]+)<\/span><\/li>/g)].map((m) => m[1]), ['Floors 3–8', 'Levels to 50', 'Implants from level 15', 'Subclass skills to 38'], 'what the full game holds, spelled out');
+  assert.match(html, /Your save carries over\./);
+  assert.match(html, /<a class="btn primary" href="[^"]*itch[^"]*"[^>]*>Follow on itch\.io<\/a>/, 'Follow on itch.io leads');
+  assert.ok(html.indexOf('de-stats') < html.indexOf('de-ahead') && html.indexOf('de-ahead') < html.indexOf('class="row"'), 'title, stats, the full game, the buttons');
+  assert.doesNotMatch(html, /de-loot/, 'no CENTRIFUGE drop: no loot row');
+  assert.doesNotMatch(html, /de-thread/, "moth's entry not found: no thread");
+  s.journals = { 'moth-2088-03-12': 1, 'margit-2049-06-22': 1 };
+  assert.equal(endStats(s).journals, 1, 'only floors 1 and 2 count');
+  assert.match(endMarkup(s), /class="de-thread" title="moth, [^"]+: Journal entry, C\+27\.">◌ A white sticky note on wick&#39;s monitor\. A Bedrock trade id\.</);
+});
+
+test("the end card shows CENTRIFUGE's drop as found items, headed for the full game", async () => {
+  const { selectEncounter, finish, stashItem } = await import('./dist/combat.mjs');
+  const s = mk(14);
+  selectEncounter(s, 'random', 7, { level: 14, boss: 'centrifuge' }); command(s, 'engage'); finish(s, 'victory');
+  assert.equal(s.lastBossDrop.boss, 'centrifuge');
+  assert.ok(s.lastBossDrop.ids.length >= 1, 'its sure item at least');
+  const html = endMarkup(s);
+  for (const id of s.lastBossDrop.ids) assert.match(html, new RegExp(`data-ptip="${id}"[^]*?${stashItem(s, id).name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  assert.match(html, /full game/);
+  s.lastBossDrop.boss = 'pagenine';
+  assert.doesNotMatch(endMarkup(s), /de-loot/, 'another boss: not on the card');
 });
 
 const esbuild = existsSync('node_modules/esbuild');
@@ -174,4 +224,22 @@ test('the demo build: DEMO in the bundle, the developer pages left out', { skip:
   const one = async (demoOn) => { const b = await build({ entryPoints: ['dist/demo.mjs'], bundle: true, write: false, format: 'esm', plugins: [eager(demoOn)], logLevel: 'silent' }); return import(`data:text/javascript,${encodeURIComponent(b.outputFiles[0].text)}`); };
   assert.deepEqual((await one(true)).DEMO, DEMO_BUILD, 'the switch: DEMO set');
   assert.equal((await one(false)).DEMO, null, 'and null in the game');
+});
+
+test('the demo sets aside the goals it cannot pay: Goals and Nearly there leave them out, their rows say Full game', async () => {
+  const { achById, inBuild } = await import('./dist/achievements.mjs');
+  const { goalsOf, refreshGoals } = await import('./dist/goals.mjs');
+  const { achievementsMarkup } = await import('./dist/achievements-view.mjs');
+  const hubs = achById('x-hubs'), f3 = achById('x-floor-3'), f2 = achById('x-floor-2'), cap = achById('cl-breaker'), d10 = achById('d-ten');
+  assert.ok([hubs, f3, f2, cap, d10].every((a) => inBuild(a)), 'the full game pays them all');
+  demo(() => {
+    assert.ok(!inBuild(hubs) && !inBuild(f3) && !inBuild(cap), 'NULL CHOIR\'s hub on floor 3, floor 3, level 50');
+    assert.ok(inBuild(f2) && inBuild(d10));
+    const s = mk(10); s.mail.boardOpen = true; // the hubs are open: Five Points stands at 1/5 (Halcyon's)
+    refreshGoals(s);
+    assert.ok(!goalsOf(s).some((g) => g.id === 'x-hubs'), 'Five Points stays off Goals');
+    const html = achievementsMarkup(s, { cat: 'explore' });
+    assert.match(html, /data-ach="x-hubs"[^>]*>(?:(?!<\/li>).)*Full game/s);
+    assert.doesNotMatch(html, /data-ach="x-floor-2"[^>]*>(?:(?!<\/li>).)*Full game/s);
+  });
 });

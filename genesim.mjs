@@ -56,8 +56,9 @@ export function player(cls, sub, level, opts = {}) {
 // The event bosses fight at home, on your server (events.mjs); the rest in a lair's /core, on your Signal.
 export const HOME = new Set(['choir', 'repoman']);
 // One boss fight at a level.
-export function bossFight(id, level, cls, sub, seed, mode = 'read') {
-  const s = player(cls, sub, level), B = BOSSES[id], home = HOME.has(id);
+// opts: the player's gear (balance.mjs build: rarity, gearLevel).
+export function bossFight(id, level, cls, sub, seed, mode = 'read', opts = {}) {
+  const s = player(cls, sub, level, opts), B = BOSSES[id], home = HOME.has(id);
   s.rng = (seed * 2654435761 + id.length) >>> 0;
   if (home) { s.run = null; selectEncounter(s, 'random', (seed * 7919 + 131) >>> 0, { level, family: B.family, name: B.name, boss: id, mutation: null, quiet: true }); }
   else selectEncounter(s, 'random', (seed * 7919 + 131) >>> 0, { mode: 'run', room: '/core', level, zone: true, wild: 'lair', family: B.family, boss: id, strain: B.strain || null, mutation: null, name: B.name });
@@ -77,13 +78,13 @@ export function actLengths(id, level, seeds = SEEDS, mode = 'read') {
   return (won.length ? won : all).map((xs) => xs.reduce((n, x) => n + x, 0) / xs.length);
 }
 // A boss at a level: win rates for the reader, the misreader and the blind bot, and wins by subclass (of six).
-export function bossBand(id, level, modes = ['read', 'misread', 'blind'], seeds = SEEDS) {
+export function bossBand(id, level, modes = ['read', 'misread', 'blind'], seeds = SEEDS, opts = {}) {
   const out = { id, level, subs: {}, seeds: seeds.length };
   for (const mode of modes) {
     let wins = 0, n = 0, lost = 0;
     for (const [cls, sub] of SUBS) {
       let w = 0;
-      for (const seed of seeds) { const r = bossFight(id, level, cls, sub, seed, mode); w += r.win; lost += r.lost; n++; if (mode === 'read') { if (r.spike > (out.spike || 0)) { out.spike = r.spike; out.spikeBy = `${sub}: ${r.spikeBy}`; } out.three = Math.max(out.three || 0, r.three); } }
+      for (const seed of seeds) { const r = bossFight(id, level, cls, sub, seed, mode, opts); w += r.win; lost += r.lost; n++; if (mode === 'read') { if (r.spike > (out.spike || 0)) { out.spike = r.spike; out.spikeBy = `${sub}: ${r.spikeBy}`; } out.three = Math.max(out.three || 0, r.three); } }
       wins += w;
       if (mode === 'read') out.subs[sub] = w;
       if (mode === 'misread') (out.misSubs ||= {})[sub] = w;

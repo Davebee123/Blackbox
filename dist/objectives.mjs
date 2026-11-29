@@ -17,7 +17,7 @@ import { gainComponents } from './salvage.mjs';
 // The numbers, every one a start: the designer's play tunes them.
 export const OBJ = {
   share: 0.5, // of a server's fight rooms
-  from: 6, // the level they start: with the levers whose place they take (parts.mjs PARTS.lever)
+  from: 8, // the level they start, two after the levers whose place they take (parts.mjs PARTS.lever): one new rule a level (D7)
   bonus: { rolls: 1, xp: 0.5, components: 2 }, // a met objective: the loot rolls once more, half the kill's XP again, components
 };
 export const OBJECTIVES = {

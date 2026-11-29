@@ -112,8 +112,8 @@ called off, the big key on the beat) something specific.
 | HOLLOW CHOIR (built) | **One voice** | **Second voice**: seat Pulse Node | **Round**, one voice | The big key on the beat |
 | GRACE PERIOD | **Grace** 3, the Rider | **Reinstatement**: a lapsed part +25% until stripped; nothing returns | **Acceleration**: a lapse takes a cycle off every other part | Paying every part |
 | CENTRIFUGE (built) | **Bidding** | **Reserve price** | **Second lot** | Commands at the Gavel |
-| The Residents (built) | **Backlash** | **Watchdog**, this act only | Worm **Outbreak** (a lash hatches); ransomware **Lockdown** (a lash encrypts you) | Hits on the beat |
-| DEADBOLT (built) | **Lock** | **Tumblers**: a Deadbolt that lands re-locks | **Double lock**: a Mutex, seat Pulse Node | Hitting the lock |
+| The Residents (built) | **Backlash**, at least 20% of your max | **Watchdog**, this act only | On each lash, its family's: worm **Outbreak** (hatches), ransomware **Lockdown** (encrypts you), ghostroot **Haunt** (Scrambles you), botnet **Horde** (the Volley), cryptominer **Overclock** (the Hash lands and climbs), logic bomb **Short Fuse** (2 off the fuse) | Hits on the beat |
+| DEADBOLT (built) | **Lock** | **Tumblers**: a cast every 8; compiled, a broken Mutex reboots, the lock comes back and you take 45% | **Double lock**: a Mutex, seat Pulse Node | Letting Tumblers compile |
 | TRIPMINE | **Tripwire** | **Daisy chain**: a Tripwire, seat Pulse Node (Claymore to the Encryptor) | **Dead man**: the Pulse Node sets off every wire | The Tripwire first |
 | HASHLORD | **Pool Lock** | **Chain Fork**: a Miner, seat Pulse Node | **51%**: the Lock wards the healthiest part | Commands into the ward |
 | BACK ORIFICE (built) | **Spam Run** | **Round robin**: one part open every 3, the rest half | **Mirror**: seat Pulse Node | Hitting shut parts |
@@ -138,7 +138,8 @@ called off, the big key on the beat) something specific.
    level behind you (the designer): `long.dmg` 0.3, `bar` 0.9. The reader in whites / blues: at 6 59 / 59%, at 7
    19 / 38%, at 8 63 / 91%. Level 7 is the hard one: gear steps at item level 7 (Signal 170 to 241), so a 7 in
    level-6 gear is short. The blind bot wins about as often as the reader at 6 and 8: at these hits the refund only
-   slows you, and only act 2's Claim punishes a misread.
+   slows you, and only act 2's Claim punishes a misread. Since 29 November a direct hit on the Insured part costs you
+   a quarter of it in act 1 too, and `bar` is 1.2 (docs/demo-plan.md's Log).
 3. Floor 2: DEADBOLT, BACK ORIFICE, PATCH TUESDAY, SLEEPWALKER, MIRRORSHADE, CENTRIFUGE (built November 14,
    nativeacts.mjs). Their acts for the planner (won fights, level 10, 12 seeds): DEADBOLT 18.1 / 18.8 / 15.1 (`bar`
    1.1), BACK ORIFICE 15.8 / 19.9 / 14.7 (1.0), PATCH TUESDAY 16.1 / 17.7 / 17.9 (0.8), SLEEPWALKER 16.8 / 15.5 / 15.2
@@ -147,6 +148,24 @@ called off, the big key on the beat) something specific.
    the dozer is the healthiest part, never the same twice running, every 4 cycles; Shatter splits each beat's hit; BACK
    ORIFICE's act 3 twins reboot each other twice. The tells' return moved session 2's bosses: HOLLOW CHOIR is won 6
    times in 48 (35 before), CENTRIFUGE 24 (47), REPO MAN 29 (24).
+   The Residents for every floor 1–2 family (demo Phase 4, November 28). The Backlash never separated the reader from
+   the blind bot: the planner dodged it even playing blind (it read it under `ignores`, not `answers()`), and the lash
+   cost less than the dodge. It now lands at least 20% of your max (`ACTS.max`), the planner reads it under `answers()`,
+   and it follows a Decoy's bend. In blues at 12, 12 seeds, read / misread / blind, and acts for the planner (6 seeds):
+
+   | Family | `bar` | Read | Misread | Blind | Acts |
+   |---|---|---|---|---|---|
+   | Worm | 0.6 | 75 | 68 | 47 | 14.6 / 14.4 / 15.8 |
+   | Ransomware | 1.08 | 60 | 60 | 34 | 13.1 / 15.9 / 15.4 |
+   | Ghostroot | 0.9 | 66 | 49 | 27 | 18.2 / 19.5 / 18.4 |
+   | Botnet | 1.15 | 69 | 29 | 6 | 16.2 / 19.2 / 18.4 |
+   | Cryptominer | 1.3 | 81 | 45 | 13 | 18.1 / 18.7 / 17.7 |
+   | Logic bomb | 0.92 | 79 | 45 | 14 | 15.7 / 17.8 / 17.0 |
+
+   At other levels (read / misread / blind): worm 96/79/29 at 5 and 71/77/19 at 8; ransomware 52/35/17 at 5 and
+   90/40/27 at 8; ghostroot 63/44/19 at 5 and 63/52/21 at 8; botnet 77/31/0 at 8; cryptominer 85/17/0 at 9; logic bomb
+   64/49/13 at 14. Below 10 it's the four classes, from 10 the subclasses, so 8 and 12 differ more than their gear does.
+   Uncapped, the Warden wins the ransomware's at 12 in 74–85 cycles: the 80-cycle cap is what beats it.
 4. Floor 3: SHOULDER SURFER, RECURSION, HASHLORD, FLOODWALL, ECHOLALIA.
 5. Floors 4 and 5: BYZANTINE, CAMSWARM, TRIPMINE, GRACE PERIOD, EXIT NODE.
 
@@ -180,7 +199,7 @@ answering one costs you on the other, and an act that only tightens a number (so
 
 | Boss | Floor · where | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|---|
-| SHAKEDOWN 12 | 2 · throne of the Pits | **Ransom Clock**, one an act: 14 cycles; at 0 it leaks 35% of your max (15% more each leak that act) and restarts at 7. A Deadline you let land pays the ransom (+3); one you call off buys nothing. The Lockbox wards the Demand. **Leverage**: while a Demand stands the Collector loses 10% of its max a cycle at most | **Second demand**: a second Demand in the Lockbox's seat, its Deadline on the same cycle | **Final notice**: each leak re-arms the Demand and brings the Lockbox back |
+| SHAKEDOWN 12 | 2 · throne of the Pits | **Ransom Clock**, one an act: 14 cycles; at 0 it leaks 35% of your max (15% more each leak that act) and restarts at 7. A Deadline you let land pays the ransom (+3); one you call off buys nothing. The Lockbox wards the Demand. **Leverage**: the Collector loses 30% of its max a cycle at most, Demand or not | **Second demand**: a second Demand in the Lockbox's seat, its Deadline on the same cycle | **Final notice**: each leak re-arms the Demand and brings the Lockbox back |
 | CENTRIFUGE 14 | 2 · floor job | **Bidding**: each Surge the Gavel lands spins it faster (every 4, 3, 2); a delay or Throttle withdraws it to 4. A Surge at every 2 sells: the buyer the Gavel names joins as a part with its crew's rule (TOLLGATE wards the Rotor, SWARMLINE twins the Gavel, PALEMASK veils a part), and heals the Rotor 10% | **Reserve price**: a delay or Throttle only steps the Gavel back one | **Second lot**: each sale brings two buyers |
 | SHOULDER SURFER 18 | 3 · floor job | **Replay**: a Sync Window every other cycle. The Logger takes damage only from commands fired in it; each one outside is logged, and at 3 its Dump plays your last command back. The Pulse Node's charges land on the closed cycles | **Again**: on its beat, every 4, it plays your last three commands back in order | **From the top**: the log never clears, and the Dump plays the biggest command logged |
 | RECURSION 19 · *new* | 3 · the last room of floor 3's Gauntlets | **Call**: frames stack, main() (the ♛) at the bottom. Your single-target commands reach only the top frame; burns and area hits reach all. Every 5 cycles the top frame pushes a new one at 60% of its max; a frame under 25 can't | **Return**: it pushes a frame at 25% as the act starts; a frame that breaks makes the one beneath attack a cycle sooner at +50% | **Overflow**: one more frame; at 5 frames every frame attacks at once |

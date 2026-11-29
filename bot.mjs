@@ -43,7 +43,7 @@ export const REAL = { fight: 3600000 / LOOT.killsPerHour, puzzle: 2 * 60000, swe
 // slower than real play on the long climb: 100 real hours to 50 are about 2,000 of its own).
 // trace: per-level records for the progression measures (docs/progression.md): fights, wins, rest, XP by
 // kind, drops, gold repeats, upgrades and their size, what is worn at each level, and how long uniques stay on.
-export function simulate({ cls = 'breaker', target = 10, seed = 7, netSeed = null, cycleSec = 12, cmdSec = 3, log = false, contracts = true, spend = 'none', gearRule = 'rarity', trace = false, capHours = 20000, capRealHours = 150 } = {}) {
+export function simulate({ cls = 'breaker', target = 10, seed = 7, netSeed = null, cycleSec = 12, cmdSec = 3, log = false, contracts = true, spend = 'none', gearRule = 'rarity', trace = false, capHours = 20000, capRealHours = 150, onFight = null } = {}) {
   let t = 1_700_000_000_000;
   hooks.now = () => t;
   const s = fresh();
@@ -107,6 +107,7 @@ export function simulate({ cls = 'breaker', target = 10, seed = 7, netSeed = nul
     const key = fightKey(), where = s.run?.loc, v = s.encounter.virus, at = trace ? here() : null, roomId = s.encounter.rooms?.room || null;
     const sig0 = s.run ? s.run.integrity : null, L0 = hackerLevel(s), kind = s.encounter.rooms?.size || s.encounter.mode, gap = v.level - L0, inRoom = !!s.encounter.rooms, max0 = s.run?.max, rare = !!s.encounter.rooms?.rare;
     if (at) at.fights++;
+    if (onFight) onFight(s, v); // a caller's look at each fight as it opens (the first-30-minutes count)
     stats.fights[key] = (stats.fights[key] || 0) + 1;
     // The fight mix by your level: grey (10+ levels under you) vs strains and ICE (the fights with a rule).
     const mix = ((stats.mix ||= {})[hackerLevel(s)] ||= { fights: 0, grey: 0, special: 0 });

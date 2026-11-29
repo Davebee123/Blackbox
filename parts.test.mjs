@@ -776,14 +776,14 @@ test('one lever a fight: every wild roll from level 6, every guard but the Senti
 
 // docs/puzzle-fights.md P3: an elite carries a clash, two levers whose answers pull against each other (genes.mjs
 // CLASHES), from PARTS.lever: its parts on the board, its tell first, the forced native kept, no other lever.
-test('elites: a clash of two levers from level 6 (the Ghostroot\'s from 10), its tell first, the native kept, no third lever', async () => {
+test('elites: a clash of two levers from level 7, with the first tells (the Ghostroot\'s from 10), its tell first, the native kept, no third lever', async () => {
   const { CLASHES } = await import('./dist/genes.mjs');
   const { SEAL_FROM, TELL } = await import('./dist/data.mjs');
   const { plannedTells } = await import('./dist/tells.mjs');
   const { leverOf } = await import('./dist/routines.mjs');
   assert.deepEqual(PARTS.tells, { seal: SEAL_FROM, cast: TELL.castFrom });
   const elite = (L, seed) => { const s = fresh(); s.metAll = true; selectEncounter(s, 'random', seed, { mode: 'run', room: '/sim', level: L, zone: true, elite: true, quiet: true }); return s.encounter.virus; };
-  for (const L of [6, 10, 18, 30]) {
+  for (const L of [7, 10, 18, 30]) {
     const seen = new Set();
     for (let seed = 1; seed <= 60; seed++) {
       const v = elite(L, seed), c = CLASHES.find((x) => x.id === v.clash), at = `${v.name} at ${L}: ${v.parts.map((p) => p.id).join()}`;
@@ -802,6 +802,7 @@ test('elites: a clash of two levers from level 6 (the Ghostroot\'s from 10), its
     assert.ok(seen.size >= 1, `level ${L}`);
   }
   assert.equal(elite(5, 1).clash, undefined, 'none before PARTS.lever');
+  for (let seed = 1; seed <= 20; seed++) assert.equal(elite(6, seed).clash, undefined, 'none at 6: every clash open there needs a seal, and seals open with the tells at 7');
 });
 // The clash's tag: both levers by name, the pull and the answer in its tooltip.
 test('elites: the clash tag names its two levers, and its tooltip says the pull and the answer', async () => {
@@ -837,4 +838,22 @@ test('elites: two tells land on one cycle only with a cast among them; an ordina
     }
   }
   assert.ok(piled >= 1, 'an elite piles a cast up now and then');
+});
+
+test('SPRAWL-00\'s outer ring: every stray at CONFIG.zone.fullFrom or more brings three parts when its family has a third open (one stranger a fight still holds); the inner rings stay two', async () => {
+  const { zoneSpawns, spawnFight, KING_ROOM } = await import('./dist/run.mjs');
+  const { zoneOf } = await import('./dist/zone.mjs');
+  let outer = 0;
+  for (let n = 0; n < 6; n++) {
+    const s = fresh(); s.tutorialCompleted = true; s.metAll = true; s.hackers = { breaker: { level: 3, xp: 0 } };
+    zoneOf(s).seed = 4242 + n * 17;
+    for (const [room, sp] of Object.entries(zoneSpawns(s))) {
+      if (room === KING_ROOM) continue;
+      const [key, seed, opts] = spawnFight(s, zoneOf(s), sp, room), v = encounterVirus(s, key, seed, opts);
+      if (sp.level < CONFIG.zone.fullFrom) { assert.equal(v.parts.length, 2, `${room} at ${sp.level}`); continue; }
+      const open = FAMILIES[sp.family].parts.some((p) => p.pool === 'third' && (p.from || 1) <= sp.level);
+      if (open) { outer++; assert.ok(v.parts.length >= 3, `${room}: ${v.parts.map((p) => p.id)}`); }
+    }
+  }
+  assert.ok(outer >= 6, `${outer} outer strays with a third open`);
 });

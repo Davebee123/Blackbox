@@ -1,6 +1,7 @@
 // Subclasses (dist/classes): picked at level 10, each with its own skill line, edge and talent tree.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { placeBar } from './dist/combat.mjs';
 import { fresh, command, knownSkills, equippedSkills, subOf, subPicked, kitOf, hasTalent, edge, rank, restore } from './dist/combat.mjs';
 import { ARCHETYPES, SUBS, SUBCLASS, defaultSub, skillOrder, unlockLevel, EDGE } from './dist/data.mjs';
 import { play } from './dist/run.mjs';
@@ -65,15 +66,16 @@ test('equip <skill> <key>: a skill goes on that key, swapping places with one on
   const bar = () => equippedSkills(s, 'breaker');
   const was = bar(), at6 = was[4];
   assert.match(command(s, `equip ${was[0]} 6`).at(-1).message, new RegExp(`on key 6, .* to key 2`));
-  assert.equal(bar()[4], was[0]); assert.equal(bar()[0], at6, 'the two swap places');
+  const keys = () => placeBar(s, 'breaker');
+  assert.equal(keys()['6'], was[0]); assert.equal(keys()['2'], at6, 'the two swap places');
   const off = knownSkills(s, 'breaker').find((id) => !bar().includes(id));
   const out = bar()[8];
   assert.match(command(s, `equip ${off} 0`).at(-1).message, /goes to the shelf/);
-  assert.equal(bar()[8], off); assert.ok(!bar().includes(out));
+  assert.equal(keys()['0'], off); assert.ok(!bar().includes(out));
   assert.match(command(s, `equip ${off} 0`).at(-1).message, /is on key 0/);
   const low = at('breaker', 12);
   command(low, 'subclass demolitionist');
-  assert.match(command(low, 'equip crack 9').at(-1).message, /opens at level 22/);
+  assert.match(command(low, 'equip crack 9').at(-1).message, /Crack on key 9\./, 'key 9 is open at 12');
 });
 
 test('subclass <id>: the first pick anywhere out of a fight, switching only at home; each keeps its own bar and tree', () => {

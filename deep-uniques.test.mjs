@@ -617,7 +617,7 @@ test('rare spawns, vaults, puzzle boards and threads drop their floor\'s own, an
     assert.ok(ids(BEDROCK, 'puzzle').includes(puzzleUnique(s, 8, 50)?.unique));
     assert.equal(puzzleUnique(s, 6, 38), null, 'none on a floor with none of its own');
     LOOT.odds.elite.zeroday = elite.zeroday;
-    assert.equal(LOOT.odds.elite.zeroday, 0.00005, "a board rolls an elite's odds, no better");
+    assert.equal(LOOT.odds.elite.zeroday, 0.0018, "a board rolls an elite's odds, no better");
     // Threads: a thread that starts on The Sink offers one of its own one time in ten, in an item's place.
     const TH = await import('./dist/threads.mjs');
     const t = vet('breaker', { level: 44 });

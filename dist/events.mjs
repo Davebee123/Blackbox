@@ -124,14 +124,15 @@ export const CARDS = {
     // About one courier in DIRECTOR.named carries a unique you haven't found, by name, from level DIRECTOR.namedFrom: a lucky shot.
     make: (s, loc) => ({ family: fam(s), level: placeLevel(s, loc), name: `COURIER-${1000 + Math.floor(roll(s) * 9000)}`, ...(roll(s) * DIRECTOR.named < 1 && hackerLevel(s) >= DIRECTOR.namedFrom && missing(s).length ? { unique: pick(s, missing(s)) } : {}) }),
     text: (ev, where) => `LANTERN's courier ${ev.name} is carrying ${ev.unique ? `${UNIQUES[ev.unique].name}, a unique you haven't found,` : 'a dead drop'} through ${where}. Intercept it before it leaves to take ${ev.unique ? 'it' : 'the drop'}.`,
-    reward: (ev) => (ev.unique ? UNIQUES[ev.unique].name : 'a Custom protocol'),
-    // Its pay is the item (docs/pays.md): the credits it once carried went into its rarity, a Custom.
+    reward: (ev) => (ev.unique ? UNIQUES[ev.unique].name : 'a Tuned protocol, Custom one time in four'),
+    // Its pay is the item (docs/pays.md): the credits it once carried went into its rarity, a Tuned or a Custom
+    // COURIER_YELLOW of the time (D2's tables: an event's drop is a champion's, never a sure yellow).
     won: (s, ev) => {
       setDrop(s, { kind: 'courier' }, ev.level, ev.name); // Lantern Route's pieces (sets.mjs): one roll a courier intercepted
       if (ev.unique) { giveUnique(s, ev.unique, 'Dead drop: '); return `You took the dead drop: ${UNIQUES[ev.unique].name}.`; }
-      const item = rollItem(seeded(ev.seed), { level: ev.level, rarity: COURIER_RARITY }); // fixed by the event
-      addItem(s, item, 'Dead drop: ');
-      return 'You took the dead drop: a Custom protocol.';
+      const r = seeded(ev.seed), rarity = r() < COURIER_YELLOW ? 'custom' : 'tuned'; // fixed by the event
+      addItem(s, rollItem(r, { level: ev.level, rarity }), 'Dead drop: ');
+      return `You took the dead drop: a ${rarity === 'custom' ? 'Custom' : 'Tuned'} protocol.`;
     },
   },
   bounty: {
@@ -361,7 +362,8 @@ const fam = (s) => leanPick(s, 'you', roll(s), null, reactOf(s));
 const FIXED = { choir: () => 'ghostroot', bounty: (s) => (hackerLevel(s) >= 8 ? 'ransomware' : null) };
 const credits = (level) => 40 + 12 * level; // about two ordinary caches
 export const courierPay = credits; // what a courier carried in credits before it went into the item (a stray cache's half, a run card's cache)
-export const COURIER_RARITY = 'custom'; // a courier's, an escort's and a rival's item: a rarity up for the credits they carried
+export const COURIER_RARITY = 'custom'; // an escort's and a rival's item: a rarity up for the credits they carried
+export const COURIER_YELLOW = 0.25; // a courier's dead drop: a Tuned, a Custom this often
 export const bountyPay = (level) => 80 + 15 * level;
 // A hunt's time to its next hop (or to leaving, after the last).
 export const hopLeft = (ev) => Math.max(0, ev.left - (HUNT.hops - ev.hop) * HUNT.hopMs);

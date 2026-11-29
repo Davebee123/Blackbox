@@ -112,6 +112,10 @@ export const SET_LOOT = {
   courier: { chance: 0.006, pity: 0.001, found: 0.002 },
   takeover: { chance: 0.02, pity: 0.005, found: 0.004 },
 };
+// A set whose pieces take 7–11 hours of its source (docs/floor-items.md): this much more pity a miss while you lack one
+// of its pieces, on top of its source's (combat.mjs setChance).
+export const SET_PITY = { hivemind: 0.01, nightshift: 0.01 };
+export const extraPity = (pool, got) => Math.max(0, ...pool.filter((u) => !got?.[u.id]).map((u) => SET_PITY[setIdOf(u.id)] || 0));
 // A tier set's piece (a class set's) comes up this many times as often for its own class as another class's piece
 // (combat.mjs setWeight); pieces you lack still come first.
 export const CLASS_SET = 3;

@@ -30,9 +30,9 @@ import { rollRogue, rogueKill } from './rogue.mjs';
 import { raidStart, raidLand, raidCycle, raidShield, raidBroke, raidTaken, raidAbsorb, noteDealt, noteHeal, cleanse, attackTarget, sigint, sigintCheck } from './raid.mjs';
 import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tellSigint, tellSigintCheck, tellOn, tellsOf, overclockMult, hotCharge } from './tells.mjs';
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
-import { actsStart, actsOf, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
+import { actsStart, actsOf, LASH_VERBS, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own } from './data.mjs';
+import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own, FLOORS } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -47,13 +47,13 @@ import { runDaemons, daemonsOn, daemonsHurt, flushDaemons, lifeline, lifelineHea
 export { daemonSlots, slottedDaemons, daemonLevel, daemonAmount, daemonNext, watchmanBar, gainDaemon } from './daemons.mjs';
 import { LEG, legendFired } from './legends.mjs';
 import { spawnHidden, huntKill, hiddenNode, hiddenLead, HIDDEN, installRelay, useItem, syncFlags, traceNear, leadOf, firstRank } from './hidden.mjs';
-import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
+import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, graphOf, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
 import { orphanXpMult, intelXpMult, trashItemMult, clearOddsMult } from './table.mjs';
 import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
 
 import ITEMS from './content/items.mjs';
 import EARN from './content/earned.mjs';
-import { SETS, setFx, activeSets, rebaseLevels, rebasedStats, isPiece, setPool, SET_LOOT, CLASS_SET, setPityKey, SET_EVENT, sourcePool, sourceKey, setOf, setsRestore, renamedRestore, SET_HOOKS, setStat, setSignal, setHealMult, sxOf, restFast } from './sets.mjs';
+import { SETS, setFx, activeSets, rebaseLevels, rebasedStats, isPiece, setPool, SET_LOOT, SET_PITY, extraPity, CLASS_SET, setPityKey, SET_EVENT, sourcePool, sourceKey, setOf, setsRestore, renamedRestore, SET_HOOKS, setStat, setSignal, setHealMult, sxOf, restFast } from './sets.mjs';
 import { fxText, fxList } from './content.mjs';
 import { deathRecap } from './recap.mjs';
 import { situationOf } from './situations.mjs';
@@ -64,6 +64,7 @@ import { researchOf, gainResearch, knows as knowsAt, masteryDmg, masteryDrop, TI
 import { PARTS, heatOf } from './parts.mjs';
 import { crewOf, factionAuthor, AUTHORS } from './authors.mjs';
 import { noteUse } from './mastery.mjs';
+import { markEvent, markOnce } from './timeline.mjs';
 import { nativeVerb, NATIVE_VERBS, nativeCycle, nativeTaken, remHit, hotfixBroke, nativeLand } from './nativeacts.mjs';
 import { fightNet, noteKill, nativeRoll, biasCode, richMult, networkRestore, networkCommand, lairUniques, lairFell, mine, netOf, isNative, named, nameOf, nameNative, openLair } from './network.mjs';
 
@@ -259,22 +260,32 @@ export function cooldownOf(s, id) {
   if (short && base > 1 && shortestSkill(s) === id) off += Number(short.fx.value) || 0;
   return off && base ? Math.max(1, base - off) : base;
 }
-// The bar in key order: [[key, id], …] (keyMap is the same as an object; '0' would sort first in it).
-export function barKeys(s) {
-  const out = [];
-  const lvl = hackerLevel(s);
-  const arch = classOf(s);
-  const key = (id) => CANTRIPS.find((c) => c.id === id)?.key;
-  if (unlockLevel(arch, 'spike') <= lvl) out.push([key('spike'), 'spike']);
-  equippedSkills(s, arch).forEach((id, i) => out.push([LOADOUT.keys[i], id]));
-  for (const id of CANTRIP_IDS.slice(1)) if (unlockLevel(arch, id) <= lvl) out.push([key(id), id]);
-  return out;
+// The bar's 11 keys in order: 1 to 0, then - (WoW's bar).
+export const BAR_KEYS = ['1', ...LOADOUT.keys, '-'];
+// Where each ability on a bar sits, { key: id }: the key you put it on (s.loadout.places, by kit), else its home (Spike
+// 1, SIGINT -, a skill the first free key from 2), else the first free key. Placed in bar order, so of two claims on a
+// key the first wins. A bar never changed sits as it always did. skills: the bar's skills (default: equipped); extra:
+// abilities not on it yet, to see where they would land.
+export function placeBar(s, arch = classOf(s), skills = equippedSkills(s, arch), extra = []) {
+  const lvl = hackerLevel(s, arch), ids = [...(unlockLevel(arch, 'spike') <= lvl ? ['spike'] : []), ...skills, ...CANTRIP_IDS.slice(1).filter((id) => unlockLevel(arch, id) <= lvl), ...extra.filter((id) => !skills.includes(id))];
+  const pins = s.loadout?.places?.[kitKey(s, arch)] || {}, at = {}, left = [];
+  for (const id of [...new Set(ids)]) { const k = pins[id]; if (BAR_KEYS.includes(k) && !at[k]) at[k] = id; else left.push(id); }
+  for (const id of left) { const home = CANTRIPS.find((c) => c.id === id)?.key, k = (home ? [home, ...BAR_KEYS] : [...LOADOUT.keys, '1', '-']).find((x) => !at[x]); if (k) at[k] = id; }
+  return at;
 }
+const keyIn = (at, id) => Object.keys(at).find((k) => at[k] === id) || null;
+// A class's bar in key order: [[key, id], …] (keyMap is the same as an object; '0' would sort first in it).
+export const barOf = (s, arch = classOf(s)) => { const at = placeBar(s, arch); return BAR_KEYS.filter((k) => at[k]).map((k) => [k, at[k]]); };
+export const barKeys = (s) => barOf(s, classOf(s));
 export const keyMap = (s) => Object.fromEntries(barKeys(s));
+// Every ability on the bar stays on the key it's on now (a change moves nothing else), then moves { id: key } apply.
+function pinBar(s, arch, at, moves = {}) {
+  const pins = Object.fromEntries(Object.entries(at).map(([k, id]) => [id, k]));
+  for (const [id, k] of Object.entries(moves)) if (k) pins[id] = k; else delete pins[id];
+  (s.loadout.places ||= {})[kitKey(s, arch)] = pins;
+}
 // Bar slots for a class at its level (LOADOUT.bar).
 export const slotsOf = (s, arch = classOf(s)) => barSlots(hackerLevel(s, arch));
-// The key a slot is on (0-based), for messages.
-const slotKey = (i) => LOADOUT.keys[i] ?? String(i + 2);
 export const keyOf = (s, id) => barKeys(s).find(([, v]) => v === id)?.[0] || '';
 // Abilities you can use in a fight right now (run-only skills like Spoof are not fight abilities).
 export const usable = (s) => barKeys(s).map(([, id]) => id).filter((id) => ABILITIES[id]);
@@ -608,7 +619,12 @@ export function syncServer(s) {
 export function addItem(s, item, why = 'Loot: ') {
   s.stash ||= [];
   if (item.unique && !(s.collection ||= {})[item.unique]) { s.collection[item.unique] = hooks.now?.() ?? Date.now(); emit(s, 'collected', `Collection: ${item.name}.`, { unique: item.unique, go: logGo(homeOfUnique(item.unique)) }); }
-  if (s.stash.length >= STASH_CAP && !keptItem(item)) {
+  // A full stash pushes out its oldest white that no class runs; with none, the new drop is deconstructed.
+  const old = s.stash.length >= STASH_CAP && !keptItem(item) ? s.stash.find((x) => x.rarity === 'stock' && !keptItem(x) && !loadedOn(s, x.id)) : null;
+  if (old) {
+    s.stash = s.stash.filter((x) => x !== old);
+    emit(s, 'info', `Your stash is full (${STASH_CAP}), so your oldest white, ${itemLabel(old)}, was deconstructed for ${deconstruct(s, old)}.`);
+  } else if (s.stash.length >= STASH_CAP && !keptItem(item)) {
     const got = deconstruct(s, item);
     emit(s, 'info', `Your stash is full (${STASH_CAP}), so ${itemLabel(item)} was deconstructed for ${got}.`);
     return null;
@@ -689,23 +705,27 @@ function pickUnique(s, pool, weight = leanWeight) {
 export const bossUniques = (boss) => Object.values(UNIQUES).filter((u) => !isPiece(u.id) && (u.sources || []).some((src) => src.kind === 'boss' && src.id === boss)); // a boss's set pieces roll on their own table (setDrop)
 export const bossOdds = (boss) => (BOSSES[boss]?.raid ? BOSS_LOOT.raid : BOSS_LOOT);
 // A boss that drops each of its own only once (BOSS_LOOT.once: the Resident, met on every takeover) is done once you
-// hold them all: no more roll for them, and nothing in its place (it drops only as an elite).
+// hold them all: no more roll for them, and nothing in its place (its sure item, or as an elite).
 export const bossDone = (s, boss) => BOSS_LOOT.once.includes(boss) && bossUniques(boss).every((u) => s.collection?.[u.id]);
 export const bossChance = (s, boss) => Math.min(1, (bossOdds(boss).chance + bossOdds(boss).pity * (s.pity?.[boss] || 0)) * (bossUniques(boss).some((u) => u.id === s.listen) ? listenBoost(s) : 1));
 // Does this boss always drop an item (BOSS_LOOT.resident: the Resident's switch)?
 export const sureDrop = (boss) => !!BOSSES[boss] && (boss !== 'resident' || BOSS_LOOT.resident === 'boss');
-// What a boss kill drops (WoW's dungeon boss): one item at its level from its table (a blue, or a yellow BOSS_LOOT.yellow
-// of the time; a crew boss a yellow, and BOSS_LOOT.raid.gold a world unique on top), then the roll for its uniques.
+// What a boss kill drops (D2's act boss): BOSS_LOOT.items items at its level (a blue, or a yellow BOSS_LOOT.yellow of
+// the time, the first kill's first a yellow; a crew boss one yellow, and BOSS_LOOT.raid.gold a world
+// unique on top), then the roll for its uniques.
 // A boss that holds a lair: a native (network.mjs), or one in a floor's pool with uniques of its own (CAMSWARM). Its kill
 // pays as a lair does: the network's natives, its own joining the same roll, and its floor's lair set pieces.
 export const lairHeld = (B) => !!(B?.native || (B?.lair && !B.raid));
 function bossLoot(s, boss, level) {
   const B = BOSSES[boss], name = B?.name || boss;
   if (sureDrop(boss)) {
-    const rarity = B.raid || rand(s) < BOSS_LOOT.yellow ? 'custom' : 'tuned';
-    const it = rollItem(() => rand(s), { level, rarity, cls: classOf(s) });
-    if (B.family) it.from = B.family;
-    addItem(s, it, `${name} drops: `);
+    const first = !B.raid && !dexOf(s).won?.[boss], n = B.raid || boss === 'resident' ? 1 : BOSS_LOOT.items; // the kill counts after this (winGenes)
+    for (let i = 0; i < n; i++) {
+      const rarity = B.raid || (first && i === 0 && BOSS_LOOT.first === 'custom') || rand(s) < BOSS_LOOT.yellow ? 'custom' : 'tuned';
+      const it = rollItem(() => rand(s), { level, rarity, cls: classOf(s) });
+      if (B.family) it.from = B.family;
+      addItem(s, it, `${name} drops: `);
+    }
     if (B.raid && rand(s) < BOSS_LOOT.raid.gold) { const u = eliteUnique(s, level, ['raid']); if (u) addItem(s, uniqueItem(u, level, () => rand(s)), `${name} drops: `); }
   }
   bossUnique(s, boss, level);
@@ -723,20 +743,21 @@ export function bossTable(s, boss) {
   const B = BOSSES[boss], native = lairHeld(B), raid = !!B?.raid, odds = native ? BOSS_LOOT : bossOdds(boss);
   const own = bossUniques(boss).map((u) => u.id), ids = native ? [...own, ...(floorLairBosses(s).includes(boss) ? mine(s)?.uniques || [] : [])] : own;
   return {
-    sure: sureDrop(boss) ? (raid ? 'custom' : 'tuned') : null, yellow: BOSS_LOOT.yellow, raid, native, own: own.length, gold: raid ? BOSS_LOOT.raid.gold : 0,
+    sure: sureDrop(boss) ? (raid ? 'custom' : 'tuned') : null, items: raid || boss === 'resident' ? 1 : BOSS_LOOT.items, yellow: BOSS_LOOT.yellow, raid, native, own: own.length, gold: raid ? BOSS_LOOT.raid.gold : 0,
     chance: native ? lairChance(s, 'you') : bossDone(s, boss) ? 0 : bossChance(s, boss), base: odds.chance, pity: odds.pity, done: !native && bossDone(s, boss),
     uniques: ids.map((id) => ({ id, name: named(s, id) ? UNIQUES[id].name : null, level: UNIQUES[id].level, got: !!s.collection?.[id] })).sort((a, b) => (native ? own.includes(b.id) - own.includes(a.id) : 0) || a.level - b.level), // a lair boss's own come first, in the roll too (nativeBossUnique)
     set: bossSetTable(s, boss),
   };
 }
 // A boss's set pieces (sets.mjs SET_LOOT boss, a crew boss's crew): ??? until found, with the next kill's chance and its
-// pity while you lack one, a flat chance once you hold them all. null: it drops none of its own (a native boss's
-// pieces are its floor's lair table).
+// pity while you lack one, a flat chance once you hold them all. A lair boss shows its floor's lair table. null: it drops
+// none of its own.
 export function bossSetTable(s, boss) {
-  const B = BOSSES[boss], ctx = B?.raid ? { kind: 'crew', id: boss } : B && !lairHeld(B) ? { kind: 'boss', id: boss } : null, pool = ctx ? setDropPool(ctx) : [], odds = ctx && SET_LOOT[ctx.kind];
+  const B = BOSSES[boss], lair = lairHeld(B) ? FLOORS.findIndex((_, i) => graphOf(s, i + 1).lairBoss === boss) + 1 : 0; // a lair boss: the floor whose lair it holds
+  const ctx = B?.raid ? { kind: 'crew', id: boss } : lair ? { kind: 'lair', floor: lair } : B && !lairHeld(B) ? { kind: 'boss', id: boss } : null, pool = ctx ? setDropPool(ctx) : [], odds = ctx && SET_LOOT[ctx.kind];
   if (!pool.length || !odds) return null;
   return {
-    names: [...new Set(pool.map((u) => setOf(u.id)?.name).filter(Boolean))], chance: setChance(s, ctx), base: odds.chance, pity: odds.pity, found: odds.found, lacking: pool.some((u) => !s.collection?.[u.id]),
+    names: [...new Set(pool.map((u) => setOf(u.id)?.name).filter(Boolean))], chance: setChance(s, ctx), base: odds.chance, pity: odds.pity + extraPity(pool, s.collection), found: odds.found, lacking: pool.some((u) => !s.collection?.[u.id]),
     pieces: pool.map((u) => ({ id: u.id, name: s.collection?.[u.id] ? u.name : null, set: setOf(u.id)?.name || '', level: u.level, got: !!s.collection?.[u.id] })).sort((a, b) => a.level - b.level),
   };
 }
@@ -814,7 +835,7 @@ export function setChance(s, ctx, level = 99) {
   const pool = setDropPool(ctx, level), odds = SET_LOOT[ctx.kind];
   if (!pool.length || !odds) return 0;
   const lacking = pool.some((u) => !s.collection?.[u.id]);
-  const base = lacking ? odds.chance + odds.pity * (s.pity?.[sourceKey(ctx)] || 0) : odds.found;
+  const base = lacking ? odds.chance + (odds.pity + extraPity(pool, s.collection)) * (s.pity?.[sourceKey(ctx)] || 0) : odds.found; // a slow set's own pity on top (SET_PITY)
   return Math.min(1, base * (pool.some((u) => u.id === s.listen) ? listenBoost(s) : 1));
 }
 // The roll: a piece or null. pack: on a traced server it goes in your run's pack (banked when you jack out), else
@@ -1103,6 +1124,15 @@ const fxScale = (s, fx) => {
 // The fight state your gear's effects keep (e.fxs): stacks for the fight, timed buffs, boosts banked for later, counts.
 // Each player keeps their own (crew.mjs gives each crewmate a fresh one).
 const fxState = (e) => (e.fxs ||= {});
+// An effect with `every` (Beneficiary): it fires at most once in that many cycles, its last cycle kept by its item.
+const fxEvery = (e, x) => {
+  const n = Number(x.fx?.every), k = x.it?.id || x.name;
+  if (!n || !e) return true;
+  const at = ((fxState(e).every ||= {}))[k];
+  if (at != null && e.cycle - at < n) return false;
+  fxState(e).every[k] = e.cycle;
+  return true;
+};
 // A stat your effects add to for a while in a fight: the stacks (stack, Seawall) and the timed buffs (buff with a stat, Turbidity).
 function fightStat(s, uid, fx, i, stat) {
   const e = s.encounter;
@@ -1484,6 +1514,7 @@ export function emit(s, type, message, detail = {}) {
   const event = { id: ++s.serial, cycle: s.encounter?.cycle || 0, type, message, ...(s.who ? { who: s.who } : {}), ...detail }; // who: a crewmate's name (crew.mjs)
   s.logs.push(event);
   if (s.logs.length > 600) s.logs.shift();
+  markEvent(s, event); // the Feedback report's timeline (timeline.mjs)
   return event;
 }
 
@@ -1576,6 +1607,7 @@ export function encounterVirus(s, key, seed, opts = {}) {
   // the fight's level. A ★ rare spawn (floorplan.mjs) brings a native like an elite.
   over.floor = floorOfFight(s, mode, opts, lvl ?? Math.max(1, (over.threat ?? SERVER.threat(1)) - 9));
   if (opts.rare) over.rare = true;
+  if (opts.minParts) over.minParts = opts.minParts; // at least this many parts (SPRAWL-00's outer ring)
   // Kestrel's Idle Timer (PARTS.kestrel): from floor 3, half the guard posts and ICE bring one, by their seed.
   if (PARTS.on && GUARDS[key] && mode === 'run' && !opts.nest && !opts.genes && over.floor >= PARTS.kestrel.floor && ((Math.imul((seed >>> 0) ^ 0x6a09e667, 2246822519) >>> 0) / 2 ** 32) < PARTS.kestrel.share) over.genes = ['idletimer'];
   // A guard's lever (docs/puzzle-levers.md 5): from PARTS.lever, a Zip Bomb on every guard but the Sentinel (data.mjs GUARDS).
@@ -1767,6 +1799,7 @@ export function gainXp(s, amount, why, kind = null, tally = kind) {
     h.xp -= xpToNext(h.level);
     const top = serverLevel(s); // your highest class level before this one (the server's level)
     h.level++;
+    const was = s.server.max; // the level-up shows Integrity only when it grows
     syncServer(s); // max Integrity grows with your power
     breadcrumb(s, h.level);
     // Rogue servers keep up with you inside their floor's band (rogue.mjs does it on a visit too).
@@ -1789,7 +1822,7 @@ export function gainXp(s, amount, why, kind = null, tally = kind) {
     const pickSub = h.level === SUBCLASS.from && !subPicked(s, arch) ? ` Choose a subclass: ${Object.values(ARCHETYPES[arch].subs).map((x) => `${x.name} (subclass ${x.id})`).join(' or ')}. Until you do, you play the ${ARCHETYPES[arch].name} core.` : '';
     const talent = (gainsTalent(h.level) ? ` Talent tier ${LOADOUT.tiers.indexOf(h.level) + 1} opens.` : '') + (h.level === LOADOUT.capstoneAt[0] ? ' +1 capstone point: pick a capstone (talent capstone a|b).' : h.level === LOADOUT.capstoneAt[1] ? ' Your capstone reaches rank 2.' : '') + pickSub;
     const { gains, next } = levelUpGains(arch, sub, h.level, top);
-    emit(s, 'level-up', `LEVEL ${h.level} ${ARCHETYPES[arch].name.toUpperCase()}.${names.length ? ' New: ' + names.join(', ') + '.' : ''}${shelf ? ' ' + shelf : ''}${talent} Power +4%.`, { level: h.level, arch, sub: sub || null, unlocked: got, gains, next, server: s.server.max });
+    emit(s, 'level-up', `LEVEL ${h.level} ${ARCHETYPES[arch].name.toUpperCase()}.${names.length ? ' New: ' + names.join(', ') + '.' : ''}${shelf ? ' ' + shelf : ''}${talent}`, { level: h.level, arch, sub: sub || null, unlocked: got, gains, next, server: s.server.max, was });
   }
   if (h.level >= LOADOUT.maxLevel) h.xp = 0;
 }
@@ -1808,7 +1841,9 @@ export function levelUpPreview(s, L) {
   const c = JSON.parse(JSON.stringify(s));
   hackerOf(c).level = L;
   const server = serverMax(c);
-  return { type: 'level-up', preview: true, level: L, arch, sub: sub || null, unlocked: newAtLevel(arch, L, sub), gains, next, server, message: `LEVEL ${L} ${ARCHETYPES[arch].name.toUpperCase()}.` };
+  hackerOf(c).level = L - 1;
+  const was = serverMax(c);
+  return { type: 'level-up', preview: true, level: L, arch, sub: sub || null, unlocked: newAtLevel(arch, L, sub), gains, next, server, was, message: `LEVEL ${L} ${ARCHETYPES[arch].name.toUpperCase()}.` };
 }
 // Skills and cantrips a class gains exactly at a level.
 export function newAtLevel(arch, lvl, sub = null) {
@@ -2065,7 +2100,7 @@ function setBar(s, arch, bar, follow) {
   s.loadout.cooling[k] = cool.filter((id) => bar.includes(id));
   return { in: brought, out };
 }
-const keysLine = (bar) => bar.map((id, i) => `${slotKey(i)} ${id}`).join(' · ');
+const keysLine = (s, arch, bar) => { const at = placeBar(s, arch, bar); return bar.map((id) => `${keyIn(at, id)} ${id}`).join(' · '); };
 const nameList = (ids) => ids.map((id) => ABILITIES[id]?.name || id);
 const andList = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 // The keys that start your next fight cooling (engage): as if just pressed, a once-a-fight skill for a few cycles.
@@ -2082,7 +2117,7 @@ function presetCommand(s, words) {
   const arch = classOf(s), sub = subOf(s, arch), verb = words[1] || 'list', name = words.slice(2).join('-');
   if (!sub) return warn(s, `Presets come with your subclass, at level ${SUBCLASS.from}.`);
   const all = presetsOf(s, arch), names = Object.keys(all), kit = SUBS[sub];
-  const say = (n) => `${n}: ${keysLine(presetKeys(s, arch, n))}${all[n].shipped ? ' (shipped)' : ''}`;
+  const say = (n) => `${n}: ${keysLine(s, arch, presetKeys(s, arch, n))}${all[n].shipped ? ' (shipped)' : ''}`;
   if (verb === 'list') return emit(s, 'info', names.length ? `${kit.name} presets. ${names.map(say).join('. ')}.${followOf(s, arch) ? ` Your bar follows ${followOf(s, arch)}.` : ''}` : `No ${kit.name} presets. Type loadout save <name>.`);
   if (!['save', 'use', 'show', 'delete'].includes(verb)) return warn(s, 'usage: loadout save <name> · loadout use <name> · loadout list · loadout show <name> · loadout delete <name>');
   if (!name) return warn(s, `usage: loadout ${verb} <name>.${names.length ? ` Your presets: ${names.join(', ')}.` : ''}`);
@@ -2090,7 +2125,8 @@ function presetCommand(s, words) {
   if (verb === 'show') {
     const bar = presetKeys(s, arch, name), lay = kit.layers || {};
     const layer = (id) => Object.keys(lay).find((k) => lay[k].includes(id)) || 'core';
-    return emit(s, 'info', `${name}${all[name].shipped ? ' (shipped)' : ''}: ${bar.map((id, i) => `${slotKey(i)} ${ABILITIES[id]?.name || id} (${layer(id)})`).join(' · ')}.`);
+    const at = placeBar(s, arch, bar);
+    return emit(s, 'info', `${name}${all[name].shipped ? ' (shipped)' : ''}: ${bar.map((id) => `${keyIn(at, id)} ${ABILITIES[id]?.name || id} (${layer(id)})`).join(' · ')}.`);
   }
   if (active(s)) return warn(s, 'Presets change between fights. Finish this one first.');
   if (verb === 'delete') {
@@ -2104,7 +2140,7 @@ function presetCommand(s, words) {
     const bar = equippedSkills(s, arch);
     all[name] = [...bar];
     (s.loadout.follow ||= {})[kitKey(s, arch)] = name;
-    return emit(s, 'loadout', `Saved ${name}: ${keysLine(bar)}.`);
+    return emit(s, 'loadout', `Saved ${name}: ${keysLine(s, arch, bar)}.`);
   }
   // use
   const bar = presetKeys(s, arch, name);
@@ -2112,7 +2148,8 @@ function presetCommand(s, words) {
   const r = setBar(s, arch, bar, name);
   const moved = r.in.length || r.out.length;
   const cooling = r.in.filter((id) => cooldownOf(s, id) || ABILITIES[id]?.once);
-  emit(s, 'loadout', `Bar set from ${name}.${moved ? ` In: ${r.in.map((id) => `${id} (${slotKey(bar.indexOf(id))})`).join(', ') || 'nothing'}. Out: ${r.out.join(', ') || 'nothing'}.` : ' It was already on your bar.'}${missing.length ? ` You don't know ${andList(missing)}, so ${missing.length === 1 ? 'it stays' : 'they stay'} off.` : ''}${cooling.length ? ` ${andList(nameList(cooling))} start${cooling.length === 1 ? 's' : ''} your next fight cooling.` : ''}`);
+  const now = placeBar(s, arch);
+  emit(s, 'loadout', `Bar set from ${name}.${moved ? ` In: ${r.in.map((id) => `${id} (${keyIn(now, id)})`).join(', ') || 'nothing'}. Out: ${r.out.join(', ') || 'nothing'}.` : ' It was already on your bar.'}${missing.length ? ` You don't know ${andList(missing)}, so ${missing.length === 1 ? 'it stays' : 'they stay'} off.` : ''}${cooling.length ? ` ${andList(nameList(cooling))} start${cooling.length === 1 ? 's' : ''} your next fight cooling.` : ''}`);
 }
 // Your current class's ranks in its kit talent (LOADOUT.specRanks from level 5), or 0 for any other id.
 export const rank = (s, id) => (kitTalent(classOf(s)).id === id && hackerLevel(s) >= LOADOUT.specFrom ? LOADOUT.specRanks : 0);
@@ -2148,44 +2185,60 @@ function loadoutCommand(s, text) {
   if (active(s)) return warn(s, words[0] === 'equip' || words[0] === 'unequip' ? 'Change your keys between fights. Finish this one first.' : 'Change your loadout at home, between fights.');
   if (s.run && !['equip', 'unequip'].includes(words[0])) return warn(s, 'Change your loadout at home, between fights.');
   if (['equip', 'unequip'].includes(words[0])) {
-    // equip|unequip [class] <skill>, and equip [class] <skill> <key>: on that key (a skill already on the bar swaps
-    // places with the one there; one that isn't sends it to the shelf).
+    // equip|unequip [class] <ability>, and equip [class] <ability> <key>: any of the 11 keys. One already on the bar
+    // moves there, swapping with what's on it; a skill that isn't sends the skill there to the shelf (a Spike or a
+    // SIGINT there moves to a free key). Spike and SIGINT move but stay on the bar. Every other key stays as it was.
     let rest = words.slice(1);
     let arch = s.loadout.archetype;
     if (ARCHETYPES[rest[0]]) { arch = rest[0]; rest = rest.slice(1); }
-    const onKey = words[0] === 'equip' && rest.length > 1 && LOADOUT.keys.includes(rest.at(-1)) ? LOADOUT.keys.indexOf(rest.pop()) : -1;
-    const skill = rest.length ? findSkill(arch, rest.join(' ')) : null;
+    const onKey = words[0] === 'equip' && rest.length > 1 && BAR_KEYS.includes(rest.at(-1)) ? rest.pop() : null;
+    const nameOf = (id) => (id === 'spike' ? spikeOf(arch).name : ABILITIES[id]?.name || id);
+    const at = placeBar(s, arch), said = rest.join(' ');
+    // Move an ability on the bar to a key: what's there takes its old key.
+    const move = (id) => {
+      const from = keyIn(at, id), there = at[onKey];
+      if (from === onKey) return emit(s, 'info', `${nameOf(id)} is on key ${onKey}.`);
+      pinBar(s, arch, at, { [id]: onKey, ...(there ? { [there]: from } : {}) });
+      return emit(s, 'loadout', `${nameOf(id)} on key ${onKey}${there ? `, ${nameOf(there)} to key ${from}` : ''}.`);
+    };
+    const cant = CANTRIP_IDS.find((c) => c === said || (c === 'spike' && said === spikeOf(arch).word));
+    if (cant) {
+      if (unlockLevel(arch, cant) > hackerLevel(s, arch)) return warn(s, `${nameOf(cant)} unlocks at level ${unlockLevel(arch, cant)}.`);
+      if (!onKey) return warn(s, `${nameOf(cant)} stays on your bar, on key ${keyIn(at, cant)}. Move it with equip ${cant === 'spike' ? spikeOf(arch).word : cant} <key>.`);
+      return move(cant);
+    }
+    const skill = rest.length ? findSkill(arch, said) : null;
     if (!skill) return warn(s, `usage: ${words[0]} <skill>. ${ARCHETYPES[arch].name} skills: ${skillOrder(arch, subOf(s, arch)).join(', ')}.`);
     const known = knownSkills(s, arch), equipped = [...equippedSkills(s, arch)];
     const line = subOf(s, arch) ? skillOrder(arch, subOf(s, arch)) : ARCHETYPES[arch].core;
     if (!line.includes(skill.id)) { const other = Object.values(ARCHETYPES[arch].subs).find((x) => x.skills.includes(skill.id)); return warn(s, `${skill.name} is a ${other?.name || 'subclass'} skill${hackerLevel(s, arch) < SUBCLASS.from ? ` (subclasses come at level ${SUBCLASS.from})` : ` (subclass ${other?.id})`}.`); }
     if (!known.includes(skill.id)) return warn(s, `${skill.name} unlocks at ${ARCHETYPES[arch].name} level ${unlockLevel(arch, skill.id, subOf(s, arch))}.`);
+    const setSkills = (bar) => { if (arch === classOf(s)) setBar(s, arch, bar, null); else { s.loadout.equipped[kitKey(s, arch)] = bar; (s.loadout.follow ||= {})[kitKey(s, arch)] = null; } };
     if (words[0] === 'unequip') {
       if (!equipped.includes(skill.id)) return warn(s, `${skill.name} isn't equipped.`);
+      pinBar(s, arch, at, { [skill.id]: null });
       s.loadout.equipped[kitKey(s, arch)] = equipped.filter((x) => x !== skill.id);
       (s.loadout.follow ||= {})[kitKey(s, arch)] = null;
       return emit(s, 'loadout', `${skill.name} unequipped.`);
     }
     if (isRunSkill(skill.id)) return warn(s, `${skill.name} is a run skill and takes no slot. Type ${skill.id} on a run.`);
-    if (onKey >= 0) {
-      const slots = slotsOf(s, arch), from = equipped.indexOf(skill.id), there = equipped[onKey];
-      if (onKey >= slots) return warn(s, `Key ${slotKey(onKey)} opens at level ${LOADOUT.bar.find(([, n]) => n > onKey)?.[0]}.`);
-      if (from === onKey) return emit(s, 'info', `${skill.name} is on key ${slotKey(onKey)}.`);
-      const bar = [...equipped];
-      if (from >= 0 && there) { bar[from] = there; bar[onKey] = skill.id; } else if (from >= 0) { bar.splice(from, 1); bar.push(skill.id); } else if (there) bar[onKey] = skill.id; else bar.push(skill.id);
-      const cools = arch === classOf(s) && !equipped.includes(skill.id) && (cooldownOf(s, skill.id) || ABILITIES[skill.id]?.once);
-      if (arch === classOf(s)) setBar(s, arch, bar, null);
-      else { s.loadout.equipped[kitKey(s, arch)] = bar; (s.loadout.follow ||= {})[kitKey(s, arch)] = null; }
-      const moved = there && from >= 0 ? `, ${ABILITIES[there]?.name || there} to key ${slotKey(from)}` : there ? `; ${ABILITIES[there]?.name || there} goes to the shelf` : '';
-      return emit(s, 'loadout', `${skill.name} on key ${slotKey(bar.indexOf(skill.id))}${moved}.${cools ? ' It starts your next fight cooling.' : ''}`);
-    }
-    if (equipped.includes(skill.id)) return warn(s, `${skill.name} is already on key ${slotKey(equipped.indexOf(skill.id))}.`);
-    const slots = slotsOf(s, arch);
-    if (equipped.length >= slots) return warn(s, `All ${slots} slots are full. Unequip one first.`);
+    if (onKey && equipped.includes(skill.id)) return move(skill.id);
+    if (!onKey && equipped.includes(skill.id)) return warn(s, `${skill.name} is already on key ${keyIn(at, skill.id)}.`);
+    const slots = slotsOf(s, arch), there = onKey ? at[onKey] : null, out = there && !CANTRIP_IDS.includes(there) ? there : null;
+    if (equipped.length >= slots && !out) return warn(s, `All ${slots} skill slots are full${slots < LOADOUT.equipSlots ? ` (another at level ${LOADOUT.bar.find(([, n]) => n > slots)[0]})` : ''}. Unequip one first.`);
     const cools = arch === classOf(s) && (cooldownOf(s, skill.id) || ABILITIES[skill.id]?.once);
-    if (arch === classOf(s)) setBar(s, arch, [...equipped, skill.id], null);
-    else { s.loadout.equipped[kitKey(s, arch)] = [...equipped, skill.id]; (s.loadout.follow ||= {})[kitKey(s, arch)] = null; }
-    return emit(s, 'loadout', `${skill.name} equipped on key ${slotKey(equipped.length)}.${cools ? ' It starts your next fight cooling.' : ''}`);
+    const moves = onKey ? { [skill.id]: onKey, ...(out ? { [out]: null } : {}) } : {};
+    let bumped = null;
+    if (there && !out) { // a Spike or a SIGINT on that key moves to a free one
+      const taken = new Set(Object.values(at).filter((id) => id !== there).map((id) => keyIn(at, id)).concat(onKey));
+      bumped = [CANTRIPS.find((c) => c.id === there).key, ...BAR_KEYS].find((k) => !taken.has(k));
+      moves[there] = bumped;
+    }
+    pinBar(s, arch, at, moves);
+    if (!onKey) delete s.loadout.places[kitKey(s, arch)][skill.id]; // no key named: the first free one
+    setSkills(out ? [...equipped.filter((x) => x !== out), skill.id] : [...equipped, skill.id]);
+    const key = keyIn(placeBar(s, arch), skill.id);
+    return emit(s, 'loadout', `${skill.name} on key ${key}${out ? `; ${nameOf(out)} goes to the shelf` : bumped ? `, ${nameOf(there)} to key ${bumped}` : ''}.${cools ? ' It starts your next fight cooling.' : ''}`);
   }
   if (words[0] === 'specialty') {
     const arch = ARCHETYPES[words[1]] ? words[1] : s.loadout.archetype, k = kitTalent(arch);
@@ -2279,6 +2332,14 @@ function protocolCommand(s, text) {
     if (i < 0) return warn(s, arg ? `${arg} isn't loaded.` : 'unload <protocol or slot number>.');
     rig[i] = null;
     return emit(s, 'gear', `${itemLabel(stashItem(s, id))} unloaded.`, { item: id });
+  }
+  if ((word === 'scrap' || word === 'deconstruct') && arg.includes(' ')) { // several at once (the stash's Scrap all buttons): one line, the gains summed
+    const its = arg.split(/\s+/).map((id) => stashItem(s, id)).filter((it) => it && !keptItem(it));
+    if (!its.length) return warn(s, 'Nothing to deconstruct.');
+    const rows = [];
+    for (const it of its) { unslot(s, it.id); s.stash = s.stash.filter((x) => x.id !== it.id); deconstruct(s, it, rows); }
+    const gains = Object.values(rows.reduce((m, r) => { const n = parseInt(r.qty, 10) || 0, was = m[r.label]; m[r.label] = was ? { ...was, qty: `+${(parseInt(was.qty, 10) || 0) + n}` } : { ...r }; return m; }, {}));
+    return emit(s, 'gear', `${its.length} protocols deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} protocols` });
   }
   if (word === 'scrap' || word === 'deconstruct') {
     const it = stashItem(s, arg);
@@ -2504,7 +2565,12 @@ export function finish(s, result) {
   if (result === 'victory') jackpotDrop(s, e.virus, floorAt(e.virus.level), { elite: !!e.virus.elite || !!e.guard, pack: !!s.run, path: 'drop' }); // every kill: a jackpot or a head start, on its own dice
   // Every tell in the fight read (two or more said, each answered by a command, none landed): a clean read (tells.mjs).
   if (result === 'victory' && e.metrics.tells) { const xs = Object.values(e.metrics.tells), said = xs.reduce((n, x) => n + x.said, 0); e.cleanRead = said >= TELL.read.min && xs.every((x) => x.read >= x.said && !x.landed); }
-  if (result === 'victory' && e.virus.boss) bossLoot(s, e.virus.boss, e.virus.level); // its sure item and its uniques' roll
+  if (result === 'victory' && e.virus.boss) { // its sure item and its uniques' roll; what it dropped, by id (the demo's end card shows CENTRIFUGE's)
+    markOnce(s, 'boss', e.virus.boss); // its first kill, on the report's timeline
+    const from = s.nextItem || 0;
+    bossLoot(s, e.virus.boss, e.virus.level);
+    s.lastBossDrop = { boss: e.virus.boss, ids: (s.stash || []).filter((it) => Number(String(it.id).slice(1)) > from).map((it) => it.id) };
+  }
   if (result === 'victory') winGenes(s, e.virus); // a mutation's rule decodes at two kills (genome.mjs)
   if (result === 'victory') logWin(s, e.virus); // the Codex tab's kill counts (genome.mjs)
   Object.assign(e.metrics, { cycles: e.cycle, endIntegrity: d.integrity, endCredits: s.server.credits, lead, result });
@@ -3234,7 +3300,7 @@ export function hit(s, p, base, opts = {}) {
   const notes = [];
   // Limiter: no single hit takes more than its share of its max. The rest is lost.
   if (dealt > 0 && !root && capOf(s, p)) { const cap = capOf(s, p); if (dealt > cap) { notes.push(`capped: ${dealt - cap} lost`); dealt = cap; } }
-  if (dealt > 0 && !root) dealt = fbCap(s, p, dealt, notes); // SHAKEDOWN's Leverage (floorbosses.mjs)
+  if (dealt > 0 && !root) dealt = fbCap(s, p, dealt, notes, opts); // SHAKEDOWN's Leverage (floorbosses.mjs)
   // Lockbox: while it lives, the part it wards loses at most a quarter of its max a cycle, from everything. HASHLORD's Pool
   // Lock (wardCommands) holds back your commands only: burns and helpers go through at full.
   const crush = opts.mine && !opts.server ? 1 + (fxHas(s, 'lock-crush')?.fx.value || 0) / 100 : 1; // Lockpick (a native unique): locks and wards give way faster
@@ -3379,8 +3445,7 @@ function bossPhases(s) {
       if (act.startsWith('seat:')) { const seat = v.parts.find((x) => x.id === act.split(':')[1]), p = v.parts.at(-1); if (seat && p !== seat) { v.parts.pop(); v.parts.splice(v.parts.indexOf(seat), 1, p); } } // the part just spawned takes that part's seat (actEven, below)
       // Each act's own rule rides on the virus, so the next act's refill takes it away (acts.mjs barsTurn).
       if (act === 'watchdog' && BOSSES[v.boss]?.watchdog) v.watchdog = { at: e.cycle + BOSSES[v.boss].watchdog.every, act: v.phases.filter((x) => x.done).length }; // the Resident's act 2: counted from the act's first cycle
-      if (act === 'outbreak') v.outbreak = true; // the worm Resident's act 3: a lash hatches (acts.mjs lashLand)
-      if (act === 'lockdown') v.lockdown = true; // the ransomware Resident's: a lash encrypts you
+      if (LASH_VERBS[act]) v[act] = true; // the Resident's act 3, its family's: Outbreak, Lockdown, Haunt, Horde, Overclock, Short Fuse (acts.mjs lashMore)
       if (act === 'hop') v.hop = true; // RELAY-KING: the ♛ hops at its 50% tick (crownHop)
       if (act === 'flood') v.flood = true; // RELAY-KING: a Broadcast that lands hatches on every part (liensPaid)
       if (act === 'repossess') v.repo = true; // REPO MAN: a Collection that lands puts a ◆ back a Lien (liensPaid)
@@ -4414,7 +4479,7 @@ function landAttack(s, p) {
       e.badBlock = { left: n, max: n, source: p.id, name: p.name };
       emit(s, 'blind', `${atk.name} cracks your next heals: they lose up to ${n}. Purge, Scrub or Rollback clears it.`, { source: p.id, badblock: n });
     }
-    for (const x of dealt ? fxFire(s, 'struck', { do: 'restore%', atk }) : []) heal(s, Math.max(1, Math.round((defender(s).max * x.value) / 100)), x.name || x.it.name, firedOf([x]));
+    for (const x of dealt ? fxFire(s, 'struck', { do: 'restore%', atk }).filter((x) => fxEvery(e, x)) : []) heal(s, Math.max(1, Math.round((defender(s).max * x.value) / 100)), x.name || x.it.name, firedOf([x]));
     if (dealt) { e.undo = { type: 'damage', amount: dealt }; e.grudge = p.id; } // Grudge (Bastion): it last hit you
     // Echo: while the Echo lives, the hit repeats next cycle at half.
     if (dealt && !atk.echoed && livingParts(s).some((x) => x.echo && !(x.echoCancelUntil >= e.cycle))) { // Echo Cancel: it stops repeating

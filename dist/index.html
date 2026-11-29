@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="bootfx.css">
   <link rel="stylesheet" href="scanner.css">
   <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="brews.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -47,7 +48,7 @@
       <button data-module="rig" data-tt="Rig: Your achievements, casing, terminal and house.">Rig</button>
       <button data-module="system" data-tt="Settings: Sound, display and game options.">Settings</button>
     </nav>
-    <div class="whoami" id="whoami"><b class="who-lv" id="who-lv">1</b><span class="who-id"><b id="who-handle">rookie</b><span id="who-class">Breaker</span><span class="who-bar" aria-hidden="true"><span id="who-fill"></span></span></span></div>
+    <div class="whoami" id="whoami"><b class="who-lv" id="who-lv">1</b><span class="who-id"><b id="who-handle">rookie</b><span id="who-class">Breaker</span><span class="who-bar" aria-hidden="true"><span id="who-fill"></span><i id="who-rest" hidden></i></span></span></div>
     <button type="button" class="people-btn" id="people" aria-label="People: friends and who's online" aria-expanded="false" aria-controls="people-panel" hidden><svg class="p-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="2.8"/><path d="M2.8 14c.4-3 2.5-4.6 5.2-4.6s4.8 1.6 5.2 4.6"/></svg><span id="people-count">0</span></button>
     <div class="pager" id="pager" role="group" aria-label="Pager" aria-expanded="false"></div>
     <section class="meters" aria-label="Server">
@@ -164,6 +165,7 @@
 <div class="profile-scrim" id="profile" role="dialog" aria-modal="true" aria-label="Profile" hidden></div>
 <!-- The level-up (levelup-ui.mjs): a firmware update under the top bar (over the prompt on a phone), never over the fight board. -->
 <div id="levelup" class="levelup" role="status" aria-live="polite" hidden></div>
+<div id="key-tag" class="key-tag" role="status" hidden></div>
 <div id="tip" class="tip wick" role="dialog" aria-live="polite" hidden><div class="tip-body"><span class="tip-face" id="tip-face" aria-hidden="true"></span><div><div class="tip-from" id="tip-from"><span class="tip-kick">INCOMING · LOWLIGHT</span><b>wick</b></div><p id="tip-text"></p></div></div><div class="tip-row"><button type="button" class="btn small primary" id="tip-ok">Got it</button><span class="tip-step" id="tip-step"></span><button type="button" class="tip-off" id="tip-skip" hidden>Skip tour</button><button type="button" class="tip-off" id="tip-off">Turn tips off</button></div></div>
 <!-- A crit's tear across the virus picture (screenfx.css #virus-canvas.sfx-tear): a band of it slips sideways. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">

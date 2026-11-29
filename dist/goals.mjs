@@ -5,10 +5,10 @@
 // A key is 'p:<piece id>' or 'a:<achievement id>'. The auto rows are picked again only at a calm moment (refreshGoals:
 // the map opened off a run, a jack out), so they never jump while you watch: a goal that moved since the last pick goes
 // first, then the nearest done by share, then the fewest left. Left out: what you can't reach yet, anything under
-// MIN_SHARE done, the class climbs (a class to 50) and what you dismissed (its row's ×; the next one takes its place).
+// MIN_SHARE done, the class climbs (a class to 50), what the demo can't pay and what you dismissed (its row's ×; the next one takes its place).
 import { UNIQUES, emit, warn } from './combat.mjs';
 import { EARNED, earnedOf, pinsOf, PIN_MAX } from './earned.mjs';
-import { achievements, achById, earned, progressOf, rewardText } from './achievements.mjs';
+import { achievements, achById, earned, progressOf, rewardText, inBuild, pieceInBuild } from './achievements.mjs';
 
 export const GOALS = { rows: PIN_MAX, minShare: 0.1, movedMs: 30 * 60_000 };
 const G = (s) => { const t = (s.goals ||= { pins: [], auto: null, seen: {}, moved: {}, shut: false }); t.gone ||= []; return t; };
@@ -28,8 +28,11 @@ export function goalOf(s, key, pinned = false) {
   const pr = progressOf(a, s), [n, of] = Array.isArray(pr) ? pr : [0, 1];
   return { key, kind: 'ach', id, name: a.name, n, of, what: a.rule, reward: rewardText(a), cat: a.cat, pinned };
 }
-export const pinKeys = (s) => [...pinsOf(s).map((id) => `p:${id}`), ...(s.goals?.pins || []).filter((k) => goalOf(s, k))];
-const inReach = (g) => g && g.n > 0 && g.n < g.of && g.n / g.of >= GOALS.minShare && (g.kind === 'ach' ? g.cat !== 'class' : g.open && !g.full);
+export const pinKeys = (s) => [...pinsOf(s).filter((id) => pieceInBuild(UNIQUES[id])).map((id) => `p:${id}`), ...(s.goals?.pins || []).filter((k) => goalOf(s, k) && (k[0] !== 'a' || inBuild(achById(k.slice(2)))))]; // a pin the demo can't pay sits out
+// This build pays it: the demo leaves out what lies past its floor or level, or past what a run reaches by the end card
+// (achievements.mjs inBuild, pieceInBuild).
+const paid = (g) => (g.kind === 'ach' ? inBuild(achById(g.id)) : pieceInBuild(UNIQUES[g.id]));
+const inReach = (g) => g && g.n > 0 && g.n < g.of && g.n / g.of >= GOALS.minShare && (g.kind === 'ach' ? g.cat !== 'class' : g.open && !g.full) && paid(g);
 // Every goal the auto rows could pick.
 function candidates(s) {
   const out = [];

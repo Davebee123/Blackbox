@@ -27,7 +27,7 @@ odds; the activity only changes what it pays on top.
 | A Settlement run | 4 processes, the lock (an elite) | 29% | 1.3% | 3 Exploits, LANTERN +12 |
 | A Rack pull | 5 processes, a guard, the cage (a vault) | 66% | 5.4% | 15 + level/2 components, 3 receipts, Kestrel +6 |
 | A server, cleared | 10 processes, 2 elites, the vault | 77% | 6.9% | Mapped's item, its takeover |
-| A Courier | Its fight, and its sure protocol | 100% | 100% (a yellow 15%) | Better gear is its thing |
+| A Courier | Its fight, and its sure protocol | 100% | 100% (a blue, a yellow one time in four) | Better gear is its thing |
 
 ## The map
 

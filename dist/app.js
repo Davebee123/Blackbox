@@ -3,7 +3,7 @@ import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, 
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
-import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity } from './combat.mjs';
+import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
@@ -76,6 +76,7 @@ import * as BK from './bench-key.mjs';
 import { DEMO, LINKS } from './demo.mjs';
 import * as BU from './backup.mjs';
 import * as TM from './telemetry.mjs';
+import { markOnce } from './timeline.mjs';
 import { askMarkup as tmAskMarkup, endMarkup as demoEndMarkup } from './demo-view.mjs';
 import * as F from './form.mjs';
 import * as PH from './phone-shell.mjs';
@@ -95,6 +96,9 @@ import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
 import { playRoomFx } from './roomfx.mjs';
 import { playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT } from './bootfx.mjs';
+// The hover tip's state (ttHide and the tips below). Declared up here: the first render, at boot, reads it
+// (holdPopTip on a save that reloads inside a run), and a const below that is still uninitialised then.
+const tt = { el: null, at: null, timer: 0, text: null, out: 0 };
 let bootFor = null; // the fight the screen last booted into (go)
 import { startTraffic } from './traffic.mjs';
 import { watchPackets, shipOf } from './mapmotion.mjs';
@@ -130,12 +134,16 @@ let selected = null;
 let mapSel = 'server';
 let nag = {}; // when the pager last shook for an alert, and the breach last pinged
 let wasCooling = new Set(); // abilities on cooldown at the last render (the tray flashes the ones that come back)
+const readyAt = new Map(); // when each came back (performance.now()): its flash, kept through a redraw
 let mapView = 'mine'; // the Map: 'mine' (your network) or 'consortium' (the merged servers)
 let mailSel = null; // the open item on the Mail page: 'l<id>' a letter, 'j<id>' a contract
 let logJr = { writer: null, read: null }; // the Ledger's Journals entry: the writer open, the entry being read (journals-view.mjs)
 let codexSel = null, codexIdx = false, codexTab = 'codex', logSel = null, logFind = '', codexShut = false; // and its tab ('codex' or 'log', the Collection: collection-view.mjs) and the log's entry open; // the Codex tab: the entry open ('family:worm'), and the phone's index unfolded
 let history = [];
 let historyIndex = -1;
+// The skill the prompt holds armed: its key plays its brew (view.mjs trayMarkup, brews.mjs).
+let armedShown = null;
+const armedNow = () => (module === 'combat' ? armedSkill($('command-input').value) : null);
 let suggestionList = [];
 let suggestionIndex = -1;
 let noticeTimer = 0;
@@ -363,7 +371,7 @@ function demoFinish() {
   if (!DEMO || campaign.demoDone || !campaign.arcs?.[DEMO.floor]?.done) return;
   const sc = campaign.scenes;
   if ([sc?.now, ...(sc?.queue || [])].some((q) => q?.id?.startsWith('centrifuge'))) return; // still to play
-  campaign.demoDone = Date.now(); TM.track(campaign, 'done'); tmSend(); save(); setTimeout(demoEnd, 2500);
+  campaign.demoDone = Date.now(); markOnce(campaign, 'end'); TM.track(campaign, 'done'); tmSend(); save(); setTimeout(demoEnd, 2500);
 }
 // While the end card is up, the game takes no keys.
 addEventListener('keydown', (e) => { if (DEMO && campaign.demoDone && !e.target.closest?.('.demo-end')) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -660,7 +668,7 @@ let introOn = false, coldOn = false;
 function playColdOpen() {
   coldOn = true;
   feel.ambience(false); feel.soundtrack({ on: false }); feel.places({ on: false });
-  return coldOpen({ audio: () => feel.scene(), reducedMotion: () => !canMove() }).then(() => { coldOn = false; markDirty(); });
+  return coldOpen({ audio: () => feel.scene() }).then(() => { coldOn = false; markDirty(); });
 }
 // A black cover under the first launch's screens, so the map never shows through their fades between them.
 function coverUp() {
@@ -1938,11 +1946,26 @@ const focusPrompt = () => { if (touch() || lastPointer === 'touch' || lastPointe
 // The phone layout draws a floor on its side (view.mjs mapLayout): the way down at the bottom.
 V.setMapPortrait(F.narrow());
 F.onForm(() => { V.setMapPortrait(F.narrow()); if (!F.isPhone()) { closeSheet(); phPrompt(false); } markDirty(); }); // phone ↔ desk: draw again
+// A key pressed while it recharges answers on the key itself: a tag, "ready in 2", counted if you keep pressing, gone
+// in 1.5 s. No log line, no notice.
+let keyTagAt = { id: null, n: 0, timer: 0 };
+function keyTag(id, wait) {
+  const k = document.querySelector(`#tray .ability[data-ability="${id}"]`);
+  if (!k) return;
+  keyTagAt.n = keyTagAt.id === id && !$('key-tag').hidden ? keyTagAt.n + 1 : 1; keyTagAt.id = id;
+  const t = $('key-tag'), r = k.getBoundingClientRect(), z = Z();
+  t.innerHTML = `ready in ${wait}${keyTagAt.n > 1 ? `<small>×${keyTagAt.n}</small>` : ''}`;
+  t.hidden = false;
+  t.style.left = (r.left + r.width / 2) / z + 'px'; t.style.top = r.top / z + 'px';
+  clearTimeout(keyTagAt.timer); keyTagAt.timer = setTimeout(() => { t.hidden = true; }, 1500);
+}
 function prepare(abilityId) {
   const a = ABILITIES[abilityId];
   const s = shown();
   const input = $('command-input');
   if (!a) return;
+  const wait = active(campaign) && s === campaign ? readyIn(s, abilityId) : 0;
+  if (wait) return keyTag(abilityId, wait);
   let text = abilityId;
   if (a.target === 'command') text += ' ';
   if (a.target === 'schedule') text += ' 2 ';
@@ -1951,8 +1974,51 @@ function prepare(abilityId) {
   // A part picked first (a click, or [ ]): the skill fires at it.
   if (active(campaign) && s === campaign && ['part', 'attack'].includes(a.target) && /\S \S/.test(text.trim())) { input.value = ''; run(text); focusPrompt(); markDirty(); return; }
   input.value = text;
+  historyIndex = -1; // ↑ ↓ aim it now (aimStep), not through your history
   focusPrompt();
   updateSuggestions();
+}
+// A skill a key armed in a fight: the prompt holds its word and at most its part. Its id, else null (a typed command
+// with more in it, a command or schedule skill, a skill off your bar).
+function armedSkill(text) {
+  const s = shown();
+  if (s !== campaign || !active(s)) return null;
+  const [w, k, more] = text.trim().split(/\s+/);
+  const id = w === spikeWord(s) ? 'spike' : w, a = ABILITIES[id];
+  if (!a || more !== undefined || ['command', 'schedule'].includes(a.target) || !Object.values(keyMap(s)).includes(id)) return null;
+  if (k !== undefined && !(['part', 'attack'].includes(a.target) && suggestions(s, `${w} `).includes(`${w} ${k}`))) return null;
+  return id;
+}
+// ↑ ↓ (and Tab, Shift+Tab) move an armed skill's aim through the parts it can hit, in the board's order, from where it
+// aims now (the part named, else the one it hits with none: the last part you hit, else the soonest attacker). The
+// board lights the aimed row; the suggestions mark it.
+function aimStep(input, dir) {
+  const s = shown(), id = armedSkill(input.value);
+  if (!id || !['part', 'attack'].includes(ABILITIES[id].target)) return false;
+  const w = input.value.trim().split(/\s+/)[0], list = suggestions(s, `${w} `);
+  if (!list.length) return false;
+  const at = parse(s, input.value.trim())?.target, now = at ? list.indexOf(`${w} ${partKey(s, part(s, at))}`) : -1;
+  const i = now < 0 ? (dir > 0 ? 0 : list.length - 1) : (now + dir + list.length) % list.length;
+  input.value = list[i];
+  suggestionList = list; suggestionIndex = i;
+  $('suggestions').hidden = false;
+  $('suggestions').innerHTML = list.map((x, j) => `<button type="button" role="option" data-suggestion="${V.esc(x)}" aria-selected="${j === i}">${V.esc(x)}</button>`).join('');
+  previewAim(s, input.value);
+  return true;
+}
+// A key pressed while a skill is armed: its own key fires it (as a second tap on the tray does); another swaps to that
+// skill, kept on the aimed part when it can hit it.
+function armedKey(input, id) {
+  const s = shown(), was = armedSkill(input.value);
+  if (!was) return false;
+  if (id === was) { $('command-form').requestSubmit(); return true; }
+  const wait = readyIn(s, id);
+  if (wait) { keyTag(id, wait); return true; }
+  const at = ['part', 'attack'].includes(ABILITIES[id]?.target) ? parse(s, input.value.trim())?.target : null;
+  const w = id === 'spike' ? spikeWord(s) : id, aim = at && `${w} ${partKey(s, part(s, at))}`;
+  input.value = '';
+  if (aim && suggestions(s, `${w} `).includes(aim)) { input.value = aim; updateSuggestions(); } else prepare(id);
+  return true;
 }
 
 // ---------- suggestions ----------
@@ -1961,6 +2027,7 @@ function updateSuggestions() {
   const s = shown();
   const text = input.value;
   previewAim(s, text);
+  if (armedNow() !== armedShown) markDirty(); // a skill armed or dropped: its key brews or stops
   const exploring = s === campaign && campaign.run && !active(campaign);
   suggestionList = text.trim() ? (exploring ? runSuggestions(s, text) : suggestions(s, text)).filter((x) => x !== text.trim()).slice(0, 8) : [];
   suggestionIndex = -1;
@@ -2099,7 +2166,7 @@ function applyMapZoom() {
   const svg = mapSvg();
   if (!svg) return;
   const [x, y, w, h] = baseVb(svg);
-  const fix = () => { const a = svg.getScreenCTM()?.a; if (a) { svg.style.setProperty('--z', a); if (V.setMapScale(a)) markDirty(); } placeMapPop(); placeRunnerPop(); placeRunnersList(); }; // a new scale: labels re-sort who fits // text keeps its size on screen, at any width or zoom
+  const fix = () => { const a = svg.getScreenCTM()?.a; if (a) { svg.style.setProperty('--z', a); if (V.setMapScale(a)) markDirty(); } placeMapPop(); placeRunnerPop(); placeRunnersList(); placeTip(); }; // a new scale: labels re-sort who fits // text keeps its size on screen, at any width or zoom
   if (mapZoom.k <= 1) { mapZoom.k = 1; svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); svg.classList.remove('zoomed'); return fix(); }
   const zw = w / mapZoom.k, zh = h / mapZoom.k;
   mapZoom.cx = Math.max(x + zw / 2, Math.min(x + w - zw / 2, mapZoom.cx));
@@ -2216,7 +2283,11 @@ function renderMeters() {
   $('who-class').textContent = V.className(cls);
   $('who-lv').textContent = h.level;
   $('who-fill').style.width = (top ? 100 : (h.xp / V.xpNeeded(h.level)) * 100) + '%';
-  $('whoami').title = top ? (capped.trim() || 'max') : `${h.xp}/${V.xpNeeded(h.level)} XP`;
+  // Rested (data.mjs RESTED): a band past the fill, as far as kills pay double; it stops at the level's end.
+  const xpNeed = V.xpNeeded(h.level), rested = top ? 0 : Math.floor(campaign.rested || 0), rb = $('who-rest');
+  rb.hidden = !rested;
+  if (rested) { rb.style.left = (h.xp / xpNeed) * 100 + '%'; rb.style.width = (Math.min(rested, xpNeed - h.xp) / xpNeed) * 100 + '%'; }
+  $('whoami').title = top ? (capped.trim() || 'max') : `Level ${h.level}: ${h.xp}/${xpNeed} XP to level ${h.level + 1}.${rested ? ` Rested: kills pay double XP until the band runs out. Time logged off banks it, 5% of a level every 8 hours.\n▸ ${rested} XP rested.` : ''}`;
   // Integrity: your one health bar (combat.mjs serverMax), the server tower. On a run, the run's own; at home it rests
   // back, with a clock to full (to connecting, while too low for it), and the + pays for the rest now.
   const run = campaign.run, hp = run ? run.integrity : signalNow(campaign), max = run ? run.max : maxSignal(campaign);
@@ -2615,12 +2686,20 @@ function render(force = false) {
   const netTray = module === 'net' && !!campaign.run;
   $('tray').hidden = !(combatLike || netTray);
   $('tray').classList.toggle('net-tray', netTray);
-  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); } // a phone: past eight keys, under +n
+  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone(), armed: armedShown = armedNow(), brews: gfx().brews && canMove() && fxLevel() !== 'minimal' }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); } // a phone: past eight keys, under +n
   phStage();
   phPicked();
-  // An ability that just came off cooldown flashes once.
-  const cooling = new Set([...document.querySelectorAll('#tray .ability.cooling[data-ability]')].map((b) => b.dataset.ability));
-  for (const b of document.querySelectorAll('#tray .ability.ready[data-ability]')) if (wasCooling.has(b.dataset.ability)) b.classList.add('just-ready');
+  // An ability that just came off cooldown flashes once. A redraw that replaces its key carries the flash on where it
+  // was (a negative delay), so it plays out whole.
+  const cooling = new Set([...document.querySelectorAll('#tray .ability.cooling[data-ability]')].map((b) => b.dataset.ability)), tNow = performance.now();
+  for (const b of document.querySelectorAll('#tray .ability.ready[data-ability]')) {
+    const id = b.dataset.ability;
+    if (wasCooling.has(id)) readyAt.set(id, tNow);
+    const at = readyAt.get(id);
+    if (at == null) continue;
+    if (tNow - at > 900) { readyAt.delete(id); continue; }
+    if (!b.classList.contains('just-ready')) { b.style.setProperty('--rd', `${-Math.round(tNow - at)}ms`); b.classList.add('just-ready'); }
+  }
   wasCooling = cooling;
   applySideMarks();
   subPrompt();
@@ -3076,6 +3155,8 @@ $('tip-skip').addEventListener('click', () => { skipTour(campaign); hideTip(fals
 // A tour step you did (by a click or the prompt): it closes, and the next waits for its own thing.
 function tourCheck() { if (tip?.t.done?.(campaign, tip.base)) hideTip(true); settleTips(campaign); } // a tour step, or a tip that waits for you (map-start)
 addEventListener('resize', () => placeTip());
+// Its thing moved without a render (the screen's power-on, a pan or zoom): place it again once the motion ends.
+for (const ev of ['animationend', 'animationcancel', 'transitionend']) document.addEventListener(ev, (e) => { const t = tip && document.querySelector('.tip-target'); if (t && e.target.contains?.(t)) placeTip(); });
 
 // A status lands: its chip shows big over the board, then flies into its place in the Status
 // column (centre of the HUD). Only chips that weren't there a moment ago; same fight only.
@@ -3541,6 +3622,7 @@ $('command-input').addEventListener('keydown', (e) => {
     markDirty();
     return;
   }
+  if ((e.key === 'Tab' || ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && historyIndex < 0)) && aimStep(input, e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1)) { e.preventDefault(); return; }
   if (e.key === 'Tab') {
     if (!suggestionList.length) return;
     e.preventDefault();
@@ -3565,10 +3647,10 @@ $('command-input').addEventListener('keydown', (e) => {
     previewAim(shown(), input.value);
     return;
   }
-  if (e.key === 'Escape') { if (tip && !input.value) { hideTip(true); return; } input.value = ''; $('suggestions').hidden = true; return; }
-  if (/^[0-9-]$/.test(e.key) && !input.value.trim() && keyMap(shown())[e.key]) { // 1 Spike, 2–9 and 0 your skills, - SIGINT
+  if (e.key === 'Escape') { if (tip && !input.value) { hideTip(true); return; } input.value = ''; updateSuggestions(); $('suggestions').hidden = true; return; }
+  if (/^[0-9-]$/.test(e.key) && keyMap(shown())[e.key] && (!input.value.trim() || armedSkill(input.value))) { // 1 Spike, 2–9 and 0 your skills, - SIGINT
     e.preventDefault();
-    prepare(keyMap(shown())[e.key]);
+    if (!armedKey(input, keyMap(shown())[e.key])) prepare(keyMap(shown())[e.key]);
   }
 });
 
@@ -4138,8 +4220,9 @@ function fitTopbar(sized = false) {
   if (!bar.clientWidth) { fitKey = key; fitSize = ''; return; } // not laid out (the casing boots, a phone's fight): fitted when it shows
   const size = () => bar.clientWidth + ':' + bar.offsetHeight;
   if (key === fitKey && size() === fitSize) return;
-  // Wrapped: something starts below where something else ends.
-  const wraps = () => { const kids = [...bar.children].filter((x) => !x.hidden && x.offsetHeight); return kids.some((a) => kids.some((b) => a.offsetTop >= b.offsetTop + b.offsetHeight)); };
+  // Wrapped: something starts below where something else ends. An empty holder (the toggles, the pager) still costs its gap
+  // and can drop to a second row: it counts as what starts below, never as what ends above.
+  const wraps = () => { const kids = [...bar.children].filter((x) => !x.hidden && x.offsetParent), tall = kids.filter((x) => x.offsetHeight); return kids.some((a) => tall.some((b) => a.offsetTop >= b.offsetTop + b.offsetHeight)); };
   for (let i = 1; i <= 4; i++) bar.classList.remove('fit-' + i);
   for (let i = 1; i <= 4 && wraps(); i++) bar.classList.add('fit-' + i);
   fitKey = key; fitSize = size();
@@ -4486,8 +4569,8 @@ function subPrompt() {
   if (module !== 'loadout') go('loadout', true);
 }
 
-// The Toolkit (key T, the page's button): your abilities and your bar. Drag an ability onto a key (one on another key
-// swaps), drag a key's ability off the bar to clear it; or click (tap) an ability, then a key. A key's ability tapped
+// The Toolkit (key T, the page's button): your abilities and your bar of 11 keys. Drag an ability onto any key (one on
+// another key swaps), drag a key's skill off the bar to clear it (Spike and SIGINT stay on); or click (tap) an ability, then a key. A key's ability tapped
 // twice comes off. Keys change between fights: the commands say so in a fight. The fight tray's button opens it too
 // (view.mjs trayMarkup); the fight runs on under it and its keys still work.
 function tkOpen(arch) { tk = { arch: arch || (module === 'loadout' && archView) || classOf(campaign), pick: null }; ttHide(); feel.add('channel', null); renderToolkit(); }
@@ -4500,7 +4583,7 @@ function renderToolkit() {
   if (renderToolkit.html !== html || el.hidden) { el.innerHTML = html; renderToolkit.html = html; }
   el.hidden = false;
 }
-const tkKeyIndex = (k) => LOADOUT.keys.indexOf(k);
+const tkKeyIndex = (k) => BAR_KEYS.indexOf(k);
 function tkPlace(id, key) { tk.pick = null; run(`equip ${tk.arch} ${id} ${key}`); renderToolkit(); }
 function tkClear(id) { tk.pick = null; run(`unequip ${tk.arch} ${id}`); renderToolkit(); }
 document.addEventListener('click', (e) => {
@@ -4564,7 +4647,6 @@ document.addEventListener('keydown', (e) => {
 // Themed hover tips: every title="" in the game shows in the game's own card instead of the browser's.
 // The title moves to data-tt on first hover (so the browser's tip never shows) and the card follows the element.
 // "Name: the rest" leads with the name in bold, like the item cards. Touch has no hover, so it is left alone.
-const tt = { el: null, at: null, timer: 0, text: null, out: 0 };
 function ttHide() { clearTimeout(tt.timer); clearTimeout(tt.out); tt.at = null; if (tt.el) tt.el.hidden = true; }
 // A redraw replaces the element under a still pointer with a copy: the pointer leaves the old one and enters the new
 // one. Leaving waits a beat, and the same tip on the copy carries on, so a live page never blinks its tip.
@@ -4600,6 +4682,14 @@ function ttShow(anchor) {
   const r = anchor.getBoundingClientRect(), w = tt.el.offsetWidth, h = tt.el.offsetHeight, pad = 8;
   let x = Math.min(Math.max(pad, r.left + r.width / 2 - w / 2), innerWidth - w - pad), y = r.bottom + 8;
   if (y + h > innerHeight - pad) y = Math.max(pad, r.top - h - 8);
+  // A room's tip never covers its open card (#fp-pop): above the room instead, else beside the card.
+  const pop = anchor.closest('.fp-room') && $('fp-pop'), c = pop && !pop.hidden && pop.offsetWidth ? pop.getBoundingClientRect() : null;
+  const hits = (x0, y0) => c && x0 < c.right && x0 + w > c.left && y0 < c.bottom && y0 + h > c.top;
+  if (hits(x, y)) {
+    const up = Math.max(pad, r.top - h - 8);
+    if (!hits(x, up)) y = up;
+    else x = c.left - w - 8 >= pad ? c.left - w - 8 : Math.min(innerWidth - w - pad, c.right + 8);
+  }
   tt.el.style.left = x + 'px'; tt.el.style.top = y + 'px';
 }
 document.addEventListener('pointerover', (e) => {
@@ -4620,7 +4710,7 @@ for (const ev of ['pointerdown', 'keydown', 'scroll', 'blur']) addEventListener(
 // Touch has no hover: a tap on a fight's reading (a part's name cell, a tell chip, a gear chip) shows its card for a
 // few seconds. The board redraws on the tap (it targets the part), so the card finds its element again by a selector.
 let ttTap = null, ttTouch = false;
-document.addEventListener('pointerdown', (e) => { ttTouch = e.pointerType === 'touch'; }, true);
+document.addEventListener('pointerdown', (e) => { ttTouch = e.pointerType === 'touch'; ttTap = null; }, true); // the next tap ends the last card
 document.addEventListener('click', (e) => {
   if (!ttTouch) return;
   const a = e.target.closest?.('#board .bname[title], #board .bname[data-tt], #board .intent.tell, #hud .gfx, #levelup .lu-row');
@@ -4630,7 +4720,8 @@ document.addEventListener('click', (e) => {
 });
 function ttTapTick() {
   if (!ttTap) return;
-  if (performance.now() > ttTap.until) { ttTap = null; return ttHide(); }
+  // It never sits over a card that takes the screen (the spoils, a tip, the level-up): those end it.
+  if (performance.now() > ttTap.until || !$('spoils').hidden || !$('tip').hidden || ($('levelup')?.hidden === false && !ttTap.sel.startsWith('#levelup'))) { ttTap = null; return ttHide(); }
   const a = document.querySelector(ttTap.sel);
   if (!a || ttTap.at === a) return;
   if (a.hasAttribute('title')) { const t = a.getAttribute('title'); a.removeAttribute('title'); if (t) a.dataset.tt = t; }
