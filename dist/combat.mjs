@@ -1810,7 +1810,7 @@ export function gainXp(s, amount, why, kind = null, tally = kind) {
     const pickSub = h.level === SUBCLASS.from && !subPicked(s, arch) ? ` Choose a subclass: ${Object.values(ARCHETYPES[arch].subs).map((x) => `${x.name} (subclass ${x.id})`).join(' or ')}. Until you do, you play the ${ARCHETYPES[arch].name} core.` : '';
     const talent = (gainsTalent(h.level) ? ` Talent tier ${LOADOUT.tiers.indexOf(h.level) + 1} opens.` : '') + (h.level === LOADOUT.capstoneAt[0] ? ' +1 capstone point: pick a capstone (talent capstone a|b).' : h.level === LOADOUT.capstoneAt[1] ? ' Your capstone reaches rank 2.' : '') + pickSub;
     const { gains, next } = levelUpGains(arch, sub, h.level, top);
-    emit(s, 'level-up', `LEVEL ${h.level} ${ARCHETYPES[arch].name.toUpperCase()}.${names.length ? ' New: ' + names.join(', ') + '.' : ''}${shelf ? ' ' + shelf : ''}${talent} Power +4%.`, { level: h.level, arch, sub: sub || null, unlocked: got, gains, next, server: s.server.max, was });
+    emit(s, 'level-up', `LEVEL ${h.level} ${ARCHETYPES[arch].name.toUpperCase()}.${names.length ? ' New: ' + names.join(', ') + '.' : ''}${shelf ? ' ' + shelf : ''}${talent}`, { level: h.level, arch, sub: sub || null, unlocked: got, gains, next, server: s.server.max, was });
   }
   if (h.level >= LOADOUT.maxLevel) h.xp = 0;
 }
