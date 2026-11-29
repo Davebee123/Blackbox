@@ -3239,7 +3239,7 @@ export default {
           "id": "pagenine"
         }
       ],
-      "flavour": "Marrow & Vane left the beneficiary line blank.",
+      "flavour": "The beneficiary line on Anton Marr's policy is blank.",
       "why": "Heal back from hits you take below half."
     },
     {
