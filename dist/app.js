@@ -3,7 +3,7 @@ import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, 
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
-import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord } from './combat.mjs';
+import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
@@ -4559,8 +4559,8 @@ function subPrompt() {
   if (module !== 'loadout') go('loadout', true);
 }
 
-// The Toolkit (key T, the page's button): your abilities and your bar. Drag an ability onto a key (one on another key
-// swaps), drag a key's ability off the bar to clear it; or click (tap) an ability, then a key. A key's ability tapped
+// The Toolkit (key T, the page's button): your abilities and your bar of 11 keys. Drag an ability onto any key (one on
+// another key swaps), drag a key's skill off the bar to clear it (Spike and SIGINT stay on); or click (tap) an ability, then a key. A key's ability tapped
 // twice comes off. Keys change between fights: the commands say so in a fight. The fight tray's button opens it too
 // (view.mjs trayMarkup); the fight runs on under it and its keys still work.
 function tkOpen(arch) { tk = { arch: arch || (module === 'loadout' && archView) || classOf(campaign), pick: null }; ttHide(); feel.add('channel', null); renderToolkit(); }
@@ -4573,7 +4573,7 @@ function renderToolkit() {
   if (renderToolkit.html !== html || el.hidden) { el.innerHTML = html; renderToolkit.html = html; }
   el.hidden = false;
 }
-const tkKeyIndex = (k) => LOADOUT.keys.indexOf(k);
+const tkKeyIndex = (k) => BAR_KEYS.indexOf(k);
 function tkPlace(id, key) { tk.pick = null; run(`equip ${tk.arch} ${id} ${key}`); renderToolkit(); }
 function tkClear(id) { tk.pick = null; run(`unequip ${tk.arch} ${id}`); renderToolkit(); }
 document.addEventListener('click', (e) => {

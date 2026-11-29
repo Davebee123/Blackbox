@@ -19,6 +19,7 @@
 // combat.mjs subPrompted).
 import { DEMO } from './demo.mjs';
 import { ABILITIES, ARCHETYPES, LOADOUT, SUBCLASS, SUBS, SYNC, CONFIG, STATUSES, TREE, barSlots, cantripsOf, isRunSkill, lineOf, unlockLevel, xpToNext } from './data.mjs';
+import { barOf, placeBar, BAR_KEYS, CANTRIP_IDS } from './combat.mjs';
 import { active, capPickOf, capState, capstonePoints, classOf, cooldownOf, equippedSkills, followOf, freeTiers, hackerLevel, hackerOf, kitTalent, knownSkills, picked, presetKeys, presetsOf, specRule, subOf, subWaiting, tiersOf, tierState } from './combat.mjs';
 import { glyph } from './glyphs.mjs';
 import { SKILL_TEXT } from './lore.mjs';
@@ -48,9 +49,11 @@ function pageOf(s, view) {
     s, id, a, equippedArch, mine, kit: SUBS[mine] || null, lvl, hk: hackerOf(s, id),
     busy: active(s) || !!s.run, keysBusy: active(s), // talents and subclasses change at home, keys anywhere out of a fight
     known: knownSkills(s, id), equipped: equippedSkills(s, id), slots: barSlots(lvl),
+    keyOf: Object.fromEntries(barOf(s, id).map(([k, x]) => [x, k])), // each ability's key on this class's bar
     early: lvl < SUBCLASS.from, waiting: subWaiting(s, id),
   };
 }
+const keyIn = (at, x) => Object.keys(at).find((k) => at[k] === x);
 const skillName = (id) => ABILITIES[id]?.name || Object.values(ARCHETYPES).flatMap((a) => a.skills).find((x) => x.id === id)?.name || id;
 const skillText = (s, id, arch) => scaledText(s, id, SKILL_TEXT[id]?.desc || ABILITIES[id]?.desc || ABILITIES[id]?.short || ARCHETYPES[arch].skills.find((x) => x.id === id)?.rule || '', arch);
 const syncRule = (id) => `Fired in a Sync Window, your command deals ${Math.round(CONFIG.sync.bonus * 100)}% more damage and ${SYNC[id].rule.replace(/^./, (c) => c.toLowerCase())}`;
@@ -64,7 +67,7 @@ function kindOf(p, x) {
 }
 // An ability's tooltip: its rule and mastery, its kind, and what holds (its key, the level it opens).
 function abilityTip(p, x, { at, own, cantrip }) {
-  const key = cantrip ? cantripsOf(p.id).find((c) => c.id === x)?.key : LOADOUT.keys[p.equipped.indexOf(x)];
+  const key = p.keyOf[x];
   const text = cantrip ? cantripsOf(p.id).find((c) => c.id === x).rule : skillText(p.s, x, p.id);
   const ml = own && masterable(x, p.id) ? masteryLine(p.s, p.id, x) : '';
   const state = [own && key && ['you', `On key ${key}.`], !own && at > p.lvl && ['muted', `Unlocks at level ${at}.`]];
@@ -74,9 +77,9 @@ function abilityTip(p, x, { at, own, cantrip }) {
 // The class pick's border effect (style.css .pk-fx), played on an ability or root you have while it's hovered.
 const FX = `<span class="pk-fx" aria-hidden="true">${'<i></i>'.repeat(14)}</span>`;
 function tile(p, x, sub, mineLine) {
-  const at = unlockLevel(p.id, x, sub), own = mineLine && p.known.includes(x), k = own ? p.equipped.indexOf(x) : -1;
+  const at = unlockLevel(p.id, x, sub), own = mineLine && p.known.includes(x), k = own ? p.keyOf[x] : null;
   const cls = own ? 'on' : mineLine ? 'lock' : 'peek';
-  const badge = k >= 0 ? `<span class="cls-k">${LOADOUT.keys[k]}</span>` : '';
+  const badge = k ? `<span class="cls-k">${k}</span>` : '';
   const lv = !own && at > p.lvl ? `<span class="cls-at">${at}</span>` : '';
   const inner = `<span class="cls-fr"${own ? ` data-pick-class="${p.id}"` : ''}>${skIco(x)}${lv}${own ? FX : ''}</span>${badge}<b>${esc(skillName(x))}</b>`;
   return own ? `<button type="button" class="cls-ab ${cls}" data-toolkit="${p.id}"${abilityTip(p, x, { at, own })}>${inner}</button>`
@@ -181,9 +184,9 @@ export function toolkitMarkup(s, view, ui = {}) {
   const p = pageOf(s, view), { id, a, kit } = p, pick = ui.pick || null, frozen = p.keysBusy;
   const entry = (x, sub, cantrip) => {
     const at = cantrip ? unlockLevel(id, x) : unlockLevel(id, x, sub), own = cantrip ? at <= p.lvl : p.known.includes(x);
-    const key = cantrip ? cantripsOf(id).find((c) => c.id === x).key : own ? LOADOUT.keys[p.equipped.indexOf(x)] : undefined;
+    const key = own ? p.keyOf[x] : undefined;
     const name = cantrip ? cantripsOf(id).find((c) => c.id === x).name : skillName(x);
-    const moves = own && !cantrip && !isRunSkill(x) && !frozen;
+    const moves = own && !isRunSkill(x) && !frozen; // Spike and SIGINT move too
     const m = own && masterable(x, id) ? progressOf(s, id, x) : null;
     const tiers = m && m.tier > 1 ? `<span class="tk-mt" role="group" aria-label="Its effect plays at">${[1, 2, 3].map((t) => { const open = t <= m.tier, on = t === m.pick; return `<button type="button" class="tk-tier${on ? ' on' : open ? '' : ' locked'}" ${open && !on ? `data-command="mastery ${id} ${x} ${t}"` : 'disabled'} aria-pressed="${on}" title="${esc(!open ? `Tier ${t}: at ${m.at[t]} uses.` : on ? `Tier ${t}: its effect plays at this tier.` : `Tier ${t}: play its effect at this tier.`)}">${t}</button>`; }).join('')}</span>` : '';
     const sub2 = own ? kindOf(p, x) : `Level ${at}`;
@@ -193,25 +196,24 @@ export function toolkitMarkup(s, view, ui = {}) {
   };
   const left = `<div class="tk-pg"><p class="tk-kick">${esc(a.name)}</p><div class="tk-list">${a.core.map((x) => entry(x, null)).join('')}${cantripsOf(id).map((c) => entry(c.id, null, true)).join('')}</div></div>`;
   const right = `<div class="tk-pg"><p class="tk-kick">${kit ? esc(kit.name) : 'Subclass'}</p>${kit ? `<div class="tk-list">${lineOf(kit).map((x) => entry(x.id, kit.id)).join('')}</div>` : `<p class="tk-none">${p.early ? `Level ${SUBCLASS.from}` : 'Choose a subclass'}</p>`}</div>`;
-  // The bar: key 1, the keys (closed ones say when they open), then SIGINT.
-  const cant = (c) => { const at = unlockLevel(id, c.id); return `<li class="tk-slot cant${at > p.lvl ? ' closed' : ''}"${at > p.lvl ? ` title="${esc(`${c.name}: unlocks at level ${at}.`)}"` : ''}><kbd>${c.key}</kbd>${at > p.lvl ? `<small>Lv ${at}</small>` : skIco(c.id)}</li>`; };
-  const keys = Array.from({ length: LOADOUT.equipSlots }, (_, i) => {
-    const k = LOADOUT.keys[i];
-    if (i >= p.slots) { const opens = LOADOUT.bar.find(([, n]) => n > i)?.[0] ?? 1; return `<li class="tk-slot closed" title="${esc(`Key ${k}: opens at level ${opens}.`)}"><kbd>${k}</kbd><small>Lv ${opens}</small></li>`; }
-    const x = p.equipped[i], lit = pick && pick.from === i;
-    return x ? `<li class="tk-slot${lit ? ' picked' : ''}" data-tk-key="${k}" data-tk-skill="${x}"${frozen ? '' : ' draggable="true"'}${abilityTip(p, x, { at: 0, own: true })}><kbd>${k}</kbd>${skIco(x)}</li>`
+  // The bar: all 11 keys, any ability on any of them; the skills on it of the most you may load.
+  const at = Object.fromEntries(barOf(s, id));
+  const keys = BAR_KEYS.map((k, i) => {
+    const x = at[k], lit = pick && pick.from === i, cant = CANTRIP_IDS.includes(x);
+    return x ? `<li class="tk-slot${cant ? ' cant' : ''}${lit ? ' picked' : ''}" data-tk-key="${k}" data-tk-skill="${x}"${frozen ? '' : ' draggable="true"'}${abilityTip(p, x, { at: 0, own: true, cantrip: cant })}><kbd>${k}</kbd>${skIco(x)}</li>`
       : `<li class="tk-slot empty" data-tk-key="${k}"><kbd>${k}</kbd></li>`;
   }).join('');
-  const cs = cantripsOf(id);
-  const bar = `<ol class="tk-slots${pick ? ' armed' : ''}" aria-label="Your bar">${cant(cs[0])}${keys}${cs.slice(1).map(cant).join('')}</ol>`;
+  const bar = `<ol class="tk-slots${pick ? ' armed' : ''}" aria-label="Your bar">${keys}</ol>`;
+  const more = LOADOUT.bar.find(([, n]) => n > p.slots)?.[0];
+  const count = `<span class="tk-kick tk-count" title="${esc(`Skills: ${p.equipped.length} of ${p.slots} loaded, beside ${cantripsOf(id)[0].name} and SIGINT.${more ? ` One more at level ${more}.` : ''}`)}">Bar <b>${p.equipped.length}/${p.slots}</b></span>`;
   let presets = '';
   if (id === p.equippedArch && kit) {
     const all = presetsOf(s, id), on = followOf(s, id);
-    presets = `<div class="tk-presets">${Object.keys(all).map((n) => `<button type="button" class="tk-chip${n === on ? ' on' : ''}" ${frozen || n === on ? 'disabled' : `data-command="loadout use ${esc(n)}"`} aria-pressed="${n === on}" title="${esc(`${n}: ${(presetKeys(s, id, n) || []).map((x, i) => `${LOADOUT.keys[i]} ${skillName(x)}`).join(' · ')}`)}">${esc(n)}</button>`).join('')}<button type="button" class="tk-chip" data-prefill="loadout save " ${frozen ? 'disabled' : ''} title="Save: keeps this bar under a name.">+ save</button></div>`;
+    presets = `<div class="tk-presets">${Object.keys(all).map((n) => `<button type="button" class="tk-chip${n === on ? ' on' : ''}" ${frozen || n === on ? 'disabled' : `data-command="loadout use ${esc(n)}"`} aria-pressed="${n === on}" title="${esc(`${n}: ${(presetKeys(s, id, n) || []).map((x) => `${keyIn(placeBar(s, id, presetKeys(s, id, n)), x)} ${skillName(x)}`).join(' · ')}`)}">${esc(n)}</button>`).join('')}<button type="button" class="tk-chip" data-prefill="loadout save " ${frozen ? 'disabled' : ''} title="Save: keeps this bar under a name.">+ save</button></div>`;
   }
   const foot = frozen ? '<span class="tk-busy">Between fights</span>' : presets;
   return `<div class="tk-scrim" data-tk-close></div><section class="tk" role="dialog" aria-modal="true" aria-label="Toolkit">
     <header class="tk-h">${ico('command')}<h2>Toolkit</h2><span class="tk-cls">${esc(a.name)} · Lv ${p.lvl}</span><button type="button" class="tk-x" data-tk-close aria-label="Close">×</button></header>
     <div class="tk-spread">${left}${right}</div>
-    <footer class="tk-dock"><span class="tk-kick">Bar</span>${bar}${foot}</footer></section>`;
+    <footer class="tk-dock">${count}${bar}${foot}</footer></section>`;
 }

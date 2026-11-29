@@ -68,7 +68,7 @@ import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROU
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
-import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow } from './combat.mjs';
+import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
 import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
@@ -1219,8 +1219,8 @@ export function tableMore(s) {
   const moves = tableMoves().map(([what, cs]) => row(what, cs.map(([g, v]) => chip(g, v)).join(''))).join('');
   return `${bar}${rows}<span class="tb-moves">${moves}</span>`;
 }
-// slots (a desktop): every key, 1 to 0 and -, like WoW's bar: an empty key dashed, a key your level hasn't opened with
-// the level it opens at, the next unlock faint on the key it will take. A phone shows the keys you have.
+// slots (a desktop): every key, 1 to 0 and -, like WoW's bar: an empty key dashed (a click opens the Toolkit), the next
+// unlock and SIGINT faint on the keys they will take. A phone shows the keys you have.
 export function trayMarkup(s, selected = null, { slots = false } = {}) {
   const e = s.encounter;
   const fighting = active(s);
@@ -1272,16 +1272,14 @@ export function trayMarkup(s, selected = null, { slots = false } = {}) {
   const nx = nextUnlock(s);
   const ghost = (u, key = '') => `<div class="ability ghost" title="${esc(`${u.name}: Unlocks at level ${u.level}.`)}">${key ? `<kbd class="kc" aria-hidden="true">${key}</kbd>` : ''}${keyFace(ABILITIES[u.id]?.icon || 'command', u.name)}</div>`;
   if (slots) {
-    const have = new Map(barKeys(s).map(([k, id], i) => [k, cards[i]])), open = barSlots(hackerLevel(s)), sig = CANTRIPS.find((c) => c.id === 'sigint');
-    let next = nx && !['sigint', 'edge'].includes(nx.id) ? nx : null; // (your subclass takes no key)
-    const out = ['1', ...LOADOUT.keys, sig.key].map((k, i) => {
-      if (have.has(k)) return have.get(k);
-      if (k === sig.key) return ghost({ id: 'sigint', name: ABILITIES.sigint.name, level: unlockLevel(classOf(s), 'sigint') }, k);
-      if (i - 1 >= open) { const lv = LOADOUT.bar.find(([, n]) => n > i - 1)?.[0]; return `<div class="ability closed" title="${esc(`Key ${k}: Opens at level ${lv}.`)}"><kbd class="kc" aria-hidden="true">${k}</kbd><small>Lv ${lv}</small></div>`; }
-      if (next) { const g = ghost(next, k); next = null; return g; }
-      return `<button type="button" class="ability empty" data-toolkit="${classOf(s)}" title="${esc(`Key ${k}: Empty. Put an ability on it in the Toolkit, between fights.`)}" data-tt-kind="Key T"><kbd class="kc" aria-hidden="true">${k}</kbd></button>`;
-    });
-    return out.join('') + `<button type="button" class="tk-open" data-toolkit="${classOf(s)}" title="Toolkit: Your abilities and your bar. Keys change between fights." data-tt-kind="Key T" aria-label="Toolkit"><span class="ico" ${icon('command')}></span></button>`;
+    const have = new Map(barKeys(s).map(([k], i) => [k, cards[i]])), arch = classOf(s), sk = equippedSkills(s, arch);
+    // Where the next unlock lands (a skill only while a slot is free; your subclass takes no key), and SIGINT's.
+    const soon = {};
+    if (nx && nx.id !== 'edge' && (nx.id === 'sigint' || sk.length < barSlots(hackerLevel(s)))) { const at = placeBar(s, arch, sk, [nx.id]); soon[Object.keys(at).find((k) => at[k] === nx.id)] = nx; }
+    if (unlockLevel(arch, 'sigint') > hackerLevel(s) && nx?.id !== 'sigint') { const at = placeBar(s, arch, sk, ['sigint']); soon[Object.keys(at).find((k) => at[k] === 'sigint')] ||= { id: 'sigint', name: ABILITIES.sigint.name, level: unlockLevel(arch, 'sigint') }; }
+    const out = BAR_KEYS.map((k) => have.get(k) || (soon[k] ? ghost(soon[k], k)
+      : `<button type="button" class="ability empty" data-toolkit="${arch}" title="${esc(`Key ${k}: Empty. Put an ability on it in the Toolkit, between fights.`)}" data-tt-kind="Key T"><kbd class="kc" aria-hidden="true">${k}</kbd></button>`));
+    return out.join('') + `<button type="button" class="tk-open" data-toolkit="${arch}" title="Toolkit: Your abilities and your bar. Keys change between fights." data-tt-kind="Key T" aria-label="Toolkit"><span class="ico" ${icon('command')}></span></button>`;
   }
   if (nx) cards.push(ghost(nx));
   // The Toolkit (skills-view.mjs), quiet at the tray's end and out of its grid (style.css .tk-open): the way in on a phone.

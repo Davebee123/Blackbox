@@ -38,7 +38,7 @@
 import { screened, sellingGavel, fbSlowed, callingNow, stopCall } from './floorbosses.mjs';
 import { hit, implanted, emit, alive, part, livingParts, attackers, defender, hackerLevel, skillBase, gearStat, attackAmount, strikeWith, toIntent, usable, readyIn, alliesOf, fxAnswer, fxOn, cooldownOf, armorTakes, ignoresArmor, tellStarted } from './combat.mjs';
 import { CONFIG, TELL, TELLS, TELL_SETS, SEAL_FROM, STRAINS, ABILITIES, BOSSES } from './data.mjs';
-import { previewDamage, delayAttack, blocked, scaled, gearDamage } from './combat.mjs';
+import { previewDamage, delayAttack, blocked, scaled, gearDamage, spikeName } from './combat.mjs';
 import { raidDef } from './raid.mjs';
 import { readGene, seeGene, logTell } from './genome.mjs';
 import { gainResearch } from './research.mjs';
@@ -482,7 +482,7 @@ function lockTakes(s) {
   if (!a) return;
   e.readyAt[id] = Math.max(was, until + 1);
   (e.locked ||= {})[id] = Math.max(e.locked[id] || 0, until);
-  const name = id === 'spike' ? 'key 1' : a.name;
+  const name = id === 'spike' ? spikeName(s) : a.name;
   emit(s, 'locked', was > until ? `${L.name.toUpperCase()} locks ${name}, which was cooling for longer anyway.` : `${L.name.toUpperCase()} locks ${name} for ${cycles(L.cycles)}.`, { ability: id, tell: L.tell, cycles: L.cycles, fed: was > until });
 }
 // The virus's half, after its parts' attacks: each tell due lands. True if the fight ended.
@@ -678,7 +678,7 @@ export function copyOf(s, id, target = null) {
   const host = s.host || s, e = host.encounter, m = mimicOf(host);
   if (!e || !m) return null;
   const a = ABILITIES[id], kind = copyKind(id), C = TELL.copy, max = defender(host).max, pace = paceOf(host);
-  const name = id === 'spike' ? 'key 1' : a?.name || 'hold', out = { kind, id, name, cost: 0, text: '', short: '' };
+  const name = id === 'spike' ? spikeName(host) : a?.name || 'hold', out = { kind, id, name, cost: 0, text: '', short: '' };
   if (kind === 'hold') return { ...out, cost: pace, text: 'copies nothing, and the cycle is gone', short: 'nothing' };
   if (kind === 'hit') {
     // A boss's Mimic that sits on its Scramble (BOSSES mimic, MIRRORSHADE's): while you're Scrambled it plays your hit

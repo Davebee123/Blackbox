@@ -1416,16 +1416,21 @@ free:** until any class reaches level 5, switching to a class you haven't played
 | Infiltrator | DPS, Damage over time | **Ghost**: your first command of every fight is a Surprise (The Sync Window), and `slip` gets you past the hunter or out of a held room twice a visit | Inject, Backdoor, Keepalive, Tag |
 | Operator | Support, Summoner | **Extra thread**: +1 daemon slot | Deploy, Hook, Spawn, Botnet |
 
-**The bar** has 11 keys, 1 to 0 and −. A desktop's fight bar shows them all from level 1, like WoW's: an empty key dashed (a click opens the Toolkit), a key your level hasn't opened with its level, and the next skill you'll unlock faint on the key it will take (SIGINT's on −). A phone shows only the keys you have.
-- **Key 1:** the free hit, 25 damage, no cooldown; it repeats when you give no order. Each class names it: Bash
-  (Breaker), Ban (Bastion), Poke (Infiltrator), Ping (Operator); `spike` works for all.
-- **Keys 2–8, then 9 and 0:** your equipped skills: seven from level 1, an eighth at 22, a ninth at 30. A skill you
-  unlock goes on the bar by itself (a bar that follows a shipped preset fills from it). `equip <skill> <key>`,
-  `unequip`, anywhere out of a fight; every key a swap brings in starts your next fight cooling. The **Toolkit** (key T,
-  or its button on Skills and talents or the fight tray) does the same by hand: drag an ability onto a key (onto a
-  filled key, they swap), drag one off the bar to clear it, or tap an ability and then a key. In a fight it only
-  shows: nothing moves, and the fight runs on under it.
-- **The - key:** SIGINT, from level 10 (SIGINT).
+**The bar** has 11 keys, 1 to 0 and −, every one open from level 1, like WoW's: any ability goes on any key and stays
+there (`combat.mjs` `placeBar`; per subclass). A bar you never changed has Spike on 1, your skills from 2 and SIGINT on
+−. A desktop's fight bar shows all 11: an empty key dashed (a click opens the Toolkit), the next skill you'll unlock and
+SIGINT faint on the keys they will take. A phone shows only the keys you have.
+- **Spike:** the free hit, 25 damage, no cooldown; it repeats when you give no order. Each class names it: Bash
+  (Breaker), Ban (Bastion), Poke (Infiltrator), Ping (Operator); `spike` works for all. **SIGINT** from level 10. Both
+  move between keys but never leave the bar.
+- **Skills:** at most seven on the bar from level 1, an eighth at 22, a ninth at 30. A skill you unlock goes on the
+  first free key from 2 by itself (a bar that follows a shipped preset fills from it). `equip <ability> [key]`,
+  `unequip <skill>`, anywhere out of a fight. On a key: one on the bar swaps with what's there; a skill off it sends
+  the skill there to the shelf (a Spike or SIGINT there moves to a free key). Every key a swap brings in starts your
+  next fight cooling. The **Toolkit** (key T, or its button on Skills and talents or the fight tray) does the same by
+  hand: drag an ability onto a key, drag a skill off the bar to clear it, or tap an ability and then a key; its bar
+  says how many skills are loaded of the most (*5/7*). In a fight it only shows: nothing moves, and the fight runs on
+  under it.
 - **Presets** (docs/kits.md): from level 10 a subclass has fifteen skills to choose from (its class's four core skills
   and its eleven-skill line) and two shipped presets, `rotation` and a second with a playstyle of its own. `loadout
   use|save|list|show|delete <name>` (up to six saved a subclass).

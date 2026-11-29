@@ -5260,11 +5260,8 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 /* Two clocks (tells.mjs twoClocks): an elite's two tells due on one cycle, each chip with a red clock in its corner. */
 .intent.tell .tl-clocks { position: absolute; top: 2px; right: 3px; width: 11px; height: 11px; color: var(--hot); }
 .intent.tell .tl-clocks .glyph { width: 11px; height: 11px; }
-/* The bar's every key (view.mjs trayMarkup slots): an empty key dashed, its keycap only (a click opens the Toolkit);
-   a key your level hasn't opened hatched, with the level it opens at. */
-.ability.empty, .ability.closed { display: flex; align-items: center; justify-content: center; background: transparent; border-style: dashed; }
-.ability.empty { cursor: pointer; }
+/* The bar's every key (view.mjs trayMarkup slots): an empty key dashed, its keycap only (a click opens the Toolkit). */
+.ability.empty { display: flex; align-items: center; justify-content: center; background: transparent; border-style: dashed; cursor: pointer; }
 .ability.empty:hover, .ability.empty:focus-visible { border-color: var(--line-strong); }
-.ability.closed { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 6px, transparent 6px 12px); cursor: default; }
-.ability.closed small { font: 600 10px var(--mono); color: var(--dim); }
-.ability.empty .kc, .ability.closed .kc, .ability.ghost .kc { color: var(--dim); border-color: var(--line); }
+.ability.empty .kc, .ability.ghost .kc { color: var(--dim); border-color: var(--line); }
+.tk-count b { color: var(--muted); font-weight: 600; letter-spacing: 0; margin-left: 4px; }

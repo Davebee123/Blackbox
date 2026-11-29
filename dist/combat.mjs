@@ -259,22 +259,32 @@ export function cooldownOf(s, id) {
   if (short && base > 1 && shortestSkill(s) === id) off += Number(short.fx.value) || 0;
   return off && base ? Math.max(1, base - off) : base;
 }
-// The bar in key order: [[key, id], …] (keyMap is the same as an object; '0' would sort first in it).
-export function barKeys(s) {
-  const out = [];
-  const lvl = hackerLevel(s);
-  const arch = classOf(s);
-  const key = (id) => CANTRIPS.find((c) => c.id === id)?.key;
-  if (unlockLevel(arch, 'spike') <= lvl) out.push([key('spike'), 'spike']);
-  equippedSkills(s, arch).forEach((id, i) => out.push([LOADOUT.keys[i], id]));
-  for (const id of CANTRIP_IDS.slice(1)) if (unlockLevel(arch, id) <= lvl) out.push([key(id), id]);
-  return out;
+// The bar's 11 keys in order: 1 to 0, then - (WoW's bar).
+export const BAR_KEYS = ['1', ...LOADOUT.keys, '-'];
+// Where each ability on a bar sits, { key: id }: the key you put it on (s.loadout.places, by kit), else its home (Spike
+// 1, SIGINT -, a skill the first free key from 2), else the first free key. Placed in bar order, so of two claims on a
+// key the first wins. A bar never changed sits as it always did. skills: the bar's skills (default: equipped); extra:
+// abilities not on it yet, to see where they would land.
+export function placeBar(s, arch = classOf(s), skills = equippedSkills(s, arch), extra = []) {
+  const lvl = hackerLevel(s, arch), ids = [...(unlockLevel(arch, 'spike') <= lvl ? ['spike'] : []), ...skills, ...CANTRIP_IDS.slice(1).filter((id) => unlockLevel(arch, id) <= lvl), ...extra.filter((id) => !skills.includes(id))];
+  const pins = s.loadout?.places?.[kitKey(s, arch)] || {}, at = {}, left = [];
+  for (const id of [...new Set(ids)]) { const k = pins[id]; if (BAR_KEYS.includes(k) && !at[k]) at[k] = id; else left.push(id); }
+  for (const id of left) { const home = CANTRIPS.find((c) => c.id === id)?.key, k = (home ? [home, ...BAR_KEYS] : [...LOADOUT.keys, '1', '-']).find((x) => !at[x]); if (k) at[k] = id; }
+  return at;
 }
+const keyIn = (at, id) => Object.keys(at).find((k) => at[k] === id) || null;
+// A class's bar in key order: [[key, id], …] (keyMap is the same as an object; '0' would sort first in it).
+export const barOf = (s, arch = classOf(s)) => { const at = placeBar(s, arch); return BAR_KEYS.filter((k) => at[k]).map((k) => [k, at[k]]); };
+export const barKeys = (s) => barOf(s, classOf(s));
 export const keyMap = (s) => Object.fromEntries(barKeys(s));
+// Every ability on the bar stays on the key it's on now (a change moves nothing else), then moves { id: key } apply.
+function pinBar(s, arch, at, moves = {}) {
+  const pins = Object.fromEntries(Object.entries(at).map(([k, id]) => [id, k]));
+  for (const [id, k] of Object.entries(moves)) if (k) pins[id] = k; else delete pins[id];
+  (s.loadout.places ||= {})[kitKey(s, arch)] = pins;
+}
 // Bar slots for a class at its level (LOADOUT.bar).
 export const slotsOf = (s, arch = classOf(s)) => barSlots(hackerLevel(s, arch));
-// The key a slot is on (0-based), for messages.
-const slotKey = (i) => LOADOUT.keys[i] ?? String(i + 2);
 export const keyOf = (s, id) => barKeys(s).find(([, v]) => v === id)?.[0] || '';
 // Abilities you can use in a fight right now (run-only skills like Spoof are not fight abilities).
 export const usable = (s) => barKeys(s).map(([, id]) => id).filter((id) => ABILITIES[id]);
@@ -2088,7 +2098,7 @@ function setBar(s, arch, bar, follow) {
   s.loadout.cooling[k] = cool.filter((id) => bar.includes(id));
   return { in: brought, out };
 }
-const keysLine = (bar) => bar.map((id, i) => `${slotKey(i)} ${id}`).join(' · ');
+const keysLine = (s, arch, bar) => { const at = placeBar(s, arch, bar); return bar.map((id) => `${keyIn(at, id)} ${id}`).join(' · '); };
 const nameList = (ids) => ids.map((id) => ABILITIES[id]?.name || id);
 const andList = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 // The keys that start your next fight cooling (engage): as if just pressed, a once-a-fight skill for a few cycles.
@@ -2105,7 +2115,7 @@ function presetCommand(s, words) {
   const arch = classOf(s), sub = subOf(s, arch), verb = words[1] || 'list', name = words.slice(2).join('-');
   if (!sub) return warn(s, `Presets come with your subclass, at level ${SUBCLASS.from}.`);
   const all = presetsOf(s, arch), names = Object.keys(all), kit = SUBS[sub];
-  const say = (n) => `${n}: ${keysLine(presetKeys(s, arch, n))}${all[n].shipped ? ' (shipped)' : ''}`;
+  const say = (n) => `${n}: ${keysLine(s, arch, presetKeys(s, arch, n))}${all[n].shipped ? ' (shipped)' : ''}`;
   if (verb === 'list') return emit(s, 'info', names.length ? `${kit.name} presets. ${names.map(say).join('. ')}.${followOf(s, arch) ? ` Your bar follows ${followOf(s, arch)}.` : ''}` : `No ${kit.name} presets. Type loadout save <name>.`);
   if (!['save', 'use', 'show', 'delete'].includes(verb)) return warn(s, 'usage: loadout save <name> · loadout use <name> · loadout list · loadout show <name> · loadout delete <name>');
   if (!name) return warn(s, `usage: loadout ${verb} <name>.${names.length ? ` Your presets: ${names.join(', ')}.` : ''}`);
@@ -2113,7 +2123,8 @@ function presetCommand(s, words) {
   if (verb === 'show') {
     const bar = presetKeys(s, arch, name), lay = kit.layers || {};
     const layer = (id) => Object.keys(lay).find((k) => lay[k].includes(id)) || 'core';
-    return emit(s, 'info', `${name}${all[name].shipped ? ' (shipped)' : ''}: ${bar.map((id, i) => `${slotKey(i)} ${ABILITIES[id]?.name || id} (${layer(id)})`).join(' · ')}.`);
+    const at = placeBar(s, arch, bar);
+    return emit(s, 'info', `${name}${all[name].shipped ? ' (shipped)' : ''}: ${bar.map((id) => `${keyIn(at, id)} ${ABILITIES[id]?.name || id} (${layer(id)})`).join(' · ')}.`);
   }
   if (active(s)) return warn(s, 'Presets change between fights. Finish this one first.');
   if (verb === 'delete') {
@@ -2127,7 +2138,7 @@ function presetCommand(s, words) {
     const bar = equippedSkills(s, arch);
     all[name] = [...bar];
     (s.loadout.follow ||= {})[kitKey(s, arch)] = name;
-    return emit(s, 'loadout', `Saved ${name}: ${keysLine(bar)}.`);
+    return emit(s, 'loadout', `Saved ${name}: ${keysLine(s, arch, bar)}.`);
   }
   // use
   const bar = presetKeys(s, arch, name);
@@ -2135,7 +2146,8 @@ function presetCommand(s, words) {
   const r = setBar(s, arch, bar, name);
   const moved = r.in.length || r.out.length;
   const cooling = r.in.filter((id) => cooldownOf(s, id) || ABILITIES[id]?.once);
-  emit(s, 'loadout', `Bar set from ${name}.${moved ? ` In: ${r.in.map((id) => `${id} (${slotKey(bar.indexOf(id))})`).join(', ') || 'nothing'}. Out: ${r.out.join(', ') || 'nothing'}.` : ' It was already on your bar.'}${missing.length ? ` You don't know ${andList(missing)}, so ${missing.length === 1 ? 'it stays' : 'they stay'} off.` : ''}${cooling.length ? ` ${andList(nameList(cooling))} start${cooling.length === 1 ? 's' : ''} your next fight cooling.` : ''}`);
+  const now = placeBar(s, arch);
+  emit(s, 'loadout', `Bar set from ${name}.${moved ? ` In: ${r.in.map((id) => `${id} (${keyIn(now, id)})`).join(', ') || 'nothing'}. Out: ${r.out.join(', ') || 'nothing'}.` : ' It was already on your bar.'}${missing.length ? ` You don't know ${andList(missing)}, so ${missing.length === 1 ? 'it stays' : 'they stay'} off.` : ''}${cooling.length ? ` ${andList(nameList(cooling))} start${cooling.length === 1 ? 's' : ''} your next fight cooling.` : ''}`);
 }
 // Your current class's ranks in its kit talent (LOADOUT.specRanks from level 5), or 0 for any other id.
 export const rank = (s, id) => (kitTalent(classOf(s)).id === id && hackerLevel(s) >= LOADOUT.specFrom ? LOADOUT.specRanks : 0);
@@ -2171,44 +2183,60 @@ function loadoutCommand(s, text) {
   if (active(s)) return warn(s, words[0] === 'equip' || words[0] === 'unequip' ? 'Change your keys between fights. Finish this one first.' : 'Change your loadout at home, between fights.');
   if (s.run && !['equip', 'unequip'].includes(words[0])) return warn(s, 'Change your loadout at home, between fights.');
   if (['equip', 'unequip'].includes(words[0])) {
-    // equip|unequip [class] <skill>, and equip [class] <skill> <key>: on that key (a skill already on the bar swaps
-    // places with the one there; one that isn't sends it to the shelf).
+    // equip|unequip [class] <ability>, and equip [class] <ability> <key>: any of the 11 keys. One already on the bar
+    // moves there, swapping with what's on it; a skill that isn't sends the skill there to the shelf (a Spike or a
+    // SIGINT there moves to a free key). Spike and SIGINT move but stay on the bar. Every other key stays as it was.
     let rest = words.slice(1);
     let arch = s.loadout.archetype;
     if (ARCHETYPES[rest[0]]) { arch = rest[0]; rest = rest.slice(1); }
-    const onKey = words[0] === 'equip' && rest.length > 1 && LOADOUT.keys.includes(rest.at(-1)) ? LOADOUT.keys.indexOf(rest.pop()) : -1;
-    const skill = rest.length ? findSkill(arch, rest.join(' ')) : null;
+    const onKey = words[0] === 'equip' && rest.length > 1 && BAR_KEYS.includes(rest.at(-1)) ? rest.pop() : null;
+    const nameOf = (id) => (id === 'spike' ? spikeOf(arch).name : ABILITIES[id]?.name || id);
+    const at = placeBar(s, arch), said = rest.join(' ');
+    // Move an ability on the bar to a key: what's there takes its old key.
+    const move = (id) => {
+      const from = keyIn(at, id), there = at[onKey];
+      if (from === onKey) return emit(s, 'info', `${nameOf(id)} is on key ${onKey}.`);
+      pinBar(s, arch, at, { [id]: onKey, ...(there ? { [there]: from } : {}) });
+      return emit(s, 'loadout', `${nameOf(id)} on key ${onKey}${there ? `, ${nameOf(there)} to key ${from}` : ''}.`);
+    };
+    const cant = CANTRIP_IDS.find((c) => c === said || (c === 'spike' && said === spikeOf(arch).word));
+    if (cant) {
+      if (unlockLevel(arch, cant) > hackerLevel(s, arch)) return warn(s, `${nameOf(cant)} unlocks at level ${unlockLevel(arch, cant)}.`);
+      if (!onKey) return warn(s, `${nameOf(cant)} stays on your bar, on key ${keyIn(at, cant)}. Move it with equip ${cant === 'spike' ? spikeOf(arch).word : cant} <key>.`);
+      return move(cant);
+    }
+    const skill = rest.length ? findSkill(arch, said) : null;
     if (!skill) return warn(s, `usage: ${words[0]} <skill>. ${ARCHETYPES[arch].name} skills: ${skillOrder(arch, subOf(s, arch)).join(', ')}.`);
     const known = knownSkills(s, arch), equipped = [...equippedSkills(s, arch)];
     const line = subOf(s, arch) ? skillOrder(arch, subOf(s, arch)) : ARCHETYPES[arch].core;
     if (!line.includes(skill.id)) { const other = Object.values(ARCHETYPES[arch].subs).find((x) => x.skills.includes(skill.id)); return warn(s, `${skill.name} is a ${other?.name || 'subclass'} skill${hackerLevel(s, arch) < SUBCLASS.from ? ` (subclasses come at level ${SUBCLASS.from})` : ` (subclass ${other?.id})`}.`); }
     if (!known.includes(skill.id)) return warn(s, `${skill.name} unlocks at ${ARCHETYPES[arch].name} level ${unlockLevel(arch, skill.id, subOf(s, arch))}.`);
+    const setSkills = (bar) => { if (arch === classOf(s)) setBar(s, arch, bar, null); else { s.loadout.equipped[kitKey(s, arch)] = bar; (s.loadout.follow ||= {})[kitKey(s, arch)] = null; } };
     if (words[0] === 'unequip') {
       if (!equipped.includes(skill.id)) return warn(s, `${skill.name} isn't equipped.`);
+      pinBar(s, arch, at, { [skill.id]: null });
       s.loadout.equipped[kitKey(s, arch)] = equipped.filter((x) => x !== skill.id);
       (s.loadout.follow ||= {})[kitKey(s, arch)] = null;
       return emit(s, 'loadout', `${skill.name} unequipped.`);
     }
     if (isRunSkill(skill.id)) return warn(s, `${skill.name} is a run skill and takes no slot. Type ${skill.id} on a run.`);
-    if (onKey >= 0) {
-      const slots = slotsOf(s, arch), from = equipped.indexOf(skill.id), there = equipped[onKey];
-      if (onKey >= slots) return warn(s, `Key ${slotKey(onKey)} opens at level ${LOADOUT.bar.find(([, n]) => n > onKey)?.[0]}.`);
-      if (from === onKey) return emit(s, 'info', `${skill.name} is on key ${slotKey(onKey)}.`);
-      const bar = [...equipped];
-      if (from >= 0 && there) { bar[from] = there; bar[onKey] = skill.id; } else if (from >= 0) { bar.splice(from, 1); bar.push(skill.id); } else if (there) bar[onKey] = skill.id; else bar.push(skill.id);
-      const cools = arch === classOf(s) && !equipped.includes(skill.id) && (cooldownOf(s, skill.id) || ABILITIES[skill.id]?.once);
-      if (arch === classOf(s)) setBar(s, arch, bar, null);
-      else { s.loadout.equipped[kitKey(s, arch)] = bar; (s.loadout.follow ||= {})[kitKey(s, arch)] = null; }
-      const moved = there && from >= 0 ? `, ${ABILITIES[there]?.name || there} to key ${slotKey(from)}` : there ? `; ${ABILITIES[there]?.name || there} goes to the shelf` : '';
-      return emit(s, 'loadout', `${skill.name} on key ${slotKey(bar.indexOf(skill.id))}${moved}.${cools ? ' It starts your next fight cooling.' : ''}`);
-    }
-    if (equipped.includes(skill.id)) return warn(s, `${skill.name} is already on key ${slotKey(equipped.indexOf(skill.id))}.`);
-    const slots = slotsOf(s, arch);
-    if (equipped.length >= slots) return warn(s, `All ${slots} slots are full. Unequip one first.`);
+    if (onKey && equipped.includes(skill.id)) return move(skill.id);
+    if (!onKey && equipped.includes(skill.id)) return warn(s, `${skill.name} is already on key ${keyIn(at, skill.id)}.`);
+    const slots = slotsOf(s, arch), there = onKey ? at[onKey] : null, out = there && !CANTRIP_IDS.includes(there) ? there : null;
+    if (equipped.length >= slots && !out) return warn(s, `All ${slots} skill slots are full${slots < LOADOUT.equipSlots ? ` (another at level ${LOADOUT.bar.find(([, n]) => n > slots)[0]})` : ''}. Unequip one first.`);
     const cools = arch === classOf(s) && (cooldownOf(s, skill.id) || ABILITIES[skill.id]?.once);
-    if (arch === classOf(s)) setBar(s, arch, [...equipped, skill.id], null);
-    else { s.loadout.equipped[kitKey(s, arch)] = [...equipped, skill.id]; (s.loadout.follow ||= {})[kitKey(s, arch)] = null; }
-    return emit(s, 'loadout', `${skill.name} equipped on key ${slotKey(equipped.length)}.${cools ? ' It starts your next fight cooling.' : ''}`);
+    const moves = onKey ? { [skill.id]: onKey, ...(out ? { [out]: null } : {}) } : {};
+    let bumped = null;
+    if (there && !out) { // a Spike or a SIGINT on that key moves to a free one
+      const taken = new Set(Object.values(at).filter((id) => id !== there).map((id) => keyIn(at, id)).concat(onKey));
+      bumped = [CANTRIPS.find((c) => c.id === there).key, ...BAR_KEYS].find((k) => !taken.has(k));
+      moves[there] = bumped;
+    }
+    pinBar(s, arch, at, moves);
+    if (!onKey) delete s.loadout.places[kitKey(s, arch)][skill.id]; // no key named: the first free one
+    setSkills(out ? [...equipped.filter((x) => x !== out), skill.id] : [...equipped, skill.id]);
+    const key = keyIn(placeBar(s, arch), skill.id);
+    return emit(s, 'loadout', `${skill.name} on key ${key}${out ? `; ${nameOf(out)} goes to the shelf` : bumped ? `, ${nameOf(there)} to key ${bumped}` : ''}.${cools ? ' It starts your next fight cooling.' : ''}`);
   }
   if (words[0] === 'specialty') {
     const arch = ARCHETYPES[words[1]] ? words[1] : s.loadout.archetype, k = kitTalent(arch);

@@ -37,17 +37,13 @@ test('↑ ↓ and Tab go to the aim first; a number on an armed skill fires or s
 // The bar's every key (view.mjs trayMarkup slots): 11 on a desktop from level 1; a phone shows the keys you have.
 import { trayMarkup } from './dist/view.mjs';
 const caps = (html) => [...html.matchAll(/<kbd class="kc"[^>]*>([^<]+)<\/kbd>/g)].map((m) => m[1]);
-test('a desktop\'s fight bar shows all 11 keys from level 1', () => {
+test('a desktop\'s fight bar shows all 11 keys, open, from level 1', () => {
   const s = start(); s.hackers.breaker.level = 2;
   const html = trayMarkup(s, null, { slots: true });
   assert.deepEqual(caps(html), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'], 'every key, in order');
-  assert.equal((html.match(/class="ability empty"/g) || []).length, 5, 'keys 4 to 8 empty');
-  assert.match(html, /class="ability closed"[^>]*Key 9: Opens at level 22[^]*?Lv 22/, 'key 9 opens at 22');
+  assert.equal((html.match(/class="ability empty"/g) || []).length, 7, 'keys 4 to 0 empty');
+  assert.doesNotMatch(html, /Opens at level/, 'no key waits for a level');
   assert.match(html, /class="ability ghost" title="Flood: Unlocks at level 3\."><kbd class="kc"[^>]*>3</, 'the next skill faint on the key it will take');
   assert.match(html, /class="ability ghost" title="SIGINT: Unlocks at level 10\."><kbd class="kc"[^>]*>-</, 'SIGINT faint on −');
   assert.equal(caps(trayMarkup(s)).length, 2, 'a phone: the keys you have');
-  s.hackers.breaker.level = 30;
-  const full = trayMarkup(s, null, { slots: true });
-  assert.equal(caps(full).length, 11, 'still eleven keys');
-  assert.doesNotMatch(full, /ability closed/, 'level 30: every key open');
 });

@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ARCHETYPES, SUBS, SUBCLASS, LOADOUT, TREE, defaultSub, presetBar, skillOrder, lineOf } from './dist/data.mjs';
+import { placeBar } from './dist/combat.mjs';
 import { fresh, command, restore, subOf, subPicked, subWaiting, subPrompted, edge, kitOf, knownSkills, equippedSkills, freeTiers, tiersOf, capPickOf, SAVE_VERSION } from './dist/combat.mjs';
 import { loadoutMarkup, toolkitMarkup, subPromptDue, trayMarkup } from './dist/view.mjs';
 import { play } from './dist/run.mjs';
@@ -127,23 +128,26 @@ test('the Toolkit: core and cantrips left, the subclass right, the bar and prese
   assert.doesNotMatch(html, /[Ss]pellbook/);
   const [left, right] = html.split('<div class="tk-pg">').slice(1);
   for (const x of ARCHETYPES.breaker.core) assert.match(left, new RegExp(`data-tk-skill="${x}" draggable="true"`), x);
-  assert.match(left, /<b>Bash<\/b>[\s\S]*<b>SIGINT<\/b>/, 'the cantrips, fixed to their keys');
+  assert.match(left, /<b>Bash<\/b>[\s\S]*<b>SIGINT<\/b>/, 'the cantrips');
+  assert.match(left, /data-tk-skill="spike" draggable="true"/, 'Bash moves too');
   assert.match(right, /<p class="tk-kick">Demolitionist<\/p>/);
   for (const x of lineOf(SUBS.demolitionist)) assert.ok(right.includes(`data-tk-skill="${x.id}"`) || x.level > 30, x.id);
   assert.match(right, /<small>Level 34<\/small>/, 'a locked one: its level');
-  const keys = [...html.matchAll(/class="tk-slot[^"]*" data-tk-key="(\w)" data-tk-skill="([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  const all = [...html.matchAll(/class="tk-slot[^"]*" data-tk-key="([\w-])" data-tk-skill="([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual([all[0], all.at(-1)], [['1', 'spike'], ['-', 'sigint']], 'Bash on 1, SIGINT on - on a bar never changed');
+  const keys = all.slice(1, -1);
   assert.deepEqual(keys.map(([, x]) => x), equippedSkills(s, 'breaker'), 'the bar, key by key');
   assert.match(html, /data-command="loadout use area"[^>]*>area</);
   assert.match(html, /data-prefill="loadout save "/);
   // What a drop runs: onto an empty key, onto another key (swaps), and off the bar.
   const [k2, x2] = keys[0], [k3, x3] = keys[1];
   command(s, `equip breaker ${x3} ${k2}`);
-  assert.deepEqual(equippedSkills(s, 'breaker').slice(0, 2), [x3, x2], 'a key\'s ability on another key swaps');
+  assert.deepEqual([placeBar(s, 'breaker')[k2], placeBar(s, 'breaker')[k3]], [x3, x2], 'a key\'s ability on another key swaps');
   command(s, `unequip breaker ${x3}`);
   assert.ok(!equippedSkills(s, 'breaker').includes(x3), 'off the bar');
-  void k3;
-  // A closed key says when it opens; before a pick the right page waits; in a fight nothing moves.
-  assert.match(toolkitMarkup(at('breaker', 12), 'breaker'), /<li class="tk-slot closed" title="Key 0: opens at level 30\."><kbd>0<\/kbd><small>Lv 30<\/small><\/li>[\s\S]*/);
+  // Every key is open from level 1, the skills loaded of the most beside it; before a pick the right page waits; in a fight nothing moves.
+  assert.doesNotMatch(toolkitMarkup(at('breaker', 12), 'breaker'), /tk-slot closed/);
+  assert.match(toolkitMarkup(at('breaker', 12), 'breaker'), /Bar <b>\d\/7<\/b>/);
   assert.match(toolkitMarkup(at('breaker', 12), 'breaker'), /<p class="tk-none">Choose a subclass<\/p>/);
   assert.match(toolkitMarkup(at('breaker', 5), 'breaker'), /<p class="tk-none">Level 10<\/p>/);
   command(s, 'encounter cryptjack'); command(s, 'engage');
