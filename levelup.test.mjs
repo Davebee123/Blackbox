@@ -78,8 +78,9 @@ test('the tooltips read in the game\'s voice: Name, then plain sentences with th
   assert.match(g('subclass').tip, /Demolitionist or Overclocker/);
   assert.match(g('edge').tip, /^Overkill: When your hit breaks a part/);
   assert.match(g('kit').tip, /^Overclocked Core: Increases all damage you deal by 6%/);
-  assert.equal(g('skill').value, 'key 3', 'a new skill shows the key it went on');
-  assert.equal(g('sigint').value, 'key -');
+  assert.equal(g('skill').value, 'new ability', 'a new skill says so; the key it went on is in its tooltip');
+  assert.match(g('skill').tip, /Key 3\.$/);
+  assert.equal(g('sigint').value, 'new ability');
   assert.equal(sum.items.find((it) => it.label === 'Talent tier').value, '+3', 'counted kinds add up (10, 10 with a subclass, 16)');
   for (const it of sum.items) assert.ok(it.label.length <= 24 && /^[A-Z]/.test(it.label), it.label);
 });
