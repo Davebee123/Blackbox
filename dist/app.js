@@ -4215,8 +4215,9 @@ function fitTopbar(sized = false) {
   if (!bar.clientWidth) { fitKey = key; fitSize = ''; return; } // not laid out (the casing boots, a phone's fight): fitted when it shows
   const size = () => bar.clientWidth + ':' + bar.offsetHeight;
   if (key === fitKey && size() === fitSize) return;
-  // Wrapped: something starts below where something else ends.
-  const wraps = () => { const kids = [...bar.children].filter((x) => !x.hidden && x.offsetHeight); return kids.some((a) => kids.some((b) => a.offsetTop >= b.offsetTop + b.offsetHeight)); };
+  // Wrapped: something starts below where something else ends. An empty holder (the toggles, the pager) still costs its gap
+  // and can drop to a second row: it counts as what starts below, never as what ends above.
+  const wraps = () => { const kids = [...bar.children].filter((x) => !x.hidden && x.offsetParent), tall = kids.filter((x) => x.offsetHeight); return kids.some((a) => tall.some((b) => a.offsetTop >= b.offsetTop + b.offsetHeight)); };
   for (let i = 1; i <= 4; i++) bar.classList.remove('fit-' + i);
   for (let i = 1; i <= 4 && wraps(); i++) bar.classList.add('fit-' + i);
   fitKey = key; fitSize = size();
