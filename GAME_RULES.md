@@ -3286,9 +3286,11 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   its achievement rows say *Full game*. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits in the power-up's
   corner, on Settings' Save card and in every report. Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
-  (*Floor 3 and below are in the full game.*, time played, level, bosses down, uniques found, journals found of floors 1
-  and 2's 14, wick's sticky note once moth's entry about it is found, CENTRIFUGE's drop as found
-items marked *→ full game* with their datasheets on hover, Feedback, the itch follow and the Discord), which ends play.
+  (top to bottom: *End of the demo* large; time played, level, bosses down, uniques found, journals found of floors 1
+  and 2's 14; wick's sticky note once moth's entry about it is found; CENTRIFUGE's drop as found items marked *→ full
+  game* with their datasheets on hover; *In the full game*, spelled out with an icon each: floors 3–8, levels to 50,
+  Implants from level 15, subclass skills to 38 (`demo-view.mjs aheadOf`); *Your save carries over.*; Follow on
+  itch.io filled amber first, then the Discord, Feedback and Export save), which ends play.
 - **Telemetry** (the demo only, `telemetry.mjs`; off while `LINKS.telemetry` is empty: no question, no toggle): asked once after your first jack out, off until yes, a toggle on
   Settings' Save card. A random install id, never the handle. Sessions (start, length, the last screen), levels
   reached, bosses fought (won or lost, cycles, Integrity left), disconnects (where, by what) and the demo finished go

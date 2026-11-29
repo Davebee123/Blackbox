@@ -185,6 +185,10 @@ test('the end card: time played, level, bosses down, uniques and journals found,
   assert.match(html, /5:07/);
   assert.match(html, /<b>0\/14<\/b><small>journals<\/small>/);
   assert.match(html, /data-backup="feedback"/);
+  assert.deepEqual([...html.matchAll(/<li title="[^"]+">.*?<span>([^<]+)<\/span><\/li>/g)].map((m) => m[1]), ['Floors 3–8', 'Levels to 50', 'Implants from level 15', 'Subclass skills to 38'], 'what the full game holds, spelled out');
+  assert.match(html, /Your save carries over\./);
+  assert.match(html, /<a class="btn primary" href="[^"]*itch[^"]*"[^>]*>Follow on itch\.io<\/a>/, 'Follow on itch.io leads');
+  assert.ok(html.indexOf('de-stats') < html.indexOf('de-ahead') && html.indexOf('de-ahead') < html.indexOf('class="row"'), 'title, stats, the full game, the buttons');
   assert.doesNotMatch(html, /de-loot/, 'no CENTRIFUGE drop: no loot row');
   assert.doesNotMatch(html, /de-thread/, "moth's entry not found: no thread");
   s.journals = { 'moth-2088-03-12': 1, 'margit-2049-06-22': 1 };
