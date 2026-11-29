@@ -1114,7 +1114,7 @@ export const BOSSES = {
   // The floor 2 and 3 bosses (docs/solo-bosses.md "Proposed: floors 2–8", floorbosses.mjs): own parts only (own), a
   // crown (♛) carrying its signature rule, their beat on a part of their own (acts 'part'), and a verb an act.
   // throne: the rogue server kind and floor whose last room it holds (rogue.mjs); the others, a floor job's Core (arcs.mjs).
-  // PAGE NINE: floor 1's floor job (arcs.mjs), a dead firm's account still paying its premium. Premium Paid: one part
+  // PAGE NINE: floor 1's floor job (arcs.mjs), a dead docker's account still paying its premium. Premium Paid: one part
   // Insured a cycle, in board order, the next shown; what it takes that cycle comes back at the cycle's end. Filed
   // Early: its charges land a cycle before the attack they ride. It fights at your level from 6 to 8 (band). Sized for
   // whites and blues a level behind you (the designer).
@@ -1128,7 +1128,7 @@ export const BOSSES = {
       ['Debit', 'The Premium encrypts you every 6 cycles. Breaking it clears the stack.']],
       phases: [[['Claim', 'Damage the Insured part gives back also hits you.']], [['Double indemnity', 'Two parts are Insured each cycle, never the last one standing.']]] },
     signature: { name: 'Premium Paid', rule: 'One part is Insured each cycle, in a fixed order, the next shown a cycle ahead. Damage on it comes back at the end of the cycle.' },
-    about: 'A dead firm\'s account, paying its premium and filing claims a day early.',
+    about: 'A dead docker\'s account, paying its premium and filing claims a day early.',
     phases: [{ at: 0.5, do: ['claim'], name: 'Claim', emote: 'CLAIM FILED. DAMAGE TO INSURED PROPERTY IS RECOVERABLE.', say: 'PAGE NINE files a claim. Damage the Insured part gives back also hits you.' }, { at: 0.25, do: ['indemnity'], name: 'Double indemnity', emote: 'POLICY RENEWED. DOUBLE INDEMNITY.', say: 'PAGE NINE doubles its cover. Two parts are Insured each cycle.' }] },
   // CENTRIFUGE: floor 2's floor job (arcs.mjs), GLASSJAW's. Bidding on the Gavel; its buyers join from its sales.
   centrifuge: { long: { hp: 1, dmg: 0.36, enrageAt: 36 }, name: 'CENTRIFUGE', bar: 1.1, family: 'ransomware', author: 'glassjaw', own: true, crown: 'rotor', floor: 14, hp: 0.91, dmg: 1, enrageAt: 18, acts: { beat: 'none' }, // no beat: withdrawing the Gavel is the answer, so nothing holds its ♛ ticks

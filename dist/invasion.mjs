@@ -18,6 +18,7 @@ import { nativeStrain } from './network.mjs';
 import { sendShift, sendTravel, pickSender, hasSpecial } from './specials.mjs';
 import { tickProfile } from './profile.mjs';
 import { tickChannel } from './channel.mjs';
+import { tickBroadcasts } from './broadcasts.mjs';
 import { contractDid } from './mail.mjs';
 import { tickTable } from './table.mjs';
 
@@ -118,6 +119,7 @@ export function tickNetwork(s, now = Date.now()) {
   if (isOpen(s, 'table') && tickTable(s, dt)) emit(s, 'table-cancel', 'LANTERN runs a cancel round. The process table drops eight points.'); // INIT's table (table.mjs): logged-on time fills it
   tickConsortium(s, dt, now); // the dividend, sieges, raids, the travelling virus, invites (consortium.mjs)
   tickProfile(s); // deeds from the log, and a title just earned (profile.mjs)
+  tickBroadcasts(s); // a faction's line on a beat of the story (broadcasts.mjs)
   tickChannel(s, dt); // #net, the public channel: news, contacts and who's chatting (channel.mjs)
   stepInvasion(s, dt);
   return since(s, first);

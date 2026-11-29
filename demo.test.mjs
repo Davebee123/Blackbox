@@ -149,15 +149,20 @@ test("the Worker's numbers: median play, hours to 5/10/14, where players stop, b
   assert.deepEqual(s.lastScreen, { map: 1, combat: 1 });
 });
 
-test('the end card: time played, level, bosses down, uniques found, Feedback', () => {
+test('the end card: time played, level, bosses down, uniques and journals found, wick\'s note, Feedback', () => {
   const s = mk(14);
   s.pace = { kills: 0, ms: 5 * 3600000 + 7 * 60000 };
   s.dex = { won: { relayking: 2, centrifuge: 1, nonsense: 1 } };
-  assert.deepEqual(endStats(s), { ms: s.pace.ms, level: 14, bosses: 2, uniques: 0 });
+  assert.deepEqual(endStats(s), { ms: s.pace.ms, level: 14, bosses: 2, uniques: 0, journals: 0, of: 14 });
   const html = endMarkup(s);
   assert.match(html, /5:07/);
+  assert.match(html, /<b>0\/14<\/b><small>journals<\/small>/);
   assert.match(html, /data-backup="feedback"/);
   assert.doesNotMatch(html, /de-loot/, 'no CENTRIFUGE drop: no loot row');
+  assert.doesNotMatch(html, /de-thread/, "moth's entry not found: no thread");
+  s.journals = { 'moth-2088-03-12': 1, 'margit-2049-06-22': 1 };
+  assert.equal(endStats(s).journals, 1, 'only floors 1 and 2 count');
+  assert.match(endMarkup(s), /class="de-thread" title="moth, [^"]+: Journal entry, C\+27\.">◌ A white sticky note on wick&#39;s monitor\. A Bedrock trade id\.</);
 });
 
 test("the end card shows CENTRIFUGE's drop as found items, headed for the full game", async () => {

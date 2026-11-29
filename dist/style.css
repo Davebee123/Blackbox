@@ -5201,10 +5201,11 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .tm-ask-wrap { left: 50%; bottom: 24px; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); }
 .demo-end-wrap { inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(5, 3, 2, 0.94); }
 .demo-end { width: min(520px, 100%); }
-.de-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 16px; }
+.de-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0 16px; }
 .de-stat { display: grid; gap: 2px; text-align: center; }
 .de-stat b { font: 600 22px var(--mono); color: var(--amber); }
 .de-stat small { color: var(--dim); }
+.demo-end .de-thread { margin: -4px 0 16px; font: 400 12px var(--mono); color: var(--muted); }
 .demo-end .row { flex-wrap: wrap; }
 .save-ver, .po-ver { font: 400 11px var(--mono); color: var(--dim); letter-spacing: 0.08em; }
 .po-ver { position: absolute; right: 16px; bottom: 12px; margin: 0; }

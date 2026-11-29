@@ -3261,7 +3261,7 @@ export function receiptLead(s, id) {
     const tip = `${S.verb}\n${FX[f].short} · Receipt\n${S.what}\n+${RECEIPT.rep} ${FX[f].short} rep · ${n}/${RECEIPT.perPart} toward ${piece}\n▸ Three receipts make one part.`;
     return `<button type="button" class="rc-stamp" style="--fc:${FX[f].color}" data-gain-cmd="receipt ${esc(x.id)} ${f}" title="${esc(tip)}">${glyph('f-' + f)}<b>${esc(S.verb)}</b><span class="rc-pips">${Array.from({ length: RECEIPT.perPart }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></button>`;
   };
-  return `<div class="rc-block"><span class="rc-id">${esc(x.id)}</span><span>${esc(x.payer)} → ${esc(x.payee)}</span><b class="rc-sum">${esc(sumText(x.sum))}</b><span>${esc(x.date)} · ${esc(x.c)}</span><span class="rc-wait">awaiting counterparty</span></div>
+  return `<div class="rc-block"><span class="rc-id">${esc(x.id)}</span><span>${esc(x.payer)} → ${esc(x.payee)}</span>${x.what ? `<span class="rc-what">${esc(x.what)}</span>` : ''}<b class="rc-sum">${esc(sumText(x.sum))}</b><span>${esc(x.date)} · ${esc(x.c)}</span><span class="rc-wait">awaiting counterparty</span></div>
     <div class="rc-stamps">${STAMP_ORDER.map(stamp).join('')}</div>
     <button type="button" class="sp-go rc-later" data-gain-cmd="receipt later" title="Keep it in your files. Hand it in at your commission’s hub.">Later</button>`;
 }

@@ -4,7 +4,7 @@ import { fresh, command, addLocation } from './dist/combat.mjs';
 import { contractTakeover } from './dist/mail.mjs';
 import { rep } from './dist/factions.mjs';
 import { partsOf } from './dist/faction-gear.mjs';
-import { RECEIPT, keptReceipts, receiptOf, receiptLine, tallyOf } from './dist/receipts.mjs';
+import { RECEIPT, WHAT, keptReceipts, receiptOf, receiptLine, tallyOf } from './dist/receipts.mjs';
 import { receiptLead } from './dist/view.mjs';
 
 const open = () => { const s = fresh(); s.tutorialCompleted = true; command(s, 'mail'); s.mail.boardOpen = true; s.hubFound = { glassjaw: true, kestrel: true, lantern: true, nullchoir: true }; return s; };
@@ -19,8 +19,9 @@ test('a takeover: its vault’s receipt in your files, on the card with five sta
   assert.equal(s.logs.findLast((e) => e.type === 'takeover').receipt, x.id, 'the takeover card shows it');
   const card = receiptLead(s, x.id);
   assert.equal((card.match(/class="rc-stamp"/g) || []).length, 5);
-  assert.match(card, /title="Settle\nLANTERN · Receipt\nClosed the way it was meant to close\.\n\+10 LANTERN rep · 0\/3 toward [^\n]+\n▸ Three receipts make one part\."/);
+  assert.match(card, /title="Settle\nLANTERN · Receipt\nFinished\. The money reaches whoever it was sent to\.\n\+10 LANTERN rep · 0\/3 toward [^\n]+\n▸ Three receipts make one part\."/);
   assert.match(card, /data-gain-cmd="receipt later"/);
+  assert.ok(WHAT.includes(x.what) && card.includes(`<span class="rc-what">${x.what.replace(/'/g, '&#39;')}</span>`), 'what the money was for, on the card');
   contractTakeover(s, loc);
   assert.equal(keptReceipts(s).length, 1, 'one receipt a server');
 });
@@ -49,4 +50,12 @@ test('Later keeps it; a kept receipt is handed in at your commission’s hub, fo
   command(s, `receipt ${id} halcyon`);
   assert.equal(rep(s, 'halcyon'), h0 + RECEIPT.rep);
   assert.equal(tallyOf(s, 'halcyon'), 1);
+});
+
+test('a receipt on a floor mounted after the Cascade names only who was still trading', () => {
+  const dead = ['Brandt & Vey', 'Annick Life', 'Pellucid Payroll', 'Kessler Systems'];
+  for (let seed = 1; seed < 200; seed++) {
+    const x = receiptOf({ seed, id: 'x', name: 'X' });
+    assert.ok(!dead.includes(x.payer) && !dead.includes(x.payee), `${x.payer} → ${x.payee}, ${x.date}`);
+  }
 });

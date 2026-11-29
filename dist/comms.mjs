@@ -47,6 +47,8 @@ const MAP = {
   'fleet-broken': (e) => ({ kind: 'net', label: 'Broken', from: 'Swarm', text: e.message.replace(/^SWARM BROKEN\. /, ''), go: e.location ? `map:${e.location}` : 'map', beep: false }),
   infest: (e) => ({ kind: 'net', label: 'Infested', from: 'Outpost', text: e.message.replace(/^INFESTED: /, ''), go: e.location ? `map:${e.location}` : 'map', beep: true }),
   harvest: (e) => ({ kind: 'paid', label: 'Harvest', from: 'Outpost', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: false }),
+  // A faction's broadcast (broadcasts.mjs): a quiet line from its voice.
+  broadcast: (e) => ({ kind: 'net', label: e.faction === 'lantern' ? 'Broadcast' : 'Notice', from: e.faction === 'lantern' ? 'LANTERN' : 'GLASSJAW', text: e.message, go: null, beep: false }),
   'table-cancel': (e) => ({ kind: 'net', label: 'Cancel', from: 'LANTERN', text: e.message, go: 'map', beep: false }),
   'hot-strain': (e) => ({ kind: 'net', label: 'Hot', from: 'Network', text: e.message, go: 'map', beep: true }),
   // Threads (threads.mjs): found, each step on, a temporary server raised, the end. A step's line replaces the last.

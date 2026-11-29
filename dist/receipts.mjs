@@ -17,13 +17,18 @@ export const STAMPS = {
   halcyon: { verb: 'File', done: 'Filed', what: 'It becomes a claim; Halcyon pays and keeps the account.' },
   kestrel: { verb: 'Seal', done: 'Sealed', what: 'Walled off with the floor it froze on.' },
   glassjaw: { verb: 'Sell', done: 'Sold', what: 'Sold on to the highest bidder.' },
-  lantern: { verb: 'Settle', done: 'Settled', what: 'Closed the way it was meant to close.' },
-  nullchoir: { verb: 'Roll back', done: 'Rolled back', what: 'Both sides get their money back, decades late.' },
+  lantern: { verb: 'Settle', done: 'Settled', what: 'Finished. The money reaches whoever it was sent to.' },
+  nullchoir: { verb: 'Roll back', done: 'Rolled back', what: 'Undone. The money goes back to whoever sent it.' },
 };
 export const STAMP_ORDER = ['halcyon', 'kestrel', 'glassjaw', 'lantern', 'nullchoir'];
 // Who's on the net (lore.md 8.1), and the year each floor mounted (lore.md 1): a floor's orphans date from its mount to
 // the next layer's (floor 8's, to the Cascade).
 const INSTITUTIONS = ['Brandt & Vey', 'Annick Life', 'Pellucid Payroll', 'Corvid Exchange', 'Harrow Street Credit Union', 'City Treasury Office', 'Tenements Board', 'Kessler Systems'];
+// Floors 1–7 mounted after the Cascade: only those still trading then (the rest froze in 2061, or went bankrupt).
+const LIVING = ['Corvid Exchange', 'Harrow Street Credit Union', 'City Treasury Office', 'Tenements Board'];
+// What the money was for: the people inside the institutions (like runners' trades, runners.mjs TRADES).
+export const WHAT = ["a month's rent", "a docker's week", "a noodle bar's takings", 'a deposit on a flat', 'a funeral, paid in advance', "a tram company's wages",
+  'a first pension payment', "a shop's breach claim", "a school's heating bill", 'a wedding breakfast', 'a lot of insured coffee', "a year's union dues"];
 const MOUNTED = [null, 2086, 2080, 2075, 2071, 2067, 2064, 2062, 2041];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CASCADE = 2061;
@@ -33,10 +38,11 @@ export function receiptOf(loc) {
   const r = seeded(((loc.seed || 1) * 97 + 13) >>> 0), floor = floorOfLoc(loc) || 1;
   const from = MOUNTED[floor] ?? 2086, to = floor === 8 ? CASCADE : MOUNTED[floor - 1] ?? 2091;
   const year = from + Math.floor(r() * Math.max(1, to - from)), day = 1 + Math.floor(r() * 28), month = Math.floor(r() * 12);
-  const a = Math.floor(r() * INSTITUTIONS.length), b = (a + 1 + Math.floor(r() * (INSTITUTIONS.length - 1))) % INSTITUTIONS.length;
+  const pool = floor === 8 ? INSTITUTIONS : LIVING;
+  const a = Math.floor(r() * pool.length), b = (a + 1 + Math.floor(r() * (pool.length - 1))) % pool.length;
   const sum = Math.round((1000 + r() * 89000) / 100) * 100, n = String(Math.floor(r() * 1e7)).padStart(7, '0');
-  const c = year - CASCADE;
-  return { id: `TRD-${String(year).slice(2)}-${n}`, loc: loc.id, server: loc.name, payer: INSTITUTIONS[a], payee: INSTITUTIONS[b], sum,
+  const c = year - CASCADE, what = WHAT[Math.floor(r() * WHAT.length)];
+  return { id: `TRD-${String(year).slice(2)}-${n}`, loc: loc.id, server: loc.name, payer: pool[a], payee: pool[b], what, sum,
     date: `${day} ${MONTHS[month]} ${year}`, c: `C${c < 0 ? '−' : '+'}${Math.abs(c)}` };
 }
 export const receiptsOf = (s) => (s.receipts ||= { kept: [], fresh: null, tally: {}, closed: {} });

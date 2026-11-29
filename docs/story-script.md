@@ -30,15 +30,17 @@ Only two change.
 
 ## Floor 1 · The Sprawl · *Page nine* · wick
 
-*Reason:* wick read the claims ledger. Page nine is an account whose holders died thirty years ago.
+*Reason:* wick read the claims ledger. Page nine is a dead docker's account, still paying its premium.
 
 1. **Named process** · *page nine*
    > i read the ledger. so did you, or you lie better than i do.
-   > page nine is marrow & vane. both partners died before the cascade. halcyon still takes their premium every month, and still pays their claims.
+   > page nine is anton marr's account. a docker. he died in 2079. halcyon still takes his guarantee premium every month, and someone files claims in his name, a day before each trade is cancelled. halcyon pays them. i want to know where the money goes.
+
+   *Whose money:* an insider with ACTUARY's schedule files claims through dead men's accounts the day before each cancellation; the payouts go to an account nobody names (floor 7's Claims insider). Liesl Marr's own Guarantee claim stays open (docs/journals.md, Teodor Asch).
    > a process called {name} files those claims from SPRAWL-00. take it down before it files another.
 2. **Map** · *where it reported*
    > pagenine-0909 reported to {server}. map it, every room. i want to know who reads dead men's mail.
-3. **Recover a file** · *filed early* · `mv-claims.log`, marrow & vane's claim log
+3. **Recover a file** · *filed early* · `marr-claims.log`, anton marr's claim log
    > there is a claim log in a vault on {server}: {file}. bring it home.
    > read the dates. then read them again.
 
@@ -91,6 +93,14 @@ Only two change.
    *When it falls (LANTERN):* `Four. Nine. Nine. The line is clear.`
 
 *Closing line:* The schedule is signed by a pricing model. The count at its foot says eighty-one percent.
+
+**Broadcasts** (built, `broadcasts.mjs`; a Log and #net line, once each)
+- Level 9, after *Tune in* · LANTERN: *Four. Nine. Nine. Harrow Street Credit Union, account two. Two. Six. Still owed. Four. Nine. Nine.*
+- Level 11, after *A clear line* · LANTERN: *Four. Nine. Nine. Brandt and Vey, an account ending in Marr. Still owed. Four. Nine. Nine.*
+- Level 13, after *One page* · LANTERN: *Four. Nine. Nine. The count tonight: {the table, as digits}. Four. Nine. Nine.*
+- CENTRIFUGE falls · GLASSJAW: *Lot withdrawn: CENTRIFUGE. The bids are refunded. What it heard is still for sale.*
+
+**The end card** leaves one open thread, once moth's 12 March 2088 entry is found: *◌ A white sticky note on wick's monitor. A Bedrock trade id.*
 
 ---
 

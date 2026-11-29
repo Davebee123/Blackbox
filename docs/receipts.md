@@ -7,7 +7,8 @@ Not yet: a rival who gets away leaving the receipt, and the payoffs below. Lore:
 
 - **Every traced server's vault holds one receipt:** the frozen trade its Resident orphaned. One line:
   `TRD-77-0418877 · Corvid Exchange → Harrow Street Credit Union · ¤41,200 · 3 Apr 2077 · C+16`. Institutions from
-  lore.md 8.1; the date fits the floor's era (lore.md 1).
+  lore.md 8.1: floors 1–7 (mounted after the Cascade) only the four still trading, Bedrock any of the eight; the date
+  fits the floor's era (lore.md 1). The card adds what the money was for (`WHAT`: *a month's rent*, *a docker's week*).
 - **The takeover card** shows the receipt and five faction stamps. Pick one:
 
 | Stamp | Faction | In the world |
@@ -15,8 +16,8 @@ Not yet: a rival who gets away leaving the receipt, and the payoffs below. Lore:
 | **File** | Halcyon | It becomes a claim; Halcyon pays and keeps the account. |
 | **Seal** | Kestrel | Walled off with the floor it froze on. |
 | **Sell** | GLASSJAW | Sold on to the highest bidder. |
-| **Settle** | LANTERN | Closed the way it was meant to close. |
-| **Roll back** | NULL CHOIR | Both sides get their money back, decades late. |
+| **Settle** | LANTERN | Finished. The money reaches whoever it was sent to. |
+| **Roll back** | NULL CHOIR | Undone. The money goes back to whoever sent it. |
 
 - **Every stamp pays the same amount:** +10 rep (docs/factions-plan.md: receipts and contracts are rep's two sources) with its faction (the usual ripples) and one receipt toward that
   faction's piece (Faction gear). **3 receipts make one part**, beside the parts feuds give. No credits on any stamp.

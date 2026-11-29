@@ -5,6 +5,7 @@ import { UNIQUES, hackerLevel, stashItem } from './combat.mjs';
 import { itemLabel, shownRarity } from './gear.mjs';
 import { glyphMarkup } from './protocol-glyphs.mjs';
 import { LINKS, version } from './demo.mjs';
+import { JOURNALS, JOURNAL_BY, foundOf } from './journals.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clock = (ms) => { const m = Math.floor((ms || 0) / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
@@ -16,9 +17,14 @@ export function askMarkup() {
     <div class="row"><button type="button" class="btn primary" data-tm="yes">Share</button><button type="button" class="btn" data-tm="no">No thanks</button></div></section>`;
 }
 
-// What the run came to: { ms, level, bosses, uniques }.
+// The demo's journals: the entries on floors 1 and 2.
+const DEMO_JOURNALS = JOURNALS.filter((e) => e.floor <= 2);
+// The open thread the end card leaves: wick's sticky note, once moth's entry about it is found.
+export const THREAD_JOURNAL = 'moth-2088-03-12';
+// What the run came to: { ms, level, bosses, uniques, journals, of }.
 export function endStats(s) {
   return {
+    journals: DEMO_JOURNALS.filter((e) => foundOf(s)[e.id]).length, of: DEMO_JOURNALS.length,
     ms: s.pace?.ms || 0, level: hackerLevel(s),
     bosses: Object.entries(s.dex?.won || {}).filter(([id, n]) => n > 0 && BOSSES[id]).length,
     uniques: Object.keys(s.collection || {}).filter((k) => UNIQUES[k]).length,
@@ -30,11 +36,16 @@ export function endDrops(s) {
   const d = s.lastBossDrop;
   return d?.boss === 'centrifuge' ? (d.ids || []).map((id) => stashItem(s, id)).filter(Boolean) : [];
 }
+function thread(s) {
+  const e = JOURNAL_BY[THREAD_JOURNAL];
+  if (!e || !foundOf(s)[e.id]) return '';
+  return `<p class="de-thread" title="${esc(`${e.writer}, ${e.dateText}: Journal entry, ${e.cyText}.`)}">${esc("◌ A white sticky note on wick's monitor. A Bedrock trade id.")}</p>`;
+}
 export function endMarkup(s) {
   const x = endStats(s), drops = endDrops(s);
   const loot = drops.length ? `<div class="de-loot"><h3 title="${esc('Found items\nCENTRIFUGE\'s drop, in your stash.\nExport your save to carry them into the full game.')}">${esc(BOSSES.centrifuge.name)} <span class="tag de-full">→ full game</span></h3><ul>${drops.map((it) => `<li data-ptip="${esc(it.id)}">${glyphMarkup(it, 'sm')}<b class="iname r-${shownRarity(it)}">${esc(itemLabel(it))}</b><small>Lv ${it.level}</small></li>`).join('')}</ul></div>` : '';
   const stat = (k, v) => `<div class="de-stat"><b>${esc(v)}</b><small>${k}</small></div>`;
   return `<section class="card demo-end" role="dialog" aria-label="End of the demo"><h2>End of the demo <small>${esc(version())}</small></h2><p class="svc-line">Floor 3 and below are in the full game.</p>
-    <div class="de-stats">${stat('played', clock(x.ms))}${stat('level', x.level)}${stat('bosses down', x.bosses)}${stat('uniques', x.uniques)}</div>${loot}
+    <div class="de-stats">${stat('played', clock(x.ms))}${stat('level', x.level)}${stat('bosses down', x.bosses)}${stat('uniques', x.uniques)}<div class="de-stat" title="${esc(`Journals\nEntries found on floors 1 and 2. ${JOURNALS.length - x.of} more are deeper.`)}"><b>${x.journals}/${x.of}</b><small>journals</small></div></div>${thread(s)}${loot}
     <div class="row">${link(LINKS.itch, 'Follow on itch.io', 'Follow on itch.io: Hear when the full game opens.')}${link(LINKS.discord, 'Discord', 'Discord: Talk to the developer and other players.')}<button type="button" class="btn" data-backup="feedback" title="Feedback: Download a report and open the Discord to send it.">Feedback</button><button type="button" class="btn" data-backup="export" title="Export save: Keep your save, to carry into the full game.">Export save</button></div></section>`;
 }

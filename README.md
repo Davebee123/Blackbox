@@ -235,6 +235,7 @@ comment saying what it does.
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
 | `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel; who's online and your friends. |
+| `dist/broadcasts.mjs` | Broadcasts: a faction's line on the Log and #net on a story beat (LANTERN over *Carrier*, GLASSJAW when CENTRIFUGE falls). |
 | `dist/runners.mjs`, `dist/runners-view.mjs` | Runners: the cast from the network seed, their loop on logged-on time; jobs picked from the market (`chooseJob`); SPRAWL-00's stray fights (`sprawlSpot`); meeting, standing and hiring; dead runner rooms (`deadOf`, `pulledOut`); the map's diamonds, counts and lists (only where you've revealed: `revealed`, `inSight`; clear of nodes and names: `clearSpot`, `roadSpot`), the Rail (a phone's sheet), the runner and crew cards. |
 | `dist/comms.mjs`, `dist/pager.mjs`, `dist/pings.mjs`, `dist/pings.css`, `dist/pager-view.mjs`, `dist/pager.css` | The pager: world events as entries, which ones ask something of you; the ping log (desktop: the map's left column, over a server's rooms map, above the prompt elsewhere); a phone's lamp and Comms. |
 | `dist/casing.mjs`, `dist/casing-view.mjs`, `dist/casing.css` | Casing cosmetics: the monitor color and plate, stickers anywhere on its plastic, props on the desk or on top. Rig → Casing is a rail of sections beside the open one's pane. |
@@ -302,7 +303,7 @@ comment saying what it does.
 | `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps and the designer's links. |
 | `dist/backup.mjs` | Export and import of the save, and the feedback report. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |
-| `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card (with CENTRIFUGE's drop, `endDrops`). |
+| `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card (with journals found, wick's sticky note and CENTRIFUGE's drop, `endDrops`). |
 | `tools/telemetry/` | The telemetry Worker (`worker.js`), its numbers (`stats.js`), D1 schema and `wrangler.toml`. |
 
 ### Root: server, scripts and simulations

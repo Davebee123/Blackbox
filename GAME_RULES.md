@@ -11,7 +11,7 @@ A browser's first new game opens with a card on how the game was made (with Clau
 black box stands on it, its outline draws itself round while the game loads its sounds (the *Trace*), then its light
 leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). A key
 while it's coming on lands the picture at once; the prompt waits for the outline, never more than 6 s. A new game first plays the cold open (about
-55 s; any key or tap skips it, and Motion off leaves it out): KESSLER's clearing house over fifty years, its process table
+55 s; any key or tap skips it; it plays with Motion off too): KESSLER's clearing house over fifty years, its process table
 filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. Then a bare terminal:
 `blackbox login:` asks for a handle (2–16 letters, numbers, dots, dashes or underscores); the password, Halcyon's,
 types itself. An encrypted transmission from Halcyon Mutual's Office of Loss Prevention says the terminal
@@ -2315,6 +2315,10 @@ character (What opens when). A runner's or a rival's speaks by their temperament
 | LANTERN, then wick | CENTRIFUGE falls (floor 2's Boss step): the schedule's signer, the Stacks below; wick's goodbye opens the demo's end card. |
 | halcyon-mdm, an update | A newer build of the game is out (the hosted game checks when you come back to its tab, and every half hour while it shows). **Restart now** saves and reloads; **Later** leaves a ↻ line in the ping log until you click it. Plays again for each new build, on any save. |
 
+**Broadcasts** (`broadcasts.mjs`): a faction's line on the Log and #net, once each, never mid-fight. LANTERN over
+*Carrier*'s waits: level 9 after *Tune in* (a Harrow Street account, still owed), 11 after *A clear line* (a Brandt & Vey
+account ending in Marr), 13 after *One page* with the table open (the count, read out as digits). GLASSJAW when
+CENTRIFUGE falls: *Lot withdrawn: CENTRIFUGE. The bids are refunded. What it heard is still for sale.*
 ### What opens when
 
 `progression.mjs OPENS`. Your kit opens by your level and the enemy's rules by the server's level, as above; the rest
@@ -2520,8 +2524,9 @@ first.
 - **Faction servers:** about one in eight servers you trace (never your first two, never rogue) belongs to Kestrel,
   GLASSJAW, LANTERN or NULL CHOIR. Taking one over takes it from its owner, at no rep.
 - **Receipts** (`receipts.mjs`): every traced server's vault holds one, the frozen trade its Resident orphaned
-  (`TRD-79-4250120 · Brandt & Vey → Harrow Street Credit Union · ¤61,900 · 15 Nov 2079 · C+18`, dated in its floor's
-  era). The takeover card shows it with five stamps: File (Halcyon), Seal (Kestrel), Sell (GLASSJAW), Settle (LANTERN),
+  (`TRD-79-4250120 · Corvid Exchange → Harrow Street Credit Union · ¤61,900 · 15 Nov 2079 · C+18`, dated in its floor's
+  era; floors 1–7 name only the four institutions still trading after the Cascade, Bedrock any of the eight). The takeover
+  card shows it, with what the money was for (*a month's rent*), and five stamps: File (Halcyon), Seal (Kestrel), Sell (GLASSJAW), Settle (LANTERN),
   Roll back (NULL CHOIR). A stamp pays +10 rep with its faction (the ripples too) and one receipt toward its piece; 3 make
   a part. No credits. **Later** keeps it in your files, to hand in at your commission's hub (`receipt <id> <faction>`).
 
@@ -3272,7 +3277,8 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   its achievement rows say *Full game*. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits in the power-up's
   corner, on Settings' Save card and in every report. Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
-  (*Floor 3 and below are in the full game.*, time played, level, bosses down, uniques found, CENTRIFUGE's drop as found
+  (*Floor 3 and below are in the full game.*, time played, level, bosses down, uniques found, journals found of floors 1
+  and 2's 14, wick's sticky note once moth's entry about it is found, CENTRIFUGE's drop as found
 items marked *→ full game* with their datasheets on hover, Feedback, the itch follow and the Discord), which ends play.
 - **Telemetry** (the demo only, `telemetry.mjs`; off while `LINKS.telemetry` is empty: no question, no toggle): asked once after your first jack out, off until yes, a toggle on
   Settings' Save card. A random install id, never the handle. Sessions (start, length, the last screen), levels

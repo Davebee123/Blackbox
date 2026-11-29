@@ -150,6 +150,8 @@ const NEWS = {
     if (e.phase === 'landed') return wire(s, `${short[0].toUpperCase()}${short.slice(1)} didn't settle. ${e.trades} trades went to the table.`);
     return null;
   },
+  // A faction's broadcast (broadcasts.mjs): its contact says it.
+  broadcast: (s, e) => (CONTACTS[e.faction] ? contact(s, e.faction, e.message) : null),
   collected: (s, e) => {
     const name = UNIQUES[e.unique]?.name;
     if (!name) return null;

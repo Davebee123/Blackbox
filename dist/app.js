@@ -664,7 +664,7 @@ let introOn = false, coldOn = false;
 function playColdOpen() {
   coldOn = true;
   feel.ambience(false); feel.soundtrack({ on: false }); feel.places({ on: false });
-  return coldOpen({ audio: () => feel.scene(), reducedMotion: () => !canMove() }).then(() => { coldOn = false; markDirty(); });
+  return coldOpen({ audio: () => feel.scene() }).then(() => { coldOn = false; markDirty(); });
 }
 // A black cover under the first launch's screens, so the map never shows through their fades between them.
 function coverUp() {
