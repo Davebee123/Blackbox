@@ -105,7 +105,7 @@ it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334
 
 Landed. The designer's pick: one screen, a checkbox for what is on or off, a slider for what has steps (the whole page,
 Options too). Graphics is the right column: the preset over a *Costs looks* heading (Virus picture, Part dissolve and
-Screen effects as sliders; Ambient motion, Chip effects at +1, Breathing tether as checkboxes), then *Screen* (Motion,
+Screen effects as sliders; Ambient motion, Effects a cycle early, Tether glow pulses as checkboxes), then *Screen* (Motion,
 the shell, Casing, Window, Grain, the Screen effects' parts). Auto: a desktop Quality, a phone Balanced (the phone
 column above). Performance is still virus, no ambient, a fade, Now only, steady, subtle. `graphics.mjs`; GAME_RULES.md
 "Settings".

@@ -34,6 +34,7 @@
 .levelup .lu-k { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .levelup .lu-v { color: var(--bright); font-weight: 600; }
 .levelup .k-daemon .lu-v { color: var(--daemon); }
+.levelup .lu-subs { display: inline-flex; gap: 6px; justify-self: end; } .levelup .lu-subs i { font: 600 11px var(--mono); font-style: normal; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--text); }
 .levelup .lu-row:hover .lu-k { color: var(--bright); }
 .levelup .lu-b-next { margin: 0; padding: 2px 16px 8px; font: 11.5px var(--mono); color: var(--dim); cursor: help; }
 .levelup .lu-b-next span { margin-right: 6px; }

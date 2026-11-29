@@ -1778,6 +1778,7 @@ export function gainXp(s, amount, why, kind = null, tally = kind) {
     h.xp -= xpToNext(h.level);
     const top = serverLevel(s); // your highest class level before this one (the server's level)
     h.level++;
+    const was = s.server.max; // the level-up shows Integrity only when it grows
     syncServer(s); // max Integrity grows with your power
     breadcrumb(s, h.level);
     // Rogue servers keep up with you inside their floor's band (rogue.mjs does it on a visit too).
@@ -1800,7 +1801,7 @@ export function gainXp(s, amount, why, kind = null, tally = kind) {
     const pickSub = h.level === SUBCLASS.from && !subPicked(s, arch) ? ` Choose a subclass: ${Object.values(ARCHETYPES[arch].subs).map((x) => `${x.name} (subclass ${x.id})`).join(' or ')}. Until you do, you play the ${ARCHETYPES[arch].name} core.` : '';
     const talent = (gainsTalent(h.level) ? ` Talent tier ${LOADOUT.tiers.indexOf(h.level) + 1} opens.` : '') + (h.level === LOADOUT.capstoneAt[0] ? ' +1 capstone point: pick a capstone (talent capstone a|b).' : h.level === LOADOUT.capstoneAt[1] ? ' Your capstone reaches rank 2.' : '') + pickSub;
     const { gains, next } = levelUpGains(arch, sub, h.level, top);
-    emit(s, 'level-up', `LEVEL ${h.level} ${ARCHETYPES[arch].name.toUpperCase()}.${names.length ? ' New: ' + names.join(', ') + '.' : ''}${shelf ? ' ' + shelf : ''}${talent} Power +4%.`, { level: h.level, arch, sub: sub || null, unlocked: got, gains, next, server: s.server.max });
+    emit(s, 'level-up', `LEVEL ${h.level} ${ARCHETYPES[arch].name.toUpperCase()}.${names.length ? ' New: ' + names.join(', ') + '.' : ''}${shelf ? ' ' + shelf : ''}${talent} Power +4%.`, { level: h.level, arch, sub: sub || null, unlocked: got, gains, next, server: s.server.max, was });
   }
   if (h.level >= LOADOUT.maxLevel) h.xp = 0;
 }
@@ -1819,7 +1820,9 @@ export function levelUpPreview(s, L) {
   const c = JSON.parse(JSON.stringify(s));
   hackerOf(c).level = L;
   const server = serverMax(c);
-  return { type: 'level-up', preview: true, level: L, arch, sub: sub || null, unlocked: newAtLevel(arch, L, sub), gains, next, server, message: `LEVEL ${L} ${ARCHETYPES[arch].name.toUpperCase()}.` };
+  hackerOf(c).level = L - 1;
+  const was = serverMax(c);
+  return { type: 'level-up', preview: true, level: L, arch, sub: sub || null, unlocked: newAtLevel(arch, L, sub), gains, next, server, was, message: `LEVEL ${L} ${ARCHETYPES[arch].name.toUpperCase()}.` };
 }
 // Skills and cantrips a class gains exactly at a level.
 export function newAtLevel(arch, lvl, sub = null) {

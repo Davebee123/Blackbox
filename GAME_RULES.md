@@ -1063,7 +1063,7 @@ the virus's timeline so it favours no class. It holds in every fight on that ser
 | Brownout | An attack deals 30% less damage to you when your command aimed at its part that cycle (Spawn and Deploy count). |
 
 The card shows a small table under the level: **Server** (kind, specials, quirk) beside **Leaning** (one filled amber tag
-with its icon). In a fight a *Leaning* row under Gear counts what it has paid (damage added, or Integrity kept), lit amber
+with its icon). In a fight a *Server* row under Gear counts what it has paid once it pays (damage added, or Integrity kept), lit amber
 on the cycle after it paid; that cycle the part it paid on carries an amber tag with the amount. Nothing shows ahead of
 time.
 
@@ -1384,7 +1384,7 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   Mapped), **Intel** (decodes, boards, sweeps), **Building** (Root levels, a held server's respawned rooms) and
   **Trading**. The first XP of a kind other than fighting that you haven't earned in 20 minutes of play pays half again,
   at most a kill times the deed scale (*FRESH*). Gains under half a kill never count. Contracts count as the activity
-  behind them.
+  behind them. The spoils show it as its kind's bonus (*Intel bonus +40 XP*).
 - **Rested** (WoW's rule) comes only from time logged off: 5% of a level every 8 hours, up to 1.5 levels
   (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row).
 - **Hot strain:** every 4 hours one strain open at your level runs hot: +50% XP from it, on the pager.
@@ -1393,11 +1393,11 @@ a favoured card once it has come up twice, its rich code once it leans your way;
 
 It lists what the level brings: skills (with the key each went on), your subclass, SIGINT, a talent or capstone point,
 a protocol slot, new protocol bases, a floor's band, and a daemon slot when your server rises; then the power line (to
-level 6), your max Integrity and the next level that brings something. Several levels at once are one level-up. It is a **firmware update**: a compact
+level 6), your max Integrity (when it grows, or when nothing else comes) and the next level that brings something. The Subclass row names both subclasses; SIGINT's says *interrupt*, its tooltip's kind line its cooldown and key. Several levels at once are one level-up. It is a **firmware update**: a compact
 panel under the top bar, an amber *Firmware update · <class>.rom* strip, the level in big teal dot-font digits beside
 *v9 → v10*, then `[ OK ]` per unlock as the flash finishes. It powers on to its sound, the lift: the strip flickers on
 with the breaker, the bar climbs with the hum while the old level waits dim, and the new level snaps in bright. Then **Loadout** (when there's something to set) and
-**Continue**. It closes by itself 12 seconds after the flash, never comes up during a fight or over a card that waits,
+**Continue**; with a subclass to pick, **Pick subclass** (to the Loadout) leads. It closes by itself 12 seconds after the flash, never comes up during a fight or over a card that waits,
 and waits for the next calm moment. `developer levelup preview` plays your next one (`preview <level>`, `preview all`),
 changing nothing.
 
@@ -1430,8 +1430,10 @@ free:** until any class reaches level 5, switching to a class you haven't played
   and its eleven-skill line) and two shipped presets, `rotation` and a second with a playstyle of its own. `loadout
   use|save|list|show|delete <name>` (up to six saved a subclass).
 - **The tray:** each key is its icon and name; what it does is its tooltip (name, *Hit · 6 cycle cooldown*,
-  the rule). A charge bar runs along the bottom (full amber when ready), the cycles to go sit over a dimmed icon, and
-  the icon turns steel when the target's armor would take the hit whole. The next unlock shows as a ghost key.
+  the rule), its keycap in the corner on a desktop. A charge bar runs along the bottom (full amber when ready); while it
+  recharges a hatched shade covers what's left of the wait (the cycles in its tooltip), and when it's ready it glows.
+  Pressing a key that recharges tags it (*ready in 2*, ×N if pressed again) and logs nothing. The
+  icon turns steel when the target's armor would take the hit whole. The next unlock shows as a ghost key.
 - **A key's border** says what holds now, and its tooltip says it in words: amber when its moment is on the board
   (*drain charge*, *stops a cast*, *Exposed ×2*: situations.mjs), gold while lit, red when offline or wiped, teal when
   queued. A few skills only work in the cycle or two after their event (Shatter after you strip a part's last ◆,
@@ -3103,7 +3105,7 @@ test, the wire, fight reports and the log (`logs` opens it).
   gritty industrial synthwave, synthesized live): it fades in as the fight starts, builds as the virus breaks, and fades
   back to the track when the fight is over. It plays a little under the track, on the Music slider.
 - **Graphics** (graphics.mjs): a preset (`graphics auto|quality|balanced|performance`) over the rows that cost looks,
-  and the screen's own (Motion, the immersive shell, Casing, Window, Grain, the Screen effects' parts). **Auto** reads
+  and the screen's own (Motion, CRT effects, Casing, Window, Grain, the Screen effects' parts). **Auto** reads
   the device on every load: a desktop plays Quality, a phone Balanced. Changing a row by hand (`graphics virus
   full|slow|still`, `graphics dissolve all|fewer|fade`, `graphics ambient|chips|tether on|off`, `screen fx <level>`)
   makes it Custom. Motion off and reduced motion still everything, whatever the rows say.
@@ -3114,8 +3116,8 @@ test, the wire, fight reports and the log (`logs` opens it).
   | Part dissolve | All bits | Fewer (a third) | Fade |
   | Screen effects | Medium | Medium | Subtle |
   | Ambient motion (the maps, the backdrop's drift, the CRT's roll) | on | on | off |
-  | Chip effects at +1 | on | on | off (Now only) |
-  | Breathing tether | on | off (steady) | off |
+  | Effects a cycle early | on | on | off (Now only) |
+  | Tether glow pulses | on | off (steady) | off |
 - **UI scale** (Settings, `ui scale <auto|80–200>`, 100% by default) draws the whole screen larger or smaller;
   it grows only while the screen stays 1700px wide in its own pixels. **Auto** sizes it to 1800px.
 - **On a phone** (up to 600 px wide, or 500 px tall on a touch screen) the top bar is one strip (the pager's lamp and

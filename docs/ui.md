@@ -171,9 +171,11 @@ teal, violet or a threat's red.
   flares and splits its colours (it never moves); bigger hits and charges whip harder; encryption scrambles hex across
   your bar. About half a second.
 - **The tray:** a key is its icon and name, one height and padding (view.mjs `keyFace`); the rest is its tooltip, with
-  what holds now as coloured lines under the kind (`data-tt-state`). A charge bar on every key (full amber when ready);
-  on cooldown striped, with the count over the dimmed icon; a key off cooldown flashes once; a steel icon when armor
-  would take the hit.
+  what holds now as coloured lines under the kind (`data-tt-state`). Its keycap in the top-left corner (desktop only).
+  A charge bar on every key (full amber when ready); on cooldown a hatched shade over what's left of the wait, draining
+  to the key's left edge (the cycles in its tooltip); off cooldown a glow, a light sweeping across and the icon popping
+  (opacity and transform only); a steel icon when armor would take the hit. Pressing a key that recharges puts a tag
+  on it (*ready in 2*, counted ×N if pressed again, gone in 1.5 s): no log line, no notice.
 - **How much moves** follows Screen effects: subtle and medium show the number, the bar and the strike (a crewmate's
   quieter); bold adds impact bursts, sparks and row flashes; off shows numbers and bars only, a soft red edge when you're
   hit, and a cycle's numbers stacked at once. Two things move the screen: an attack that hurts you shakes it as its

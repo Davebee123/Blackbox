@@ -25,7 +25,7 @@ const skillId = (arch, name, ids) => [...ids, ...Object.keys(ABILITIES)].find((i
 export function gainItem(g, e, keys = []) {
   const arch = archOf(e), A = ARCHETYPES[arch], sub = e.sub && SUBS[e.sub] ? e.sub : null;
   let m;
-  if (g === 'a subclass to pick') { const subs = Object.values(A.subs).map((x) => x.name); return { kind: 'subclass', label: 'Subclass', value: 'pick one', tip: `Subclass: Choose ${subs.join(' or ')} on the Loadout. Until you do, you play the ${A.name} core.` }; }
+  if (g === 'a subclass to pick') { const subs = Object.values(A.subs).map((x) => x.name); return { kind: 'subclass', label: 'Subclass', value: 'pick one', subs, tip: `Subclass: Choose ${subs.join(' or ')} on the Loadout. Until you do, you play the ${A.name} core.` }; }
   if (sub && g === SUBS[sub].edge.name) return { kind: 'edge', label: g, value: 'edge', tip: `${g}: ${SUBS[sub].edge.rule}` };
   if (g === 'a talent tier (pick one of three)') return { kind: 'talent', label: 'Talent tier', value: '+1', n: 1, tip: 'Talent tier: Pick one of its three talents on the Loadout, under Skills and talents.' };
   if (/^a capstone point/.test(g)) return { kind: 'capstone', label: 'Capstone point', value: '+1', tip: 'Capstone point: Pick one of your subclass\'s two capstones on the Loadout.' };
@@ -39,7 +39,9 @@ export function gainItem(g, e, keys = []) {
   if (g === 'a daemon slot') return { kind: 'daemon', label: 'Daemon slot', value: '+1', n: 1, tip: 'Daemon slot: One more daemon runs on your server.' };
   if (/^server memory \+1$/.test(g)) return { kind: 'memory', label: 'Server memory', value: '+1', n: 1, tip: 'Server memory: One more server fits on your network.' };
   const id = skillId(arch, g, e.unlocked || []), key = keys.find(([, x]) => x === id)?.[0] || (id === 'sigint' ? '-' : null);
-  return { kind: id === 'sigint' ? 'sigint' : 'skill', id, label: g, value: key ? `key ${key}` : 'skill', tip: `${g}: ${skillRule(arch, id) || 'A new skill.'}${key ? ` Key ${key}.` : ''}` };
+  // SIGINT says what it is: an interrupt, on its row and its tooltip's kind line (WoW's grammar).
+  if (id === 'sigint') { const cd = ABILITIES.sigint.cooldown; return { kind: 'sigint', id, label: `${g} · interrupt`, value: key ? `key ${key}` : 'skill', ttKind: `Interrupt · ${cd} cycle cooldown${key ? ` · Key ${key}` : ''}`, tip: `${g}: ${skillRule(arch, id).replace(/ \d+ cycle cooldown\.$/, '')}` }; }
+  return { kind: 'skill', id, label: g, value: key ? `key ${key}` : 'skill', tip: `${g}: ${skillRule(arch, id) || 'A new skill.'}${key ? ` Key ${key}.` : ''}` };
 }
 
 // One or more level-ups that came together (a big XP gain, developer level) as one moment:
@@ -54,9 +56,9 @@ export function levelUpSummary(events, keys = []) {
     else items.push({ ...it });
   }
   const pct = Math.round((own(last.level) / own(evs[0].level - 1) - 1) * 100), // your own line (data.mjs own): none past level 6, gear carries you
-    srv = evs.findLast((e) => e.server)?.server;
+    srv = evs.findLast((e) => e.server)?.server, was = evs[0].was; // was: the max before (an older event has none: shown)
   if (pct > 0) items.push({ kind: 'power', label: 'Power', value: `+${pct}%`, tip: `Power: Your skills deal ${pct}% more damage, and your Integrity grows with them.` });
-  if (srv) items.push({ kind: 'integrity', label: 'Integrity', value: String(srv), tip: `Integrity: Your max Integrity is now ${srv}.` });
+  if (srv && (srv !== was || !items.length)) items.push({ kind: 'integrity', label: 'Integrity', value: String(srv), tip: `Integrity: Your max Integrity is now ${srv}.` }); // shown when it grows, or when the level brings nothing else
   const nx = last.next, nItems = nx ? nx.gains.map((g) => gainItem(g, { ...last, level: nx.level })) : [];
   const short = (it) => (['skill', 'sigint', 'floor', 'kit', 'edge'].includes(it.kind) ? it.label : `${it.label} ${it.value}`);
   return {
@@ -66,7 +68,9 @@ export function levelUpSummary(events, keys = []) {
     preview: evs.some((e) => e.preview),
   };
 }
-const row = (it, i, inner) => `<li class="lu-row k-${it.kind}" data-lu="${i}" title="${esc(it.tip)}" style="--i:${i}">${inner}</li>`;
+const row = (it, i, inner) => `<li class="lu-row k-${it.kind}" data-lu="${i}" title="${esc(it.tip)}"${it.ttKind ? ` data-tt-kind="${esc(it.ttKind)}"` : ''} style="--i:${i}">${inner}</li>`;
+// A row's value: the two subclasses by name on the Subclass row, else its value.
+const valueOf = (it) => (it.subs ? `<span class="lu-subs">${it.subs.map((n) => `<i>${esc(n)}</i>`).join('')}</span>` : `<b class="lu-v">${esc(it.value)}</b>`);
 const ariaOf = (sum) => `Level ${sum.level} ${sum.cls}: ${sum.items.map((it) => `${it.label} ${it.value}`).join(', ')}${sum.next ? `. Next, level ${sum.next.level}: ${sum.next.text}` : ''}`;
 
 const FONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111' };
@@ -82,9 +86,11 @@ export function firmwareMarkup(sum) {
   const rom = `${sum.cls.toLowerCase()}.rom`;
   return `<div class="lu-b-head"><span>Firmware update · ${esc(rom)}</span><button type="button" class="lu-x" data-lu-close aria-label="Close">×</button></div>`
     + `<div class="lu-b-top"><div class="lu-b-digits" aria-hidden="true"><pre class="lu-b-big lu-old">${bigDigits(sum.from)}</pre><pre class="lu-b-big">${bigDigits(sum.level)}</pre></div><div class="lu-b-flash"><span class="lu-b-ver">v${sum.from} → <b>v${sum.level}</b> <small>${esc(sum.cls)}</small></span><span class="lu-b-bar" aria-hidden="true"><i></i></span><span class="lu-b-pct" aria-hidden="true">100%</span></div></div>`
-    + `<ul class="lu-b-list" aria-label="${esc(ariaOf(sum))}">${sum.items.map((it, i) => row(it, i, `<span class="lu-ok">[ OK ]</span><span class="lu-k">${esc(it.label)}</span><b class="lu-v">${esc(it.value)}</b>`)).join('')}</ul>`
+    + `<ul class="lu-b-list" aria-label="${esc(ariaOf(sum))}">${sum.items.map((it, i) => row(it, i, `<span class="lu-ok">[ OK ]</span><span class="lu-k">${esc(it.label)}</span>${valueOf(it)}`)).join('')}</ul>`
     + (sum.next ? `<p class="lu-b-next" title="${esc(sum.next.tip)}" style="--i:${sum.items.length}"><span>next</span> v${sum.next.level} · ${esc(sum.next.text)}</p>` : '')
-    + `<div class="lu-b-acts">${sum.skill ? '<button type="button" class="btn small" data-module="loadout">Loadout</button>' : ''}<button type="button" class="btn small primary" data-lu-close>Continue <kbd>Enter</kbd></button></div>`;
+    + (sum.items.some((it) => it.kind === 'subclass') // a subclass to pick leads: its button is the primary one
+      ? '<div class="lu-b-acts"><button type="button" class="btn small primary" data-module="loadout">Pick subclass</button><button type="button" class="btn small" data-lu-close>Continue <kbd>Enter</kbd></button></div>'
+      : `<div class="lu-b-acts">${sum.skill ? '<button type="button" class="btn small" data-module="loadout">Loadout</button>' : ''}<button type="button" class="btn small primary" data-lu-close>Continue <kbd>Enter</kbd></button></div>`);
 }
 
 // When the level-up may come up: never during a fight, and not over a card that waits for you (the spoils of a won

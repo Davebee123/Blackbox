@@ -3,7 +3,7 @@ import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, 
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
-import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity } from './combat.mjs';
+import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
@@ -133,6 +133,7 @@ let selected = null;
 let mapSel = 'server';
 let nag = {}; // when the pager last shook for an alert, and the breach last pinged
 let wasCooling = new Set(); // abilities on cooldown at the last render (the tray flashes the ones that come back)
+const readyAt = new Map(); // when each came back (performance.now()): its flash, kept through a redraw
 let mapView = 'mine'; // the Map: 'mine' (your network) or 'consortium' (the merged servers)
 let mailSel = null; // the open item on the Mail page: 'l<id>' a letter, 'j<id>' a contract
 let logJr = { writer: null, read: null }; // the Ledger's Journals entry: the writer open, the entry being read (journals-view.mjs)
@@ -1941,11 +1942,26 @@ const focusPrompt = () => { if (touch() || lastPointer === 'touch' || lastPointe
 // The phone layout draws a floor on its side (view.mjs mapLayout): the way down at the bottom.
 V.setMapPortrait(F.narrow());
 F.onForm(() => { V.setMapPortrait(F.narrow()); if (!F.isPhone()) { closeSheet(); phPrompt(false); } markDirty(); }); // phone ↔ desk: draw again
+// A key pressed while it recharges answers on the key itself: a tag, "ready in 2", counted if you keep pressing, gone
+// in 1.5 s. No log line, no notice.
+let keyTagAt = { id: null, n: 0, timer: 0 };
+function keyTag(id, wait) {
+  const k = document.querySelector(`#tray .ability[data-ability="${id}"]`);
+  if (!k) return;
+  keyTagAt.n = keyTagAt.id === id && !$('key-tag').hidden ? keyTagAt.n + 1 : 1; keyTagAt.id = id;
+  const t = $('key-tag'), r = k.getBoundingClientRect(), z = Z();
+  t.innerHTML = `ready in ${wait}${keyTagAt.n > 1 ? `<small>×${keyTagAt.n}</small>` : ''}`;
+  t.hidden = false;
+  t.style.left = (r.left + r.width / 2) / z + 'px'; t.style.top = r.top / z + 'px';
+  clearTimeout(keyTagAt.timer); keyTagAt.timer = setTimeout(() => { t.hidden = true; }, 1500);
+}
 function prepare(abilityId) {
   const a = ABILITIES[abilityId];
   const s = shown();
   const input = $('command-input');
   if (!a) return;
+  const wait = active(campaign) && s === campaign ? readyIn(s, abilityId) : 0;
+  if (wait) return keyTag(abilityId, wait);
   let text = abilityId;
   if (a.target === 'command') text += ' ';
   if (a.target === 'schedule') text += ' 2 ';
@@ -2621,9 +2637,17 @@ function render(force = false) {
   { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); } // a phone: past eight keys, under +n
   phStage();
   phPicked();
-  // An ability that just came off cooldown flashes once.
-  const cooling = new Set([...document.querySelectorAll('#tray .ability.cooling[data-ability]')].map((b) => b.dataset.ability));
-  for (const b of document.querySelectorAll('#tray .ability.ready[data-ability]')) if (wasCooling.has(b.dataset.ability)) b.classList.add('just-ready');
+  // An ability that just came off cooldown flashes once. A redraw that replaces its key carries the flash on where it
+  // was (a negative delay), so it plays out whole.
+  const cooling = new Set([...document.querySelectorAll('#tray .ability.cooling[data-ability]')].map((b) => b.dataset.ability)), tNow = performance.now();
+  for (const b of document.querySelectorAll('#tray .ability.ready[data-ability]')) {
+    const id = b.dataset.ability;
+    if (wasCooling.has(id)) readyAt.set(id, tNow);
+    const at = readyAt.get(id);
+    if (at == null) continue;
+    if (tNow - at > 900) { readyAt.delete(id); continue; }
+    if (!b.classList.contains('just-ready')) { b.style.setProperty('--rd', `${-Math.round(tNow - at)}ms`); b.classList.add('just-ready'); }
+  }
   wasCooling = cooling;
   applySideMarks();
   subPrompt();

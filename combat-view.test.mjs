@@ -60,7 +60,8 @@ test('tray shows cooldown and queued states', () => {
   command(s, 'overload pulse');
   assert.match(trayMarkup(s), /class="ability[^"]*\bqueued\b[^"]*" data-ability="overload"/);
   resolveCycle(s);
-  assert.match(trayMarkup(s), /cooling[^"]*" data-ability="overload"[^]*?class="cd"[^>]*>2</);
+  assert.match(trayMarkup(s), /cooling[^"]*" data-ability="overload"[^]*?<kbd class="kc"[^>]*>2<\/kbd>[^]*?class="cd-fill" style="width:67%" aria-label="2 cycles to go"/); // its keycap, and the wait as a shade
+  assert.match(trayMarkup(s), /data-tt-state="[^"]*Ready in 2 cycles/); // the count, in its tooltip
 });
 
 test('a tray key shows its name, not what it does; its tooltip has that, WoW style', () => {

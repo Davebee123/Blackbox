@@ -74,7 +74,7 @@ export function setRow(s, row, value) {
   (s.settings ||= {}).graphics = { auto: false, ...g, [row]: value };
 }
 
-const NAMES = { virus: 'Virus picture', ambient: 'Ambient motion', dissolve: 'Part dissolve', chips: 'Chip effects at +1', tether: 'Breathing tether' };
+const NAMES = { virus: 'Virus picture', ambient: 'Ambient motion', dissolve: 'Part dissolve', chips: 'Effects a cycle early', tether: 'Tether glow pulses' };
 export const PRESET_NAMES = { auto: 'Auto', quality: 'Quality', balanced: 'Balanced', performance: 'Performance', custom: 'Custom' };
 // `graphics auto|quality|balanced|performance`, `graphics virus full|slow|still`, `graphics dissolve all|fewer|fade`,
 // `graphics ambient|chips|tether on|off`. Returns the notice to show, or null when it isn't a graphics command.
