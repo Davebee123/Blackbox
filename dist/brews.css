@@ -1,0 +1,879 @@
+/* Ability brews (brews.mjs): what an armed skill plays on its key until you fire it. Every class is bw-*, every
+   animation named by its batch (b1- to b8-): nothing here reaches the rest of the game. Transform and opacity only. */
+/* The armed key (view.mjs trayMarkup): teal; brewing, its icon and name step aside for the brew, its keycap and charge
+   stay. Brews off (Graphics), Motion off or Screen effects off: it lights, with no brew. */
+.ability.armed { border-color: var(--you); background: rgba(127, 209, 199, 0.07); }
+.ability.brewing > .ico, .ability.brewing > .name { opacity: 0; }
+.ability > .bw-stage { left: 50%; top: 50%; margin: -17px 0 0 -45px; }
+[data-form='phone'] .ability > .bw-stage { transform: scale(0.8); } /* a phone's narrower key */
+.bw-stage { position: absolute; left: 0; top: 0; width: 90px; height: 34px; overflow: hidden; pointer-events: none; font: 600 11px/1 var(--mono); color: var(--you); }
+.bw-stage i, .bw-stage b { font-style: normal; }
+.bw-stage svg { overflow: visible; }
+/* ---- batch 1 (brews.html) ---- */
+.bw-stage * { position: absolute; }
+.bw-g { text-shadow: 0 0 5px rgba(127, 209, 199, .75); }
+.bw-w { color: var(--core); text-shadow: 0 0 4px #fff, 0 0 9px rgba(127, 209, 199, .9); }
+.bw-st { color: var(--steel); text-shadow: 0 0 5px rgba(134, 182, 198, .8); }
+.bw-c { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b1-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b1-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+/* ---- Bash: the ram draws back and shudders; shock flickers at its head; sparks drawn to it ---- */
+.bw-bash .bw-ram { left: 18px; top: 11px; font-size: 10px; animation: b1-draw 1.5s cubic-bezier(.4, 0, .9, .6) infinite; }
+@keyframes b1-draw { 0% { transform: translateX(0); } 58% { transform: translateX(14px); } 62% { transform: translateX(13px); } 66% { transform: translateX(15px); } 70% { transform: translateX(13px); } 74% { transform: translateX(15px); } 78% { transform: translateX(14px); } 100% { transform: translateX(0); } }
+.bw-bash .bw-shock { left: 16px; top: 9px; font-size: 13px; opacity: 0; animation: b1-shock 1.5s steps(1) infinite; }
+.bw-bash .bw-shock:nth-of-type(2) { left: 11px; animation-delay: .06s; }
+@keyframes b1-shock { 0%, 56% { opacity: 0; } 60% { opacity: 1; } 64% { opacity: .2; } 68% { opacity: 1; } 72% { opacity: .3; } 76% { opacity: .9; } 80% { opacity: 0; } }
+
+/* ---- Overload: a white core pulses, arcs strike in at it, bits drawn in ---- */
+.bw-ovl .bw-core { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-ovl .bw-core i { left: -6px; top: -9px; font: 700 19px/1 var(--mono); animation: b1-pulse .45s ease-in-out infinite alternate; }
+@keyframes b1-pulse { from { transform: scale(.8); opacity: .75; } to { transform: scale(1.25); opacity: 1; } }
+.bw-ovl .bw-halo { left: 31px; top: 3px; width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(rgba(127, 209, 199, .55), transparent 65%); animation: b1-pulse .45s ease-in-out infinite alternate; }
+.bw-ovl svg.bw-arc { left: 0; top: 0; width: 90px; height: 34px; opacity: 0; animation: b1-flash var(--d, .9s) steps(1) var(--dl, 0s) infinite; }
+.bw-arc polyline { fill: none; stroke-linejoin: round; }
+.bw-arc .bw-h { stroke: rgba(127, 209, 199, .45); stroke-width: 3; }
+.bw-arc .bw-k { stroke: var(--core); stroke-width: 1; }
+@keyframes b1-flash { 0% { opacity: 1; } 8% { opacity: .35; } 12% { opacity: .9; } 18% { opacity: 0; } }
+
+/* ---- Crack: a steel ◆ trembles while cracks run across it; shards flake off ---- */
+.bw-crk .bw-gem { left: 38px; top: 4px; font-size: 22px; line-height: 1; animation: b1-tremble .16s steps(2) infinite; }
+@keyframes b1-tremble { from { transform: translateX(-.6px); } to { transform: translateX(.6px); } }
+.bw-crk svg.bw-cr { left: 0; top: 0; width: 90px; height: 34px; opacity: 0; animation: b1-crack 1.6s steps(1) var(--dl) infinite; }
+.bw-cr polyline { fill: none; stroke: #e6f6fb; stroke-width: 1; }
+@keyframes b1-crack { 0% { opacity: 0; } 4% { opacity: 1; } 78% { opacity: 1; } 82% { opacity: 0; } }
+.bw-crk .bw-flare { left: 30px; top: 0; width: 30px; height: 34px; background: radial-gradient(rgba(230, 246, 251, .7), transparent 60%); opacity: 0; animation: b1-flare 1.6s ease-out infinite; }
+@keyframes b1-flare { 0%, 60% { opacity: 0; } 66% { opacity: 1; } 100% { opacity: 0; } }
+.bw-crk .bw-sh { left: 44px; top: 16px; font-size: 7px; opacity: 0; animation: b1-flake 1.6s ease-out var(--dl) infinite; }
+@keyframes b1-flake { 0%, 62% { opacity: 0; transform: translate(0, 0) rotate(0); } 66% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+
+/* ---- Thermal Runaway: ^ and ~ rise off a hot floor, growing hotter ---- */
+.bw-thr .bw-floor { left: 6px; right: 6px; bottom: 0; height: 16px; background: radial-gradient(ellipse at 50% 100%, rgba(233, 255, 251, .55), rgba(127, 209, 199, .35) 45%, transparent 75%); animation: b1-glow 2.4s ease-in infinite; }
+@keyframes b1-glow { 0% { opacity: .3; } 85% { opacity: 1; } 100% { opacity: .3; } }
+.bw-thr .bw-fc { font: 700 11px/1 var(--mono); opacity: 0; animation: b1-fk var(--d) steps(1) var(--dl) infinite; }
+@keyframes b1-fk { 0% { opacity: var(--o); } 30% { opacity: calc(var(--o) * .35); } 55% { opacity: var(--o); } 80% { opacity: 0; } }
+.bw-thr .bw-em { width: 2px; height: 2px; border-radius: 1px; background: var(--core); box-shadow: 0 0 4px var(--you); opacity: 0; animation: b1-ember var(--d) ease-out var(--dl) infinite; }
+@keyframes b1-ember { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -22px); } }
+/* ---- Ban: the hammer rises on its handle, a glint flares at the top, dust falls ---- */
+.bw-ban .bw-hm { left: 20px; top: 16px; font-size: 9.5px; transform-origin: 92% 50%; animation: b1-raise 1.5s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes b1-raise { 0% { transform: rotate(0); } 55% { transform: rotate(20deg); } 62% { transform: rotate(18deg); } 68% { transform: rotate(20deg); } 80% { transform: rotate(19deg); } 100% { transform: rotate(0); } }
+.bw-ban .bw-gl { left: 17px; top: 6px; width: 12px; height: 12px; opacity: 0; animation: b1-glint 1.5s ease-out infinite; }
+@keyframes b1-glint { 0%, 52% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+.bw-ban .bw-du { left: 26px; top: 14px; font-size: 7px; opacity: 0; animation: b1-dust 1.5s ease-in var(--dl) infinite; }
+@keyframes b1-dust { 0%, 55% { opacity: 0; transform: translate(0, 0); } 60% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--x), 18px); } }
+
+/* ---- Firewall: bricks drop into a wall row by row, it lights, holds, and builds again ---- */
+.bw-fw .bw-bk { font-size: 8px; opacity: 0; animation: b1-brick 2.2s cubic-bezier(.3, 1.4, .6, 1) var(--dl) infinite; }
+@keyframes b1-brick { 0% { opacity: 0; transform: translateY(-14px); } 6% { opacity: 1; transform: translateY(0); } 82% { opacity: 1; transform: translateY(0); } 92%, 100% { opacity: 0; transform: translateY(0); } }
+.bw-fw .bw-lit { left: 14px; top: 3px; width: 62px; height: 28px; background: radial-gradient(ellipse, rgba(233, 255, 251, .5), transparent 65%); opacity: 0; animation: b1-lit 2.2s ease-out infinite; }
+@keyframes b1-lit { 0%, 52% { opacity: 0; } 58% { opacity: 1; } 80% { opacity: .25; } 90%, 100% { opacity: 0; } }
+
+/* ---- Patch: [+] breathes, a ring of light swells, + rises ---- */
+.bw-pat .bw-pk { font-size: 14px; animation: b1-breathe 1.3s ease-in-out infinite; }
+@keyframes b1-breathe { 0%, 100% { transform: translate(-50%, -50%) scale(.92); opacity: .75; } 50% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } }
+.bw-pat .bw-ring { left: 30px; top: 2px; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--you); opacity: 0; animation: b1-swell 1.3s ease-out infinite; }
+@keyframes b1-swell { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.5); } }
+.bw-pat .bw-pl { font-size: 8px; opacity: 0; animation: b1-rise var(--d) ease-out var(--dl) infinite; }
+@keyframes b1-rise { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-16px); } }
+
+/* ---- Poke: the needle draws back, a glint runs down it to the tip, the tip blinks ---- */
+.bw-pok .bw-nd { left: 10px; top: 11px; font-size: 10px; font-weight: 700; animation: b1-back 1.3s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes b1-back { 0% { transform: translateX(0); } 60% { transform: translateX(10px); } 70% { transform: translateX(9px); } 100% { transform: translateX(0); } }
+.bw-pok .bw-run { left: 12px; top: 15px; width: 4px; height: 3px; border-radius: 2px; background: var(--core); box-shadow: 0 0 5px #fff; animation: b1-runs 1.3s ease-in infinite; }
+@keyframes b1-runs { 0% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; } 60% { opacity: 1; transform: translateX(62px); } 70%, 100% { opacity: 0; transform: translateX(64px); } }
+.bw-pok .bw-tip { left: 72px; top: 9px; width: 12px; height: 12px; opacity: 0; animation: b1-glint 1.3s ease-out .05s infinite; }
+
+/* ---- Hook: the hook swings on its line, a glint on its barb ---- */
+.bw-hk .bw-hook { left: 36px; top: -2px; width: 18px; height: 36px; transform-origin: 9px 0; animation: b1-swing 1.4s ease-in-out infinite alternate; filter: drop-shadow(0 0 2px rgba(127, 209, 199, .8)); }
+.bw-hk .bw-hook path { fill: none; stroke: var(--you); stroke-width: 1.6; stroke-linecap: round; }
+.bw-hk .bw-hook .bw-bt { stroke: var(--core); }
+@keyframes b1-swing { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+.bw-hk .bw-gl { width: 9px; height: 9px; left: -1px; top: 22px; animation: b1-glint 1.4s ease-out infinite; }
+
+/* ---- Ping: arcs go out, echoes come back fainter ---- */
+.bw-png .bw-src { left: 18px; top: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--core); box-shadow: 0 0 6px var(--you); animation: b1-pulse .7s ease-in-out infinite alternate; }
+.bw-png .bw-out { left: 24px; top: 7px; font-size: 18px; opacity: 0; animation: b1-out 1.4s ease-out var(--dl) infinite; }
+@keyframes b1-out { 0% { opacity: 1; transform: translateX(0) scaleY(.7); } 100% { opacity: 0; transform: translateX(48px) scaleY(1.4); } }
+.bw-png .bw-echo { left: 74px; top: 9px; font-size: 14px; opacity: 0; animation: b1-echo 1.4s ease-in var(--dl) infinite; }
+@keyframes b1-echo { 0%, 45% { opacity: 0; transform: translateX(0); } 55% { opacity: .45; } 100% { opacity: 0; transform: translateX(-44px); } }
+
+/* ---- Deploy: the bot boots: a scan line passes down it, its legs step, its eyes blink ---- */
+.bw-dep .bw-bot { left: 30px; top: 7px; font-size: 8.5px; line-height: 1.05; }
+.bw-dep .bw-f2 { opacity: 0; animation: b1-frame .22s steps(1) infinite; }
+.bw-dep .bw-f1 { animation: b1-frame .22s steps(1) -.11s infinite; }
+@keyframes b1-frame { 0% { opacity: 1; } 50% { opacity: 0; } }
+.bw-dep .bw-scan { left: 24px; top: 4px; width: 42px; height: 2px; background: linear-gradient(90deg, transparent, var(--core), transparent); animation: b1-scan 1.2s ease-in-out infinite; }
+@keyframes b1-scan { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(24px); } }
+
+/* ---- SIGINT: ^C blinks over scan lines; a cut line sweeps across and flashes ---- */
+.bw-sig .bw-lines { inset: 0; background: repeating-linear-gradient(0deg, rgba(127, 209, 199, .08) 0 1px, transparent 1px 3px); animation: b1-flick 1.2s steps(1) infinite; }
+@keyframes b1-flick { 0%, 100% { opacity: 1; } 47% { opacity: .4; } 49% { opacity: 1; } }
+.bw-sig .bw-cc { font: 700 14px/1 var(--mono); animation: b1-blink 1.2s steps(1) infinite; }
+@keyframes b1-blink { 0%, 60% { opacity: 1; } 64% { opacity: .2; } 68% { opacity: 1; } 72% { opacity: .2; } 76% { opacity: 1; } }
+.bw-sig .bw-cut { left: 6px; top: 16px; width: 78px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--core) 50%, var(--you)); transform-origin: 0 50%; animation: b1-cut 1.2s cubic-bezier(.7, 0, .3, 1) infinite; }
+@keyframes b1-cut { 0%, 50% { opacity: 0; transform: scaleX(0); } 62% { opacity: 1; transform: scaleX(1); } 76% { opacity: 1; } 90%, 100% { opacity: 0; transform: scaleX(1); } }
+
+/* ---- batch 2 (brews2.html) ---- */
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b2-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b2-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+/* rings that swell out from a point */
+.bw-ring { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--you); opacity: 0; }
+@keyframes b2-swell { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.5); } }
+
+/* ---- Flood: the water rises, two rows rolling against each other; a crest forms and throws droplets ---- */
+.bw-fld .bw-water { left: 0; right: 0; top: 0; height: 34px; animation: b2-tide 2.2s ease-in-out infinite; }
+@keyframes b2-tide { 0%, 100% { transform: translateY(10px); } 70% { transform: translateY(-2px); } }
+.bw-fld .bw-body { left: 0; right: 0; top: 21px; height: 20px; background: linear-gradient(rgba(127, 209, 199, .35), rgba(127, 209, 199, .08)); }
+.bw-fld .bw-wv { left: -12px; font-size: 11px; white-space: nowrap; animation: b2-roll 1s linear infinite; }
+.bw-fld .bw-wv.bw-b { top: 25px; opacity: .55; animation-direction: reverse; animation-duration: 1.4s; }
+.bw-fld .bw-wv.bw-a { top: 18px; }
+@keyframes b2-roll { from { transform: translateX(0); } to { transform: translateX(13.2px); } }
+.bw-fld .bw-crest { left: 30px; top: 9px; font-size: 11px; opacity: 0; animation: b2-crest 2.2s ease-out infinite; }
+@keyframes b2-crest { 0%, 55% { opacity: 0; transform: translateY(4px); } 72% { opacity: 1; transform: translateY(0); } 92%, 100% { opacity: 0; transform: translateY(-2px); } }
+.bw-fld .bw-drop { top: 12px; font-size: 9px; opacity: 0; animation: b2-spray 2.2s ease-out var(--dl) infinite; }
+@keyframes b2-spray { 0%, 66% { opacity: 0; transform: translate(0, 0); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -12px); } }
+
+/* ---- Exploit: the crosshair searches the chip, then locks: brackets snap on, its centre blinks ---- */
+.bw-xpl .bw-ch { left: 32px; top: 4px; width: 26px; height: 26px; animation: b2-search 2s ease-in-out infinite; }
+.bw-xpl .bw-ch svg { position: absolute; left: 0; top: 0; filter: drop-shadow(0 0 2px rgba(127, 209, 199, .8)); }
+.bw-xpl .bw-ch .bw-ln { fill: none; stroke: var(--you); stroke-width: 1.5; stroke-linecap: round; }
+.bw-xpl .bw-ch .bw-pt { fill: var(--core); animation: b2-dotb 2s steps(1) infinite; }
+@keyframes b2-search { 0% { transform: translate(-16px, -2px); } 22% { transform: translate(14px, 3px); } 42% { transform: translate(-8px, 4px); } 58%, 100% { transform: translate(0, 0); } }
+.bw-xpl .bw-lk { left: -3px; top: -3px; width: 32px; height: 32px; opacity: 0; animation: b2-lock 2s ease-out infinite; }
+.bw-xpl .bw-lk i { width: 6px; height: 6px; border: 1.5px solid var(--core); }
+.bw-xpl .bw-lk i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; } .bw-xpl .bw-lk i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.bw-xpl .bw-lk i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; } .bw-xpl .bw-lk i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+@keyframes b2-lock { 0%, 58% { opacity: 0; transform: scale(1.6); } 64% { opacity: 1; transform: scale(1); } 94% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+@keyframes b2-dotb { 0%, 62% { opacity: 0; } 66% { opacity: 1; } 74% { opacity: .2; } 80% { opacity: 1; } 88% { opacity: .2; } 92% { opacity: 1; } 99% { opacity: 0; } }
+
+/* ---- Rate Limit: the two halves of the clamp close in, hold and shudder, sparks squeezed out of the gap ---- */
+.bw-rlm .bw-l, .bw-rlm .bw-r { top: 8px; font: 700 15px/1 var(--mono); }
+.bw-rlm .bw-l { left: 6px; animation: b2-inl 1.6s cubic-bezier(.5, 0, .7, 1) infinite; }
+.bw-rlm .bw-r { right: 6px; animation: b2-inr 1.6s cubic-bezier(.5, 0, .7, 1) infinite; }
+@keyframes b2-inl { 0% { transform: translateX(0); } 55% { transform: translateX(21px); } 60% { transform: translateX(20px); } 65% { transform: translateX(21px); } 70% { transform: translateX(20px); } 85% { transform: translateX(21px); } 100% { transform: translateX(0); } }
+@keyframes b2-inr { 0% { transform: translateX(0); } 55% { transform: translateX(-21px); } 60% { transform: translateX(-20px); } 65% { transform: translateX(-21px); } 70% { transform: translateX(-20px); } 85% { transform: translateX(-21px); } 100% { transform: translateX(0); } }
+.bw-rlm .bw-sq { left: 44px; top: 16px; width: 2px; height: 2px; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b2-squeeze 1.6s ease-out var(--dl) infinite; }
+@keyframes b2-squeeze { 0%, 54% { opacity: 0; transform: translate(0, 0); } 58% { opacity: 1; } 80%, 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+
+/* ---- Purge: a cleansing fire of * and + rises, and a bright band sweeps the chip, burning off the glitches ---- */
+.bw-pur .bw-fc { font: 700 11px/1 var(--mono); opacity: 0; animation: b2-lick var(--d) ease-out var(--dl) infinite; }
+@keyframes b2-lick { 0% { opacity: 0; transform: translateY(4px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -16px) scale(.6); } }
+.bw-pur .bw-gx { font: 600 9px/1 var(--mono); color: #8f7748; opacity: 0; animation: b2-burnoff 1.8s steps(1) var(--dl) infinite; }
+@keyframes b2-burnoff { 0% { opacity: .7; } 50% { opacity: .7; } 52% { opacity: 1; } 56%, 100% { opacity: 0; } }
+.bw-pur .bw-sw { left: 0; top: 0; width: 16px; height: 34px; background: linear-gradient(90deg, transparent, rgba(233, 255, 251, .55), transparent); animation: b2-sweep 1.8s ease-in-out infinite; }
+@keyframes b2-sweep { 0%, 20% { opacity: 0; transform: translateX(-16px); } 30% { opacity: 1; } 80% { opacity: 1; } 90%, 100% { opacity: 0; transform: translateX(90px); } }
+
+/* ---- Retaliate: the blow comes in, holds, turns round, and swells twice ---- */
+.bw-ret .bw-ar { left: 32px; top: 10px; font: 700 14px/1 var(--mono); animation: b2-turn 1.8s cubic-bezier(.4, 0, .3, 1) infinite; }
+@keyframes b2-turn { 0% { opacity: 0; transform: translateX(34px); } 20% { opacity: 1; transform: translateX(0); } 45% { transform: translateX(0) scaleX(1); } 53% { transform: translateX(-2px) scaleX(.05); } 60% { transform: translateX(-4px) scaleX(-1); } 72% { transform: translateX(2px) scale(-1.15, 1.15); } 92% { opacity: 1; transform: scaleX(-1); } 100% { opacity: 0; transform: scaleX(-1); } }
+.bw-ret .bw-ring { left: 32px; top: 4px; animation: b2-dbl 1.8s ease-out var(--dl) infinite; }
+@keyframes b2-dbl { 0%, 62% { opacity: 0; transform: scale(.3); } 64% { opacity: .9; } 90%, 100% { opacity: 0; transform: scale(1.5); } }
+
+/* ---- Inject: the plunger draws and pushes, the dose drains, a drop beads at the needle ---- */
+.bw-inj .bw-plg { left: 10px; top: 11px; font: 700 10px/1 var(--mono); animation: b2-plunge 1.6s ease-in-out infinite; }
+@keyframes b2-plunge { 0%, 100% { transform: translateX(-5px); } 70% { transform: translateX(8px); } }
+.bw-inj .bw-brl { left: 26px; top: 11px; width: 32px; height: 11px; border: 1px solid var(--you); border-radius: 2px; overflow: hidden; }
+.bw-inj .bw-fill { position: absolute; inset: 1px; background: linear-gradient(90deg, rgba(127, 209, 199, .4), rgba(233, 255, 251, .85)); transform-origin: 100% 50%; animation: b2-dose 1.6s ease-in-out infinite; }
+@keyframes b2-dose { 0%, 100% { transform: scaleX(1); } 70% { transform: scaleX(.25); } }
+.bw-inj .bw-ndl { left: 59px; top: 11px; font: 700 10px/1 var(--mono); }
+.bw-inj .bw-dr { left: 79px; top: 13px; width: 3px; height: 3px; border-radius: 50%; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b2-bead 1.6s ease-in infinite; }
+@keyframes b2-bead { 0%, 50% { opacity: 0; transform: translateY(0) scale(.4); } 70% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(12px) scale(.8); } }
+
+/* ---- Backdoor: the dart slides past a steel ◆ without touching it, ghosting as it passes ---- */
+.bw-bkd .bw-gem { left: 42px; font-size: 9px; line-height: 1; }
+.bw-bkd .bw-gem.bw-m { animation: b2-thru 1.4s linear infinite; }
+@keyframes b2-thru { 0%, 40% { opacity: 1; } 47% { opacity: .25; } 56% { opacity: .25; } 62%, 100% { opacity: 1; } }
+.bw-bkd .bw-dt { left: 0; top: 11px; font: 700 11px/1 var(--mono); opacity: 0; animation: b2-phase 1.4s linear var(--dl) infinite; }
+@keyframes b2-phase { 0% { opacity: 0; transform: translateX(-26px); } 15% { opacity: var(--o); } 40% { opacity: var(--o); } 50% { opacity: calc(var(--o) * .3); } 60% { opacity: var(--o); } 85% { opacity: var(--o); } 100% { opacity: 0; transform: translateX(86px); } }
+
+/* ---- Keepalive: the (+) beats twice, and each beat stokes the fire under it ---- */
+.bw-kpa .bw-hb { font: 700 13px/1 var(--mono); top: 3px; left: 34px; animation: b2-beat 1.3s ease-out infinite; }
+@keyframes b2-beat { 0%, 30%, 100% { transform: scale(1); } 8% { transform: scale(1.3); } 18% { transform: scale(1.08); } 24% { transform: scale(1.25); } }
+.bw-kpa .bw-fl { bottom: 0; font: 700 11px/1 var(--mono); transform-origin: 50% 100%; animation: b2-stoke 1.3s ease-out var(--dl) infinite; }
+@keyframes b2-stoke { 0%, 100% { opacity: .55; transform: scaleY(.6); } 10% { opacity: 1; transform: scaleY(1.4); } 18% { transform: scaleY(.9); } 26% { opacity: 1; transform: scaleY(1.3); } 60% { opacity: .7; transform: scaleY(.8); } }
+
+/* ---- Tag: the tag stamps down with a ring, and a flame catches its corner ---- */
+.bw-tag .bw-tg { left: 34px; top: 9px; font: 700 13px/1 var(--mono); animation: b2-stamp 1.6s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+@keyframes b2-stamp { 0% { opacity: 0; transform: translateY(-16px) scale(1.3); } 12% { opacity: 1; transform: translateY(0) scale(1); } 90% { opacity: 1; } 100% { opacity: 0; } }
+.bw-tag .bw-ring { left: 33px; top: 3px; animation: b2-swell 1.6s ease-out .19s infinite; }
+.bw-tag .bw-fl { left: 56px; top: 6px; font: 700 9px/1 var(--mono); opacity: 0; animation: b2-catch 1.6s steps(1) infinite; }
+@keyframes b2-catch { 0%, 30% { opacity: 0; } 34% { opacity: 1; } 42% { opacity: .4; } 48% { opacity: 1; } 58% { opacity: .5; } 64% { opacity: 1; } 88% { opacity: .6; } 92%, 100% { opacity: 0; } }
+
+/* ---- Spawn: the bot's pieces fly together, it lights its eye and steps in place ---- */
+.bw-spn .bw-pc { font: 700 9.5px/1 var(--mono); opacity: 0; animation: b2-build 1.8s cubic-bezier(.2, .8, .3, 1) var(--dl) infinite; }
+@keyframes b2-build { 0% { opacity: 0; transform: translate(var(--x), var(--y)); } 12% { opacity: 1; } 25% { transform: translate(0, 0); } 90% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; } }
+.bw-spn .bw-eye { left: 42px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--core); box-shadow: 0 0 5px #fff; opacity: 0; animation: b2-eye 1.8s steps(1) infinite; }
+@keyframes b2-eye { 0%, 34% { opacity: 0; } 38% { opacity: 1; } 60% { opacity: .2; } 62% { opacity: 1; } 90%, 100% { opacity: 0; } }
+
+/* ---- Botnet: three bots on a line, data running along it, their eyes lighting in turn, legs stepping ---- */
+.bw-bn svg.bw-bots { left: 0; top: 0; width: 90px; height: 34px; filter: drop-shadow(0 0 2px rgba(127, 209, 199, .7)); }
+.bw-bn .bw-hd, .bw-bn .bw-lg { fill: none; stroke: var(--you); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.bw-bn .bw-ey { fill: rgba(127, 209, 199, .55); }
+.bw-bn .bw-lit { fill: var(--core); opacity: 0; animation: b2-blinkon 1.2s steps(1) var(--dl) infinite; }
+@keyframes b2-blinkon { 0% { opacity: 1; } 30%, 100% { opacity: 0; } }
+.bw-bn .bw-lg { transform-box: fill-box; animation: b2-step .5s ease-in-out var(--dl) infinite alternate; }
+.bw-bn .bw-lg.bw-l { transform-origin: 100% 0; } .bw-bn .bw-lg.bw-r { transform-origin: 0 0; animation-direction: alternate-reverse; }
+@keyframes b2-step { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.bw-bn .bw-ln { fill: none; stroke: rgba(127, 209, 199, .5); stroke-width: 1; stroke-dasharray: 3 3; }
+.bw-bn .bw-dt { left: 14px; top: 24px; width: 4px; height: 4px; border-radius: 50%; background: var(--core); box-shadow: 0 0 5px #fff; animation: b2-data 1.2s linear var(--dl) infinite; }
+@keyframes b2-data { 0% { opacity: 0; transform: translateX(0); } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateX(58px); } }
+
+/* ---- Zero-day: <0> turns slowly in a halo, bits circling it, a white flash on each turn ---- */
+.bw-zd .bw-orb { left: 45px; top: 17px; width: 0; height: 0; animation: b2-orbit 2.4s linear infinite; }
+.bw-zd .bw-orb i { font: 600 8px/1 var(--mono); }
+@keyframes b2-orbit { to { transform: rotate(1turn); } }
+.bw-zd .bw-core { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-zd .bw-core b { position: absolute; left: -14px; top: -9px; font: 700 16px/1 var(--mono); animation: b2-spin 2.4s cubic-bezier(.6, 0, .4, 1) infinite; }
+@keyframes b2-spin { 0%, 30% { transform: rotate(0); } 70%, 100% { transform: rotate(1turn); } }
+.bw-zd .bw-halo { left: 25px; top: -3px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(rgba(233, 255, 251, .45), rgba(127, 209, 199, .15) 45%, transparent 70%); animation: b2-hal 2.4s ease-in-out infinite; }
+@keyframes b2-hal { 0%, 100% { opacity: .5; transform: scale(.85); } 70% { opacity: 1; transform: scale(1.1); } 76% { opacity: .6; } }
+.bw-zd .bw-ring { left: 32px; top: 4px; animation: b2-swell 2.4s ease-out 1.65s infinite; }
+
+/* ---- batch 3 (brews3.html) ---- */
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b3-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b3-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+@keyframes b3-swell { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes b3-glint { 0%, 52% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+.bw-sv { left: 0; top: 0; width: 90px; height: 34px; }
+.bw-sv .bw-ln, .bw-ln { fill: none; stroke: var(--you); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.bw-glow { filter: drop-shadow(0 0 2px rgba(127, 209, 199, .8)); }
+
+/* Shatter: the ◇ turns, flashes and bursts into steel shards, then gathers again */
+.bw-sht .bw-gem { left: 38px; top: 7px; font-size: 18px; line-height: 1; animation: b3-sturn 1.8s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes b3-sturn { 0% { opacity: 0; transform: rotate(-90deg) scale(.5); } 15% { opacity: 1; transform: rotate(0) scale(1); } 62% { transform: rotate(270deg) scale(1.1); } 66% { opacity: 1; transform: rotate(300deg) scale(1.35); } 70%, 100% { opacity: 0; transform: rotate(320deg) scale(.4); } }
+.bw-sht .bw-fl { left: 30px; top: 1px; width: 30px; height: 32px; background: radial-gradient(rgba(230, 246, 251, .8), transparent 60%); opacity: 0; animation: b3-sflash 1.8s ease-out infinite; }
+@keyframes b3-sflash { 0%, 62% { opacity: 0; } 67% { opacity: 1; } 90%, 100% { opacity: 0; } }
+.bw-sht .bw-sh { left: 43px; top: 13px; font-size: 7px; opacity: 0; animation: b3-sburst 1.8s cubic-bezier(.1, .7, .3, 1) infinite; }
+@keyframes b3-sburst { 0%, 64% { opacity: 0; transform: translate(0, 0) rotate(0); } 67% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+
+/* Shaped Charge: a spark runs the fuse into the charge, its == heats up, and it flashes */
+.bw-shc .bw-chg { left: 12px; top: 10px; font: 700 12px/1 var(--mono); }
+.bw-shc .bw-heat { left: 21px; top: 10px; font: 700 12px/1 var(--mono); opacity: 0; animation: b3-heat 1.6s ease-in infinite; }
+@keyframes b3-heat { 0%, 30% { opacity: 0; } 80% { opacity: 1; } 84%, 100% { opacity: 0; } }
+.bw-shc .bw-fuse { left: 44px; top: 16px; width: 38px; height: 0; border-top: 1px dotted rgba(127, 209, 199, .6); }
+.bw-shc .bw-sp { left: 80px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--core); box-shadow: 0 0 6px #fff, 0 0 10px var(--you); animation: b3-burn 1.6s linear infinite; }
+@keyframes b3-burn { 0% { opacity: 1; transform: translateX(0); } 80% { opacity: 1; transform: translateX(-38px); } 84%, 100% { opacity: 0; transform: translateX(-38px); } }
+.bw-shc .bw-fl { left: 6px; top: 0; width: 48px; height: 34px; background: radial-gradient(rgba(233, 255, 251, .7), transparent 60%); opacity: 0; animation: b3-sflash2 1.6s ease-out infinite; }
+@keyframes b3-sflash2 { 0%, 80% { opacity: 0; } 84% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Hot Loop: the @ spins inside a running ring; Momentum pips light one by one under it */
+.bw-hl .bw-spin { left: 45px; top: 13px; width: 0; height: 0; }
+.bw-hl .bw-at { position: absolute; left: -3.6px; top: -6px; width: 7.2px; height: 12px; text-align: center; font: 700 12px/12px var(--mono); animation: b3-hspin .7s linear infinite; transform-origin: 50% 50%; }
+@keyframes b3-hspin { to { transform: rotate(1turn); } }
+.bw-hl .bw-orb { left: 36px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(transparent 0 55%, rgba(127, 209, 199, .2) 70%, rgba(233, 255, 251, .9) 98%, transparent 100%); -webkit-mask: radial-gradient(transparent 7px, #000 8px); mask: radial-gradient(transparent 7px, #000 8px); animation: b3-hspin .7s linear infinite; }
+.bw-hl .bw-pip { top: 26px; width: 5px; width: 5px; height: 3px; border-radius: 1px; background: rgba(127, 209, 199, .25); }
+.bw-hl .bw-pip i { position: absolute; inset: 0; border-radius: 1px; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b3-pip 2.1s steps(1) var(--dl) infinite; }
+@keyframes b3-pip { 0% { opacity: 1; } 95%, 100% { opacity: 0; } }
+
+/* Overvolt: two terminals, a bolt jumps between them, then again */
+.bw-ovv .bw-tm { top: 14px; width: 5px; height: 5px; border-radius: 50%; background: var(--core); box-shadow: 0 0 5px #fff, 0 0 9px var(--you); }
+.bw-ovv svg.bw-arc { opacity: 0; animation: b3-zap 1.2s steps(1) var(--dl) infinite; }
+@keyframes b3-zap { 0% { opacity: 1; } 6% { opacity: .3; } 9% { opacity: 1; } 14%, 100% { opacity: 0; } }
+
+/* Reject: [X] pushes out, a shield arc forms in front of it, shock rings roll away */
+.bw-rej .bw-x { left: 30px; top: 10px; font: 700 13px/1 var(--mono); animation: b3-push 1.4s ease-out infinite; }
+@keyframes b3-push { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px); } 34% { transform: translateX(3px) scale(1.12); } 60% { transform: translateX(0); } }
+.bw-rej .bw-shd { left: 56px; top: 3px; animation: b3-shield 1.4s ease-out infinite; }
+@keyframes b3-shield { 0%, 28% { opacity: 0; transform: scaleY(.4); } 36% { opacity: 1; transform: scaleY(1); } 80% { opacity: .8; } 100% { opacity: 0; } }
+
+/* Suspend: || waits over a dial whose light steps round and halts */
+.bw-sus .bw-ps { font: 700 14px/1 var(--mono); }
+.bw-sus .bw-tk { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-sus .bw-tk i { position: absolute; left: -1px; top: -14px; width: 2px; height: 4px; border-radius: 1px; background: var(--you); transform-origin: 1px 14px; opacity: .2; animation: b3-tick 1.6s steps(1) var(--dl) infinite; }
+@keyframes b3-tick { 0% { opacity: 1; } 20%, 100% { opacity: .2; } }
+.bw-sus .bw-ps.bw-c { animation: b3-hold 1.6s steps(1) infinite; }
+@keyframes b3-hold { 0%, 55% { opacity: .6; } 60% { opacity: 1; } 70% { opacity: .5; } 76% { opacity: 1; } 86% { opacity: .5; } 92%, 100% { opacity: 1; } }
+
+/* Checksum: a scan line reads the hex, then [ok] lights and a + rises */
+.bw-cks .bw-cell { top: 4px; width: 6px; height: 4px; border-radius: 1px; background: rgba(127, 209, 199, .22); }
+.bw-cks .bw-cell i { position: absolute; inset: 0; border-radius: 1px; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b3-cellon 1.8s steps(1) var(--dl) infinite; }
+@keyframes b3-cellon { 0% { opacity: 1; } 40%, 100% { opacity: 0; } }
+.bw-cks .bw-scan { left: 0; top: 0; width: 2px; height: 34px; background: var(--core); box-shadow: 0 0 6px #fff; animation: b3-scanx 1.8s ease-in-out infinite; }
+@keyframes b3-scanx { 0% { opacity: 0; transform: translateX(2px); } 8% { opacity: 1; } 55% { opacity: 1; transform: translateX(86px); } 60%, 100% { opacity: 0; transform: translateX(86px); } }
+.bw-cks .bw-ok { left: 31px; top: 14px; font: 700 12px/1 var(--mono); opacity: .35; animation: b3-okk 1.8s ease-out infinite; }
+@keyframes b3-okk { 0%, 55% { opacity: .35; transform: scale(1); } 60% { opacity: 1; transform: scale(1.15); } 90% { opacity: 1; transform: scale(1); } 100% { opacity: .35; } }
+.bw-cks .bw-pl { left: 62px; top: 12px; font: 700 9px/1 var(--mono); opacity: 0; animation: b3-okp 1.8s ease-out infinite; }
+@keyframes b3-okp { 0%, 58% { opacity: 0; transform: translateY(4px); } 66% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+
+/* Reclaim: <+> draws bits in from the edges and brightens with each */
+.bw-rcl .bw-pk { font: 700 14px/1 var(--mono); animation: b3-fill 1.1s ease-in-out infinite; }
+@keyframes b3-fill { 0%, 100% { opacity: .7; transform: translate(-50%, -50%) scale(.95); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } }
+@keyframes b3-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+/* Wormable: the worm wriggles, its segments in a wave, crawling back and forth */
+.bw-wrm .bw-body { left: 22px; top: 10px; animation: b3-crawl 2.4s ease-in-out infinite alternate; }
+@keyframes b3-crawl { from { transform: translateX(-6px); } to { transform: translateX(14px); } }
+.bw-wrm .bw-seg { top: 0; font: 700 12px/1 var(--mono); animation: b3-wave .6s ease-in-out var(--dl) infinite alternate; }
+@keyframes b3-wave { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+
+/* Detonate: the blast stirs, held inside a ring that tightens, embers lifting */
+.bw-det .bw-ring.bw-hold { left: 30px; top: 2px; width: 30px; height: 30px; opacity: .7; animation: b3-tight 1.5s ease-in infinite; }
+@keyframes b3-tight { 0% { opacity: .2; transform: scale(1.2); } 85% { opacity: .9; transform: scale(.75); } 100% { opacity: .2; transform: scale(1.2); } }
+.bw-det .bw-fr { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-det .bw-fr b { position: absolute; left: -22px; top: -13.4px; width: 44px; text-align: center; font: 700 8.5px/1.05 var(--mono); white-space: pre; opacity: 0; animation: b3-frame3 .45s steps(1) var(--dl) infinite; }
+@keyframes b3-frame3 { 0% { opacity: .85; } 33%, 100% { opacity: 0; } }
+.bw-det .bw-em { width: 2px; height: 2px; border-radius: 1px; background: var(--core); box-shadow: 0 0 4px var(--you); opacity: 0; animation: b3-ember var(--d) ease-out var(--dl) infinite; }
+@keyframes b3-ember { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), -10px); } }
+
+/* Fingerprint: its whorls, a scan line passing down them, the centre @ glowing on the match */
+.bw-fgp svg { left: 28px; top: 1px; width: 34px; height: 32px; }
+.bw-fgp .bw-wh { fill: none; stroke: rgba(127, 209, 199, .75); stroke-width: 1.1; stroke-linecap: round; }
+.bw-fgp .bw-scan { left: 24px; top: 0; width: 42px; height: 2px; background: linear-gradient(90deg, transparent, var(--core), transparent); animation: b3-scany 1.6s ease-in-out infinite; }
+@keyframes b3-scany { 0% { opacity: 0; transform: translateY(1px); } 10% { opacity: 1; } 60% { opacity: 1; transform: translateY(31px); } 66%, 100% { opacity: 0; transform: translateY(31px); } }
+.bw-fgp .bw-at { left: 41px; top: 11px; font: 700 10px/1 var(--mono); opacity: .5; animation: b3-match 1.6s ease-out infinite; }
+@keyframes b3-match { 0%, 60% { opacity: .5; transform: scale(1); } 66% { opacity: 1; transform: scale(1.3); } 100% { opacity: .5; transform: scale(1); } }
+
+/* Null Route: dots come in from the right and vanish into the (/) */
+.bw-nul .bw-ns { font: 700 14px/1 var(--mono); animation: b3-fill 1.4s ease-in-out infinite; }
+.bw-nul .bw-in { top: 16px; width: 3px; height: 3px; border-radius: 50%; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b3-into 1.4s ease-in var(--dl) infinite; }
+@keyframes b3-into { 0% { opacity: 0; transform: translateX(40px); } 15% { opacity: 1; } 80% { opacity: 1; transform: translateX(6px) scale(1); } 100% { opacity: 0; transform: translateX(0) scale(.2); } }
+
+/* Fan-out: one bot splits into three that fan out, hold, and come back together */
+.bw-fo svg.bw-bot { left: 37px; top: 6px; width: 16px; height: 22px; animation: b3-fan 2s cubic-bezier(.3, 0, .2, 1) infinite; }
+.bw-fo svg.bw-bot.bw-b1 { --fx: 0px; --fy: 0px; } .bw-fo svg.bw-bot.bw-b2 { --fx: 25px; --fy: 0px; } .bw-fo svg.bw-bot.bw-b0 { --fx: -25px; --fy: 0px; }
+@keyframes b3-fan { 0%, 15% { transform: translate(0, 0) scale(1); } 45%, 75% { transform: translate(var(--fx), var(--fy)) scale(.9); } 100% { transform: translate(0, 0) scale(1); } }
+.bw-fo svg.bw-bot.bw-b1, .bw-fo svg.bw-bot.bw-b2 { opacity: 0; animation: b3-fan 2s cubic-bezier(.3, 0, .2, 1) infinite, b3-show 2s steps(1) infinite; }
+@keyframes b3-show { 0%, 14% { opacity: 0; } 16%, 96% { opacity: 1; } 98%, 100% { opacity: 0; } }
+
+/* nohup: the & turns on, its afterimages trailing, a ring round it */
+.bw-noh .bw-amp { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-noh .bw-amp b { position: absolute; left: -5px; top: -9px; font: 700 16px/1 var(--mono); animation: b3-fill2 1.6s ease-in-out infinite; }
+@keyframes b3-fill2 { 50% { opacity: .75; } }
+.bw-noh .bw-ring { left: 32px; top: 4px; opacity: .35; animation: none; }
+.bw-noh .bw-orbit { left: 45px; top: 17px; width: 0; height: 0; animation: b3-hspin 1.6s linear infinite; }
+.bw-noh .bw-orbit i { position: absolute; left: 10px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: var(--core); box-shadow: 0 0 5px #fff, 0 0 9px var(--you); }
+
+/* Sniff: dots flow along a line to its head, which twitches */
+.bw-snf .bw-dt { top: 15px; width: 3px; height: 3px; border-radius: 50%; background: var(--you); box-shadow: 0 0 4px var(--you); animation: b3-flow 1s linear var(--dl) infinite; }
+@keyframes b3-flow { 0% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(50px); } }
+.bw-snf .bw-hd { left: 66px; top: 10px; font: 700 12px/1 var(--mono); animation: b3-twitch .9s steps(1) infinite; }
+@keyframes b3-twitch { 0%, 60% { transform: translateX(0); } 64% { transform: translateX(2px); } 70% { transform: translateX(0); } 74% { transform: translateX(2px); } 80%, 100% { transform: translateX(0); } }
+
+/* Replay: a faint << rewinds out of the |>>, then the |>> plays forward with a pulse */
+.bw-rpl .bw-pl { left: 34px; top: 10px; font: 700 13px/1 var(--mono); animation: b3-play 1.6s ease-out infinite; }
+@keyframes b3-play { 0%, 50% { transform: translateX(0); opacity: .7; } 60% { transform: translateX(4px); opacity: 1; } 80% { transform: translateX(0); opacity: 1; } 100% { opacity: .7; } }
+.bw-rpl .bw-rw { left: 34px; top: 10px; font: 700 13px/1 var(--mono); opacity: 0; animation: b3-rewind 1.6s ease-in var(--dl) infinite; }
+@keyframes b3-rewind { 0% { opacity: 0; transform: translateX(0); } 8% { opacity: var(--o); } 45% { opacity: 0; transform: translateX(-26px); } 100% { opacity: 0; } }
+
+/* ---- batch 4 (brews4.html) ---- */
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b4-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b4-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+.bw-stage i, .bw-stage b { font-style: normal; }
+@keyframes b4-swell { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes b4-glint { 0%, 52% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+.bw-ln { fill: none; stroke: var(--you); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.bw-m { font: 700 12px/1 var(--mono); }
+
+/* Fork Bomb: :|: forks into three, each copy shedding a steel shard, then folds back */
+.bw-fkb .bw-cp { left: 45px; top: 11px; width: 0; }
+.bw-fkb .bw-cp b { position: absolute; left: -9px; animation: b4-fork 2s cubic-bezier(.3, 0, .2, 1) infinite; }
+@keyframes b4-fork { 0%, 15% { opacity: var(--o0); transform: translateX(0); } 40%, 78% { opacity: 1; transform: translateX(var(--x)); } 100% { opacity: var(--o0); transform: translateX(0); } }
+.bw-fkb .bw-sh { top: 14px; font-size: 7px; opacity: 0; animation: b4-puff 2s ease-out infinite; }
+@keyframes b4-puff { 0%, 40% { opacity: 0; transform: translate(0, 0) rotate(0); } 44% { opacity: 1; } 70%, 100% { opacity: 0; transform: translate(var(--dx), 10px) rotate(160deg); } }
+
+/* Debris Field: steel ◇ shards orbit you in an ellipse, brighter in front */
+.bw-dbf .bw-sh { left: 43px; top: 12px; font-size: 9px; animation: b4-orbitE 2.4s linear var(--dl) infinite; }
+@keyframes b4-orbitE { 0% { transform: translate(28px, 0); opacity: .7; } 25% { transform: translate(0, 9px) scale(1.2); opacity: 1; } 50% { transform: translate(-28px, 0); opacity: .7; } 75% { transform: translate(0, -9px) scale(.75); opacity: .3; } 100% { transform: translate(28px, 0); opacity: .7; } }
+.bw-dbf .bw-core { font: 700 11px/1 var(--mono); opacity: .7; }
+
+/* Segfault: 0x0 tears: its halves jump apart in steps, a white ghost flickers beside it */
+.bw-sgf .bw-base, .bw-sgf .bw-top, .bw-sgf .bw-bot { left: 34px; top: 10px; font: 700 13px/1 var(--mono); }
+.bw-sgf .bw-tw { inset: 0; filter: drop-shadow(0 0 2.5px rgba(127, 209, 199, .8)); }
+.bw-sgf .bw-tw b { color: var(--you); }
+.bw-sgf .bw-base { opacity: .25; text-shadow: none; }
+.bw-sgf .bw-top { clip-path: inset(-4px -4px 52% -4px); animation: b4-tear 1.1s steps(1) infinite; }
+.bw-sgf .bw-bot { clip-path: inset(48% -4px -4px -4px); animation: b4-tear 1.1s steps(1) infinite reverse; }
+@keyframes b4-tear { 0% { transform: translateX(0); } 20% { transform: translateX(3px); } 28% { transform: translateX(-2px); } 40% { transform: translateX(0); } 70% { transform: translateX(-3px); } 76% { transform: translateX(2px); } 84%, 100% { transform: translateX(0); } }
+.bw-sgf .bw-gh { left: 34px; top: 10px; font: 700 13px/1 var(--mono); opacity: 0; animation: b4-ghost 1.1s steps(1) infinite; }
+@keyframes b4-ghost { 0%, 18% { opacity: 0; transform: translateX(0); } 20% { opacity: .6; transform: translateX(-4px); } 30%, 68% { opacity: 0; } 70% { opacity: .5; transform: translateX(4px); } 80%, 100% { opacity: 0; } }
+
+/* Thermal Throttle: >~> shakes harder as a three-step heat gauge fills under it */
+.bw-tth .bw-ar { left: 33px; top: 6px; font: 700 13px/1 var(--mono); animation: b4-rattle 2.1s linear infinite; }
+@keyframes b4-rattle { 0%, 30% { transform: translateX(0); } 33% { transform: translateX(-1px); } 36% { transform: translateX(1px); } 64% { transform: translateX(-1px); } 66% { transform: translateX(1.5px); } 68% { transform: translateX(-1.5px); } 70% { transform: translateX(1.5px); } 92% { transform: translateX(-2px); } 93% { transform: translateX(2px); } 94% { transform: translateX(-2px); } 95% { transform: translateX(2px); } 96%, 100% { transform: translateX(0); } }
+.bw-tth .bw-seg { top: 25px; width: 7px; height: 3px; border-radius: 1px; background: rgba(127, 209, 199, .22); }
+.bw-tth .bw-seg i { position: absolute; inset: 0; border-radius: 1px; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b4-segon 2.1s steps(1) var(--dl) infinite; }
+@keyframes b4-segon { 0% { opacity: 1; } 95%, 100% { opacity: 0; } }
+
+/* Bulkhead: two doors slide shut, the seal between them flashes, they hold and part again */
+.bw-bkh .bw-dl, .bw-bkh .bw-dr { top: 8px; font: 700 15px/1 var(--mono); }
+.bw-bkh .bw-dl { left: 14px; animation: b4-shutl 2s cubic-bezier(.6, 0, .4, 1) infinite; }
+.bw-bkh .bw-dr { right: 14px; animation: b4-shutr 2s cubic-bezier(.6, 0, .4, 1) infinite; }
+@keyframes b4-shutl { 0%, 10% { transform: translateX(0); } 40%, 85% { transform: translateX(14.5px); } 100% { transform: translateX(0); } }
+@keyframes b4-shutr { 0%, 10% { transform: translateX(0); } 40%, 85% { transform: translateX(-14.5px); } 100% { transform: translateX(0); } }
+.bw-bkh .bw-seal { left: 44px; top: 9px; width: 2px; height: 14px; background: var(--core); box-shadow: 0 0 6px #fff; opacity: 0; animation: b4-seal 2s ease-out infinite; }
+@keyframes b4-seal { 0%, 38% { opacity: 0; } 42% { opacity: 1; } 85% { opacity: .35; } 90%, 100% { opacity: 0; } }
+
+/* Blowback: <~~ coils back, flips round and gusts out, wind lines streaming */
+.bw-blb .bw-ar { left: 32px; top: 10px; font: 700 13px/1 var(--mono); animation: b4-gust 1.8s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes b4-gust { 0% { opacity: 1; transform: translateX(0) scaleX(1); } 35% { transform: translateX(4px) scaleX(.7); } 45% { transform: translateX(4px) scaleX(-.7); } 60% { opacity: 1; transform: translateX(-2px) scaleX(-1.15); } 85% { opacity: 1; transform: translateX(0) scaleX(-1); } 100% { opacity: 1; transform: scaleX(1); } }
+.bw-blb .bw-wl { height: 1px; background: linear-gradient(90deg, transparent, rgba(233, 255, 251, .8)); opacity: 0; animation: b4-wind 1.8s ease-out var(--dl) infinite; }
+@keyframes b4-wind { 0%, 52% { opacity: 0; transform: translateX(0); } 56% { opacity: 1; } 80%, 100% { opacity: 0; transform: translateX(20px); } }
+
+/* Heartbeat: __/\__ in characters; the beat runs along them, lighting each in turn, and lifts a + at the peak */
+.bw-hbt .bw-ch { top: 13px; font: 700 12px/1 var(--mono); opacity: .55; }
+.bw-hbt .bw-on { top: 13px; font: 700 12px/1 var(--mono); opacity: 0; animation: b4-beatrun 1.4s linear var(--dl) infinite; }
+@keyframes b4-beatrun { 0% { opacity: 1; } 12% { opacity: .2; } 20%, 100% { opacity: 0; } }
+.bw-hbt .bw-pl { left: 41.5px; top: 3px; font: 700 9px/1 var(--mono); opacity: 0; animation: b4-lift 1.4s ease-out infinite; }
+@keyframes b4-lift { 0%, 44% { opacity: 0; transform: translateY(2px); } 50% { opacity: 1; } 90%, 100% { opacity: 0; transform: translateY(-4px); } }
+
+/* Scrub: ~~~ scrubs back and forth, the grime it passes fading, pluses popping */
+.bw-scb .bw-br { left: 10px; top: 11px; font: 700 12px/1 var(--mono); animation: b4-scrubx 1.6s ease-in-out infinite alternate; }
+@keyframes b4-scrubx { from { transform: translateX(0); } to { transform: translateX(48px); } }
+.bw-scb .bw-gr { width: 2px; height: 2px; border-radius: 1px; background: #8f7748; animation: b4-clean 3.2s steps(1) var(--dl) infinite; }
+@keyframes b4-clean { 0% { opacity: .8; } 50% { opacity: 0; } 100% { opacity: .8; } }
+.bw-scb .bw-pl { font: 700 8px/1 var(--mono); opacity: 0; animation: b4-pop 1.6s ease-out var(--dl) infinite; }
+@keyframes b4-pop { 0% { opacity: 1; transform: translateY(0); } 60%, 100% { opacity: 0; transform: translateY(-8px); } }
+
+/* Fuzz: three glyph slots cycle through junk at their own rates; the middle locks on ! */
+.bw-fuz .bw-sl { top: 10px; width: 9px; height: 13px; font: 700 13px/13px var(--mono); }
+.bw-fuz .bw-sl i { position: absolute; left: 0; top: 0; opacity: 0; animation: b4-cyc var(--d) steps(1) var(--dl) infinite; }
+@keyframes b4-cyc { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.bw-fuz .bw-lock { left: 41px; top: 10px; font: 700 13px/13px var(--mono); opacity: 0; animation: b4-lockon 1.8s steps(1) infinite; }
+@keyframes b4-lockon { 0%, 60% { opacity: 0; } 62% { opacity: 1; } 90%, 100% { opacity: 0; } }
+.bw-fuz .bw-mid { animation: b4-midoff 1.8s steps(1) infinite; }
+@keyframes b4-midoff { 0%, 60% { opacity: 1; } 62%, 90% { opacity: 0; } 92%, 100% { opacity: 1; } }
+
+/* Implant: [:] drops onto the surface and pushes in, the surface ripples, and roots spread from where it went in */
+.bw-imp .bw-sc { left: 0; top: 0; width: 90px; height: 34px; transform: scale(.78); transform-origin: 45px 17px; }
+.bw-imp .bw-surf { left: 20px; top: 14px; width: 50px; height: 0; border-top: 1px dotted rgba(127, 209, 199, .5); }
+.bw-imp .bw-clip { left: 0; top: -14px; width: 90px; height: 28px; overflow: hidden; }
+.bw-imp .bw-pc { left: 37px; top: 17px; font: 700 10px/1 var(--mono); animation: b4-sink 2.4s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes b4-sink { 0% { opacity: 0; transform: translateY(-10px); } 12% { opacity: 1; transform: translateY(0); } 26% { transform: translateY(0); } 30% { transform: translateY(2px); } 34% { transform: translateY(1px); } 46% { opacity: 1; transform: translateY(12px); } 47%, 100% { opacity: 0; transform: translateY(12px); } }
+.bw-imp .bw-rip { top: 12px; width: 4px; height: 2px; border-radius: 1px; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b4-ripple 2.4s ease-out infinite; }
+@keyframes b4-ripple { 0%, 28% { opacity: 0; transform: translateX(0); } 31% { opacity: 1; } 50%, 100% { opacity: 0; transform: translateX(var(--x)); } }
+.bw-imp .bw-rt { left: 0; top: 0; opacity: 0; animation: b4-grow 2.4s steps(1) var(--dl) infinite; }
+@keyframes b4-grow { 0%, 46% { opacity: 0; } 48%, 92% { opacity: .8; } 94%, 100% { opacity: 0; } }
+.bw-imp .bw-pu { left: 0; top: 0; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: var(--core); box-shadow: 0 0 4px #fff, 0 0 7px var(--you); opacity: 0; animation: var(--k) 2.4s linear var(--dl) infinite; }
+@keyframes b4-rootL { 0%, 56% { opacity: 0; transform: translate(45px, 15px); } 60% { opacity: 1; } 72% { transform: translate(40px, 20px); } 86% { opacity: 1; } 90%, 100% { opacity: 0; transform: translate(34px, 26px); } }
+@keyframes b4-rootC { 0%, 56% { opacity: 0; transform: translate(45px, 15px); } 60% { opacity: 1; } 86% { opacity: 1; } 90%, 100% { opacity: 0; transform: translate(45px, 28px); } }
+@keyframes b4-rootR { 0%, 56% { opacity: 0; transform: translate(45px, 15px); } 60% { opacity: 1; } 72% { transform: translate(50px, 20px); } 86% { opacity: 1; } 90%, 100% { opacity: 0; transform: translate(56px, 26px); } }
+.bw-imp .bw-tip { width: 3px; height: 3px; border-radius: 50%; background: var(--you); box-shadow: 0 0 4px var(--you); opacity: 0; animation: b4-tipon 2.4s ease-out var(--dl) infinite; }
+@keyframes b4-tipon { 0%, 52% { opacity: 0; transform: scale(1); } 56% { opacity: .7; } 88% { opacity: .7; transform: scale(1); } 91% { opacity: 1; transform: scale(2); } 94%, 100% { opacity: 0; transform: scale(1); } }
+
+/* Opening: a gap opens ahead, and the arrow lines up on it, its tip glinting */
+.bw-opn .bw-ar { left: 4px; top: 12px; font: 700 10px/1 var(--mono); animation: b4-aim 1.8s ease-in-out infinite; }
+@keyframes b4-aim { 0%, 10% { opacity: .5; transform: translateX(-6px); } 55%, 90% { opacity: 1; transform: translateX(0); } 100% { opacity: .5; transform: translateX(-6px); } }
+.bw-opn .bw-gl, .bw-opn .bw-gr2 { top: 7px; width: 2px; height: 20px; background: var(--you); box-shadow: 0 0 4px var(--you); }
+.bw-opn .bw-gl { left: 69px; animation: b4-partl 1.8s ease-in-out infinite; } .bw-opn .bw-gr2 { left: 73px; animation: b4-partr 1.8s ease-in-out infinite; }
+@keyframes b4-partl { 0%, 15% { transform: translateX(0) scaleY(1); } 50%, 90% { transform: translateX(-5px) scaleY(.6); } 100% { transform: translateX(0); } }
+@keyframes b4-partr { 0%, 15% { transform: translateX(0) scaleY(1); } 50%, 90% { transform: translateX(5px) scaleY(.6); } 100% { transform: translateX(0); } }
+.bw-opn .bw-tg { left: 59px; top: 10px; width: 9px; height: 9px; opacity: 0; animation: b4-glint 1.8s ease-out .2s infinite; }
+
+/* Backstab: the dagger creeps in faint, then a glint runs its blade and it sharpens */
+.bw-bks .bw-dg { left: 18px; top: 11px; font: 700 12px/1 var(--mono); animation: b4-creep 1.8s ease-in-out infinite; }
+@keyframes b4-creep { 0% { opacity: .15; transform: translateX(-10px); } 55% { opacity: .35; transform: translateX(8px); } 62% { opacity: 1; transform: translateX(10px); } 90% { opacity: 1; transform: translateX(10px); } 100% { opacity: .15; transform: translateX(10px); } }
+.bw-bks .bw-run { left: 40px; top: 15px; width: 4px; height: 3px; border-radius: 2px; background: var(--core); box-shadow: 0 0 5px #fff; opacity: 0; animation: b4-blade 1.8s ease-in infinite; }
+@keyframes b4-blade { 0%, 60% { opacity: 0; transform: translateX(0); } 64% { opacity: 1; } 84% { opacity: 1; transform: translateX(22px); } 88%, 100% { opacity: 0; transform: translateX(22px); } }
+
+/* Kill Switch: just [!]: its ! blinks faster and faster, then flashes and a ring goes out */
+.bw-ksw .bw-br { left: 34.5px; top: 10px; font: 700 12px/1 var(--mono); }
+.bw-ksw .bw-ex { left: 41.4px; top: 10px; font: 700 12px/1 var(--mono); animation: b4-count 2s steps(1) infinite; }
+@keyframes b4-count { 0% { opacity: 1; } 15% { opacity: .2; } 30% { opacity: 1; } 42% { opacity: .2; } 52% { opacity: 1; } 60% { opacity: .2; } 66% { opacity: 1; } 71% { opacity: .2; } 75% { opacity: 1; } 78% { opacity: .2; } 81% { opacity: 1; } 83% { opacity: .2; } 85%, 100% { opacity: 1; } }
+.bw-ksw .bw-fl { left: 28px; top: 0; width: 34px; height: 34px; background: radial-gradient(rgba(233, 255, 251, .7), transparent 60%); opacity: 0; animation: b4-kflash 2s ease-out infinite; }
+@keyframes b4-kflash { 0%, 85% { opacity: 0; } 87% { opacity: 1; } 100% { opacity: 0; } }
+.bw-ksw .bw-ring { left: 32px; top: 4px; animation: b4-kring 2s ease-out infinite; }
+@keyframes b4-kring { 0%, 86% { opacity: 0; transform: scale(.4); } 88% { opacity: .9; } 100% { opacity: 0; transform: scale(1.6); } }
+
+/* Load Shed: two bots step in side by side, and a shield arc forms in front of them */
+.bw-lds svg.bw-bot { top: 6px; width: 16px; height: 22px; }
+.bw-lds .bw-b1 { left: 22px; animation: b4-inL 2s cubic-bezier(.3, 0, .2, 1) infinite; } .bw-lds .bw-b2 { left: 44px; animation: b4-inR 2s cubic-bezier(.3, 0, .2, 1) infinite; }
+@keyframes b4-inL { 0%, 10% { opacity: 0; transform: translateX(-14px); } 35%, 88% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; } }
+@keyframes b4-inR { 0%, 10% { opacity: 0; transform: translateX(14px); } 35%, 88% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; } }
+.bw-lds .bw-shd { left: 66px; top: 3px; animation: b4-shield 2s ease-out infinite; }
+@keyframes b4-shield { 0%, 34% { opacity: 0; transform: scaleY(.4); } 42% { opacity: 1; transform: scaleY(1); } 86% { opacity: .8; } 100% { opacity: 0; } }
+
+/* Spoofed ACK: a ghost ACK slides in and settles onto the real one, which flashes */
+.bw-sak .bw-ak { left: 31px; top: 10px; font: 700 12px/1 var(--mono); animation: b4-akf 1.6s ease-out infinite; }
+@keyframes b4-akf { 0%, 55% { opacity: .55; } 60% { opacity: 1; } 90%, 100% { opacity: .55; } }
+.bw-sak .bw-gh { left: 31px; top: 10px; font: 700 12px/1 var(--mono); opacity: 0; animation: b4-spoof 1.6s ease-in-out infinite; }
+@keyframes b4-spoof { 0% { opacity: 0; transform: translate(12px, -5px); } 15% { opacity: .5; } 55% { opacity: .6; transform: translate(0, 0); } 62%, 100% { opacity: 0; transform: translate(0, 0); } }
+
+/* Hijack: the brackets close on a red !, and it turns teal: the tell is yours */
+.bw-hij .bw-bl, .bw-hij .bw-br { top: 9px; font: 700 14px/1 var(--mono); }
+.bw-hij .bw-bl { left: 14px; animation: b4-inl2 1.8s cubic-bezier(.5, 0, .3, 1) infinite; } .bw-hij .bw-br { right: 14px; animation: b4-inr2 1.8s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes b4-inl2 { 0%, 10% { transform: translateX(0); } 40%, 88% { transform: translateX(9.5px); } 100% { transform: translateX(0); } }
+@keyframes b4-inr2 { 0%, 10% { transform: translateX(0); } 40%, 88% { transform: translateX(-9.5px); } 100% { transform: translateX(0); } }
+.bw-hij .bw-t { left: 40.8px; top: 9px; font: 700 14px/1 var(--mono); }
+.bw-hij .bw-t.bw-red { color: var(--hot); text-shadow: 0 0 5px rgba(255, 91, 61, .7); animation: b4-redoff 1.8s ease-out infinite; }
+@keyframes b4-redoff { 0%, 40% { opacity: 1; } 52%, 90% { opacity: 0; } 100% { opacity: 1; } }
+.bw-hij .bw-t.bw-mine { opacity: 0; animation: b4-mineon 1.8s ease-out infinite; }
+@keyframes b4-mineon { 0%, 40% { opacity: 0; } 52%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---- batch 5 (brews5.html) ---- */
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b5-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b5-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+@keyframes b5-glint { 0%, 52% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+.bw-dot { width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: var(--core); box-shadow: 0 0 4px #fff, 0 0 7px var(--you); }
+/* a glyph centred on (45, 17): one character 0.6em wide */
+.bw-cg { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-cg > b { position: absolute; white-space: pre; transform: translate(-50%, -50%); }
+
+/* Backfire: (*) burns hot, and on each kick it recoils and sparks shoot out the back */
+.bw-bkf .bw-cg > b { font: 700 13px/1 var(--mono); }
+.bw-bkf .bw-kick { animation: b5-recoil 1.3s cubic-bezier(.2, .8, .3, 1) infinite; }
+@keyframes b5-recoil { 0%, 60% { transform: translateX(0); } 64% { transform: translateX(3px); } 100% { transform: translateX(0); } }
+.bw-bkf .bw-hot { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-bkf .bw-hot b { position: absolute; transform: translate(-50%, -50%); font: 700 13px/1 var(--mono); animation: b5-hot .4s ease-in-out infinite alternate; }
+@keyframes b5-hot { from { opacity: .6; } to { opacity: 1; } }
+.bw-bkf .bw-sp { left: 34px; top: 17px; animation: b5-back 1.3s ease-out infinite; }
+@keyframes b5-back { 0%, 62% { opacity: 0; transform: translate(0, 0); } 64% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+
+/* Logic Bomb: {3} {2} {1} counts down inside its braces, then {!} flashes */
+.bw-lgb .bw-br { font: 700 13px/1 var(--mono); }
+.bw-lgb .bw-n { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-lgb .bw-n b { position: absolute; transform: translate(-50%, -50%); font: 700 13px/1 var(--mono); opacity: 0; animation: b5-tickn 2.4s steps(1) var(--dl) infinite; }
+@keyframes b5-tickn { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.bw-lgb .bw-fl { left: 25px; top: -3px; width: 40px; height: 40px; background: radial-gradient(rgba(233, 255, 251, .6), transparent 60%); opacity: 0; animation: b5-lflash 2.4s ease-out infinite; }
+@keyframes b5-lflash { 0%, 75% { opacity: 0; } 78% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Turbo Boost: >>>> chases left to right, each round quicker */
+.bw-tbb .bw-ch { top: 11px; font: 700 13px/1 var(--mono); opacity: .3; animation: b5-chase .9s steps(1) var(--dl) infinite; }
+@keyframes b5-chase { 0% { opacity: 1; } 30%, 100% { opacity: .3; } }
+
+/* Vent: on its side: the grate stands upright, and steam blows out of it to the right in three jets */
+.bw-vnt .bw-grc { left: 33px; top: 17px; width: 0; height: 0; }
+.bw-vnt .bw-grc b { position: absolute; white-space: pre; font: 700 10px/1 var(--mono); transform: translate(-50%, -50%) rotate(90deg); }
+.bw-vnt .bw-st { font: 700 11px/1 var(--mono); opacity: 0; animation: b5-steam 1.4s ease-out var(--dl) infinite; }
+@keyframes b5-steam { 0% { opacity: 0; transform: translateX(0) scale(.8); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(18px, var(--y)) scale(1.2); } }
+
+/* Harden: a steel ◆ sets, a glint passing over it, and settles harder */
+.bw-hdn .bw-cg > b { font-size: 18px; line-height: 1; animation: b5-set 1.6s cubic-bezier(.3, 1.6, .5, 1) infinite; }
+@keyframes b5-set { 0% { transform: translate(-50%, -50%) scale(1.25); opacity: .6; } 20% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.bw-hdn .bw-gl { left: 40px; top: 6px; width: 10px; height: 10px; opacity: 0; animation: b5-glint 1.6s ease-out .2s infinite; }
+
+/* Quarantine: wide brackets close round a red threat, which dims inside them */
+.bw-qtn .bw-bl, .bw-qtn .bw-br { top: 6px; font: 700 20px/1 var(--mono); }
+.bw-qtn .bw-bl { left: 16px; animation: b5-qinl 2s cubic-bezier(.5, 0, .3, 1) infinite; } .bw-qtn .bw-br { right: 16px; animation: b5-qinr 2s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes b5-qinl { 0%, 10% { transform: translateX(0); } 40%, 88% { transform: translateX(14px); } 100% { transform: translateX(0); } }
+@keyframes b5-qinr { 0%, 10% { transform: translateX(0); } 40%, 88% { transform: translateX(-14px); } 100% { transform: translateX(0); } }
+.bw-qtn .bw-th { left: 45px; top: 17px; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--hot); box-shadow: 0 0 6px var(--hot); animation: b5-contain 2s ease-out infinite; }
+@keyframes b5-contain { 0%, 38% { opacity: 1; transform: scale(1); } 50%, 88% { opacity: .3; transform: scale(.7); } 100% { opacity: 1; transform: scale(1); } }
+
+/* Multicast: the + sends three pluses out, left, up and right */
+.bw-mlc .bw-cg > b { font: 700 15px/1 var(--mono); }
+.bw-mlc .bw-cg.bw-c b { animation: b5-emit 1.4s ease-out infinite; }
+@keyframes b5-emit { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 10% { transform: translate(-50%, -50%) scale(1.3); } }
+.bw-mlc .bw-out { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-mlc .bw-out b { position: absolute; transform: translate(-50%, -50%); font: 700 10px/1 var(--mono); opacity: 0; animation: b5-sendp 1.4s ease-out infinite; }
+@keyframes b5-sendp { 0%, 8% { opacity: 0; transform: translate(-50%, -50%); } 14% { opacity: 1; } 70%, 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); } }
+
+/* Rollback: << beside an arrow turning backwards round it */
+.bw-rlb .bw-cg > b { font: 700 13px/1 var(--mono); }
+.bw-rlb svg.bw-arr { left: 31px; top: 3px; width: 28px; height: 28px; animation: b5-back360 1.6s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes b5-back360 { 0%, 15% { transform: rotate(0); } 85%, 100% { transform: rotate(-1turn); } }
+
+/* Skim: 1s and 0s stream in from the right along the top, into a + that swells */
+.bw-skm .bw-bt { font: 600 9px/1 var(--mono); opacity: 0; animation: b5-skimin 1.2s ease-in var(--dl) infinite; }
+@keyframes b5-skimin { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.4); } }
+.bw-skm .bw-pl { left: 36px; top: 17px; width: 0; height: 0; }
+.bw-skm .bw-pl b { position: absolute; transform: translate(-50%, -50%); font: 700 13px/1 var(--mono); animation: b5-swellp 1.2s ease-in-out infinite; }
+@keyframes b5-swellp { 0%, 100% { transform: translate(-50%, -50%) scale(.9); } 50% { transform: translate(-50%, -50%) scale(1.2); } }
+
+/* Polymorph: o O 0 @ in turn, a ring breathing round it */
+.bw-plm .bw-cg > b { font: 700 15px/1 var(--mono); opacity: 0; animation: b5-morph .56s steps(1) var(--dl) infinite; }
+@keyframes b5-morph { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+.bw-plm .bw-ring { left: 32px; top: 4px; opacity: .35; animation: b5-br 1.12s ease-in-out infinite alternate; }
+@keyframes b5-br { from { transform: scale(.85); } to { transform: scale(1.05); } }
+
+/* Side Channel: a dot slips round under a steel ◆, along a dotted channel, and out the far side */
+.bw-sdc .bw-cg > b { font-size: 13px; line-height: 1; }
+.bw-sdc svg { left: 0; top: 0; }
+.bw-sdc .bw-ch { fill: none; stroke: rgba(127, 209, 199, .55); stroke-width: 1.2; stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.bw-sdc .bw-dot { left: 0; top: 0; animation: b5-around 1.4s ease-in-out infinite; }
+@keyframes b5-around { 0% { opacity: 0; transform: translate(22px, 14px); } 10% { opacity: 1; } 35% { transform: translate(36px, 25px); } 50% { transform: translate(45px, 27px); } 65% { transform: translate(54px, 25px); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(68px, 14px); } }
+
+/* Shadow Copy: [o] sends a ghost of itself out to one side, holds it, and takes it back */
+.bw-shc2 .bw-me { left: 22px; top: 11px; font: 700 12px/1 var(--mono); }
+.bw-shc2 .bw-gh { left: 22px; top: 11px; font: 700 12px/1 var(--mono); opacity: 0; animation: b5-copyout 2s cubic-bezier(.3, 0, .2, 1) infinite; }
+@keyframes b5-copyout { 0%, 10% { opacity: 0; transform: translateX(0); } 20% { opacity: .5; } 45%, 80% { opacity: .4; transform: translateX(24px); } 100% { opacity: 0; transform: translateX(0); } }
+
+/* Fork: pulses run down the stem of -< and out along both tines */
+.bw-frk .bw-cg > b { font: 700 18px/1 var(--mono); }
+.bw-frk .bw-dot { width: 2.4px; height: 2.4px; margin: -1.2px 0 0 -1.2px; }
+.bw-frk .bw-p1 { left: 0; top: 0; animation: b5-tineA 1.1s linear infinite; } .bw-frk .bw-p2 { left: 0; top: 0; animation: b5-tineB 1.1s linear infinite; }
+@keyframes b5-tineA { 0% { opacity: 0; transform: translate(37px, 17px); } 10% { opacity: 1; } 45% { transform: translate(46.5px, 16.8px); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(55.5px, 11.8px); } }
+@keyframes b5-tineB { 0% { opacity: 0; transform: translate(37px, 17px); } 10% { opacity: 1; } 45% { transform: translate(46.5px, 16.8px); } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(55.5px, 21.6px); } }
+
+/* Mesh: a pulse runs -+-+-+- lighting each node, then the whole mesh flashes */
+.bw-msh .bw-ch { top: 11px; font: 700 12px/1 var(--mono); opacity: .45; }
+.bw-msh .bw-on { top: 11px; font: 700 12px/1 var(--mono); opacity: 0; animation: b5-node 1.8s steps(1) var(--dl) infinite; }
+@keyframes b5-node { 0% { opacity: 1; } 10%, 100% { opacity: 0; } }
+.bw-msh .bw-all { top: 11px; font: 700 12px/1 var(--mono); opacity: 0; animation: b5-splash 1.8s ease-out infinite; }
+@keyframes b5-splash { 0%, 62% { opacity: 0; } 66% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Jam: a ~~~ signal comes in and breaks up on the ### */
+.bw-jam .bw-wl { left: 50px; top: 10px; font: 700 12px/1 var(--mono); }
+.bw-jam .bw-sig { left: 0; top: 10px; font: 700 12px/1 var(--mono); animation: b5-sigin 1.3s ease-in infinite; }
+@keyframes b5-sigin { 0% { opacity: 0; transform: translateX(6px); } 15% { opacity: 1; } 70% { opacity: 1; transform: translateX(26px); } 74%, 100% { opacity: 0; transform: translateX(28px); } }
+.bw-jam .bw-bit { left: 48px; top: 16px; width: 2px; height: 2px; background: var(--core); box-shadow: 0 0 3px #fff; opacity: 0; animation: b5-scatter 1.3s ease-out infinite; }
+@keyframes b5-scatter { 0%, 70% { opacity: 0; transform: translate(0, 0); } 73% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+
+/* Barrier: a helper glows, then splits into [= and =] that open out into a shield round you */
+.bw-bar .bw-hp { left: 45px; top: 17px; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--core); box-shadow: 0 0 6px #fff, 0 0 10px var(--you); animation: b5-spend 2s ease-out infinite; }
+@keyframes b5-spend { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; transform: scale(1); } 32% { opacity: 1; transform: scale(1.4); } 36%, 100% { opacity: 0; transform: scale(.4); } }
+.bw-bar .bw-cg > b { font: 700 14px/1 var(--mono); opacity: 0; animation: b5-open 2s cubic-bezier(.2, .8, .3, 1) infinite; }
+@keyframes b5-open { 0%, 33% { opacity: 0; transform: translate(-50%, -50%); } 38% { opacity: 1; } 55%, 88% { opacity: 1; transform: translate(calc(-50% + var(--x)), -50%); } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), -50%); } }
+
+/* ---- batch 6 (brews6.html) ---- */
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b6-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b6-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+@keyframes b6-glint { 0%, 52% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+/* a glyph centred on (45, 17): one character 0.6em wide */
+
+.bw-m11 { font: 700 11px/1 var(--mono); } .bw-m12 { font: 700 12px/1 var(--mono); } .bw-m13 { font: 700 13px/1 var(--mono); } .bw-m15 { font: 700 15px/1 var(--mono); }
+.bw-cg.bw-m11 > b { font: 700 11px/1 var(--mono); } .bw-cg.bw-m12 > b { font: 700 12px/1 var(--mono); } .bw-cg.bw-m13 > b { font: 700 13px/1 var(--mono); } .bw-cg.bw-m15 > b { font: 700 15px/1 var(--mono); }
+@keyframes b6-swell { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.5); } }
+
+/* rm -rf: the command types itself out, holds, then each character drops away */
+.bw-rmr .bw-k { top: 11px; opacity: 0; animation: b6-typed 2.6s linear var(--dl) infinite; }
+@keyframes b6-typed { 0% { opacity: 1; transform: translateY(0); } 50% { opacity: 1; transform: translateY(0); } 62% { opacity: 0; transform: translateY(12px); } 100% { opacity: 0; } }
+
+/* Chain Reaction: each o in o-o-o pops in turn, a ring off each */
+.bw-chr .bw-ch { top: 11px; opacity: .55; }
+.bw-chr .bw-o { top: 11px; opacity: 0; animation: b6-pop 1.8s ease-out var(--dl) infinite; }
+@keyframes b6-pop { 0% { opacity: 1; transform: scale(1.7); } 12% { opacity: 1; transform: scale(1); } 30%, 100% { opacity: 0; } }
+.bw-chr .bw-rg { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--you); opacity: 0; animation: b6-popring 1.8s ease-out var(--dl) infinite; }
+@keyframes b6-popring { 0% { opacity: .9; transform: scale(.4); } 22% { opacity: 0; transform: scale(1.3); } 100% { opacity: 0; transform: scale(1.3); } }
+
+/* Stack Smash: three [=] stacked; the top one lifts and slams down, the stack jolting */
+.bw-sts .bw-blk { left: 45px; width: 0; height: 0; }
+.bw-sts .bw-blk b { position: absolute; transform: translate(-50%, -50%); font: 700 9px/1 var(--mono); }
+.bw-sts .bw-sc { left: 0; top: 0; width: 90px; height: 34px; transform: scale(.7); transform-origin: 45px 17px; }
+.bw-sts .bw-top { animation: b6-slam 1.2s cubic-bezier(.6, 0, .9, .4) infinite; }
+@keyframes b6-slam { 0% { transform: translateY(0); } 55% { transform: translateY(-4px); } 70% { transform: translateY(1px); } 78%, 100% { transform: translateY(0); } }
+.bw-sts .bw-base { animation: b6-jolt 1.2s ease-out infinite; }
+@keyframes b6-jolt { 0%, 68% { transform: translateY(0); } 72% { transform: translateY(1px); } 82%, 100% { transform: translateY(0); } }
+.bw-sts .bw-sp { left: 45px; top: 15px; width: 2px; height: 2px; background: var(--core); box-shadow: 0 0 3px #fff; opacity: 0; animation: b6-chip 1.2s ease-out infinite; }
+@keyframes b6-chip { 0%, 68% { opacity: 0; transform: translate(0, 0); } 71% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+
+/* Fault Injection: the x on the shaft glitches: it flickers, and pixels jump off it */
+.bw-fij .bw-x { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-fij .bw-x b { position: absolute; transform: translate(-50%, -50%); font: 700 12px/1 var(--mono); animation: b6-glx .9s steps(1) infinite; }
+@keyframes b6-glx { 0% { transform: translate(-50%, -50%); opacity: 1; } 30% { transform: translate(-30%, -50%); opacity: .4; } 36% { transform: translate(-60%, -50%); opacity: 1; } 42%, 100% { transform: translate(-50%, -50%); opacity: 1; } }
+.bw-fij .bw-px { width: 2px; height: 2px; background: var(--core); box-shadow: 0 0 3px #fff; opacity: 0; animation: b6-pxj .9s steps(1) var(--dl) infinite; }
+@keyframes b6-pxj { 0%, 28% { opacity: 0; } 30% { opacity: 1; } 40%, 100% { opacity: 0; } }
+
+/* Throttle: the X in =[X]= turns like a valve, a quarter turn and back */
+.bw-thr2 svg.bw-vx { left: 41.5px; top: 13.5px; width: 7px; height: 7px; animation: b6-valve 1.8s cubic-bezier(.5, 0, .5, 1) infinite; }
+.bw-thr2 .bw-vx path { stroke: var(--core); stroke-width: 1.4; stroke-linecap: round; }
+.bw-thr2 .bw-x b { position: absolute; transform: translate(-50%, -50%); font: 700 10px/1 var(--mono); animation: b6-valve 1.8s cubic-bezier(.5, 0, .5, 1) infinite; }
+@keyframes b6-valve { 0%, 15% { transform: rotate(0); } 50%, 65% { transform: rotate(90deg); } 100% { transform: rotate(180deg); } }
+
+/* Circuit Breaker: -/ - snaps shut to --- and open again, a spark across the gap */
+.bw-ckb .bw-op { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-ckb .bw-op b { position: absolute; transform: translate(-50%, -50%); font: 700 15px/1 var(--mono); white-space: pre; }
+.bw-ckb .bw-open { animation: b6-brk 1.6s steps(1) infinite; } .bw-ckb .bw-shut { opacity: 0; animation: b6-brk 1.6s steps(1) -.8s infinite; }
+@keyframes b6-brk { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.bw-ckb .bw-sp { left: 45px; top: 17px; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: var(--core); box-shadow: 0 0 6px #fff, 0 0 10px var(--you); opacity: 0; animation: b6-arc 1.6s ease-out infinite; }
+@keyframes b6-arc { 0%, 2% { opacity: 1; transform: scale(1.6); } 15%, 100% { opacity: 0; transform: scale(.5); } }
+
+/* Maintenance Window: the pane in |=| slides up, pluses rise out, and it slides shut */
+.bw-mwn .bw-fr { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-mwn .bw-fr b { position: absolute; transform: translate(-50%, -50%); font: 700 15px/1 var(--mono); white-space: pre; }
+.bw-mwn .bw-pn { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-mwn .bw-pn b { position: absolute; transform: translate(-50%, -50%); font: 700 15px/1 var(--mono); animation: b6-pane 2s ease-in-out infinite; }
+@keyframes b6-pane { 0%, 15% { transform: translate(-50%, -20%); } 40%, 75% { transform: translate(-50%, -78%); } 100% { transform: translate(-50%, -20%); } }
+.bw-mwn .bw-pl { top: 19px; font: 700 7px/1 var(--mono); opacity: 0; animation: b6-rise 2s ease-out var(--dl) infinite; }
+@keyframes b6-rise { 0%, 42% { opacity: 0; transform: translateY(0); } 50% { opacity: 1; } 75%, 100% { opacity: 0; transform: translateY(-7px); } }
+
+/* Revoke: the X stamps down on -X-, and drips fall from it */
+.bw-rvk .bw-x { left: 45px; top: 15px; width: 0; height: 0; }
+.bw-rvk .bw-x b { position: absolute; transform: translate(-50%, -50%); font: 700 14px/1 var(--mono); animation: b6-stampx 1.6s cubic-bezier(.3, 1.5, .5, 1) infinite; }
+@keyframes b6-stampx { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 90% { opacity: 1; } 100% { opacity: 0; } }
+.bw-rvk .bw-dr { width: 2px; height: 3px; border-radius: 1px; background: var(--you); opacity: 0; animation: b6-drip 1.6s ease-in var(--dl) infinite; }
+@keyframes b6-drip { 0%, 20% { opacity: 0; transform: translateY(0); } 26% { opacity: .9; } 70%, 100% { opacity: 0; transform: translateY(10px); } }
+
+/* Logic Trap: [?] waits, its ? rocking and blinking */
+.bw-lgt .bw-q { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-lgt .bw-q b { position: absolute; transform: translate(-50%, -50%); font: 700 15px/1 var(--mono); animation: b6-rock 1.4s ease-in-out infinite; }
+@keyframes b6-rock { 0%, 100% { transform: translate(-50%, -50%) rotate(-14deg); } 50% { transform: translate(-50%, -50%) rotate(14deg); } }
+
+/* Propagate: the ~ hops copies of itself out left and right, each landing with a flicker */
+.bw-prp .bw-src { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-prp .bw-src b { position: absolute; transform: translate(-50%, -50%); font: 700 14px/1 var(--mono); }
+.bw-prp .bw-hop { left: 45px; top: 17px; width: 0; height: 0; animation: b6-hopx 1.6s cubic-bezier(.3, 0, .5, 1) var(--dl) infinite; }
+.bw-prp .bw-hop b { position: absolute; transform: translate(-50%, -50%); font: 700 12px/1 var(--mono); animation: b6-hopy 1.6s ease-in-out var(--dl) infinite; }
+@keyframes b6-hopx { 0%, 10% { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 55%, 85% { transform: translateX(var(--x)); opacity: 1; } 100% { transform: translateX(var(--x)); opacity: 0; } }
+@keyframes b6-hopy { 0%, 10% { transform: translate(-50%, -50%); } 32% { transform: translate(-50%, -150%); } 55%, 100% { transform: translate(-50%, -50%); } }
+
+/* Rotate Keys: <-> turns a half turn, holds, and turns again */
+.bw-rtk .bw-k { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-rtk .bw-k b { position: absolute; transform: translate(-50%, -50%); font: 700 14px/1 var(--mono); animation: b6-half 2s cubic-bezier(.6, 0, .4, 1) infinite; }
+@keyframes b6-half { 0%, 30% { transform: translate(-50%, -50%) rotate(0); } 50%, 80% { transform: translate(-50%, -50%) rotate(180deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+.bw-rtk .bw-ring { left: 32px; top: 4px; opacity: .3; }
+
+/* Log Wipe: #### is wiped from the right, one at a time, then writes back in */
+.bw-lgw .bw-h { top: 11px; opacity: 1; animation: b6-wipe 2s steps(1) var(--dl) infinite; }
+@keyframes b6-wipe { 0% { opacity: 1; } 50% { opacity: 0; } 80%, 100% { opacity: 1; } }
+
+/* Garbage Collect: junk falls into [x] from above, and the x flashes as it takes each */
+.bw-gc .bw-bin { left: 45px; top: 21px; width: 0; height: 0; }
+.bw-gc .bw-bin b, .bw-gc .bw-x b { white-space: pre; }
+.bw-gc .bw-bin b { position: absolute; transform: translate(-50%, -50%); font: 700 13px/1 var(--mono); }
+.bw-gc .bw-x { left: 45px; top: 21px; width: 0; height: 0; }
+.bw-gc .bw-x b { position: absolute; transform: translate(-50%, -50%); font: 700 13px/1 var(--mono); opacity: 0; animation: b6-take 1.2s steps(1) infinite; }
+@keyframes b6-take { 0%, 66% { opacity: 0; } 70% { opacity: 1; } 82%, 100% { opacity: 0; } }
+.bw-gc .bw-jk { top: 1px; font: 600 8px/1 var(--mono); color: #8f7748; opacity: 0; animation: b6-fallin 1.2s ease-in var(--dl) infinite; }
+@keyframes b6-fallin { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: .9; } 65% { opacity: .9; } 70%, 100% { opacity: 0; transform: translate(var(--x), 15px); } }
+
+/* malloc: [+] grows to [++] and [+++], making room, then frees back */
+.bw-mlo .bw-s { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-mlo .bw-s b { position: absolute; transform: translate(-50%, -50%); font: 700 14px/1 var(--mono); white-space: pre; opacity: 0; animation: b6-alloc 2.1s steps(1) var(--dl) infinite; }
+@keyframes b6-alloc { 0% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+
+/* Cache Poison: x_x, drips falling off it */
+.bw-cps .bw-dr { width: 2px; height: 3px; border-radius: 1px; background: var(--you); opacity: 0; animation: b6-drip2 1.3s ease-in var(--dl) infinite; }
+@keyframes b6-drip2 { 0% { opacity: 0; transform: translateY(0) scaleY(.6); } 20% { opacity: .9; transform: translateY(0) scaleY(1); } 80% { opacity: .7; } 100% { opacity: 0; transform: translateY(11px); } }
+
+/* Takeover: <@> turns its brackets round to >@<, the @ turning slowly */
+.bw-tko .bw-bl, .bw-tko .bw-br { width: 0; height: 0; top: 17px; }
+.bw-tko .bw-bl b, .bw-tko .bw-br b { position: absolute; transform: translate(-50%, -50%); font: 700 15px/1 var(--mono); animation: b6-about 2s cubic-bezier(.6, 0, .4, 1) infinite; }
+@keyframes b6-about { 0%, 30% { transform: translate(-50%, -50%) scaleX(1); } 45%, 85% { transform: translate(-50%, -50%) scaleX(-1); } 100% { transform: translate(-50%, -50%) scaleX(1); } }
+.bw-tko .bw-at { left: 45px; top: 17px; width: 0; height: 0; }
+.bw-tko .bw-at b { position: absolute; left: -4.5px; top: -7.5px; width: 9px; height: 15px; text-align: center; font: 700 15px/15px var(--mono); transform-origin: 50% 50%; animation: b6-hspin 4s linear infinite; }
+@keyframes b6-hspin { to { transform: rotate(1turn); } }
+
+/* ---- batch 7 (brews7.html) ---- */
+
+/* bits drawn in toward a point (--x, --y from it) */
+.bw-bit { font-size: 8px; opacity: 0; animation: b7-gather var(--d, 1.1s) ease-in var(--dl, 0s) infinite; }
+@keyframes b7-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+
+@keyframes b7-glint { 0%, 52% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: 1; transform: scale(1.2) rotate(45deg); } 80% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+/* a glyph centred on (45, 17): one character 0.6em wide */
+
+@keyframes b7-swell { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes b7-hspin { to { transform: rotate(1turn); } }
+/* a glyph in a box its own size, centred on (x, y), so it turns on its own centre */
+.bw-gb { position: absolute; text-align: center; transform-origin: 50% 50%; white-space: pre; }
+@keyframes b7-gather { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.2); } 25% { opacity: .9; } 100% { opacity: 0; transform: translate(0, 0) scale(.4); } }
+.bw-bot path { fill: none; stroke: var(--you); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Bit Rot: %#% decays a character at a time, and drips fall off it */
+.bw-btr .bw-rt { opacity: 0; animation: b7-rot 2.4s steps(1) var(--dl) infinite; }
+@keyframes b7-rot { 0% { opacity: 1; } 40%, 100% { opacity: 0; } }
+.bw-btr .bw-ok { animation: b7-unrot 2.4s steps(1) var(--dl) infinite; }
+@keyframes b7-unrot { 0% { opacity: 0; } 40%, 100% { opacity: 1; } }
+.bw-btr .bw-dr { width: 2px; height: 3px; border-radius: 1px; background: var(--you); opacity: 0; animation: b7-drip 1.6s ease-in var(--dl) infinite; }
+@keyframes b7-drip { 0%, 20% { opacity: 0; transform: translateY(0); } 26% { opacity: .9; } 70%, 100% { opacity: 0; transform: translateY(9px); } }
+
+/* Sudo: the $ prompt flips into a root #, with a flash; the steel ◆ either side turn to ghosts while it holds */
+.bw-sdo .bw-usr { animation: b7-flipout 2.2s ease-in-out infinite; }
+@keyframes b7-flipout { 0%, 30% { opacity: 1; transform: scaleY(1); } 38%, 92% { opacity: 0; transform: scaleY(0); } 100% { opacity: 1; transform: scaleY(1); } }
+.bw-sdo .bw-root { opacity: 0; animation: b7-flipin 2.2s ease-in-out infinite; }
+@keyframes b7-flipin { 0%, 36% { opacity: 0; transform: scaleY(0); } 44% { opacity: 1; transform: scaleY(1.15); } 50%, 86% { opacity: 1; transform: scaleY(1); } 94%, 100% { opacity: 0; transform: scaleY(0); } }
+.bw-sdo .bw-fl { left: 33px; top: 5px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(rgba(233, 255, 251, .7), transparent 65%); opacity: 0; animation: b7-sflash 2.2s ease-out infinite; }
+@keyframes b7-sflash { 0%, 38% { opacity: 0; } 43% { opacity: 1; } 65%, 100% { opacity: 0; } }
+.bw-sdo .bw-gem { animation: b7-ghost 2.2s ease-in-out infinite; }
+@keyframes b7-ghost { 0%, 38% { opacity: 1; } 46%, 86% { opacity: .18; } 94%, 100% { opacity: 1; } }
+
+/* DMZ: |: and :| stand apart, their dots lighting in turn like a fence */
+.bw-dmz .bw-dt { width: 2.5px; height: 2.5px; margin: -1.25px 0 0 -1.25px; border-radius: 50%; background: var(--you); opacity: .35; animation: b7-fence 1.6s steps(1) var(--dl) infinite; }
+@keyframes b7-fence { 0% { opacity: 1; } 25%, 100% { opacity: .35; } }
+
+/* Honeypot: a drop falls into the pot, which glows a moment */
+.bw-hpt .bw-dp { left: 44px; top: 0; width: 3px; height: 4px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; background: var(--core); box-shadow: 0 0 4px #fff; animation: b7-fall 1.6s ease-in infinite; }
+@keyframes b7-fall { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 55% { opacity: 1; transform: translateY(14px); } 58%, 100% { opacity: 0; transform: translateY(14px); } }
+.bw-hpt .bw-in { left: 38px; top: 16px; width: 14px; height: 8px; border-radius: 50%; background: radial-gradient(rgba(233, 255, 251, .7), transparent 70%); opacity: 0; animation: b7-fillg 1.6s ease-out infinite; }
+@keyframes b7-fillg { 0%, 55% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Failover: the << fades out as a second << slides in from the right and takes its place */
+.bw-fov .bw-a { animation: b7-fail 1.8s ease-in-out infinite; }
+@keyframes b7-fail { 0%, 30% { opacity: 1; } 50%, 100% { opacity: .15; } }
+.bw-fov .bw-b { opacity: 0; animation: b7-over 1.8s ease-out infinite; }
+@keyframes b7-over { 0%, 30% { opacity: 0; transform: translateX(16px); } 55% { opacity: 1; transform: translateX(0); } 90% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; } }
+
+/* Hot Standby: [1] breathes, warm and waiting */
+.bw-hsb .bw-one { animation: b7-warm 1.8s ease-in-out infinite; }
+@keyframes b7-warm { 0%, 100% { opacity: .65; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.08); } }
+
+/* Rebalance: the two bars of = = bob against each other, then level */
+.bw-rbl .bw-l { animation: b7-bobl 2s ease-in-out infinite; } .bw-rbl .bw-r { animation: b7-bobr 2s ease-in-out infinite; }
+@keyframes b7-bobl { 0% { transform: translateY(-3px); } 25% { transform: translateY(3px); } 50% { transform: translateY(-1.5px); } 70%, 100% { transform: translateY(0); } }
+@keyframes b7-bobr { 0% { transform: translateY(3px); } 25% { transform: translateY(-3px); } 50% { transform: translateY(1.5px); } 70%, 100% { transform: translateY(0); } }
+.bw-rbl .bw-lvl { width: 26px; height: 1px; background: var(--core); box-shadow: 0 0 4px #fff; opacity: 0; animation: b7-level 2s ease-out infinite; }
+@keyframes b7-level { 0%, 70% { opacity: 0; } 75% { opacity: .8; } 100% { opacity: 0; } }
+
+/* Thrash: @@ spin against each other */
+.bw-ths .bw-p { animation: b7-hspin .8s linear infinite; } .bw-ths .bw-q { animation: b7-hspin .8s linear infinite reverse; }
+
+/* Outbreak: * bursts copies of itself outward in six directions */
+.bw-obk .bw-c { animation: b7-throb 1.4s ease-out infinite; }
+@keyframes b7-throb { 0%, 100% { transform: scale(1); } 10% { transform: scale(1.3); } }
+.bw-obk .bw-o { opacity: 0; animation: b7-burst 1.4s ease-out infinite; }
+@keyframes b7-burst { 0%, 8% { opacity: 0; transform: translate(0, 0) scale(.6); } 14% { opacity: 1; } 70%, 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.9); } }
+
+/* IRQ Storm: !s strike here and there, quick */
+.bw-irq .bw-s { opacity: 0; animation: b7-strike 1.2s steps(1) var(--dl) infinite; }
+@keyframes b7-strike { 0% { opacity: 1; } 8% { opacity: .3; } 12% { opacity: 1; } 20%, 100% { opacity: 0; } }
+
+/* Unmask: the braces of {o.o} slide off, the eyes blink open, and the braces close back */
+.bw-unm .bw-bl { animation: b7-offl 2.2s ease-in-out infinite; } .bw-unm .bw-br { animation: b7-offr 2.2s ease-in-out infinite; }
+@keyframes b7-offl { 0%, 20% { opacity: 1; transform: translateX(0); } 45%, 75% { opacity: .3; transform: translateX(-9px); } 100% { opacity: 1; transform: translateX(0); } }
+@keyframes b7-offr { 0%, 20% { opacity: 1; transform: translateX(0); } 45%, 75% { opacity: .3; transform: translateX(9px); } 100% { opacity: 1; transform: translateX(0); } }
+.bw-unm .bw-eyes { animation: b7-open 2.2s steps(1) infinite; }
+@keyframes b7-open { 0%, 45% { opacity: .45; } 47% { opacity: 1; } 55% { opacity: .2; } 58%, 78% { opacity: 1; } 80%, 100% { opacity: .45; } }
+
+/* Vanish: . . . fades out a dot at a time, then back */
+.bw-vns .bw-d { animation: b7-gone 2s ease-in-out var(--dl) infinite; }
+@keyframes b7-gone { 0%, 8% { opacity: 1; } 16%, 26% { opacity: 0; } 34%, 100% { opacity: 1; } }
+
+/* Crontab: a bot with a clock on its head, the hand ticking round */
+.bw-crt svg.bw-bot { left: 39px; top: 13.5px; width: 12px; height: 16.5px; }
+.bw-crt .bw-clk { left: 41.5px; top: 4.5px; width: 7px; height: 7px; border-radius: 50%; border: 1.2px solid var(--you); box-shadow: 0 0 3px var(--you); }
+.bw-crt .bw-hand { left: 44.5px; top: 5.8px; width: 1px; height: 2.6px; background: var(--core); transform-origin: 50% 100%; animation: b7-tickh 2.4s steps(8) infinite; }
+@keyframes b7-tickh { to { transform: rotate(1turn); } }
+
+/* OOM Kill: three x turn to + one by one and rise */
+.bw-oom .bw-x { animation: b7-xoff 2.1s steps(1) var(--dl) infinite; }
+@keyframes b7-xoff { 0% { opacity: 1; } 30%, 100% { opacity: 0; } }
+.bw-oom .bw-p { opacity: 0; animation: b7-plusup 2.1s ease-out var(--dl) infinite; }
+@keyframes b7-plusup { 0%, 29% { opacity: 0; transform: translateY(0); } 31% { opacity: 1; } 70%, 100% { opacity: 0; transform: translateY(-9px); } }
+
+/* Cron Storm: three @ in a row, each pulsing twice in quick turn */
+.bw-cst .bw-a { animation: b7-twice 1.5s ease-out var(--dl) infinite; }
+@keyframes b7-twice { 0%, 100% { opacity: .5; transform: scale(1); } 6% { opacity: 1; transform: scale(1.35); } 14% { opacity: .6; transform: scale(1); } 20% { opacity: 1; transform: scale(1.35); } 30% { opacity: .5; transform: scale(1); } }
+
+/* Echo Cancel: ))) come in from the left and ((( from the right; they meet and cancel in a flash */
+.bw-ecc .bw-w { opacity: 0; animation: b7-meet 1.4s ease-in var(--dl) infinite; }
+@keyframes b7-meet { 0% { opacity: 0; transform: translateX(0); } 15% { opacity: .9; } 85% { opacity: .9; } 100% { opacity: 0; transform: translateX(var(--x)); } }
+.bw-ecc .bw-fl { left: 41px; top: 9px; width: 8px; height: 16px; background: radial-gradient(rgba(233, 255, 251, .8), transparent 65%); opacity: 0; animation: b7-cancel 1.4s ease-out infinite; }
+@keyframes b7-cancel { 0%, 88% { opacity: 0; } 94% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Reroute: two bots walk toward one point, then start again */
+.bw-rrt svg.bw-bot { top: 6px; width: 14px; height: 19px; animation: b7-toward 1.8s ease-in-out infinite; }
+@keyframes b7-toward { 0% { opacity: 0; transform: translateX(0); } 15% { opacity: 1; } 75% { opacity: 1; transform: translateX(12px); } 90%, 100% { opacity: 0; transform: translateX(13px); } }
+.bw-rrt .bw-tg { left: 66px; top: 15px; width: 5px; height: 5px; border-radius: 50%; border: 1.2px solid var(--core); box-shadow: 0 0 4px #fff; animation: b7-pinged 1.8s ease-out infinite; }
+@keyframes b7-pinged { 0%, 70% { transform: scale(1); } 78% { transform: scale(1.6); } 100% { transform: scale(1); } }
+
+/* Blackhole: bits spiral into (O), which pulls in and pulses */
+.bw-bkh2 .bw-o { animation: b7-pull 1.2s ease-in-out infinite; }
+@keyframes b7-pull { 0%, 100% { transform: scale(1); } 50% { transform: scale(.85); } }
+.bw-bkh2 .bw-sw { left: 45px; top: 17px; width: 0; height: 0; animation: b7-hspin 2.4s linear infinite; }
+
+/* ---- batch 8: Brace ---- */
+/* Brace: the braces close round you and hold firm, shuddering; two sparks bounce back out */
+.bw-brc .bw-bl, .bw-brc .bw-br { top: 7px; font: 700 18px/1 var(--mono); }
+.bw-brc .bw-bl { left: 26px; animation: b8-inl 1.8s cubic-bezier(.5, 0, .3, 1) infinite; }
+.bw-brc .bw-br { left: 53.2px; animation: b8-inr 1.8s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes b8-inl { 0%, 10% { transform: translateX(0); } 40% { transform: translateX(7px); } 46% { transform: translateX(6px); } 52% { transform: translateX(7px); } 58% { transform: translateX(6.5px); } 85% { transform: translateX(7px); } 100% { transform: translateX(0); } }
+@keyframes b8-inr { 0%, 10% { transform: translateX(0); } 40% { transform: translateX(-7px); } 46% { transform: translateX(-6px); } 52% { transform: translateX(-7px); } 58% { transform: translateX(-6.5px); } 85% { transform: translateX(-7px); } 100% { transform: translateX(0); } }
+.bw-brc .bw-sp { top: 16px; width: 3px; height: 3px; border-radius: 50%; background: var(--core); box-shadow: 0 0 4px #fff, 0 0 7px var(--you); opacity: 0; animation: b8-back 1.8s ease-out infinite; }
+@keyframes b8-back { 0%, 44% { opacity: 0; transform: translateX(0); } 47% { opacity: 1; } 75%, 100% { opacity: 0; transform: translateX(var(--x)); } }

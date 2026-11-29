@@ -88,3 +88,18 @@ test('the Settings page: a preset over sliders and checkboxes, the rows that cos
   assert.match(html, /data-tt-kind="Graphics · costs looks"/);
   assert.doesNotMatch(html, /Screen effects: medium|aria-pressed="true">Motion on/, 'no old toggle buttons');
 });
+
+test('Brews: on in Quality, off in Balanced and Performance; a save on a preset\'s rows gets its Brews', async () => {
+  const { PRESETS, graphicsOf, graphicsCommand, migrateGraphics } = await import('./dist/graphics.mjs');
+  assert.deepEqual([PRESETS.quality.brews, PRESETS.balanced.brews, PRESETS.performance.brews], [true, false, false]);
+  const s = { settings: {} };
+  graphicsCommand(s, 'graphics brews off');
+  assert.equal(graphicsOf(s).brews, false);
+  const { screenFx, brews, ...perf } = PRESETS.performance, old = { settings: { graphics: { auto: false, ...perf }, screenFx } };
+  assert.equal(migrateGraphics(old), true);
+  assert.equal(old.settings.graphics.brews, false, 'Performance\'s rows: Brews off');
+  assert.equal(migrateGraphics(old), false, 'safe to run twice');
+  const q = { settings: { graphics: { auto: true, virus: 'full', ambient: true, dissolve: 'all', chips: true, tether: true } } };
+  migrateGraphics(q);
+  assert.equal(q.settings.graphics.brews, true);
+});
