@@ -21,7 +21,7 @@ const skillRule = (arch, id) => ARCHETYPES[arch]?.skills.find((x) => x.id === id
 const skillId = (arch, name, ids) => [...ids, ...Object.keys(ABILITIES)].find((id) => (ARCHETYPES[arch]?.skills.find((x) => x.id === id)?.name || ABILITIES[id]?.name || CANTRIPS.find((c) => c.id === id)?.name) === name);
 
 // One gain of a level (combat.mjs levelUpGains' words) as a row: { kind, label, value, tip, n }.
-// keys: [[key, skill id]] (combat.mjs barKeys), so a new skill shows the key it went on.
+// keys: [[key, skill id]] (combat.mjs barKeys), so a new skill's tooltip names the key it went on (its row says new ability).
 export function gainItem(g, e, keys = []) {
   const arch = archOf(e), A = ARCHETYPES[arch], sub = e.sub && SUBS[e.sub] ? e.sub : null;
   let m;
@@ -40,8 +40,8 @@ export function gainItem(g, e, keys = []) {
   if (/^server memory \+1$/.test(g)) return { kind: 'memory', label: 'Server memory', value: '+1', n: 1, tip: 'Server memory: One more server fits on your network.' };
   const id = skillId(arch, g, e.unlocked || []), key = keys.find(([, x]) => x === id)?.[0] || (id === 'sigint' ? '-' : null);
   // SIGINT says what it is: an interrupt, on its row and its tooltip's kind line (WoW's grammar).
-  if (id === 'sigint') { const cd = ABILITIES.sigint.cooldown; return { kind: 'sigint', id, label: `${g} · interrupt`, value: key ? `key ${key}` : 'skill', ttKind: `Interrupt · ${cd} cycle cooldown${key ? ` · Key ${key}` : ''}`, tip: `${g}: ${skillRule(arch, id).replace(/ \d+ cycle cooldown\.$/, '')}` }; }
-  return { kind: 'skill', id, label: g, value: key ? `key ${key}` : 'skill', tip: `${g}: ${skillRule(arch, id) || 'A new skill.'}${key ? ` Key ${key}.` : ''}` };
+  if (id === 'sigint') { const cd = ABILITIES.sigint.cooldown; return { kind: 'sigint', id, label: `${g} · interrupt`, value: 'new ability', ttKind: `Interrupt · ${cd} cycle cooldown${key ? ` · Key ${key}` : ''}`, tip: `${g}: ${skillRule(arch, id).replace(/ \d+ cycle cooldown\.$/, '')}` }; }
+  return { kind: 'skill', id, label: g, value: 'new ability', tip: `${g}: ${skillRule(arch, id) || 'A new skill.'}${key ? ` Key ${key}.` : ''}` };
 }
 
 // One or more level-ups that came together (a big XP gain, developer level) as one moment:
