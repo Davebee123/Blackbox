@@ -174,6 +174,12 @@ function heedFloor(s, move) {
     const n = g && g.attack.interval <= 2 && g.attack.due === c ? toCross(g) : null;
     if (n != null && !(g.armor > 0)) { const cut = first(s, [id, ...HITS].map((k) => `${k} ${g.id}`).filter((m) => previewDamage(s, m.split(' ')[0], g) >= n)); if (cut) return cut; }
   }
+  // PAGE NINE's Premium Paid: a hit on the Insured part comes back, so it goes at a part that isn't Insured.
+  if (v.prem && at && hits1(id) && insured(s, part(s, at))) {
+    const open = livingParts(s).filter((p) => !insured(s, p)).sort((a, b) => dueOf(s, a) - dueOf(s, b));
+    const alt = first(s, open.flatMap((p) => [id, ...HITS].map((k) => `${k} ${p.id}`)));
+    if (alt) return alt;
+  }
   if (v.ransom && at) {
     const d = part(s, at);
     // The Collector runs the clock and the Demands' Deadlines pay it: never break a Demand while the Collector stands (a

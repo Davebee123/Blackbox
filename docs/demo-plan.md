@@ -540,6 +540,16 @@ Side by side, the earlier phase lands first and the later one merges main before
   tuning against the bot, so it waits on the designer's play. Ordinary fights untouched. **PAGE NINE now** (read /
   misread / blind, 6 seeds × 8 subclasses): 63/54/79% at 6, 75/67/50% at 7, 83/92/75% at 8. Level 7 is no longer a wall
   (19–38% in the Phase 3 log), but at 6 blind play beats reading.
+- **PAGE NINE, blind loses** (29 Nov; blues at your level, read / misread / blind, 8 subclasses). Why blind won at 6:
+  the planner never read Insured (its aim checked it, then a class plan or proc retargeted onto it), so reader and
+  blind both fed it and ate the same ~110 a fight from act 2's Claim, and act 1's refund only slowed anyone. Now the
+  planner never hits the Insured part (`heedFloor`), and in act 1 a direct hit on it bills you a quarter of what it dealt
+  (*PREMIUM DUE*; a burn's tick pays nothing; `FB.prem.paid`); `bar` 0.9 → 1.2 so the acts run 15–20 cycles (13/13/20
+  before, 11/13/16 once the reader stopped wasting hits). Before (6 seeds) 63/54/79 at 6, 75/67/50 at 7, 83/92/75 at 8;
+  after (12 seeds) 92/42/0, 100/63/4, 94/50/2. The Infiltrators win 8–9 of 12 at 6 and 8 (their burns tick on the
+  Insured part); a level behind, blues 75/17/0, 67/17/0, 75/25/0 and whites the same but 29% read at 8 (before 29); the
+  Infiltrators 0–3 of 6 there at 7–8. Phone audit (level
+  6, fight): 23.8 → 24.4 frames a second, desk 10.6 → 10.8. My calls, unplayed: the quarter and the bar.
 - **Motivation fixes** (29 Nov, from the demo audit; the designer's picks): (1) the Feedback report carries a **play
   timeline** (`timeline.mjs`): minutes of logged-on play to each level, each boss's first kill, floor, chain step and
   the end card, every disconnect, the last thing done and when, the class and subclass; nothing is sent. (2) **Rested**

@@ -90,8 +90,9 @@ what isn't covered.
 
 **Abilities**
 - **Premium Paid**: each cycle one part is Insured, in board order (Policy ♛, Premium, Claims), the next tagged a cycle
-  ahead. The Insured part can't break, and what it took that cycle comes back at the cycle's end. A ◆ broken on it
-  stays broken. Never the last part standing.
+  ahead. The Insured part can't break, and what it took that cycle comes back at the cycle's end. Your direct hits on
+  it cost you a quarter of what they dealt (*PREMIUM DUE*); a burn's tick costs nothing. A ◆ broken on it stays broken.
+  Never the last part standing.
 - **Filed Early**: its charge (Overcharge, on the Claims) lands a cycle before the attack it rides, so it shows 2 cycles
   ahead, not 3.
 - **Surge** (Policy ♛, every 4), **Claim** (Claims, every 5), **Debit** (Premium, every 6): encrypts you, stacking,
@@ -100,10 +101,11 @@ what isn't covered.
 **Act 1 · Premium Paid**
 - *Strategy:* hit the part that was just Insured: it stays open for the next two cycles. Strip ◆ on the Insured part if
   you must; that sticks. Break the Premium early to stop the Debit.
-- *How you die:* hitting whatever's biggest, a third of your damage refunded, while the Debit stacks.
+- *How you die:* hitting whatever's biggest: a third of your damage refunded, a quarter of it billed to you, while the
+  Debit stacks.
 
 **Act 2 · Claim**
-- *What happens:* what an Insured part gets back also hits you.
+- *What happens:* everything an Insured part gets back hits you, burns included.
 - *Strategy:* never put damage on the Insured part. Hold, strip or shield on a cycle where nothing else is worth hitting.
 - *How you die:* one big hit on the Insured part comes straight back at you.
 
@@ -112,9 +114,8 @@ what isn't covered.
 - *Strategy:* the open part changes every cycle; follow it. Once one part breaks, only one of the two left is covered.
 - *How you die:* chasing one part through its covered cycles.
 
-**Tips.** A burn ticking on the Insured part comes back too, and in act 2 it hits you. It's sized for whites and blues a
-level behind you; at 7 that gear is short (it steps up at item level 7). Its own uniques aren't in yet; it pays the
-chain's pick of three.
+**Tips.** A burn ticking on the Insured part comes back too; in act 1 it costs you nothing, in act 2 it hits you.
+Its uniques are Standing Order and Beneficiary.
 
 ---
 

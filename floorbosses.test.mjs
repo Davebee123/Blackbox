@@ -570,8 +570,15 @@ test("PAGE NINE's Premium Paid: one part Insured a cycle in board order, the nex
   const was = defender(s).integrity;
   hold(s);
   assert.equal(p.integrity, p.max, 'what it took comes back at the cycle\'s end');
-  assert.equal(defender(s).integrity, was, 'act 1 files no claim');
+  const due = was - defender(s).integrity;
+  assert.ok(due > 0 && due <= Math.round(p.max * FB.prem.paid), `act 1: a direct hit on it pays the premium (${due} of ${p.max - 1})`);
   assert.deepEqual(ins(), ['premium'], 'cover moves on');
+  const r = of(s, 'premium'); r.armor = 0;
+  hit(s, r, 20, { mine: true, dot: true });
+  const ev1 = hold(s);
+  assert.ok(ev1.some((x) => x.insured), 'a burn\'s tick comes back too');
+  assert.ok(!ev1.some((x) => x.claim), 'but in act 1 it pays no premium');
+  v.prem.k--; // the Premium again
   v.prem.claim = true; // act 2's Claim
   const q = of(s, 'premium'); q.armor = 0;
   hit(s, q, 20, { mine: true });
