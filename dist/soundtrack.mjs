@@ -22,6 +22,9 @@ export const MUSIC = {
   run: ['music/run.ogg', ...HOME],
   fight: HOME,
 };
+// A file's seam (createSoundtrack track): where the music starts past its silent head, and how long the crossfade over
+// its quiet tail runs, in seconds.
+export const SEAM = { 'music/home.ogg': { lead: 0.76, xf: 1.5 } };
 export const MUSIC_VOLUME = { home: 0.32, run: 0.28, fight: 0.3 };
 export const RADIO_EVERY = { home: [22, 55], run: [14, 38], fight: [40, 90] }; // seconds between transmissions
 const FADE = 2.2;
@@ -152,30 +155,66 @@ export function createSoundtrack(getCtx) {
     if (!out) { out = ctx.createGain(); out.connect(outputOf(ctx)); mus = ctx.createGain(); mus.connect(outputOf(ctx)); applyVol(); }
     return true;
   }
-  function fadeOut(p) {
-    if (!p) return;
-    const t = ctx.currentTime;
-    p.gain.gain.cancelScheduledValues(t); p.gain.gain.setValueAtTime(p.gain.gain.value, t); p.gain.gain.linearRampToValueAtTime(0, t + FADE);
-    setTimeout(() => { p.el.pause(); p.el.removeAttribute('src'); p.el.load(); p.gain.disconnect(); }, FADE * 1000 + 100);
+  // A track: one file, kept once it has played, so a mood that comes back resumes it where it left off. A file in
+  // SEAM loops on two elements crossfading over its edges (home.ogg's silent head and quiet tail), streamed, never
+  // decoded whole; any other loops on its own.
+  const tracks = new Map();
+  function track(file) {
+    if (tracks.has(file)) return tracks.get(file);
+    const seam = SEAM[file], bus = ctx.createGain(), t = { file, bus, els: [], gains: [], cur: 0, crossing: false, mood: null, token: 0 };
+    bus.gain.value = 0; bus.connect(mus);
+    for (let i = 0; i < (seam ? 2 : 1); i++) {
+      const el = new Audio(), g = ctx.createGain();
+      el.loop = !seam; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+      try { ctx.createMediaElementSource(el).connect(g); } catch { return null; }
+      g.gain.value = i === 0 ? 1 : 0; g.connect(bus);
+      el.addEventListener('error', () => { if (missing.has(file)) return; missing.add(file); tracks.delete(file); if (playing === t) { playing = null; music(); } });
+      if (seam) el.addEventListener('timeupdate', () => { if (i === t.cur && !t.crossing && el.duration && el.currentTime >= el.duration - seam.xf) cross(t); });
+      if (seam) el.addEventListener('ended', () => { if (t.crossing && i !== t.cur) { t.crossing = false; el.currentTime = seam.lead; } else if (i === t.cur) { el.currentTime = seam.lead; el.play().catch(() => {}); } }); // the seam done; or a tail that slipped past it (a throttled tab)
+      el.src = file;
+      t.els.push(el); t.gains.push(g);
+    }
+    tracks.set(file, t);
+    return t;
+  }
+  // The seam: the other element starts past the silent head as this one's tail fades.
+  function cross(t) {
+    const seam = SEAM[t.file], a = t.cur, b = 1 - a, A = t.els[a], B = t.els[b], now = ctx.currentTime, left = Math.max(0.05, A.duration - A.currentTime);
+    t.crossing = true;
+    B.currentTime = seam.lead;
+    B.play().catch(() => {});
+    t.gains[a].gain.cancelScheduledValues(now); t.gains[a].gain.setValueAtTime(1, now); t.gains[a].gain.linearRampToValueAtTime(0, now + left);
+    t.gains[b].gain.cancelScheduledValues(now); t.gains[b].gain.setValueAtTime(0, now); t.gains[b].gain.linearRampToValueAtTime(1, now + seam.xf);
+    t.cur = b;
+  }
+  function pauseTrack(t) {
+    if (t.crossing) { // mid-seam: settle on the new element
+      const old = t.els[1 - t.cur]; old.pause(); old.currentTime = SEAM[t.file].lead; t.crossing = false;
+      t.gains[1 - t.cur].gain.cancelScheduledValues(ctx.currentTime); t.gains[1 - t.cur].gain.value = 0;
+      t.gains[t.cur].gain.cancelScheduledValues(ctx.currentTime); t.gains[t.cur].gain.value = 1;
+    }
+    for (const el of t.els) el.pause();
+  }
+  const resumeTrack = (t) => t.els[t.cur].play().catch(() => {});
+  function fadeOut(t) {
+    if (!t) return;
+    const now = ctx.currentTime, g = t.bus.gain, token = ++t.token;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + FADE);
+    setTimeout(() => { if (t.token === token && playing !== t) pauseTrack(t); }, FADE * 1000 + 100); // kept where it is, to resume
+  }
+  function fadeTo(t, mood) {
+    const now = ctx.currentTime, g = t.bus.gain;
+    t.mood = mood; t.token++;
+    g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(MUSIC_VOLUME[mood] ?? 0.3, now + FADE);
   }
   function start(mood) {
-    const files = (MUSIC[mood] || []).filter((f) => !missing.has(f));
-    if (!files.length) return null;
-    const el = new Audio(), gain = ctx.createGain();
-    el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
-    const p = { mood, el, gain, files, i: 0 };
-    const tryNext = () => {
-      if (p.i >= p.files.length) { if (playing === p) playing = null; return; }
-      el.src = p.files[p.i];
-      el.play().catch(() => {});
-    };
-    el.addEventListener('error', () => { missing.add(p.files[p.i]); p.i++; tryNext(); });
-    try { ctx.createMediaElementSource(el).connect(gain); } catch { return null; }
-    gain.gain.value = 0; gain.connect(mus);
-    gain.gain.linearRampToValueAtTime(MUSIC_VOLUME[mood] ?? 0.3, ctx.currentTime + FADE);
-    tryNext();
-    return p;
+    const file = fileFor(mood), t = file && track(file);
+    if (!t) return null;
+    fadeTo(t, mood);
+    if (!(typeof document !== 'undefined' && document.hidden)) resumeTrack(t);
+    return t;
   }
+  let lastMood = 'home'; // a fight with no theme of its own keeps the track that was playing (a run's, at home the home one)
   function music() {
     const should = want.on && want.music;
     if (!should) { fadeOut(playing); playing = null; theme?.stop(THEME_FADE); theme = null; return; }
@@ -188,14 +227,11 @@ export function createSoundtrack(getCtx) {
       return;
     }
     if (!known) { probe().then(() => music()); return; }
-    const mood = want.mood;
-    if (playing && (playing.mood === mood || playing.files[playing.i] === fileFor(mood))) {
-      if (playing.mood !== mood) { // same file, new mood: keep playing, just move the level
-        playing.mood = mood;
-        const t = ctx.currentTime, g = playing.gain.gain;
-        g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(MUSIC_VOLUME[mood] ?? 0.3, t + FADE);
-      }
-      if (playing.el.paused && playing.el.src) playing.el.play().catch(() => {});
+    if (want.mood !== 'fight') lastMood = want.mood;
+    const mood = want.mood === 'fight' ? lastMood : want.mood;
+    if (playing && playing.file === fileFor(mood)) {
+      if (playing.mood !== mood) fadeTo(playing, mood); // same file, new mood: keep playing, just move the level
+      if (playing.els[playing.cur].paused && !(typeof document !== 'undefined' && document.hidden)) resumeTrack(playing);
       return;
     }
     fadeOut(playing);
@@ -356,7 +392,7 @@ export function createSoundtrack(getCtx) {
     const wake = () => { if (want.on && setup()) { music(); radio(); weatherLevel(); applyStreet(); } };
     document.addEventListener('pointerdown', wake, true);
     document.addEventListener('keydown', wake, true);
-    document.addEventListener('visibilitychange', () => { if (!playing) return; if (document.hidden) playing.el.pause(); else if (want.on && want.music) playing.el.play().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { if (!playing) return; if (document.hidden) pauseTrack(playing); else if (want.on && want.music) resumeTrack(playing); });
   }
   return {
     // { on, music, radio, mood }: call whenever any of them might have changed; it's cheap.

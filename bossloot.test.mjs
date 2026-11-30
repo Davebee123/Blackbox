@@ -123,3 +123,13 @@ test('the Codex: a boss\'s page lists its loot table, the odds and the next kill
   assert.match(done, /both found: it drops only as an elite now/);
   assert.doesNotMatch(done, /Next kill/);
 });
+
+test('a boss\'s sure item makes its spoils card, though it drops before the victory line', async () => {
+  const { spoilsOf, wonBatch } = await import('./dist/view.mjs');
+  const s = fresh(1);
+  const events = kill(s, Object.keys(BOSSES).find((b) => sureDrop(b) && !BOSSES[b].raid), 12);
+  const won = events.find((e) => e.type === 'victory'), drop = events.find((e) => e.type === 'drop');
+  assert.ok(won && drop, 'a victory and a drop');
+  assert.ok(drop.id < won.id, 'the drop comes first (combat.mjs finish)');
+  assert.ok(spoilsOf(wonBatch(events, won)).some((r) => r.kind === 'item'), 'the card shows it');
+});

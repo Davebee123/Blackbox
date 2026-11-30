@@ -1379,7 +1379,7 @@ function react(events) {
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
   const fx = canMove();
   if (events.some((e) => e.type === 'engage')) { barsBefore = null; hideSpoils(); fightFrom = events.find((e) => e.type === 'engage').id; }
-  if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh')), ...events.filter((e) => e.id >= won.id || e.type === 'loot')]; dyingUntil = 0; wonBatch = batch; }
+  if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh')), ...V.wonBatch(events, won)]; dyingUntil = 0; wonBatch = batch; }
   // Every damage instance gets its own number, with an icon for its source, one after another in the order
   // they resolved (dmgfx.mjs). Effects minimal or Motion off: all at once, stacked.
   const lvl0 = fxLevel(), stack = !fx || lvl0 === 'minimal', lashing = fx && lvl0 !== 'minimal';
@@ -1966,7 +1966,7 @@ function prepare(abilityId) {
   if (!a) return;
   const wait = active(campaign) && s === campaign ? readyIn(s, abilityId) : 0;
   if (wait) return keyTag(abilityId, wait);
-  let text = abilityId;
+  let text = abilityId === 'spike' ? spikeWord(s) : abilityId; // key 1 types its class's word (Bash, …), as it reads
   if (a.target === 'command') text += ' ';
   if (a.target === 'schedule') text += ' 2 ';
   if (a.target === 'part') text += selected && alive(part(s, selected)) ? ` ${partKey(s, part(s, selected))}` : ' ';

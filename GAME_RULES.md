@@ -3115,9 +3115,11 @@ test, the wire, fight reports and the log (`logs` opens it).
   have theirs. One sound an attack a batch, the biggest hit loudest. Each chip strikes at its own hit, a step before
   the board turns for all but the last. **Places:** each floor and hub has its own quiet loop, and each virus family a sound under
   its fights, adding its attack and break sounds.
-- **Music:** a track on your server and another on a run. Each virus family's fights have their own theme (dark,
-  gritty industrial synthwave, synthesized live): it fades in as the fight starts, builds as the virus breaks, and fades
-  back to the track when the fight is over. It plays a little under the track, on the Music slider.
+- **Music:** a track on your server and another on a run; one that comes back picks up where it left off, and the
+  home track loops on a crossfade. Each virus family's fights have their own theme (dark, gritty industrial synthwave,
+  synthesized live): it fades in as the fight starts, builds as the virus breaks, and fades back to the track when the
+  fight is over. It plays a little under the track, on the Music slider. A fight with no theme (Exfil, Crawler, ICE)
+  keeps the track that was playing.
 - **Graphics** (graphics.mjs): a preset (`graphics auto|quality|balanced|performance`) over the rows that cost looks,
   and the screen's own (Motion, CRT effects, Casing, Window, Grain, the Screen effects' parts). **Auto** reads
   the device on every load: a desktop plays Quality, a phone Balanced. Changing a row by hand (`graphics virus

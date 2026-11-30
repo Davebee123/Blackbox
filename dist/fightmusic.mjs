@@ -65,7 +65,9 @@ function out(bus, node, { rev = 0, del = 0, pan = 0, pumped = false } = {}) {
   if (rev) { const g = ctx.createGain(); g.gain.value = rev; n.connect(g).connect(bus.rev); }
   if (del) { const g = ctx.createGain(); g.gain.value = del; n.connect(g).connect(bus.del); }
 }
-const crush = (n) => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; c[i] = Math.round(x * n) / n; } return c; };
+const crushes = new Map(); // one per depth, like curve: a note no longer builds its own
+const crush = (n) => crushes.get(n) || crushes.set(n, crushOf(n)).get(n);
+const crushOf = (n) => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; c[i] = Math.round(x * n) / n; } return c; };
 // A note: an oscillator through an optional (enveloped) filter and shaper, with an attack/decay envelope.
 function tone(bus, t, f, dur, { type = 'sine', peak = 0.1, a = 0.004, cut = 0, cutTo = 0, q = 1, shape = 0, bits = 0, glideTo = 0, glideFrom = 0, detune = 0, ...send } = {}) {
   const { ctx } = bus, o = ctx.createOscillator(), g = ctx.createGain();

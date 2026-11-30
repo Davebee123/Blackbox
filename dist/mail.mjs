@@ -911,7 +911,7 @@ export function mailCommand(s, text, at = now()) {
   const gains = [
     c.reward.credits && { label: 'Credits', qty: `+${c.reward.credits}`, kind: 'credits', text: `${c.reward.credits} credits` },
     xp && { label: 'XP', qty: `+${xp}`, kind: 'xp', text: `${xp} XP` },
-    repN && { label: `${fname(giver)} rep`, qty: `+${repN}`, kind: 'found', text: `${repN} rep` },
+    repN && { label: `${fname(giver)} rep`, qty: `+${repN}`, kind: 'rep', color: FACTIONS[giver]?.color, text: `${repN} rep` }, // in the faction's colour, like its rep chip
     c.reward.relay && { label: 'Relay', qty: `×${c.reward.relay}`, kind: 'item', text: 'a relay' },
     c.reward.item && { label: 'Protocol', qty: '', kind: 'item', text: 'a protocol' },
     (c.reward.drop || c.reward.daemon) && { label: 'Protocol', qty: '', kind: 'item', text: 'a protocol' },

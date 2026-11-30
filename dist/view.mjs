@@ -1162,7 +1162,7 @@ const THEIRS = new Set(['server-hit', 'encrypt', 'encrypted', 'blind', 'spawn', 
 const MINE_LOG = new Set(['damage', 'broken', 'miss', 'resolved', 'status', 'armor', 'interrupt', 'hold']);
 export function logMarkup(s, limit = 60) {
   const start = s.logs.findLastIndex((e) => e.type === 'intrusion');
-  const lines = s.logs.slice(Math.max(0, start)).filter((e) => e.type !== 'queued').slice(-limit);
+  const lines = s.logs.slice(Math.max(0, start)).filter((e) => e.type !== 'queued' && !(e.type === 'warning' && e.fight && !e.who)).slice(-limit); // your typo shows once, in the notice
   return lines.map((e) => `<li class="${e.who ? 'crew ' : ''}${THEIRS.has(e.type) && !e.who ? 'side-them' : MINE_LOG.has(e.type) || e.who ? 'side-you' : ''}"><span class="c">c${e.cycle}</span><span class="${e.auto === 'daemon' ? 'daemon' : LOG_CLASS[e.type] ?? ''}">${e.who ? `<b class="who">${esc(e.who)}</b> ` : ''}${esc(e.message)}</span></li>`).join('');
 }
 
@@ -3183,6 +3183,9 @@ export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', p
 // What a won fight gave you, as rows for the card over the virus picture.
 // events: everything from the fight (loot from breaks) through the victory batch.
 // Each row: { text (one line, for tests and screen readers), label, qty, kind, pack, rarity, sub }.
+// A won fight's batch for its spoils card: from the victory line on, and what dropped before it in the same batch (a
+// boss's sure item and a jackpot come out before the victory line: combat.mjs finish).
+export const wonBatch = (events, won) => events.filter((e) => e.id >= won.id || ['loot', 'drop', 'collected'].includes(e.type));
 export function spoilsOf(events) {
   const out = [];
   const add = (label, qty, kind, extra = {}) => out.push({ label, qty, kind, pack: false, ...extra, text: extra.text || (qty ? `${qty} ${label}` : label) });
@@ -3207,7 +3210,7 @@ export function spoilsOf(events) {
     } else if (e.type === 'drop') {
       const what = e.item ? itemLabel(e.item) : 'Drop';
       const kind = e.item ? 'item' : what === 'Daemon' ? 'daemon' : 'item';
-      add(what, '', kind, { pack: !!e.pack, rarity: e.item?.rarity, sub: e.item ? statLine(e.item.stats) : '' });
+      add(what, '', kind, { pack: !!e.pack, rarity: e.item ? shownRarity(e.item) : undefined, sub: e.item ? statLine(e.item.stats) : '' });
     } else if (e.type === 'lead') {
       // Say where the trace leads: the server that sent this family, an unknown server, or a hub.
       const m = e.message.match(/(\w+) lead \+(\d+)% \((\d+)%\)/), h = e.message.match(/Unknown (\w+) server past ([^:]+): (\d+)%/), f = e.message.match(/(\S+(?: \S+)?) hub trace (\d+)%/);
@@ -3247,8 +3250,8 @@ const SPOIL_ICON = {
   fast: '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
   score: '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M5 8.2l2 2 4-4.4"/>', // a puzzle room's board, how it went
 };
-const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k] || SPOIL_ICON.item}</svg>`;
-const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}" style="--i:${i}">${spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t" data-decode="${esc(r.label)}">${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null ? `<span class="sp-bar lead"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>` : ''}</span>${r.pack ? '<span class="sp-pack">pack</span>' : ''}<b class="sp-qty">${esc(r.qty)}</b></li>`;
+const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
+const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}">${spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t" data-decode="${esc(r.label)}">${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null ? `<span class="sp-bar lead"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>` : ''}</span>${r.pack ? '<span class="sp-pack">pack</span>' : ''}<b class="sp-qty">${esc(r.qty)}</b></li>`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
