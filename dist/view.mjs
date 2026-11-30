@@ -2888,7 +2888,7 @@ export function homeRing(s) {
   let road = '';
   if (onRoad) {
     const gone = Math.max(0, Math.min(1, 1 - inv.left / Math.max(1, inv.total))), y = rf1(-RTOP + 8 + (RTOP + RC - RB1 - 24) * gone);
-    road = `<g class="road-g"><title>${esc(`${inv.name}: at HOME in ${fmtLeft(inv.left)}`)}</title><line class="road" x1="${RC}" y1="${-RTOP}" x2="${RC}" y2="${RC - RB1 - 8}"/>`
+    road = `<g class="road-g"><title>${esc(`${inv.name}: at HOME in ${fmtLeft(inv.left)}`)}</title>${flowSvg([{ x: RC, y: -RTOP }, { x: RC, y: RC - RB1 - 8 }], 'road', 8, { id: 'hr' })}`
       + `<rect class="mark" x="${RC - 6}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${RC} ${y})"/><text class="eta" x="${RC + 14}" y="${rf1(y + 7)}">${fmtLeft(inv.left)}</text></g>`;
   }
   const r = 63, c = 2 * Math.PI * r;

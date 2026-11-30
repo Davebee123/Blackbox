@@ -12,10 +12,14 @@ import { esc, sweepBlock } from './view.mjs';
 import { PUZZLES, Q, H, P, C, RT, cTwin, twinEdge, rackOf, PROCS, LOCKS, ALPHA, isPuzzle, qTargets, qValue, chaseReach, chaseDanger, trackerTurn, sweepLeft, cellName, dimsOf, rtMask, routeLit, lockLeft, lockGive, cgPlain, cgKnown, cgOpen, cipherOf } from './puzzles.mjs';
 import { hereOf, boardOf, puzzleState, refillAt, addrOf, known } from './floorplan.mjs';
 import { active } from './combat.mjs';
+import { flowSvg } from './flowfx.mjs';
 
 // The panel's view state (never saved): the stand you closed it on, the sweep's mode, the cryptogram's cipher letter.
 export const pzUi = { closed: null, mode: 'ping', sel: null };
 const n1 = (v) => +v.toFixed(1);
+// A dashed outline that flows (flowfx.mjs: clipped pieces slid by a transform), still where motion is off (floorplan.css).
+const ptsOf = (str) => str.split(' ').map((q) => { const [x, y] = q.split(',').map(Number); return { x, y }; });
+const loop = (pts) => [...pts, pts[0]];
 const chip = (x, y, hw, hh, c) => [[x - hw + c, y - hh], [x + hw - c, y - hh], [x + hw, y - hh + c], [x + hw, y + hh - c], [x + hw - c, y + hh], [x - hw + c, y + hh], [x - hw, y + hh - c], [x - hw, y - hh + c]].map(([a, b]) => `${n1(a)},${n1(b)}`).join(' ');
 const VARIANT = { twin: { quarantine: 'Two outbreaks', sweep: 'Two caches', chase: 'Two Trackers', cascade: 'Two racks' }, fast: { quarantine: 'It copies twice' }, noisy: { sweep: 'Noisy cells' } };
 const BOOT = { quarantine: (b) => `isolate /dev/seg0 · ${b.starts.length > 1 ? 'two outbreaks' : b.spread > 1 ? 'worm, fast' : 'worm loose'}`, chase: (b) => `open /den · ${b.h2 != null ? 'two trackers' : 'tracker'} inside`, cascade: (b) => `mount /rack0${cTwin(b.b) ? ' /rack1' : ''} · ${b.b.filter(Boolean).length} charged`, sweep: (b) => `listen /dark0 · ${b.caches.length > 1 ? 'two caches' : 'one cache'}${Object.keys(b.noise).length ? ' · noise' : ''}`,
@@ -71,7 +75,7 @@ export function quarantineSvg(b, tall = false) {
     if (v === Q.INF) nodes += `<circle class="pz-core${b.starts.includes(i) ? ' seed' : ''}" cx="${x}" cy="${y}" r="${b.starts.includes(i) ? 6 : 4.5}"/><circle class="pz-halo" cx="${x}" cy="${y}" r="12"/>`;
     nodes += '</g>';
   });
-  next.forEach((t, k) => { const [x, y] = xy(t.to); marks += `<g class="pz-next" data-pz-next="${t.to}"><polygon points="${chip(x, y, 25, 25, 8)}"/>${next.length > 1 ? `<text x="${x + 21}" y="${y - 17}">${k + 1}</text>` : ''}</g>`; });
+  next.forEach((t, k) => { const [x, y] = xy(t.to); marks += `<g class="pz-next" data-pz-next="${t.to}">${flowSvg(loop(ptsOf(chip(x, y, 25, 25, 8))), 'pz-nl pz-flow', 11, { id: `pn${tall ? 't' : 'w'}` })}${next.length > 1 ? `<text x="${x + 21}" y="${y - 17}">${k + 1}</text>` : ''}</g>`; });
   return `<svg class="pz-svg pz-q ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${W} ${Ht}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="Quarantine board"><g class="pz-traces">${traces}</g><g class="pz-nodes">${nodes}</g><g class="pz-marks">${marks}</g><g class="pz-fx"></g></svg>`;
 }
 const qXY = (i, tall) => { const S = 56, PAD = 32, r = Math.floor(i / Q.cols), c = i % Q.cols; return tall ? [PAD + r * S, PAD + c * S] : [PAD + c * S, PAD + r * S]; };
@@ -137,7 +141,7 @@ export function cascadeNodes(board, live = true, done = false) {
     const [x, y] = xy(i), v = board[i];
     const edge = twin && twinEdge(i);
     if (!v) { nodes += `<g class="pz-n s-empty" data-pz-i="${i}"><rect class="pz-slot" x="${x - 9}" y="${y - 4}" width="18" height="8" rx="1.5"/></g>`; continue; }
-    nodes += `<g class="pz-n v${v}${edge ? ' edge' : ''}" data-pz-i="${i}"${act(`tap ${i}`, `Charge ${v}: discharge it${edge ? '. It also charges its twin on the other rack' : ''}`, live && !done)}><rect class="pz-hit" x="${x - S / 2}" y="${y - S / 2}" width="${S}" height="${S}"/><polygon class="pz-chip" points="${chip(x, y, 27, 27, 8)}"/><polygon class="pz-hair" points="${chip(x, y, 22, 22, 6)}"/>`
+    nodes += `<g class="pz-n v${v}${edge ? ' edge' : ''}" data-pz-i="${i}"${act(`tap ${i}`, `Charge ${v}: discharge it${edge ? '. It also charges its twin on the other rack' : ''}`, live && !done)}><rect class="pz-hit" x="${x - S / 2}" y="${y - S / 2}" width="${S}" height="${S}"/><polygon class="pz-chip" points="${chip(x, y, 27, 27, 8)}"/>${v === 3 ? `<polygon class="pz-hum" points="${chip(x, y, 27, 27, 8)}"/>` : ''}<polygon class="pz-hair" points="${chip(x, y, 22, 22, 6)}"/>`
       + `<text class="pz-num" x="${x}" y="${y + 5}" text-anchor="middle">${v}</text>`
       + [0, 1, 2].map((k) => `<rect class="pz-pip${k < v ? ' on' : ''}" x="${x - 14 + k * 10}" y="${y + 13}" width="8" height="4" rx="1"/>`).join('') + (edge ? `<path class="pz-twin" d="M${x - 6} ${y - 21}h12"/>` : '') + '</g>';
   }
@@ -197,13 +201,13 @@ export function routeSvg(b) {
       if (!(m & (1 << d))) continue;
       const seg = (cls) => `<line class="${cls}" x1="${x}" y1="${y}" x2="${x + RDC[d] * S / 2}" y2="${y + RDR[d] * S / 2}"/>`;
       if (lit) halo += seg('rt-halo'); // (a glow of its own: a filter on a straight line has no area)
-      wire += seg('pz-bed') + seg('rt-wire') + (lit ? seg('rt-flow') : '');
+      wire += seg('pz-bed') + seg('rt-wire') + (lit ? flowSvg([{ x, y }, { x: x + RDC[d] * S / 2, y: y + RDR[d] * S / 2 }], 'rt-flow pz-flow', 14, { id: 'rt' }) : '');
     }
     tiles += `<g class="pz-n rt-tile${lit ? ' on' : ''}" data-pz-i="${i}"${act(`turn ${i}`, `${cellName(b, i)}: turn it`, live)}><rect class="pz-hit" x="${x - S / 2}" y="${y - S / 2}" width="${S}" height="${S}"/><polygon class="pz-chip" points="${chip(x, y, 26, 26, 7)}"/><polygon class="pz-hair" points="${chip(x, y, 21, 21, 5)}"/>`
       + `<g class="rt-w" style="transform-origin:${x}px ${y}px">${halo}${wire}<rect class="rt-via" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1"/></g></g>`;
   });
   const [, sy] = routeXY(b.src * RT.cols), [, ky] = routeXY(b.snk * RT.cols);
-  const lead = (x1, x2, y, cls, flow) => `<line class="rt-halo${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="pz-bed" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="rt-wire lead on${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>${flow ? `<line class="rt-flow${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>` : ''}`;
+  const lead = (x1, x2, y, cls, flow) => `<line class="rt-halo${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="pz-bed" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="rt-wire lead on${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>${flow ? flowSvg([{ x: x1, y }, { x: x2, y }], `rt-flow pz-flow${cls}`, 14, { id: 'rt' }) : ''}`;
   const leads = lead(PX - 30, PX, sy, '', true) + (won ? lead(W - PX, W - PX + 30, ky, ' gold', true) : `<line class="pz-bed" x1="${W - PX}" y1="${ky}" x2="${W - PX + 30}" y2="${ky}"/><line class="rt-wire" x1="${W - PX}" y1="${ky}" x2="${W - PX + 30}" y2="${ky}"/>`);
   const end = (x, y, cls, word) => `<g class="rt-end ${cls}"><polygon class="pz-chip" points="${chip(x, y, 24, 18, 6)}"/><text x="${x}" y="${y + 4}" text-anchor="middle">${word}</text></g>`;
   const ghost = b.done === 'lost' ? `<polyline class="rt-ghost" points="${[[PX - 30, sy], ...b.solution.map(([i]) => routeXY(i)), [W - PX + 30, ky]].map((q) => q.join(',')).join(' ')}"/>` : '';
@@ -236,7 +240,7 @@ export function deadlockSvg(b, tall = false) {
   b.pool.forEach((l, k) => { pool += padlock(G.cx + (k - (b.pool.length - 1) / 2) * 30, G.cy + 10, l, 'free'); });
   if (!b.pool.length && b.done !== 'won') pool += `<text class="dl-none" x="${G.cx}" y="${G.cy + 14}" text-anchor="middle">—</text>`;
   pool += '</g>';
-  return `<svg class="pz-svg dl-svg ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${G.W} ${G.H}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="The processes"><g class="pz-traces"><ellipse class="dl-ring" cx="${G.cx}" cy="${G.cy}" rx="${G.rx}" ry="${G.ry}"/></g>${pool}<g class="pz-nodes">${procs}</g><g class="pz-fx"></g></svg>`;
+  return `<svg class="pz-svg dl-svg ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${G.W} ${G.H}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="The processes"><g class="pz-traces">${flowSvg(Array.from({ length: 33 }, (_, i) => ({ x: G.cx + G.rx * Math.cos((i / 32) * Math.PI * 2), y: G.cy + G.ry * Math.sin((i / 32) * Math.PI * 2) })), 'dl-ring pz-flow', 14, { id: `dl${tall ? 't' : 'w'}` })}</g>${pool}<g class="pz-nodes">${procs}</g><g class="pz-fx"></g></svg>`;
 }
 
 // Cryptogram: wick's note, each letter's cipher under its slot. Click one (or it moves on by itself), then type or tap

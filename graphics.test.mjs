@@ -69,7 +69,7 @@ test('each effect obeys its row', () => {
   assert.match(app, /plusOne: gfx\(\)\.chips/);
   assert.match(app, /toggle\('no-ambient', !gfx\(\)\.ambient\)/);
   assert.match(app, /toggle\('tether-steady', !gfx\(\)\.tether\)/);
-  assert.match(css, /\.tether-steady \.tether\.up \.tt-line \{ animation: none; \}/);
+  assert.match(css, /\.tether-steady \.tether\.up \.tt-line::after \{ content: none; \}/, 'steady: its glow holds, no layer breathing');
   assert.match(css, /\.no-ambient #crt::before \{ display: none; \}/);
   assert.match(sfx, /\.no-ambient #fx-back \.fx-tex/);
   assert.match(read('./dist/virus-art.mjs'), /const motion = canMove\(\) && r !== 'still';/, 'Motion off still wins');

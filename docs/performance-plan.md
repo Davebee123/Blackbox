@@ -89,6 +89,7 @@ it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334
 | A part's dissolve drawn on a canvas | both | landed |
 | The screen's layers merged: the backdrop only while it shows, one glass over the UI (`screenfx.css`, `#crt`) | both, phones most | landed |
 | Audio textures as they sounded at 192 kHz (commit d38e785, held by 034b166) | both | waiting on the A/B pick |
+| Every loop on transform and opacity (batch 18): glows a layer faded by opacity, a sliding gradient a wider layer slid, dashes `flowfx.mjs` pieces, a brightness a dark or light layer; the act break's Strip sampled into keyframes. The protocol board's live trace (`silk-flow`) runs four times, then rests | both | landed |
 
 **Settings (each costs looks):**
 
@@ -98,7 +99,7 @@ it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334
 | Ambient motion: the map's pulses, the rooms' bits and links, the backdrop's drift, the CRT's roll | both | on | on |
 | Part dissolve: all its bits, fewer, or a fade | both | all | fewer |
 | Chip effects: Now and +1, or Now only (about 4%) | both | both columns | both columns |
-| Tether glow: breathing or steady | both | breathing | steady |
+| Tether glow: breathing or steady (breathing: a layer's opacity since batch 18) | both | breathing | steady |
 | Brews: an armed key plays its skill's brew, or just lights (a brew adds 4–10% main thread on a 4×-slowed phone while armed, 40% of it its paused layers; off, none) | phones | on | off |
 | Fight effects level (today's Screen effects: off, subtle, medium, bold) | both | medium | medium |
 
@@ -141,6 +142,7 @@ One session each, started fresh. Measure before and after with `tools/perf/phone
 | 10 | The fight's render reads no layout | `app.js` render, `fitTopbar`, `uiScale`, `casingLookUi`, the board's `.dense` | landed |
 | 11 | The virus picture asks for a frame only when a draw is due | `virus-art.mjs` draw loop | landed |
 | 16 | A paused fight lets the tick rest | `app.js` tickBusy, `wakeTick` | landed |
+| 18 | Loops on transform and opacity; the act break's Strip | the sheets' infinite keyframes, `actbreak.mjs` | landed |
 
 **Batch 1 (landed).** `frame` runs every frame while `tickBusy` holds: a fight, `dirty`, a queued effect, strike or
 level-up, the Tune window, files moving on the map, co-op, or the second after an input. Otherwise a timer runs it when
@@ -349,5 +351,31 @@ layout as big as the paint it saved (18 → 31 ms/s), so the layer stays. Same d
 effects over a boss fight (phone, sound off), paint 25, 26, 28 → 17, 14, 17 ms/s, layout and style level; fights,
 phone boss paint 144, 146 → 135, 141 ms/s (157 → 131, 135 paints a second), regular level; desktop boss 185 → 155
 paints a second. Frames, the main thread, layers and texture memory level. No page errors.
+
+**Batch 18 (landed).** Every infinite animation now animates transform and opacity only (`loops.test.mjs` scans the
+sheets). A glow (the aim preview, a breach, the event cards' dots, the duel bar's edge, a
+fuse chip, a lit skill, a contract's job mark, a part's next pip, an exposed mark, the tether, a lock's loss) is its
+shadows on pseudo-elements cross-faded by opacity; a lit skill lets them past its clip (`overflow: clip` with a margin)
+except while its just-ready sweep runs. A colour or background pulse (the memory pips, a charge about to blow, a waiting
+file) is a copy over it faded by opacity. A sliding gradient (the duel bar's stripes, the hunt's dashes, the pager tile's
+and a ping's sweep) is a layer a period wider slid by a transform inside a clip; NO CARRIER's snow jumps by a transform
+to the same patches. Dashes (the puzzles' next mark, wires and deadlock ring, HOME's road) are `flowfx.mjs` pieces. A
+brightness is a layer: the casing's lamps a dark one over the lamp and their glow a layer (`--glow`, saturate dropped),
+frost and heat the texture at 0.75 with half its light added over it (`plus-lighter`) or two copies cross-faded, at
+brightness 1 when held still; the Breaker pick's crack flash a brighter crack faded out over it. The pager's tray sweep
+and chirp (one-shots) are as they were. Settings: the tether's breathing layer is gone with Tether glow off, Motion off
+or minimal effects; the backdrop's layers hold still with Ambient motion off or subtle Screen effects. The protocol board's live trace (Loadout,
+`silk-flow`) runs four times and rests: its dashes are screen pixels on a board stretched to any shape, so markup
+alone can't place pieces (the designer's pick). **The act break:** every look is sampled once into
+keyframes on one clock (a redraw's new node picks up where it was): the card's red, top line and glow (three sizes)
+are layers' opacities; each word is four copies of its letters (sharp to 6 px blurred by text-shadow, added with
+`plus-lighter`, mixed by variance), each letter spread by a transform; the refill's rows cross-fade their cells with two
+blurred copies (drawn once, `.ab-ghost`), their bars sharp as they fill; the boss's bar thumps by `scaleY` with a
+colour-dodge layer for its brightness; the bits fly by a transform. Matched against main frame by frame (frozen clock):
+the strip within a few levels, the rows' wait and refill close (their bars' track and ticks now sharp while they wait).
+Same day, ports alternated, the cleaner of two rounds, main → branch, main thread ms/s (frames a second): phone Map idle
+75 → 73, rooms map idle 184 → 177, boss 958 (18.0) → 928 (18.6); the act break (byzantine, 7 s) 517 → 463, paint 112 → 48,
+layout 48 → 2, style 66 → 110. Desktop Map 339 → 348 (noise), rooms map 466 → 439, boss 676 (8.6) → 670 (7.9), the act
+break 510 → 466, paint 19 → 11. No page errors.
 
 Not yet measured: breach and campaign, hubs and shops, co-op, the tutorial, the More sheet, a phone on its side.

@@ -5,9 +5,9 @@
 .nocarrier > i { position: absolute; display: block; pointer-events: none; }
 /* The snow: fractal noise, jumping a tile's width each frame. */
 .nc-noise {
-  inset: -60px; opacity: 0.5;
+  inset: -90px; opacity: 0.5;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  background-size: 180px 180px; background-position: 30px 30px;
   animation: nc-snow 0.24s steps(1, end) infinite;
 }
 /* A brighter band rolling down the picture, as a tube that has lost its sync. */
@@ -23,7 +23,7 @@
 .nocarrier.still .nc-roll { display: none; }
 .nocarrier.still.nc-out { opacity: 0; transition: opacity 0.1s; }
 @keyframes nc-in { 0% { opacity: 0; } 25% { opacity: 0.85; } 45% { opacity: 0.25; } 60% { opacity: 1; } 100% { opacity: 1; } }
-@keyframes nc-snow { 0% { background-position: 0 0; } 25% { background-position: -53px 71px; } 50% { background-position: 97px -38px; } 75% { background-position: -121px -109px; } 100% { background-position: 0 0; } }
+@keyframes nc-snow { 0% { transform: none; } 25% { transform: translate(-53px, 71px); } 50% { transform: translate(-83px, -38px); } 75% { transform: translate(59px, 71px); } 100% { transform: none; } } /* -121, -109 and 97 less a tile */
 @keyframes nc-roll { from { transform: translateY(-100%); } to { transform: translateY(560%); } }
 @keyframes nc-word { 0%, 100% { opacity: 1; } 47% { opacity: 0.55; } 50% { opacity: 1; } 83% { opacity: 0.8; } }
 @keyframes nc-out { 0% { opacity: 1; filter: brightness(1); } 30% { opacity: 1; filter: brightness(1.8); } 100% { opacity: 0; filter: brightness(1); } }
