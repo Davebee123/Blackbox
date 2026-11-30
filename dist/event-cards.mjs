@@ -80,7 +80,7 @@ function hunt(s, ev) {
   const L = hackerLevel(s), base = ev.base ?? ev.level - (ev.hop || 0);
   const stops = ev.path.map((id, i) => {
     const st = i < ev.hop ? 'past' : i === ev.hop ? 'here' : i === ev.hop + 1 ? 'next' : 'later', lv = Math.min(CONFIG.maxMobLevel, base + i, L + HUNT.cap);
-    return `<li class="hn-stop ${st}" title="${esc(`${placeOf(s, id)?.name || 'A server'}: level ${lv}, pay ×${HUNT.mult[i]}`)}"><i class="hn-dot">${i === ev.hop ? glyph('kill') : ''}</i><b>×${HUNT.mult[i]}</b><small>lv ${lv}</small></li>`;
+    return `<li class="hn-stop ${st}" title="${esc(`${placeOf(s, id)?.name || 'A server'}: level ${lv}, pay ×${HUNT.mult[i]}`)}">${st === 'here' ? '<i class="hn-flow" aria-hidden="true"><i></i></i>' : ''}<i class="hn-dot">${i === ev.hop ? glyph('kill') : ''}</i><b>×${HUNT.mult[i]}</b><small>lv ${lv}</small></li>`;
   }).join('');
   const last = ev.hop >= HUNT.hops, here = placeOf(s, ev.loc)?.name || '';
   return shell(s, ev, {

@@ -688,6 +688,9 @@ pre[aria-hidden="true"] { max-height: none; overflow: visible; }
 /* Flowing dashes (flowfx.mjs): each piece slides by a transform, so the graphics card runs it. A container's
    .no-ambient stops them all. */
 @keyframes flow-run { to { transform: translateX(var(--p)); } }
+/* A glow that breathes: its shadows on layers, cross-faded by opacity (docs/performance-plan.md): one lit at the half, one out. */
+@keyframes glow-in { 50% { opacity: 1; } }
+@keyframes glow-out { 50% { opacity: 0; } }
 .flow-run { animation: flow-run var(--flow-t, 1s) linear infinite; }
 .no-ambient .flow-run { animation: none; }
 .mlink.ghost { stroke: rgba(241, 185, 47, 0.2); stroke-dasharray: 1 5; }
@@ -830,13 +833,13 @@ details summary { font-size: 13px; }
 .pmark .glyph { width: 11px; height: 11px; margin: 0; }
 .pmark.m-burn { color: #ff8c3d; border-color: rgba(255, 140, 61, 0.55); background: rgba(255, 140, 61, 0.1); }
 .pmark.m-helper { color: var(--daemon); border-color: rgba(195, 166, 255, 0.5); background: rgba(195, 166, 255, 0.1); }
-.pmark.m-exposed { animation: pmark-in 0.35s ease-out, pmark-pulse 1.6s ease-in-out 0.35s infinite; }
+.pmark.m-exposed { position: relative; }
+.pmark.m-exposed::after { content: ''; position: absolute; inset: -1px; border-radius: 3px; box-shadow: 0 0 6px rgba(127, 209, 199, 0.7); opacity: 0; pointer-events: none; animation: glow-in 1.6s ease-in-out 0.35s infinite; }
 @keyframes pmark-in { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes pmark-pulse { 50% { box-shadow: 0 0 6px rgba(127, 209, 199, 0.7); } }
 .bpart.m-exposed .part-bar > span:first-child { background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.28) 0 3px, transparent 3px 7px); }
 .bpart.m-exposed .part-bar { box-shadow: 0 0 0 1px rgba(127, 209, 199, 0.6); }
-@media (prefers-reduced-motion: reduce) { .pmark, .pmark.m-exposed { animation: none; } }
-body.no-motion .pmark, body.no-motion .pmark.m-exposed { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pmark, .pmark.m-exposed::after { animation: none; } }
+body.no-motion .pmark, body.no-motion .pmark.m-exposed::after { animation: none; }
 .fx-daemon { animation: fx-daemon 0.5s ease-out; }
 @keyframes fx-daemon { 0% { background: rgba(195, 166, 255, 0.22); } 100% { background: transparent; } }
 .fx-good { animation: fx-good 0.6s ease-out; }
@@ -1249,11 +1252,11 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .knob:hover { border: 0; filter: brightness(1.2); }
 #casing .lamps { display: flex; gap: 14px; align-items: center; }
 .lamp { display: flex; align-items: center; gap: 5px; }
-.lamp i { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4a4540, #1a1816); box-shadow: inset 0 0 0 1px #0c0b0a; transition: background 0.4s, box-shadow 0.4s; }
-.lamp.on i { background: radial-gradient(circle at 40% 35%, #ffe7a0, #f1b92f 45%, #7e5311); box-shadow: 0 0 8px 2px rgba(241, 185, 47, 0.55); }
-.lamp.low i { background: radial-gradient(circle at 40% 35%, #b98d2a, #6e5214 60%, #3a2c0c); box-shadow: 0 0 4px 1px rgba(241, 185, 47, 0.25); }
-.lamp.hot i { background: radial-gradient(circle at 40% 35%, #ffc2b0, #ff5b3d 45%, #7a1d0d); box-shadow: 0 0 8px 2px rgba(255, 91, 61, 0.55); }
-.lamp.you i { background: radial-gradient(circle at 40% 35%, #d8fff9, #7fd1c7 45%, #245f58); box-shadow: 0 0 8px 2px rgba(127, 209, 199, 0.45); }
+.lamp i { width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4a4540, #1a1816); --glow: inset 0 0 0 1px #0c0b0a; box-shadow: var(--glow); transition: background 0.4s, box-shadow 0.4s; } /* --glow: a blinking lamp's glow is a layer (screenfx.css) */
+.lamp.on i { background: radial-gradient(circle at 40% 35%, #ffe7a0, #f1b92f 45%, #7e5311); --glow: 0 0 8px 2px rgba(241, 185, 47, 0.55); box-shadow: var(--glow); }
+.lamp.low i { background: radial-gradient(circle at 40% 35%, #b98d2a, #6e5214 60%, #3a2c0c); --glow: 0 0 4px 1px rgba(241, 185, 47, 0.25); box-shadow: var(--glow); }
+.lamp.hot i { background: radial-gradient(circle at 40% 35%, #ffc2b0, #ff5b3d 45%, #7a1d0d); --glow: 0 0 8px 2px rgba(255, 91, 61, 0.55); box-shadow: var(--glow); }
+.lamp.you i { background: radial-gradient(circle at 40% 35%, #d8fff9, #7fd1c7 45%, #245f58); --glow: 0 0 8px 2px rgba(127, 209, 199, 0.45); box-shadow: var(--glow); }
 .lamp.on, .lamp.hot, .lamp.you { color: var(--case-ink-on, #8a8378); }
 /* new terminal lines type themselves in */
 .shell-on li.typed { animation: type-in 0.3s steps(16, end) both; }
@@ -1387,9 +1390,14 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .hud-id > * { flex-shrink: 0; }
 .hud-id .tag { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* A lit proc key: it glows while its window is open. */
-.ability.lit { border-color: var(--gold, #ffd85c); box-shadow: 0 0 0 1px rgba(255, 216, 92, 0.6), 0 0 16px rgba(255, 216, 92, 0.45); animation: lit-pulse 1.2s ease-in-out infinite; }
-@keyframes lit-pulse { 50% { box-shadow: 0 0 0 1px rgba(255, 216, 92, 0.9), 0 0 24px rgba(255, 216, 92, 0.65); } }
-.no-motion .ability.lit { animation: none; }
+.ability.lit { border-color: var(--gold, #ffd85c); box-shadow: 0 0 0 1px rgba(255, 216, 92, 0.6), 0 0 16px rgba(255, 216, 92, 0.45); }
+/* Its glow breathes on two layers, cross-faded by opacity, let out past the button's clip (held still while just-ready's sweep has them). */
+.ability.lit:not(.just-ready) { box-shadow: none; overflow: clip; overflow-clip-margin: 28px; }
+.ability.lit:not(.just-ready) .charge { border-bottom-left-radius: 3px; }
+.ability.lit:not(.just-ready)::before, .ability.lit:not(.just-ready)::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
+.ability.lit:not(.just-ready)::before { box-shadow: 0 0 0 1px rgba(255, 216, 92, 0.6), 0 0 16px rgba(255, 216, 92, 0.45); animation: glow-out 1.2s ease-in-out infinite; }
+.ability.lit:not(.just-ready)::after { box-shadow: 0 0 0 1px rgba(255, 216, 92, 0.9), 0 0 24px rgba(255, 216, 92, 0.65); opacity: 0; animation: glow-in 1.2s ease-in-out infinite; }
+.no-motion .ability.lit::before, .no-motion .ability.lit::after { animation: none; }
 /* A situational key whose moment is on the board (situations.mjs): an amber edge; the moment is in its tooltip. */
 .ability.moment { border-color: rgba(241, 185, 47, 0.75); box-shadow: inset 0 0 0 1px rgba(241, 185, 47, 0.35); }
 /* A key a landed tell knocked offline (tells.mjs). */
@@ -2028,7 +2036,7 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template
 .silk-board { --bx: 18px; --by: 16px; position: relative; display: grid; grid-template-columns: 36% 6% 16% 6% 36%; grid-template-rows: repeat(3, 1fr); padding: var(--by) var(--bx); border-radius: 8px; background: #0c0905; border: 1px solid var(--line); }
 .silk-traces { position: absolute; top: var(--by); left: var(--bx); width: calc(100% - 2 * var(--bx)); height: calc(100% - 2 * var(--by)); overflow: visible; pointer-events: none; }
 .silk-trace { fill: none; stroke: #5a3f15; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.silk-trace.live { stroke: var(--amber); stroke-dasharray: 8 10; animation: silk-flow 1s linear infinite; }
+.silk-trace.live { stroke: var(--amber); stroke-dasharray: 8 10; animation: silk-flow 1s linear 4; } /* four runs, then it rests (a stroke-dashoffset loop repaints the board) */
 .silk-trace.off { opacity: 0.35; }
 @keyframes silk-flow { to { stroke-dashoffset: -18; } }
 .silk-rig { position: relative; z-index: 1; grid-column: 3; grid-row: 1 / 4; align-self: center; display: grid; place-content: center; gap: 4px; height: 50%; min-height: 120px; padding: 10px 6px; text-align: center; background: #15100a; border: 1.5px solid rgba(127, 209, 199, 0.6); border-radius: 10px; }
@@ -2352,10 +2360,14 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .aim.you { color: var(--you); background: #1d3532; box-shadow: inset 0 0 0 1px rgba(127, 209, 199, 0.55); }
 .aim.crew { color: var(--daemon); background: #2c2440; box-shadow: inset 0 0 0 1px rgba(195, 166, 255, 0.5); }
 /* Your avatar previewing the command you're typing: dashed, breathing; red if it wouldn't go through. */
-.aim.you.preview { box-shadow: 0 0 0 1px var(--you), 0 0 10px rgba(127, 209, 199, 0.5); outline: 1px dashed var(--you); outline-offset: 2px; animation: aim-preview 1.1s ease-in-out infinite; }
-.aim.you.preview.bad { color: var(--hot); background: rgba(255, 91, 61, 0.12); box-shadow: 0 0 0 1px var(--hot); outline-color: var(--hot); animation: none; }
-@keyframes aim-preview { 50% { box-shadow: 0 0 0 1px var(--you), 0 0 16px rgba(127, 209, 199, 0.8); } }
-.no-motion .aim.you.preview { animation: none; }
+.aim { position: relative; }
+.aim.you.preview { box-shadow: 0 0 0 1px var(--you); outline: 1px dashed var(--you); outline-offset: 2px; }
+.aim.you.preview::before, .aim.you.preview::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; pointer-events: none; }
+.aim.you.preview::before { box-shadow: 0 0 10px rgba(127, 209, 199, 0.5); animation: glow-out 1.1s ease-in-out infinite; }
+.aim.you.preview::after { box-shadow: 0 0 16px rgba(127, 209, 199, 0.8); opacity: 0; animation: glow-in 1.1s ease-in-out infinite; }
+.aim.you.preview.bad { color: var(--hot); background: rgba(255, 91, 61, 0.12); box-shadow: 0 0 0 1px var(--hot); outline-color: var(--hot); }
+.aim.you.preview.bad::before, .aim.you.preview.bad::after { content: none; }
+.no-motion .aim.you.preview::before, .no-motion .aim.you.preview::after { animation: none; }
 /* Hit effects (hitfx.mjs), on a layer over the board: the strike lands on the part's own cell in
    the shooter's colour (flash, slash, jolt); a crit slashes twice; a chit flashes white; a miss shakes. */
 #hitfx { position: absolute; pointer-events: none; z-index: 3; overflow: visible; }
@@ -2432,11 +2444,15 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .comms-head .p-acts { display: flex; gap: 10px; }
 
 /* A breach: the Integrity meter flashes red and its BREACH badge pulses (app.js pings every 15 s). */
-.meter-integrity.breaching { outline: 2px solid var(--hot); outline-offset: 3px; border-radius: 3px; animation: breach-flash 1s ease-in-out infinite; }
+.meter-integrity.breaching { position: relative; border-radius: 3px; }
+/* Its ring (an outline 3px out) and its glow, each a layer faded by opacity. */
+.meter-integrity.breaching::before, .meter-integrity.breaching::after { content: ''; position: absolute; pointer-events: none; }
+.meter-integrity.breaching::before { inset: -5px; border: 2px solid var(--hot); border-radius: 0; animation: breach-ring 1s ease-in-out infinite; }
+.meter-integrity.breaching::after { inset: 0; border-radius: 3px; box-shadow: 0 0 14px rgba(255, 91, 61, 0.5); opacity: 0; animation: glow-in 1s ease-in-out infinite; }
 .meter-integrity.breaching .meter-note { background: var(--hot); color: #fff; font-weight: 700; animation: breach-badge 1s steps(1) infinite; }
-@keyframes breach-flash { 50% { outline-color: rgba(255, 91, 61, 0.25); box-shadow: 0 0 14px rgba(255, 91, 61, 0.5); } }
+@keyframes breach-ring { 50% { opacity: 0.25; } }
 @keyframes breach-badge { 50% { opacity: 0.55; } }
-.no-motion .meter-integrity.breaching, .no-motion .meter-integrity.breaching .meter-note { animation: none; }
+.no-motion .meter-integrity.breaching::before, .no-motion .meter-integrity.breaching::after, .no-motion .meter-integrity.breaching .meter-note { animation: none; }
 
 /* A skill's cooldown badge (Skills & Talents). */
 .stag.cd { color: var(--text); border-color: var(--line-strong, rgba(241, 185, 47, 0.3)); font-variant-numeric: tabular-nums; }
@@ -2698,13 +2714,15 @@ body.phase-wait .cmdline, body.phase-wait #command-input { box-shadow: 0 0 0 1px
 .pm-kick { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); font-size: 14px; line-height: 1; cursor: pointer; border-radius: 3px; }
 .pm-kick:hover { color: var(--bad, #e66); background: rgba(255,255,255,0.06); }
 /* A found server's Connect: memory now → after (new slots outlined bright; past the cap, red). */
-.mem-join i.add { border-color: var(--amber); background: rgba(241, 185, 47, 0.25); animation: memadd 1.2s ease-in-out infinite; }
+.mem-join i.add, .mem-join i.take { position: relative; }
+.mem-join i.add { border-color: var(--amber); background: rgba(241, 185, 47, 0.25); }
+.mem-join i.add::after, .mem-join i.take::after { content: ''; position: absolute; inset: 0; border-radius: 1px; pointer-events: none; }
+.mem-join i.add::after { background: rgba(241, 185, 47, 0.467); opacity: 0; animation: glow-in 1.2s ease-in-out infinite; } /* over the 0.25: 0.6 at the half */
 .mem-join i.x { border-color: var(--bad, #e66); background: rgba(230, 102, 102, 0.35); }
 .mem-join.over small b { color: var(--bad, #e66); }
 .mem-join small { margin-left: 4px; } .mem-join .mj-to { margin: 0 3px; color: var(--dim); } .mem-join small b { color: var(--text); }
 .mem-card.asking .srv-slots { outline: 1px solid rgba(241, 185, 47, 0.35); border-radius: 4px; padding: 4px 6px; }
-@keyframes memadd { 50% { background: rgba(241, 185, 47, 0.6); } }
-@media (prefers-reduced-motion: reduce) { .mem-join i.add { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mem-join i.add::after { animation: none; } }
 /* A locked row: dimmed. */
 .craft-list li.locked > span { opacity: 0.55; }
 /* Installing a harvester on an outpost: slots, then one row per harvester in the rack. */
@@ -2784,11 +2802,11 @@ body.phase-wait .cmdline, body.phase-wait #command-input { box-shadow: 0 0 0 1px
 .st.st-land { animation: st-land 0.45s ease-out; }
 @keyframes st-land { 0% { transform: scale(1.25); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
 /* A run listing: a virus or guarded folder that counts for a contract gets a small marker. */
-.ls-job { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; color: var(--amber); vertical-align: middle; cursor: help; animation: ls-job 2.4s ease-in-out infinite; filter: drop-shadow(0 0 3px rgba(241, 185, 47, 0.5)); }
+.ls-job { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 6px; color: var(--amber); vertical-align: middle; cursor: help; position: relative; filter: drop-shadow(0 0 3px rgba(241, 185, 47, 0.5)); }
+.ls-job::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 8px rgba(241, 185, 47, 0.55); opacity: 0; pointer-events: none; animation: glow-in 2.4s ease-in-out infinite; }
 .ls-job .glyph { width: 17px; height: 17px; }
 .ls-job .glyph * { stroke-width: 1.9; }
-@keyframes ls-job { 50% { box-shadow: 0 0 8px rgba(241, 185, 47, 0.55); } }
-@media (prefers-reduced-motion: reduce) { .ls-job { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ls-job::after { animation: none; } }
 /* A run's Leads panel: the terminal on the left, every trace in progress on the right. */
 .net-body { flex: 1; min-height: 0; display: flex; }
 .net-body > .term { flex: 1; min-width: 0; }
@@ -2995,9 +3013,9 @@ button.mk-row.open { background: rgba(241, 185, 47, 0.08); border-bottom-color: 
 .fx-miss.crew { color: #c9b8ff; }
 @keyframes fx-miss { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8) rotate(-8deg); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-8deg); } 70% { opacity: 1; transform: translate(-50%, -55%) scale(1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-50%, -75%) scale(0.95) rotate(-8deg); } }
 @keyframes fx-miss-line { to { transform: scaleX(1); } }
-.mem-join i.take { border-color: var(--amber); background: rgba(241, 185, 47, 0.35); animation: memtake 1.1s ease-in-out infinite; }
-@keyframes memtake { 50% { background: transparent; } }
-@media (prefers-reduced-motion: reduce) { .mem-join i.take { animation: none; background: transparent; border-style: dashed; } }
+.mem-join i.take { border-color: var(--amber); }
+.mem-join i.take::after { background: rgba(241, 185, 47, 0.35); animation: glow-out 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .mem-join i.take { border-style: dashed; } .mem-join i.take::after { content: none; } }
 .tag.fw-ver { color: var(--you); border-color: var(--you); cursor: help; }
 
 /* A button with a price: the label, a divider, then icon + number for each thing it takes. */
@@ -3405,14 +3423,22 @@ details.map-pick { pointer-events: auto; }
 /* Breaker, Fracture: cracks open across the border one at a time and throw chips; the third shatters it clean. */
 [data-pick-class='breaker'] > .pk-fx::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 1px #fff3c4, 0 0 34px rgba(255, 216, 110, 0.9); opacity: 0; animation: fx-shatter 3.6s ease-out infinite; } /* the flash as it shatters: a shadow that fades, so the compositor runs it */
 [data-pick-class='breaker'] .pk-fx i:nth-child(-n + 3) { display: block; width: 14px; height: 26px; margin-left: -7px; opacity: 0; }
-[data-pick-class='breaker'] .pk-fx i:nth-child(-n + 3)::before { content: ''; position: absolute; left: 4px; top: 11px; width: 6px; height: 4px; background: #0b0703; } /* the break in the line */
-[data-pick-class='breaker'] .pk-fx i:nth-child(-n + 3)::after { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 26'%3E%3Cpolyline points='6,0 9,7 5,12 10,18 7,26' fill='none' stroke='%23ffd86e' stroke-width='1.6' stroke-linejoin='bevel'/%3E%3Cpolyline points='9,7 12,9' fill='none' stroke='%23ffd86e' stroke-width='1.2'/%3E%3Cpolyline points='5,12 2,15' fill='none' stroke='%23ffd86e' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0 3px var(--amber)); }
+[data-pick-class='breaker'] .pk-fx i:nth-child(-n + 3) { background: linear-gradient(#0b0703, #0b0703) 4px 11px / 6px 4px no-repeat; } /* the break in the line */
+[data-pick-class='breaker'] .pk-fx i:nth-child(-n + 3)::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 26'%3E%3Cpolyline points='6,0 9,7 5,12 10,18 7,26' fill='none' stroke='%23ffd86e' stroke-width='1.6' stroke-linejoin='bevel'/%3E%3Cpolyline points='9,7 12,9' fill='none' stroke='%23ffd86e' stroke-width='1.2'/%3E%3Cpolyline points='5,12 2,15' fill='none' stroke='%23ffd86e' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0 3px var(--amber)); }
 [data-pick-class='breaker'] .pk-fx i:nth-child(1) { top: -12px; left: 31%; animation: fx-cr1 3.6s linear infinite; }
 [data-pick-class='breaker'] .pk-fx i:nth-child(2) { bottom: -12px; left: 58%; animation: fx-cr2 3.6s linear infinite; }
 [data-pick-class='breaker'] .pk-fx i:nth-child(3) { top: -12px; left: 84%; animation: fx-cr3 3.6s linear infinite; }
-@keyframes fx-cr1 { 0% { opacity: 0; } 1% { opacity: 1; filter: brightness(1.8); } 8%, 75% { opacity: 1; filter: none; } 80%, 100% { opacity: 0; } }
-@keyframes fx-cr2 { 0%, 22% { opacity: 0; } 23% { opacity: 1; filter: brightness(1.8); } 30%, 75% { opacity: 1; filter: none; } 80%, 100% { opacity: 0; } }
-@keyframes fx-cr3 { 0%, 45% { opacity: 0; } 46% { opacity: 1; filter: brightness(1.8); } 53%, 75% { opacity: 1; filter: none; } 80%, 100% { opacity: 0; } }
+@keyframes fx-cr1 { 0% { opacity: 0; } 1%, 75% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes fx-cr2 { 0%, 22% { opacity: 0; } 23%, 75% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes fx-cr3 { 0%, 45% { opacity: 0; } 46%, 75% { opacity: 1; } 80%, 100% { opacity: 0; } }
+/* As each opens it flashes (brightness 1.8): the crack in its flash colours over it, faded out by opacity. */
+[data-pick-class='breaker'] .pk-fx i:nth-child(-n + 3)::after { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 26'%3E%3Cfilter id='g' x='-1' y='-1' width='3' height='3'%3E%3CfeDropShadow dx='0' dy='0' stdDeviation='1.5' flood-color='%23ffff55'/%3E%3C/filter%3E%3Cg fill='none' stroke='%23ffffc6' filter='url(%23g)'%3E%3Cpolyline points='6,0 9,7 5,12 10,18 7,26' stroke-width='1.6' stroke-linejoin='bevel'/%3E%3Cpolyline points='9,7 12,9' stroke-width='1.2'/%3E%3Cpolyline points='5,12 2,15' stroke-width='1.2'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat; opacity: 0; }
+[data-pick-class='breaker'] .pk-fx i:nth-child(1)::after { animation: fx-cr1-lit 3.6s linear infinite; }
+[data-pick-class='breaker'] .pk-fx i:nth-child(2)::after { animation: fx-cr2-lit 3.6s linear infinite; }
+[data-pick-class='breaker'] .pk-fx i:nth-child(3)::after { animation: fx-cr3-lit 3.6s linear infinite; }
+@keyframes fx-cr1-lit { 0%, 1% { opacity: 1; } 8%, 100% { opacity: 0; } }
+@keyframes fx-cr2-lit { 0%, 23% { opacity: 1; } 30%, 100% { opacity: 0; } }
+@keyframes fx-cr3-lit { 0%, 46% { opacity: 1; } 53%, 100% { opacity: 0; } }
 @keyframes fx-shatter { 0%, 75% { opacity: 0; } 76% { opacity: 1; } 92%, 100% { opacity: 0; } }
 /* the chips: two from each crack as it opens */
 [data-pick-class='breaker'] .pk-fx i:nth-child(n + 9) { display: block; width: 3px; height: 3px; background: #ffd86e; box-shadow: 0 0 4px var(--amber); opacity: 0; animation: fx-chip 3.6s ease-out infinite; }
@@ -3619,12 +3645,19 @@ details.map-pick { pointer-events: auto; }
 .fd-you i { width: 3px; height: 9px; background: var(--you); opacity: 0.85; }
 .fd-vs { grid-row: 1; grid-column: 1 / -1; z-index: 1; place-self: center; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; font: italic 600 10px var(--mono); letter-spacing: 0.5px; text-transform: uppercase; color: var(--bright); background: var(--inset); border: 1px solid var(--line-strong); border-radius: 50%; box-shadow: 0 0 0 3px var(--inset); pointer-events: none; }
 .fd-bar { --p: 50%; position: relative; grid-area: 2 / 1 / 3 / -1; height: 12px; margin: 2px 0; background: #0c0905; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-.fd-seg { position: absolute; top: 0; bottom: 0; background-size: 12px 12px; }
-.fd-seg.sa { left: 0; width: var(--p); border-radius: 2px 0 0 2px; background-color: var(--ca); background-image: repeating-linear-gradient(-55deg, rgba(0, 0, 0, 0.22) 0 3px, transparent 3px 6px); animation: fd-flow-a 1.2s linear infinite var(--ph, 0s); }
-.fd-seg.sb { left: var(--p); right: 0; border-radius: 0 2px 2px 0; background-color: var(--cb); background-image: repeating-linear-gradient(55deg, rgba(0, 0, 0, 0.22) 0 3px, transparent 3px 6px); animation: fd-flow-b 1.2s linear infinite var(--ph, 0s); }
+.fd-seg { position: absolute; top: 0; bottom: 0; overflow: hidden; }
+.fd-seg.sa { left: 0; width: var(--p); border-radius: 2px 0 0 2px; background-color: var(--ca); }
+.fd-seg.sb { left: var(--p); right: 0; border-radius: 0 2px 2px 0; background-color: var(--cb); }
+/* Its stripes flow: a layer a tile wider, slid a tile by a transform. */
+.fd-seg::before { content: ''; position: absolute; top: 0; bottom: 0; left: -12px; right: -12px; background-size: 12px 12px; animation: fd-flow-a 1.2s linear infinite var(--ph, 0s); }
+.fd-seg.sa::before { background-image: repeating-linear-gradient(-55deg, rgba(0, 0, 0, 0.22) 0 3px, transparent 3px 6px); }
+.fd-seg.sb::before { background-image: repeating-linear-gradient(55deg, rgba(0, 0, 0, 0.22) 0 3px, transparent 3px 6px); animation-name: fd-flow-b; }
 .fd-bar.lead-a .sb, .fd-bar.lead-b .sa { filter: brightness(0.7); }
 .fd-mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--bright); opacity: 0.35; }
-.fd-edge { position: absolute; left: var(--p); top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff3c4; border-radius: 1px; box-shadow: 0 0 6px 2px rgba(255, 243, 196, 0.55); animation: fd-clash 1.2s ease-in-out infinite var(--ph, 0s); }
+.fd-edge { position: absolute; left: var(--p); top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff3c4; border-radius: 1px; box-shadow: 0 0 4px 1px rgba(255, 243, 196, 0.45); }
+.fd-edge::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 12px 4px rgba(255, 243, 196, 0.9); opacity: 0; pointer-events: none; animation: glow-in 1.2s ease-in-out infinite var(--ph, 0s); }
+@media (prefers-reduced-motion: reduce) { .fd-edge { box-shadow: 0 0 6px 2px rgba(255, 243, 196, 0.55); } }
+.no-motion .fd-edge { box-shadow: 0 0 6px 2px rgba(255, 243, 196, 0.55); }
 .fd-edge.up::before, .fd-edge.down::before { content: ''; position: absolute; top: -6px; border: 3px solid transparent; }
 .fd-edge.up::before { left: 3px; border-left: 5px solid #fff3c4; border-right-width: 0; }
 .fd-edge.down::before { right: 3px; border-right: 5px solid #fff3c4; border-left-width: 0; }
@@ -3634,9 +3667,8 @@ details.map-pick { pointer-events: auto; }
 .fd-won { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding-top: 5px; border-top: 1px dashed var(--line); cursor: help; }
 .fd-rw.fd-b .fd-won { justify-self: end; }
 .fd-won > .glyph { width: 12px; height: 12px; margin: 0; color: var(--muted); }
-@keyframes fd-clash { 0%, 100% { box-shadow: 0 0 4px 1px rgba(255, 243, 196, 0.45); } 50% { box-shadow: 0 0 12px 4px rgba(255, 243, 196, 0.9); } }
-@keyframes fd-flow-a { to { background-position: 12px 0; } }
-@keyframes fd-flow-b { to { background-position: -12px 0; } }
+@keyframes fd-flow-a { to { transform: translateX(12px); } }
+@keyframes fd-flow-b { to { transform: translateX(-12px); } }
 
 /* Bounty hunt: its route, a dot a server (past dim, the quarry's ringed, the next dashed), the pay rung and level under each. */
 .hn-route { list-style: none; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 0; padding: 2px 0 0; }
@@ -3644,18 +3676,26 @@ details.map-pick { pointer-events: auto; }
 .hn-stop::before { content: ''; position: absolute; top: 10px; left: 50%; width: 100%; height: 2px; margin-top: -1px; background: var(--line-strong); }
 .hn-stop:last-child::before { display: none; }
 .hn-stop.past::before { background: color-mix(in srgb, var(--ec) 45%, transparent); }
-.hn-stop.here::before { background: repeating-linear-gradient(90deg, var(--ec) 0 5px, transparent 5px 9px); background-size: 9px 2px; animation: hn-flow 0.8s linear infinite var(--ph, 0s); }
+/* Here the line is dashes, flowing on (event-cards.mjs .hn-flow): a dash wider than the line, slid a dash by a transform inside its clip. */
+.hn-stop.here::before { background: none; }
+.hn-flow { position: absolute; top: 10px; left: 50%; width: 100%; height: 2px; margin-top: -1px; overflow: hidden; pointer-events: none; }
+.hn-stop:last-child .hn-flow { display: none; }
+.hn-flow > i { position: absolute; top: 0; bottom: 0; left: -9px; right: 0; background: repeating-linear-gradient(90deg, var(--ec) 0 5px, transparent 5px 9px); background-size: 9px 2px; animation: hn-flow 0.8s linear infinite var(--ph, 0s); }
 .hn-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--line-strong); border-radius: 50%; background: var(--inset); transform: scale(0.6); }
 .hn-stop.past .hn-dot { background: color-mix(in srgb, var(--ec) 45%, var(--inset)); border-color: transparent; }
 .hn-stop.next .hn-dot { border-style: dashed; border-color: var(--ec); transform: scale(0.75); }
-.hn-stop.here .hn-dot { transform: none; color: var(--ec); border-color: var(--ec); box-shadow: 0 0 10px color-mix(in srgb, var(--ec) 55%, transparent); animation: evc-glow 2.4s ease-in-out infinite var(--ph, 0s); }
+.hn-stop.here .hn-dot { transform: none; color: var(--ec); border-color: var(--ec); box-shadow: 0 0 10px color-mix(in srgb, var(--ec) 55%, transparent); }
+.hn-stop.here .hn-dot::before, .hn-stop.here .hn-dot::after, .cr-pkt::before, .cr-pkt::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; }
+.cr-pkt::before, .cr-pkt::after { inset: -1px; }
+.hn-stop.here .hn-dot::before, .cr-pkt::before { box-shadow: 0 0 10px color-mix(in srgb, var(--ec) 55%, transparent); animation: glow-out 2.4s ease-in-out infinite var(--ph, 0s); }
+.hn-stop.here .hn-dot::after, .cr-pkt::after { box-shadow: 0 0 2px color-mix(in srgb, var(--ec) 30%, transparent); opacity: 0; animation: glow-in 2.4s ease-in-out infinite var(--ph, 0s); }
 .hn-dot .glyph { width: 12px; height: 12px; margin: 0; }
 .hn-stop b { font-weight: 600; color: var(--muted); }
 .hn-stop.past b, .hn-stop.past small { opacity: 0.6; }
 .hn-stop.here b { color: var(--bright); font-size: 13px; }
 .hn-stop.here small { color: var(--ec); }
 .hn-stop small { font-size: 10px; }
-@keyframes hn-flow { to { background-position: 9px 0; } }
+@keyframes hn-flow { to { transform: translateX(9px); } }
 
 /* Courier: the packet on its line through your server, as far along as its time is gone. */
 .cr-line { --at: 0%; position: relative; height: 26px; margin: 0 4px; cursor: help; }
@@ -3664,7 +3704,7 @@ details.map-pick { pointer-events: auto; }
 .cr-line::before { content: ''; position: absolute; left: 0; top: 12px; width: var(--at); height: 2px; background: color-mix(in srgb, var(--ec) 60%, transparent); }
 .cr-srv { position: absolute; left: 50%; top: 3px; display: grid; place-items: center; width: 20px; height: 20px; margin-left: -10px; box-sizing: border-box; color: var(--muted); background: var(--inset); border: 1px solid var(--line-strong); border-radius: 2px; }
 .cr-srv .glyph, .cr-pkt .glyph { width: 12px; height: 12px; margin: 0; }
-.cr-pkt { position: absolute; z-index: 1; top: 2px; left: clamp(0px, calc(var(--at) - 11px), calc(100% - 22px)); display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; color: var(--ec); background: var(--inset); border: 1px solid var(--ec); border-radius: 3px; box-shadow: 0 0 10px color-mix(in srgb, var(--ec) 55%, transparent); animation: evc-glow 2.4s ease-in-out infinite var(--ph, 0s); }
+.cr-pkt { position: absolute; z-index: 1; top: 2px; left: clamp(0px, calc(var(--at) - 11px), calc(100% - 22px)); display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; color: var(--ec); background: var(--inset); border: 1px solid var(--ec); border-radius: 3px; } /* its glow: ::before, ::after */
 
 /* Spotter: its tile; the next invasion a silhouette (?) until it's down, then its kind, −2 lv in teal (yours). */
 .spt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s4); align-items: stretch; }
@@ -3765,9 +3805,8 @@ button.evc-link:active { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) { .zr-ring:not(.r2), .cx-hit { opacity: 0.35; transform: scale(1.15); } }
 
 @keyframes evc-pulse { 50% { opacity: 0.55; } }
-@keyframes evc-glow { 50% { box-shadow: 0 0 2px color-mix(in srgb, var(--ec) 30%, transparent); } }
-.no-motion .evc, .no-motion .evc * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .evc, .evc * { animation: none !important; transition: none !important; } }
+.no-motion .evc, .no-motion .evc *, .no-motion .evc :is(.hn-dot, .cr-pkt, .fd-seg, .fd-edge)::before, .no-motion .evc :is(.hn-dot, .cr-pkt, .fd-seg, .fd-edge)::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .evc, .evc *, .evc :is(.hn-dot, .cr-pkt, .fd-seg, .fd-edge)::before, .evc :is(.hn-dot, .cr-pkt, .fd-seg, .fd-edge)::after { animation: none !important; transition: none !important; } }
 /* A feud on the map: its bar, small, under the antenna. */
 .feudmark rect { stroke: rgba(9, 6, 3, 0.9); stroke-width: 0.5; }
 .tag.shock { cursor: help; }
@@ -4347,8 +4386,10 @@ body.no-motion .recap { animation: none; }
 .tt-node .tt-ico { width: 10px; height: 10px; margin: 0; }
 .tether.up .tt-line, .tether.up .tt-arm { box-shadow: 0 0 5px var(--steel-glow); }
 .tether.up .tt-node { box-shadow: 0 0 7px var(--steel-glow); }
-.tether.up .tt-line { animation: tt-glow 2.4s ease-in-out infinite alternate; }
-@keyframes tt-glow { from { box-shadow: 0 0 3px var(--steel-glow); } to { box-shadow: 0 0 8px var(--steel); } }
+/* Breathing (Tether glow, graphics.mjs): from a faint glow, a brighter one on a layer faded in by opacity, and back. */
+.tether.up .tt-line { box-shadow: 0 0 3px var(--steel-glow); }
+.tether.up .tt-line::after { content: ''; position: absolute; inset: 0; box-shadow: 0 0 8px var(--steel); opacity: 0; pointer-events: none; animation: tt-glow 2.4s ease-in-out infinite alternate; }
+@keyframes tt-glow { to { opacity: 1; } }
 /* The rule is down (a broken lock waiting to relock, a re-arm counting): the tether goes grey and solid, and only its
    countdown stays steel, so the one lit thing is how long you have. */
 .tether.down { --tt: var(--gray); }
@@ -4369,18 +4410,18 @@ body.no-motion .recap { animation: none; }
 .tether.snap .tt-node { animation: tt-node-snap 0.7s ease-out var(--snap, 0ms) forwards; }
 @keyframes tt-snap { 0% { background: #eefaff; box-shadow: 0 0 10px #eefaff; opacity: 1; } 35% { opacity: 1; transform: scale(1, 0.55); } 100% { opacity: 0; transform: scale(1, 0); } }
 @keyframes tt-node-snap { 0% { transform: translate(-50%, -50%) scale(1); color: #eefaff; box-shadow: 0 0 12px #eefaff; } 30% { transform: translate(-50%, -50%) scale(1.5) rotate(-20deg); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(0.3) rotate(40deg); opacity: 0; } }
-.no-motion .tether.up .tt-line, body[data-fx="minimal"] .tether.up .tt-line { animation: none; }
-.tether-steady .tether.up .tt-line { animation: none; } /* Breathing tether off (graphics.mjs): its glow holds */
+.no-motion .tether.up .tt-line, body[data-fx="minimal"] .tether.up .tt-line, .tether-steady .tether.up .tt-line { box-shadow: 0 0 5px var(--steel-glow); }
+.no-motion .tether.up .tt-line::after, body[data-fx="minimal"] .tether.up .tt-line::after, .tether-steady .tether.up .tt-line::after { content: none; } /* Breathing tether off (graphics.mjs): its glow holds */
 .no-motion .tether.snap, body[data-fx="minimal"] .tether.snap { display: none; }
-@media (prefers-reduced-motion: reduce) { .tether.up .tt-line { animation: none; } .tether.snap { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tether.up .tt-line { box-shadow: 0 0 5px var(--steel-glow); } .tether.up .tt-line::after { content: none; } .tether.snap { display: none; } }
 .part-bar.guarded { overflow: visible; }
 .part-bar.guarded .loss { z-index: 2; }
 .lockseg { position: absolute; top: -1px; bottom: -1px; z-index: 1; display: block; background: repeating-linear-gradient(-45deg, rgba(196, 232, 242, 0.95) 0 2px, rgba(70, 128, 148, 0.92) 2px 4px); box-shadow: 0 0 0 1px var(--steel), 0 0 6px var(--steel-glow); cursor: help; }
 .lockpad { position: absolute; left: -7px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid var(--steel); border-radius: var(--r-tag); background: var(--panel); color: var(--steel); }
 .lockpad .glyph { width: 9px; height: 9px; margin: 0; }
-.part-bar .loss.lockloss { top: -2px; bottom: -2px; background: #fff; box-shadow: 0 0 8px rgba(238, 250, 255, 0.95); animation: lockloss-blink 0.9s ease-in-out infinite; } /* white, then the bare bar: the lock this hit takes */
-@keyframes lockloss-blink { 50% { background: var(--inset); box-shadow: inset 0 0 0 1px #fff; opacity: 1; } }
-.no-motion .part-bar .loss.lockloss { animation: none; opacity: 1; }
+.part-bar .loss.lockloss { top: -2px; bottom: -2px; background: var(--inset); box-shadow: inset 0 0 0 1px #fff; opacity: 1; animation: none; }
+.part-bar .loss.lockloss::after { content: ''; position: absolute; inset: 0; background: #fff; box-shadow: 0 0 8px rgba(238, 250, 255, 0.95); animation: glow-out 0.9s ease-in-out infinite; } /* white, then the bare bar: the lock this hit takes */
+.no-motion .part-bar .loss.lockloss::after { animation: none; }
 .wardcap { position: absolute; top: -3px; bottom: -3px; z-index: 2; width: 2px; margin-left: -1px; background: var(--steel); box-shadow: 0 0 4px var(--steel-glow); cursor: help; }
 .wardcap::before, .wardcap::after { content: ''; position: absolute; left: -2px; width: 6px; height: 2px; background: inherit; }
 .wardcap::before { top: 0; } .wardcap::after { bottom: 0; }
@@ -4606,13 +4647,16 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .part-pips { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; cursor: help; }
 .part-pips i { flex: none; width: 8px; height: 8px; border: 1px solid var(--fc); transform: rotate(45deg); opacity: 0.55; }
 .part-pips i.on { background: var(--fc); opacity: 1; box-shadow: 0 0 5px color-mix(in srgb, var(--fc) 70%, transparent); }
-.part-pips i.next { opacity: 1; background: color-mix(in srgb, var(--fc) 30%, transparent); animation: part-next 1.6s ease-in-out infinite; }
+.part-pips i.next { opacity: 1; background: color-mix(in srgb, var(--fc) 30%, transparent); }
 .part-pips.sm { gap: 3px; margin-left: 2px; } .part-pips.sm i { width: 6px; height: 6px; }
 .part-pips.lg { gap: 6px; margin: 4px 0; } .part-pips.lg i { width: 11px; height: 11px; }
 .hub-row .hm .part-pips i { width: 7px; height: 7px; }
-.hub-row .hm .part-pips.ready i.on { animation: part-next 1.6s ease-in-out infinite; }
-@keyframes part-next { 50% { box-shadow: 0 0 7px var(--fc); } }
-@media (prefers-reduced-motion: reduce) { .part-pips i.next, .hub-row .hm .part-pips.ready i.on { animation: none; } }
+.hub-row .hm .part-pips.ready i.on { box-shadow: none; }
+/* The next pip (and a ready hub's lit ones) glow and fade: the glow a layer (the pip's rotation holds it). */
+.part-pips i.next::after, .hub-row .hm .part-pips.ready i.on::after, .hub-row .hm .part-pips.ready i.on::before { content: ''; position: absolute; inset: -1px; pointer-events: none; }
+.part-pips i.next::after, .hub-row .hm .part-pips.ready i.on::after { box-shadow: 0 0 7px var(--fc); opacity: 0; animation: glow-in 1.6s ease-in-out infinite; }
+.hub-row .hm .part-pips.ready i.on::before { box-shadow: 0 0 5px color-mix(in srgb, var(--fc) 70%, transparent); animation: glow-out 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .part-pips i.next::after, .hub-row .hm .part-pips.ready i.on::after, .hub-row .hm .part-pips.ready i.on::before { animation: none; } }
 .fd-part { gap: 4px; } .fd-part > .glyph { color: var(--r-zeroday); }
 .fd-drop > .glyph { color: var(--fc); }
 .piece-tile { max-width: 520px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: 10px; border: 1px solid color-mix(in srgb, var(--fc) 35%, var(--line)); border-radius: 4px; background: color-mix(in srgb, var(--fc) 5%, transparent); }
@@ -4783,10 +4827,13 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .intent.tap.last::after { right: 50%; border-right: 1px solid currentColor; }
 .intent .tapmark, .intent .synmark { font: 700 9px/1 var(--mono); font-style: normal; letter-spacing: 0.5px; opacity: 0.85; margin-left: 3px; }
 .intent .synmark { color: #6fb6ff; border: 1px solid #6fb6ff; padding: 0 2px; }
-.intent.fuse { border-color: var(--hot); color: var(--hot); background: repeating-linear-gradient(135deg, var(--hot-soft) 0 5px, transparent 5px 10px); animation: fuse-spark 0.9s ease-in-out infinite alternate; }
-@keyframes fuse-spark { from { box-shadow: 0 0 2px var(--hot); } to { box-shadow: 0 0 9px var(--hot); } }
-.no-motion .intent.fuse, body[data-fx="minimal"] .intent.fuse { animation: none; }
-@media (prefers-reduced-motion: reduce) { .intent.fuse { animation: none; } }
+.intent.fuse { border-color: var(--hot); color: var(--hot); background: repeating-linear-gradient(135deg, var(--hot-soft) 0 5px, transparent 5px 10px); }
+/* It sparks: a faint glow, and a wider one on a layer faded in and out by opacity. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-motion):not([data-fx="minimal"]) .intent.fuse { box-shadow: 0 0 2px var(--hot); }
+  body:not(.no-motion):not([data-fx="minimal"]) .intent.fuse::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 9px var(--hot); opacity: 0; pointer-events: none; animation: fuse-spark 0.9s ease-in-out infinite alternate; }
+}
+@keyframes fuse-spark { to { opacity: 1; } }
 /* The order levers (view.mjs, docs/puzzle-levers.md 3.2 to 3.4). A Tripwire your move breaks: the other parts' attacks at
    their loud numbers, a cycle sooner, edged as a preview. A Zip Bomb's blast on each bar: a hatched ghost past this
    cycle's slice. A Lockbox's held damage: your teal, its number on the Lockbox's row and the ghost on its partner's bar. */
@@ -4845,10 +4892,38 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 /* A boss's act break (actbreak.mjs): its card over the board's strip, the emote under its bar, the bits off its ♛'s tick. */
 .phase-strip.act-on { position: relative; }
 .phase-strip.act-on > :not(.act-card) { visibility: hidden; }
-.act-card { position: absolute; inset: 0; display: flex; align-items: center; gap: 14px; padding: 0 14px; overflow: hidden; white-space: nowrap; color: var(--hot); border-top: 1px solid var(--hot); pointer-events: none; }
+.act-card { position: absolute; inset: 0; white-space: nowrap; color: var(--hot); background: var(--panel, transparent); pointer-events: none; }
+/* Its layers, each faded by opacity (actbreak.mjs card): the glow at three sizes, the red, the top line; then its words. */
+.act-card > i { position: absolute; inset: 0; opacity: 0; }
+.act-card .ac-glow { box-shadow: 0 0 10px var(--hot); }
+.act-card .ac-glow.g20 { box-shadow: 0 0 20px var(--hot); }
+.act-card .ac-glow.g34 { box-shadow: 0 0 34px var(--hot); }
+.act-card .ac-bg { background: var(--hot); }
+.act-card .ac-top { bottom: auto; height: 1px; background: var(--hot); }
+.act-card:not(.moving) .ac-glow.g10 { opacity: 0.18; }
+.act-card:not(.moving) .ac-bg { opacity: 0.22; }
+.act-card:not(.moving) .ac-top { opacity: 1; }
+.act-card.ac-off:not(.moving) > * { opacity: 0; }
+.act-card .ac-text { position: absolute; inset: 1px 0 0; display: flex; align-items: center; gap: 14px; padding: 0 14px; overflow: hidden; }
 .act-card .ac-n, .act-card .ac-name { font: 800 15px var(--mono); letter-spacing: 0.22em; }
-.act-card .ac-of { opacity: 0.75; letter-spacing: 0.12em; }
+.act-card .ac-of { letter-spacing: 0.12em; }
+.act-card.moving .ac-of { letter-spacing: 0.22em; }
 .act-card .ac-name { color: var(--text); }
+/* Each word four times, sharp to blurred (a text-shadow twice a filter's blur), cross-faded as it pulls in. */
+.act-card .ac-text > * { position: relative; isolation: isolate; }
+.act-card .ac-c { display: block; }
+.act-card .ac-c:not(.c0) { position: absolute; top: 0; left: 0; -webkit-text-fill-color: transparent; mix-blend-mode: plus-lighter; } /* the copies add up, as a blur's light does */
+.act-card.moving .ac-c, .act-card:not(.moving) .ac-c:not(.c0) { opacity: 0; }
+.act-card .ac-l { display: inline-block; white-space: pre; opacity: 1; } /* not the strip's own i (its ▸) */
+/* The boss's bar's thump: brightness(1 + 0.7x) as a dodge layer at opacity x. The refill's blurred copy of a row. */
+.act-thump { position: absolute; z-index: 1; pointer-events: none; background: rgb(105, 105, 105); mix-blend-mode: color-dodge; opacity: 0; }
+.ab-ghost { position: absolute; inset: -1px 0 0; pointer-events: none; mix-blend-mode: plus-lighter; } /* adds to the row's own cells as they fade in, as a blur's light does */
+.ab-ghost > .ab-copy { height: 100%; background: none; box-shadow: none; }
+.ab-copy.b1 { filter: blur(1.25px); } .ab-copy.b2 { filter: blur(3px); } /* actbreak.mjs ROW_BLUR, drawn once */
+.brow.ab-in { border-top-color: transparent; }
+.ab-line { position: absolute; top: -1px; left: 0; right: 0; height: 1px; pointer-events: none; }
+.ab-ghost .part-bar { visibility: hidden; }
+.ab-ghost *, .ab-ghost *::before, .ab-ghost *::after { animation: none !important; transition: none !important; }
 .hud-bar.enemy.act-emoting .gene-line { display: none; }
 .act-emote { margin: 8px 0 0; padding: 5px 10px; width: max-content; max-width: 100%; border: 1px solid color-mix(in srgb, var(--hot) 55%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--hot) 8%, transparent); font: 13px var(--mono); color: var(--text); }
 .act-emote b { margin-right: 8px; color: var(--hot); letter-spacing: 0.12em; }
@@ -4863,6 +4938,7 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .tether.k-bend .tt-line { background: repeating-linear-gradient(180deg, var(--tt) 0 4px, transparent 4px 7px); }
 .tether.k-bend .tt-arm { background: repeating-linear-gradient(90deg, var(--tt) 0 4px, transparent 4px 7px); }
 .tether.k-bend.up .tt-line, .tether.k-bend.up .tt-arm, .tether.k-bend.up .tt-node { animation: none; box-shadow: none; }
+.tether.k-bend.up .tt-line::after { content: none; }
 .tether.k-bend .tt-count { color: var(--hot); }
 
 /* The parts plan's P2 (docs/parts-plan.md): what protects a part in steel (a Limiter's cap line, a Damper's crossed
@@ -5139,12 +5215,12 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .hsv-ring .press { fill: none; stroke: var(--amber); stroke-width: 5; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(241, 185, 47, 0.75)); animation: hsv-press 2.4s ease-in-out infinite; }
 @keyframes hsv-press { 50% { opacity: 0.35; } }
 /* On its way: a red road down from the top, its marker coming down it, the time left beside it. */
-.hsv-ring .road { stroke: var(--hot); stroke-width: 1.6; stroke-dasharray: 4 4; animation: hsv-flow 1.2s linear infinite; }
-@keyframes hsv-flow { to { stroke-dashoffset: -8; } }
+.hsv-ring .road { stroke: var(--hot); stroke-width: 1.6; stroke-dasharray: 4 4; }
+.hsv-ring .road.flow-run { animation: flow-run 1.2s linear infinite; } /* its dashes flow (flowfx.mjs) */
 .hsv-ring .mark { fill: var(--hot); filter: drop-shadow(0 0 5px rgba(255, 91, 61, 0.8)); }
 .hsv-ring .eta { font-size: 17px; font-weight: 600; fill: var(--hot); }
 .no-motion .hsv-ring .press, .no-motion .hsv-ring .road { animation: none; }
-@media (prefers-reduced-motion: reduce) { .hsv-ring .press, .hsv-ring .road { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hsv-ring .press, .hsv-ring .road.flow-run { animation: none; } }
 /* The invasion card's rows: the road a red bar filling, the source in plain text. */
 .inv-card .srv-bar.inv-road > span { background: var(--hot); opacity: 0.7; }
 .inv-card .srv-bar.hp.low > span { background: var(--hot); }

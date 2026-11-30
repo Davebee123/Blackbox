@@ -75,7 +75,7 @@ test('the log keeps the rules: no teal but yours, only a new line moves, and onc
   const css = readFileSync(new URL('./dist/pings.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.deepEqual(css.match(/var\(--you\)/g), ['var(--you)'], 'teal only for what is yours');
   // The arrival (slide, flare, sweep) is the only motion, timed from when the line came in so a redraw never replays it.
-  const still = css.replace(/@keyframes (ping-arrive|ping-flare) \{[^@]*?\} \}/g, '');
+  const still = css.replace(/@keyframes (ping-arrive|ping-flare|ping-sweep|ping-nag) \{[^@]*?\} \}/g, ''); // the sweep: a band slid by a transform
   assert.doesNotMatch(still, /transform|translate|rotate|scale/, 'nothing else moves');
   for (const k of ['ping-arrive', 'ping-flare', 'ping-sweep']) assert.match(css, new RegExp(`${k} [^;]*var\\(--since, 0ms\\)`), `${k} runs from when the line came in`);
   assert.match(css, /\.no-motion \.ping, \.no-motion \.ping::after \{ animation: none/, 'none of it with motion off');

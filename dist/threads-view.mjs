@@ -50,7 +50,7 @@ export const questSvg = (cx, cy, m) => `<g class="fp-quest m-${m.mark === '!' ? 
 export function fileSvg(s, x, y, t, k = 1) {
   const e = t.esc, f = pct(e), waits = !escortNext(s, t) && e.at !== escortDest(s, t);
   return `<g class="fp-file${f <= 35 ? ' low' : ''}${waits ? ' waits' : ''}" transform="translate(${n1(x)} ${n1(y)}) scale(${k})"><title>${esc(`${e.name}: ${f}%. ${waits ? 'It waits: a live room is in its way.' : 'It walks a room for every 2 of your moves.'} Live rooms beside it bite unless you stand with it.`)}</title>`
-    + '<rect class="bg" x="-12" y="-12" width="24" height="24" rx="2"/><use href="#fp-i-file" x="-9" y="-9" width="18" height="18"/>'
+    + `<rect class="bg" x="-12" y="-12" width="24" height="24" rx="2"/>${waits ? '<rect class="bgw" x="-12" y="-12" width="24" height="24" rx="2"/>' : ''}` + '<use href="#fp-i-file" x="-9" y="-9" width="18" height="18"/>'
     + `<rect class="hpbg" x="-16" y="14" width="32" height="4" rx="1"/><rect class="hp" x="-16" y="14" width="${n1((32 * f) / 100)}" height="4" rx="1"/></g>`;
 }
 // The files on this server, by room, and where each walks next (its amber dashed arrow).
