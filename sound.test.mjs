@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BANK, CLIPS, RECIPES, VOICES, MAX_RATE, openContext, canPlay } from './dist/sound.mjs';
+import { CUES } from './dist/cues.mjs';
 
 test('every sample the sound bank lists ships in dist/sfx, and nothing extra', () => {
   const want = Object.entries(BANK).flatMap(([n, k]) => Array.from({ length: k }, (_, i) => `${n}-${i}.wav`)).sort();
@@ -9,11 +10,12 @@ test('every sample the sound bank lists ships in dist/sfx, and nothing extra', (
   assert.deepEqual(have, want);
 });
 
-test('every voice the feedback layer uses has a sample recipe and a synth stand-in', () => {
+test('every voice the feedback layer uses has a picked cue, or a sample recipe and a synth stand-in', () => {
   const src = fs.readFileSync('dist/feel.mjs', 'utf8');
-  const voices = [...new Set([...src.matchAll(/voice: '([a-z]+)'/g)].map((m) => m[1]))];
+  const voices = [...new Set([...src.matchAll(/voice: '([a-z-]+)'/g)].map((m) => m[1]))];
   assert.ok(voices.length > 20);
   for (const v of voices) {
+    if (CUES[v]) continue; // cues.mjs: built from the samples once they're in
     assert.ok(RECIPES[v], `recipe for ${v}`);
     assert.ok(VOICES[v] || ['jackin', 'hangup'].includes(v), `synth stand-in for ${v}`);
   }

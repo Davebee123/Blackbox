@@ -281,6 +281,8 @@ comment saying what it does.
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
 | `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion and sound, its look put up in one batch a frame. |
+| `dist/cues.mjs`, `dist/voicekit.mjs` | The picked voices (docs/sound-map.md): one sound per meaning, drops by rarity, the payout, an achievement, the tell's heartbeat, the floor lift and the step, Enter, the Horizon, the loss's static, Reboot and card. `sound.mjs` plays them through the chain on B13's buses at their fitted trims. |
+| `dist/windowsound.mjs` | The window's sound: each district's bed over the street, the train, the lighthouse's horn and a ship's, the wind, the fog. `soundtrack.mjs` runs it while the window shows. |
 | `dist/restart.mjs` | Restarts a one-shot animation class with a style pass only (no layout), and none when the class isn't on. |
 | `dist/sound.mjs`, `dist/sfx/` | Sound effects from recorded CC0 samples (CREDITS.md). A fight won, a boss down and a level gained are whole clips (`sfx/wins`, rendered by `tools/sound-preview/clips4.js`). The audio context runs at the output's own rate up to 48 kHz (`openContext`): over that the game renders at 48 kHz and the browser resamples. A one-shot sent while the context is paused (before the first click or key, or with the tab hidden) is dropped (`canPlay`), so nothing piles up into a burst on the first click. |
 | `dist/abilitysound.mjs` | Ability sounds timed to their effects (docs/ability-sounds-plan.md): the kit, the style round and each class's key 1. `app.js` strikes() plays the picked style in a fight (abilitySound, abilityVoices); `?playtest=fx` plays any. |
@@ -379,6 +381,7 @@ and `style.test.mjs` the tooltip grammar.
 | [`docs/runners.md`](docs/runners.md) | Runners: the people on the net, solo-first multiplayer, the picked looks (decided, not built). |
 | [`docs/pays.md`](docs/pays.md) | What pays what: gear general, each activity's own thing on top, and what each currency is spent on (designed). |
 | [`docs/market.md`](docs/market.md) | The market: the ticker's cards and what each activity pays (the rest shelved; proposed). |
+| [`docs/sound-map.md`](docs/sound-map.md) | Every moment and its picked voice, with its level. |
 | [`docs/ticker.md`](docs/ticker.md) | The ticker: market cards that move hub prices, in their owners' voices (built; looks B and C mocked up). |
 | [`docs/exchange.md`](docs/exchange.md) | The exchange: one central market in place of the hubs', moved by the ticker and by what you do (tabled). |
 | [`docs/outposts.md`](docs/outposts.md) | Outposts: faction markets on every floor, their qualities, events and five balances (tabled). |

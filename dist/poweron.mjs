@@ -6,8 +6,10 @@
 // A warm-up that runs long never holds the prompt past WAIT_MAX: the outline closes and the rest goes on behind.
 // Then the login (first launch) or the boot lines follow.
 //
-// powerOn({ sound, reducedMotion, warm }) → Promise that resolves when the player starts. warm(progress) → Promise:
-// the warm-ups, reporting 0-1 as they go (none: the outline closes at once).
+// powerOn({ sound, reducedMotion, warm, heard }) → Promise that resolves when the player starts. warm(progress) →
+// Promise: the warm-ups, reporting 0-1 as they go (none: the outline closes at once). heard(part, opts, delayMs): the
+// Horizon's own sound (cues.mjs horizon, the Trailer) on a first launch: tube, spread, land, each side's edge, the
+// leak and the key; without it the key plays the jack-in.
 
 export const WAIT_MAX = 6000; // ms from power-on that the prompt can wait for the warm-ups
 const SETTLE = 2600; // ms the Horizon takes to come on
@@ -16,7 +18,7 @@ const LEAK = 1000; // ms from the light leaking out to the prompt
 const EDGE_MS = 160; // ms for the outline to draw one whole side
 
 // version: the build's number, small in the corner (the demo's, demo.mjs), or none.
-export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = null, version = '' } = {}) {
+export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = null, version = '', heard = null } = {}) {
   const still = reducedMotion();
   const tap = matchMedia('(pointer: coarse)').matches;
   const el = document.createElement('div');
@@ -34,6 +36,7 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
     </div>${version ? `<p class="po-ver">${version}</p>` : ''}`;
   document.body.appendChild(el);
   const t0 = performance.now();
+  if (heard) { heard('tube', {}, 0); heard('spread', {}, 500); heard('land', {}, BOX_AT); }
   // The outline: each side's share of the progress, drawn in order (a side waits for the one before it).
   const edges = [...el.querySelectorAll('.po-edge')], fill = [0, 0, 0, 0];
   let drawn = 0; // when the outline's last scheduled stroke ends (performance.now())
@@ -46,6 +49,7 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
       const ms = still ? 0 : Math.round((f - fill[i]) * EDGE_MS);
       e.style.transition = still ? 'none' : `transform ${ms}ms linear ${Math.round(at - now)}ms`;
       e.style.transform = i % 2 ? `scaleY(${f})` : `scaleX(${f})`;
+      if (f === 1 && heard) heard('edge', { i }, at + ms - now); // the side latches as it closes
       fill[i] = f; at += ms; drawn = at;
     });
     return Math.max(0, drawn - now);
@@ -64,6 +68,7 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
         const glow = still || el.classList.contains('skip') ? 0 : Math.max(0, GLOW_AT - (performance.now() - t0));
         el.style.setProperty('--glow-at', `${glow}ms`);
         el.classList.replace('loading', 'loaded');
+        if (heard) heard('leak', {}, glow);
         if (still || el.classList.contains('skip')) lightUp(); else leak = setTimeout(lightUp, glow + LEAK);
       }, drawing);
     };
@@ -77,7 +82,7 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
       if (!ready) { el.classList.add('skip'); clearTimeout(settle); settled = true; if (el.classList.contains('loaded')) lightUp(); return; } // the picture lands; the prompt waits for the outline
       removeEventListener('keydown', go, true);
       removeEventListener('pointerdown', go, true);
-      sound('jackin'); // the first key is also what lets the page play sound
+      if (heard) heard('key', {}, 0); else sound('jackin'); // the first key is also what lets the page play sound
       el.classList.add('out');
       setTimeout(() => { el.remove(); resolve(); }, still ? 0 : 520);
     };

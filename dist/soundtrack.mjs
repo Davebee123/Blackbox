@@ -14,6 +14,8 @@
 // on purpose: it's texture, not information.
 import { FIGHT_THEMES, playTheme } from './fightmusic.mjs';
 import { outputOf } from './mixout.mjs';
+import { samplerOf } from './sound.mjs';
+import { STREET_OF, BEDS, BLOCK, MOVERS, FOG, fogHorn, windStart, windBlock, samplesFor } from './windowsound.mjs';
 
 // Only the files that ship (dist/music): a fight plays the home track under its theme.
 const HOME = ['music/home.ogg'];
@@ -276,10 +278,10 @@ export function createSoundtrack(getCtx) {
   let streetOn = false, street = null, hornBufs = null, hornTimer = null, sirenTimer = null;
   function streetLevel() {
     if (!street) return;
-    const t = ctx.currentTime, on = want.on && streetOn, rain = rainLevel;
+    const t = ctx.currentTime, on = want.on && streetOn, rain = rainLevel, d = STREET_OF[district] || STREET_OF.sprawl, fog = fogged();
     const g = street.gain.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(on ? STREET.level * (1 - 0.45 * rain) : 0, t + 3);
-    street.lp.frequency.setTargetAtTime(700 - 300 * rain, t, 2); // rain on the glass muffles it more
+    g.linearRampToValueAtTime(on ? d.level * (1 - 0.45 * rain) * (fog ? FOG.gain : 1) : 0, t + 3);
+    street.lp.frequency.setTargetAtTime(d.lp * (1 - 0.43 * rain) * (fog ? FOG.lp : 1), t, 2); // rain on the glass muffles it more; fog closes it in
     if (on && street.el.paused) street.el.play().catch(() => {});
     if (!on) setTimeout(() => { if (!(want.on && streetOn)) street.el.pause(); }, 3200);
   }
@@ -293,7 +295,7 @@ export function createSoundtrack(getCtx) {
     hornBufs = Promise.all(STREET.horns.map((f) => fetch(f).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).catch(() => null)));
   }
   // The far-away chain: returns the input node, and a cleanup for when the sound is done.
-  function faraway({ cut = 520, gain = 0.06, pan = 0 } = {}) {
+  function faraway({ cut = 520, gain = 0.06, pan = 0, into = null } = {}) {
     const nodes = [];
     const mk = (n) => (nodes.push(n), n);
     const hp = mk(ctx.createBiquadFilter()), lp1 = mk(ctx.createBiquadFilter()), lp2 = mk(ctx.createBiquadFilter()), g = mk(ctx.createGain());
@@ -302,7 +304,7 @@ export function createSoundtrack(getCtx) {
     g.gain.value = gain * (1 - 0.4 * rainLevel);
     const p = ctx.createStereoPanner ? mk(ctx.createStereoPanner()) : null;
     if (p) p.pan.value = pan;
-    const tail = p || out;
+    const tail = p || into || out;
     hp.connect(lp1).connect(lp2).connect(g);
     g.connect(tail);
     // the street canyon: a few late, soft reflections, so it sounds far off rather than just quiet
@@ -311,7 +313,7 @@ export function createSoundtrack(getCtx) {
       d.delayTime.value = dt * (0.85 + Math.random() * 0.3); dg.gain.value = lvl;
       g.connect(d).connect(dg).connect(tail);
     }
-    if (p) p.connect(out);
+    if (p) p.connect(into || out);
     return { input: hp, done: (sec) => setTimeout(() => { for (const n of nodes) n.disconnect(); }, (sec + 1.5) * 1000) };
   }
   async function horn() {
@@ -320,8 +322,8 @@ export function createSoundtrack(getCtx) {
     const t = ctx.currentTime + 0.05, src = ctx.createBufferSource();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)];
     src.playbackRate.value = 0.85 + Math.random() * 0.25; // a different car each time
-    const far = Math.random(); // how far down the street
-    const chain = faraway({ cut: 650 - 250 * far, gain: 0.07 - 0.04 * far, pan: (Math.random() - 0.5) * 0.7 });
+    const fog = fogged(), far = fog ? FOG.hornFar : STREET_OF[district]?.hornFar ?? Math.random(); // how far down the street: a district's own distance; fog takes them further off
+    const chain = faraway({ cut: 650 - 250 * far - (fog ? FOG.hornCut : 0), gain: 0.07 - 0.04 * far, pan: (Math.random() - 0.5) * 0.7 });
     src.connect(chain.input);
     src.start(t);
     chain.done(src.buffer.duration / src.playbackRate.value);
@@ -371,6 +373,29 @@ export function createSoundtrack(getCtx) {
     if (want.on && streetOn) startStreet();
     streetLevel();
     if (!hornTimer || !(want.on && streetOn)) horns();
+    beds();
+  }
+  // The window's own sound (windowsound.mjs), while it shows: the district's bed, the wind, the fog's horn. Its
+  // one-shots go a block ahead at a time; everything stops with the window.
+  let district = 'sprawl', weather = { fog: 0, wind: 0 }, bed = null, wind = null, blockTimer = null, fogAt = 0;
+  const fogged = () => weather.fog >= 0.6;
+  const W = () => ({ ctx, out, S: samplesFor(ctx, samplerOf(ctx)), far: (o) => { const c = faraway(o); c.done(BLOCK + 40); return c.input; }, pan: (p) => { const n = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (n.pan) n.pan.value = p; n.connect(out); return n; } });
+  function beds() {
+    const on = want.on && streetOn && !!ctx && ctx.state !== 'closed' && !!samplerOf(ctx);
+    const now = ctx?.currentTime || 0;
+    if (bed && (!on || bed.id !== district)) { for (const f of bed.stops) f(now); bed = null; }
+    if (wind && (!on || !(weather.wind > 0))) { wind.stop(now); wind = null; }
+    if (!on) { clearTimeout(blockTimer); blockTimer = null; return; }
+    if (!bed && BEDS[district]) bed = { id: district, stops: BEDS[district].start(W(), now + 0.05) };
+    if (!wind && weather.wind > 0) { wind = windStart(W(), now + 0.05); wind.gain.setValueAtTime(0.05 * weather.wind, now + 0.05); }
+    if (!blockTimer) block(now + 0.05);
+  }
+  function block(t0) {
+    const w = W();
+    if (bed && BEDS[bed.id].block) BEDS[bed.id].block(w, t0);
+    if (wind) windBlock(wind.gain, t0, weather.wind);
+    if (fogged() && t0 >= fogAt) { fogAt = t0 + FOG.every; fogHorn(w, t0 + 13.2); }
+    blockTimer = setTimeout(() => { blockTimer = null; if (want.on && streetOn && ctx.state === 'running') block(Math.max(ctx.currentTime + 0.05, t0 + BLOCK)); else beds(); }, Math.max(0, (t0 + BLOCK - 1 - ctx.currentTime) * 1000));
   }
 
   function thunder(delay) {
@@ -408,6 +433,11 @@ export function createSoundtrack(getCtx) {
     rain(level) { rainLevel = level; if (setup()) { weatherLevel(); streetLevel(); } },
     // The city outside the window (on while the window shows).
     street(on) { if (!!on === streetOn && (street || !on)) return; streetOn = !!on; if (setup()) applyStreet(); },
+    // The district the window shows (windowsound.mjs: its bed and its street), and the weather's fog and wind (0–1).
+    district(id) { const d = STREET_OF[id] ? id : 'sprawl'; if (d === district) return; district = d; if (setup()) applyStreet(); },
+    weather(x = {}) { const was = fogged(); weather = { fog: x.fog || 0, wind: x.wind || 0 }; if (fogged() && !was) fogAt = 0; if (setup()) { streetLevel(); beds(); } },
+    // Something moving outside (windowsound.mjs MOVERS: train { dur, ltr }, foghorn, ship), while the window shows.
+    mover(kind, opts) { if (!(want.on && streetOn) || !setup() || ctx.state !== 'running' || !MOVERS[kind] || !samplerOf(ctx)) return; MOVERS[kind](W(), ctx.currentTime + 0.05, opts); },
     thunder,
     volumes(v = {}) { if (v.music != null) vol.music = v.music; if (v.ambience != null) vol.ambience = v.ambience; applyVol(); },
     test() { if (setup()) transmission(ctx, out, { level: 0.08 }); },
