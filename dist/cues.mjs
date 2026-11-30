@@ -84,12 +84,13 @@ function earned(K, o, t, _, ctx) {
   X.air(fx, L + 0.2, { gain: 0.1, rate: 1.8, dur: 0.8 });
   K.rumble(o.room, L + 0.03, { f: 110, d: 0.7, peak: 0.1 });
 }
-// Each voice: its take, its space (a light one is dry) and its trim. target: the momentary max (LUFS) it lands at.
+// Each voice: its take, its space (a light one is dry) and its trim. target: the momentary max (LUFS) it lands at once
+// the chain has settled (Ack, Pack and Opening re-trimmed to it; the prototypes measured them on a fresh chain).
 export const PALETTE = {
-  ack: { fn: ack, space: { room: 0.08, hall: 0.05, level: 1.1 }, target: -38 },
+  ack: { fn: ack, space: { room: 0.08, hall: 0.05, level: -3.5 }, target: -38 },
   news: { fn: news, space: { room: 0.14, hall: 0.22, level: 0.8 }, target: -34 },
-  pack: { fn: pack, space: { room: 0.16, hall: 0.35, level: -1.8 }, target: -32 },
-  opening: { fn: opening, space: { room: 0.2, hall: 0.5, level: 0.2 }, target: -30 },
+  pack: { fn: pack, space: { room: 0.16, hall: 0.35, level: -3.9 }, target: -32 },
+  opening: { fn: opening, space: { room: 0.2, hall: 0.5, level: -2.3 }, target: -30 },
   bonus: { fn: bonus, space: { room: 0.2, hall: 0.6, level: -1.7 }, target: -29 },
   mend: { fn: mend, space: { room: 0.22, hall: 0.7, level: -2.6 }, target: -28 },
   fresh: { fn: fresh, space: { room: 0.24, hall: 0.85, level: -4.7 }, target: -25 },
@@ -558,7 +559,7 @@ export const CUES = {
   mend: palette('mend'), fresh: palette('fresh'), earned: palette('earned'),
   'news-quiet': palette('news', -4), // News a step quieter, for what comes often (an offer)
   // Pack in the daemon's voice (a daemon caught): Slot's drawer without its grace notes, then the daemon's chirp.
-  'pack-violet'(P, t) { const l = -2.2; P.take(slotBody, t, {}, { ...PALETTE.pack.space, level: l }); P.voice('daemon', t + 0.045, {}, l - 9); },
+  'pack-violet'(P, t) { const l = -4.9; P.take(slotBody, t, {}, { ...PALETTE.pack.space, level: l }); P.voice('daemon', t + 0.045, {}, l - 9); },
   // A drop by rarity (opts.rarity). t is its landing: the swell of a rare one starts before it.
   drop(P, t, { rarity = 'stock' } = {}) { const r = dropRarity(rarity), d = DROP[r]; P.take(SIGNAL[r], t + d.lead, {}, { level: d.level }); },
   // An achievement (opts.points): its stamp ACH_STAMP s from now.

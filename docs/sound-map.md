@@ -1,9 +1,8 @@
 # The sound map
 
 Every moment and its voice, as picked in the feel pass (rounds 2 to 6). Voices are `dist/cues.mjs`; where each plays is
-`app.js` (react, pagerReact, the tick) and `feel.mjs` SIGNS. Levels are the prototypes' momentary max (LUFS) through the
-chain, measured 50 ms into a fresh render: a short quiet voice reads up to 5 dB lower there than it plays once the chain
-has settled (Ack about −33, Pack −29, Opening −27.5). The trims are the prototypes', so it plays as the designer heard it.
+`app.js` (react, pagerReact, the tick) and `feel.mjs` SIGNS. Levels are momentary max (LUFS) through the chain. Ack, Pack and Opening are trimmed to theirs as they play once the
+chain has settled; the prototypes measured on a fresh chain, which read them 2 to 5 dB low.
 
 ## The palette
 
