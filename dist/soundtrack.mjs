@@ -15,6 +15,7 @@
 // while it races you (closer as it gains), a signal breaking up two rooms from the boss, a jamming burst at its door,
 // nothing through the boss fight, and LANTERN counting again after it falls.
 import { FIGHT_THEMES, playTheme, ERAS, eraChain, curve, lfo, amp } from './fightmusic.mjs';
+import { HUB_PIECES, playHub } from './hubmusic.mjs';
 import { outputOf } from './mixout.mjs';
 import { samplerOf } from './sound.mjs';
 import { STREET_OF, BEDS, BLOCK, MOVERS, FOG, fogHorn, windStart, windBlock, samplesFor } from './windowsound.mjs';
@@ -277,8 +278,9 @@ export function halcyonCarrier(ctx, dest, t0 = ctx.currentTime + 0.02) {
 // The music's level while Tune is open (about -10 dB), under the station.
 export const TUNE_DUCK = 0.3;
 export function createSoundtrack(getCtx) {
-  let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, radioAt: null, near: 0 };
+  let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, radioAt: null, near: 0, hub: null };
   let ctx = null, out = null, mus = null, playing = null, theme = null, radioTimer = null;
+  let piece = null; // a hub's own piece (hubmusic.mjs), while its hub shows
   let over = null, overTimer = null, fightAt = -1; // over: a fight's end ({ kind, until }) the music is holding for; fightAt: when the boot began
   const vol = { music: 0.8, ambience: 0.8, radio: 0.8 }; // sliders; 0.8 is the level it was mixed at
   let rad = null; // the radio's bus: the chatter and LANTERN's broadcasts, on the Radio slider
@@ -393,7 +395,11 @@ export function createSoundtrack(getCtx) {
   const themeOf = (w) => (w.boss && FIGHT_THEMES[w.boss] ? w.boss : FIGHT_THEMES[w.family] ? w.family : null);
   function music() {
     const should = want.on && want.music;
-    if (!should) { fadeOut(playing); playing = null; theme?.stop(THEME_FADE); theme = null; return; }
+    if (!should) { fadeOut(playing); playing = null; theme?.stop(THEME_FADE); theme = null; piece?.stop(); piece = null; return; }
+    // A hub's own piece in place of the track, its bed under it; it stops when you leave, and while the page is hidden.
+    const hub = want.mood !== 'fight' && HUB_PIECES[want.hub] && !(typeof document !== 'undefined' && document.hidden) ? want.hub : null;
+    if (piece && piece.id !== hub) { piece.stop(); piece = null; }
+    if (hub) { if (!piece) { fadeOut(playing); playing = null; piece = playHub(ctx, mus, hub); } return; }
     if (over?.pending) return; // the fight is won or lost, its beat still to come: the theme plays on until it lands
     // A fight with a theme of its own: the track makes way for it. Once the fight is won or lost the theme is done.
     const id = want.mood === 'fight' && !over ? themeOf(want) : null;
@@ -628,7 +634,10 @@ export function createSoundtrack(getCtx) {
     const wake = () => { if (want.on && setup()) { music(); radio(); weatherLevel(); applyStreet(); } };
     document.addEventListener('pointerdown', wake, true);
     document.addEventListener('keydown', wake, true);
-    document.addEventListener('visibilitychange', () => { if (!playing) return; if (document.hidden) pauseTrack(playing); else if (want.on && want.music) resumeTrack(playing); });
+    document.addEventListener('visibilitychange', () => {
+      if (piece && document.hidden) { piece.stop(0.2); piece = null; } else if (!document.hidden && want.on && want.music && HUB_PIECES[want.hub] && setup()) music();
+      if (!playing) return; if (document.hidden) pauseTrack(playing); else if (want.on && want.music) resumeTrack(playing);
+    });
   }
   return {
     // { on, music, radio, mood }: call whenever any of them might have changed; it's cheap.
@@ -637,8 +646,8 @@ export function createSoundtrack(getCtx) {
       if (next.mood === 'fight' && want.mood !== 'fight') { over = null; clearTimeout(overTimer); fightAt = ctx ? ctx.currentTime : 0; } // a new fight: its boot
       want = { ...want, ...next };
       if (ducked) applyVol();
-      if (!want.on && !playing && !theme && !radioTimer) { if (rainBus) weatherLevel(); if (street) applyStreet(); return; }
-      if (!changed && (playing || theme || !want.music) && (radioTimer || !want.radio || want.duck)) return;
+      if (!want.on && !playing && !theme && !piece && !radioTimer) { if (rainBus) weatherLevel(); if (street) applyStreet(); return; }
+      if (!changed && (playing || theme || piece || !want.music) && (radioTimer || !want.radio || want.duck)) return;
       if (!setup()) return;
       music(); radio(); weatherLevel(); applyStreet();
     },

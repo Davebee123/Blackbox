@@ -3166,7 +3166,9 @@ test, the wire, fight reports and the log (`logs` opens it).
   stop, the last chord hangs over the spoils, and the track comes back under it from where it was. The losing hit
   cuts the music; it stays silent through NO CARRIER's static. Under a quarter of your bar the theme thins (its top
   closes, a little quieter) until you're back over. Themes play a little under the track, on the Music slider. A fight
-  with no theme (Exfil, Crawler, ICE) keeps the track that was playing.
+  with no theme (Exfil, Crawler, ICE) keeps the track that was playing. Each faction's hub plays its own piece in place
+  of the track, its bed under it: Halcyon's *Actuary*, GLASSJAW's *Sealed bid*, Kestrel's *Rent roll*, LANTERN's *Every
+  name*, NULL CHOIR's *Next floor*.
 - **Radio:** the band carries where you are: LANTERN's numbers at home, the server's handshakes on a run, a rival
   crew's chatter and callsign while it races you (more often, and nearer, as it gains), a signal breaking up two rooms
   from the boss, a jamming burst at its door, nothing through the boss fight, LANTERN counting again after it falls.

@@ -125,3 +125,33 @@ test('The world on the band: nothing through a boss fight, one jam at its door, 
   assert.ok(oscs > jam, 'a racing crew on the band within seconds');
   delete globalThis.document;
 });
+
+import { HUB_PIECES } from './dist/hubmusic.mjs';
+
+test('a hub plays its own piece in place of the track, stops when you leave it, and while the page is hidden', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  assert.deepEqual(Object.keys(HUB_PIECES).sort(), ['glassjaw', 'halcyon', 'kestrel', 'lantern', 'nullchoir']);
+  assert.deepEqual(Object.values(HUB_PIECES).map((h) => h.name), ['Actuary', 'Sealed bid', 'Rent roll', 'Every name', 'Next floor']);
+  const c = fullCtx(); let oscs = 0; c.createOscillator = () => { oscs++; return fnode(); };
+  const doc = { hidden: false, on: {}, addEventListener(k, f) { (this.on[k] ||= []).push(f); } };
+  globalThis.document = doc;
+  const st = createSoundtrack(() => c);
+  st.set({ on: true, music: true, radio: false, mood: 'home', hub: 'halcyon' });
+  t.mock.timers.tick(5000);
+  const playing = oscs;
+  assert.ok(playing > 0, 'Actuary plays');
+  doc.hidden = true; for (const f of doc.on.visibilitychange) f();
+  t.mock.timers.tick(10000);
+  const hidden = oscs;
+  t.mock.timers.tick(10000);
+  assert.equal(oscs, hidden, 'hidden: nothing new');
+  doc.hidden = false; for (const f of doc.on.visibilitychange) f();
+  t.mock.timers.tick(3000);
+  assert.ok(oscs > hidden, 'back: it plays again');
+  st.set({ hub: null });
+  t.mock.timers.tick(5000);
+  const left = oscs;
+  t.mock.timers.tick(10000);
+  assert.equal(oscs, left, 'left the hub: the piece is gone');
+  delete globalThis.document;
+});

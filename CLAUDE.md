@@ -192,7 +192,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     a racing crew's callsign, broken up two rooms out, a jam at the boss's door, silent through the boss); Halcyon's
     transmission the *Carrier* (a line under the pager, a warble with the bar, the logo on the lock); a loss the *Cut*
     (the music cuts on the losing hit, silent through the static); low Integrity *Thin* (under a quarter of your bar the
-    theme's top closes). The hubs' music goes back to prototyping.
+    theme's top closes); the hubs each their own piece in place of the home track, the bed under it: Halcyon *Actuary* (an
+    F minor pattern on a cold FM piano, rewritten a note at a time), GLASSJAW *Sealed bid* (5/4, a glass offer climbing a
+    semitone a bar until sold), Kestrel *Rent roll* (a D minor lament procession in 3/4), LANTERN *Every name* (a toll for
+    each name read), NULL CHOIR *Next floor* (a techno party through the wall, a door opening onto it).
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

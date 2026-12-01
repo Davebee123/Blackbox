@@ -3,7 +3,7 @@
 // overdrive with a bit-crushed copy under it, shredded drums, a stamping press, overdriven basses, supersaw pads that
 // duck under the kick, tape hiss and a factory rumble. Heat (0-1, how far the fight has gone) brings layers in.
 // soundtrack.mjs fades a theme in when a fight starts and out when it ends.
-const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
+export const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 let noiseBuf = null;
@@ -58,7 +58,7 @@ function makeBus(ctx, dest, delayTime, fb = 0.4, floor = null) {
   }
   return bus;
 }
-function out(bus, node, { rev = 0, del = 0, pan = 0, pumped = false } = {}) {
+export function out(bus, node, { rev = 0, del = 0, pan = 0, pumped = false } = {}) {
   const { ctx } = bus; let n = node;
   if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
   n.connect(pumped ? bus.pump : bus.dry);
@@ -149,7 +149,8 @@ function press0(bus, t, { peak = 0.08, f = 150, ...send } = {}) {
 // A held sound for the theme's whole life (a drone, a fan): started now, stopped with the theme.
 function hold(bus, node) { bus.held.push(node); node.start(); return node; }
 // Every voice a theme's step calls passes the form's router first (routed, below): the bare voices are tone0 and so on.
-const tone = routed('tone', tone0), pad = routed('pad', pad0), lead = routed('lead', lead0), noise = routed('noise', noise0), kick = routed('kick', kick0), snare = routed('snare', snare0), bell = routed('bell', bell0), metal = routed('metal', metal0), press = routed('press', press0);
+// (tone, bell, noise, kick, metal: the hubs' music plays on them too, hubmusic.mjs)
+export const tone = routed('tone', tone0), pad = routed('pad', pad0), lead = routed('lead', lead0), noise = routed('noise', noise0), kick = routed('kick', kick0), snare = routed('snare', snare0), bell = routed('bell', bell0), metal = routed('metal', metal0), press = routed('press', press0);
 
 export const THEMES = [
   {
