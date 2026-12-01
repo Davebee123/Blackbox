@@ -410,9 +410,8 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       } else if (kind === 'cascade') did.frames.forEach((f, k) => sound('pzzap', k * 190));
       else if (kind === 'sweep') sound(did.mode === 'ping' ? 'pzping' : 'pzdig', 0);
       else if (kind === 'chase' && did.path) did.path.slice(1).forEach((_, k) => sound('pzstep', 200 + k * 210));
-      else if (kind === 'routing') sound('pzstep', 0);
-      else if (kind === 'deadlock') sound('pzzap', 0);
-      else if (kind === 'cryptogram' || kind === 'terminal') sound(did.ok ? 'pzping' : 'pzdig', 0);
+      else if (kind === 'routing' || kind === 'deadlock') sound('pzturn', 0); // your move took (Ack); the step and the zap stay the Tracker's and the Cascade's
+      else if (kind === 'cryptogram' || kind === 'terminal') sound(did.ok ? 'pzok' : 'pzno', 0); // the reading resolves (a pip), or the letter comes off
       if (!canMove()) return 0;
       let total = 0;
       for (const svg of boards()) {

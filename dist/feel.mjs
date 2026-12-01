@@ -114,10 +114,31 @@ export const SIGNS = {
   pzdig: { voice: 'dig', buzz: 14 },
   pzstep: { voice: 'step', buzz: 5 },
   pzfail: { voice: 'fizzle', buzz: [30, 40, 60] },
-  // Cues (routines.mjs CUES): while your program plays, when to look back. Sound and touch only.
-  cuetell: { voice: 'ping', buzz: [6, 30, 6] },
-  cuelow: { voice: 'zap', buzz: [20, 40, 20] },
-  cuedrop: { voice: 'unlock', buzz: 12 },
+  // A move that took (a tile turned, a lock given), a right letter or answer (a pip), a wrong one (the letter comes off).
+  pzturn: { voice: 'ack', buzz: 5 },
+  pzok: { voice: 'pip', buzz: 6 },
+  pzno: { voice: 'key-back', buzz: 14 },
+  // Cues (routines.mjs CUES): while your program plays, when to look back. Sound and touch only: the tell's heartbeat
+  // (one beat), Low's crossing, a yellow drop.
+  cuetell: { voice: 'tell', opts: { phase: 'announce', kind: 'charge' }, buzz: [6, 30, 6] },
+  cuelow: { voice: 'low-cue', buzz: [20, 40, 20] },
+  cuedrop: { voice: 'drop', opts: { rarity: 'custom' }, buzz: 12 },
+  // One sound per meaning (cues.mjs, the palette), each with a good thing's look. detail carries a voice's options.
+  ack: { flash: 'fx-good', float: 'you', voice: 'ack', buzz: 12 }, // your change took
+  news: { flash: 'fx-good', float: 'you', voice: 'news', buzz: 12 }, // you learned something
+  offer: { voice: 'news-quiet', buzz: 12 }, // News a step quieter, for what comes often
+  pack: { flash: 'fx-good', float: 'you', voice: 'pack', buzz: 12 }, // it went into your pack
+  caught: { flash: 'fx-daemon', voice: 'pack-violet', buzz: 12 }, // a daemon into your pack, in its voice
+  opening: { flash: 'fx-good', float: 'you', voice: 'opening', buzz: 12 }, // in a fight, act now
+  bonus: { flash: 'fx-good', float: 'you', voice: 'bonus', buzz: 12 }, // a little extra for playing well
+  mend: { flash: 'fx-good', float: 'you', voice: 'mend', buzz: 12 }, // you're whole again
+  fresh: { flash: 'fx-good', float: 'you', voice: 'fresh', buzz: [12, 30, 20] }, // something opened up
+  earned: { flash: 'fx-good', float: 'you', voice: 'earned', buzz: [12, 30, 20] }, // long work finished
+  drop: { flash: 'fx-good', float: 'you', voice: 'drop', buzz: 12 }, // an item, by rarity (detail.rarity)
+  achievement: { voice: 'achievement', buzz: [12, 30, 20] }, // detail.points
+  coins: { flash: 'fx-good', float: 'you', voice: 'coins', buzz: [12, 30, 20] }, // you were paid: the card's payout
+  paid: { flash: 'fx-good', float: 'you', voice: 'coins-short', buzz: 12 }, // you were paid, with no card
+  cut: { flash: 'fx-good', float: 'you', voice: 'interrupt', buzz: 12 }, // you pushed an attack back
 };
 
 // Voices too faint to duck the place beds under (places.mjs) for.
@@ -223,7 +244,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (shown) shown.push(it);
     else showSoon([it]);
     // mute: its ability's own sound plays in its voice's place (the flash and the buzz stay).
-    if (!detail?.silent) { if (!mute) voice(sign.voice, detail); buzz(sign.buzz); }
+    if (!detail?.silent) { if (!mute) voice(detail?.voice || sign.voice, detail || sign.opts); buzz(sign.buzz); } // detail.voice: another voice under this look
   }
 
   return {
@@ -241,6 +262,9 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     attack(key, plan, hit, drawn = true, delayMs = 0) { if (!settings().sound || !sound.attack(THEIR_PICK, key, plan, hit, drawn, delayMs / 1000)) return false; places.duck(); return true; },
     abilityOn: () => !!settings().sound,
     say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, delayMs / 1000); },
+    // A moment of the tell's heartbeat (cues.mjs TELL: opts.phase, opts.kind), in delayMs. The race returns a handle
+    // whose cut() stops it (called off); null with Sound off.
+    tell(opts, delayMs = 0) { if (!settings().sound) return null; places.duck(); return sound.play('tell', opts, delayMs / 1000) || null; },
     // When what is added next lands, in ms after the flush (0: at once). react() sets it per event.
     beat(ms) { beatMs = Math.max(0, Math.round(ms) || 0); },
     // Play one voice now (or `delay` s from now), whatever the Sound setting (the System page's sound test).
@@ -249,6 +273,8 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     abilityPreview(style, key, plan, hit) { return sound.ability(style, key, plan, hit); },
     // A virus attack's sound in a style, whatever the Sound setting (the same playtest; virussound.mjs).
     attackPreview(style, key, plan, hit, drawn) { return sound.attack(style, key, plan, hit, drawn); },
+    // The samples fetched and decoded ahead (under the AI note, so a first launch's Horizon is heard).
+    warmBank() { return sound.warmBank(); },
     // A key on the prompt or a button press (only with Sound on).
     key(kind) { if (settings().sound) sound.key(kind); },
     // A scene with its own mix (the cold open): { ctx, out } at the effects volume, or null with Sound off.
@@ -265,6 +291,10 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     rain(level) { track.rain(settings().sound ? level : 0); },
     thunder(delay) { if (settings().sound) track.thunder(delay); },
     street(on) { track.street(on); },
+    // The window's district, its weather's fog and wind, and what moves outside (windowsound.mjs).
+    district(id) { track.district(id); },
+    weather(x) { track.weather(settings().sound ? x : {}); },
+    mover(kind, opts) { if (settings().sound) track.mover(kind, opts); },
     // Where you are (places.mjs placeOf): { on, bed, family }. The floor's or hub's bed, and a fight's family idle.
     places(opts) { places.set(opts); },
     // A virus family's one-shot ('attack' or 'break'), layered with the hurt or the break (only with Sound on).

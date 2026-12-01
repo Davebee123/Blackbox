@@ -187,7 +187,7 @@ test('a fight plays each command\'s own sound in place of its result\'s voice, c
   assert.match(app, /if \(e === last\) pendingStrikes\.push\(\(\) => later\(wait, winSound\)\);/); // the winning break's flourish
   assert.match(app, /feel\.ability\(flourishKey\(cls, sub\), \{ travel: 0, impact: FIN_LAND\[cls\] \|\| 0 \}, \{\}\)/);
   assert.match(app, /const CREW_GAIN = 0\.5, CREW_VOICES = 2, SAME_BEAT = 120/);
-  assert.match(feel, /if \(!detail\?\.silent\) \{ if \(!mute\) voice\(sign\.voice, detail\); buzz\(sign\.buzz\); \}/); // the buzz stays
+  assert.match(feel, /if \(!detail\?\.silent\) \{ if \(!mute\) voice\(detail\?\.voice \|\| sign\.voice, detail \|\| sign\.opts\); buzz\(sign\.buzz\); \}/); // the buzz stays
   assert.match(feel, /sound\.ability\(PICKED, key, plan, hit, delayMs \/ 1000\)/);
   assert.match(snd, /const ABILITY_CAP = 4, ABILITY_SPAN = 0\.25/);
 });

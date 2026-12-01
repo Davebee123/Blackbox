@@ -150,6 +150,18 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - hub colours (December 2026): Kestrel *moss* `#7fa05a`, NULL CHOIR *plum* `#b56b8f`, so the market's price-up green and
     price-down pink stay the market's; the casing lamp for invasions on HOME is **HOME** (red at HOME); the Terminal
     room's board heads *Terminal · log sweep*.
+  - sounds (docs/sound-map.md, cues.mjs): the palette, one voice per meaning (*Relay* Ack, your change took; *Ticker*
+    News, you learned something; *Slot* Pack, into your pack; *Glint* Opening, act now; *Tally* Bonus, a little extra;
+    *Breath* Mend, whole again; *Gate* New, something opened; *Relay bank* Earned, long work finished); drops by rarity
+    the *Signal* (a glass slice climbing into FM bells, the set piece in A); an achievement the *Signal*, growing with its
+    points; a payout the *Coins* (a drawer, a counter wheel, coins piling, the drawer's bell); an announced tell the
+    *Carrier* (the virus's hum swelling a beat, quickening to NOW, landing or letting go); a floor change the *Plumb* (a
+    line paid out, its weight answering later and darker the deeper); a step the *Line* (the Plumb in miniature, in the
+    floor's material); Enter the *Latch* (a relay catching under the key); a first launch's power-up the *Trailer*
+    (a swell into a metal slam, the sides latching, a brass chord as the light leaks); NO CARRIER the *Snow*; the Reboot
+    the *Trace*, ending on Mend; the No carrier card *Quiet* (one soft knock); EXCEPTION *Over to you*; a crewmate hit
+    *Their line*; LANTERN's cancel round *Numbers*; the window's districts (*Yard*, *Cooling*, *Water*, *Up top*; the
+    Sprawl keeps its street), movers (*Rails*, *Horn*, *Vent*), wind *Gusts* and fog *B* (a hush and a far foghorn).
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

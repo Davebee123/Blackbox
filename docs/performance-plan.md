@@ -148,6 +148,7 @@ One session each, started fresh. Measure before and after with `tools/perf/phone
 | 11 | The virus picture asks for a frame only when a draw is due | `virus-art.mjs` draw loop | landed |
 | 16 | A paused fight lets the tick rest | `app.js` tickBusy, `wakeTick` | landed |
 | 18 | Loops on transform and opacity; the act break's Strip | the sheets' infinite keyframes, `actbreak.mjs` | landed |
+| 19 | The feel pass's sounds: audio-thread work only, the window's beds only while it shows (before → after: boss fight phone 16.1–17.5 → 17.0 fps, desk 13.8–16.6 → 15.7; map idle phone 73 → 68 ms/s, desk 293 → 278 ms/s) | `cues.mjs`, `windowsound.mjs`, `soundtrack.mjs` | landed |
 
 **Batch 1 (landed).** `frame` runs every frame while `tickBusy` holds: a fight, `dirty`, a queued effect, strike or
 level-up, the Tune window, files moving on the map, co-op, or the second after an input. Otherwise a timer runs it when

@@ -2941,7 +2941,8 @@ props, boots, prompts, cursors and the house's furniture. None changes a number.
 
 - **Checked cheaply:** every second, only the ones not yet earned, each a look at state the game already keeps; what
   only a fight knows is noted as the fight ends. A loss counts for nothing. Nothing is time-limited or missable.
-- **Earning one** is a quiet pager line and a #net line naming it (and the title it brings). No new sound.
+- **Earning one** is a quiet pager line and a #net line naming it (and the title it brings), and a sound that grows
+  with its points.
 - **The page:** Rig → **Achievements** (`achievements`): the categories down the left with their bars, *Summary*
   first; each achievement's points on a medal, its bar while under way, what it brings shown as itself, and once earned
   the date and **Pin** (up to three on your card; `achieve pin|unpin <name>`). Its rule shows under its name. Four are
@@ -3096,7 +3097,8 @@ A page stays while it's true, an hour at most; the same news again replaces the 
   A page with a place on the map whose click does something else (an offer, a courier) has an **eye** after it: **Show on map**.
 - **On a phone, the lamp** (in the strip, with the count): dark with nothing to do, lit while pages wait, blinking while one is new, red for a threat; click it for
   **Comms** (the pages, then the news folded under **News**, then the director's **History**).
-- **Sound:** only a new page chirps; mid-fight only a breach. A breach also flashes the Integrity meter with BREACH.
+- **Sound:** a new page chirps; a letter and a contract ready play News (a contract ready even mid-fight), an offer News
+  a step quieter; mid-fight nothing else but a breach. A breach also flashes the Integrity meter with BREACH.
 
 ### Settings
 
@@ -3117,6 +3119,12 @@ test, the wire, fight reports and the log (`logs` opens it).
   have theirs. One sound an attack a batch, the biggest hit loudest. Each chip strikes at its own hit, a step before
   the board turns for all but the last. **Places:** each floor and hub has its own quiet loop, and each virus family a sound under
   its fights, adding its attack and break sounds.
+- **One sound per meaning** (docs/sound-map.md): your change took, you learned something, it went into your pack, act
+  now, a little extra, you're whole again, something opened up, long work finished. A drop sounds by its rarity, a
+  payout as coins when the money lands, an achievement by its points. An announced tell beats as it locks on, quickens
+  to its cycle, and lands or lets go when you call it off; other warnings keep the beep. A floor change on the map
+  sounds its depth; a step into a room is the lift's line in small, in the floor's material. Enter catches a relay. NO
+  CARRIER has its static, the Reboot its own sound, the card one soft knock. A first launch's power-up is heard.
 - **Music:** a track on your server and another on a run; one that comes back picks up where it left off, and the
   home track loops on a crossfade. Each virus family's fights have their own theme (dark, gritty industrial synthwave,
   synthesized live): it fades in as the fight starts, builds as the virus breaks, and fades back to the track when the
@@ -3255,6 +3263,9 @@ it's set, it's off in the phone layout.
 and above the monitor look out through grimy glass onto the city, its sky following your clock and its weather turning
 every five minutes (`weather <…>` holds one). **Districts:** The Sprawl (always yours), Backhaul (*Down the Line*), The
 Stacks (*Mapper*), Coldline (*On the Integrity*) and Tar Beach (*Every Crown*), picked on Rig → **Casing** or with `district <name>`.
+Each is heard while it shows (windowsound.mjs): the street further off, the yard's couplings, the towers' cooling and
+steam, the water, the rooftop's fan and chaser bulbs; the train as it crosses, the lighthouse's horn and a ship's. Wind
+gusts by how hard it blows; fog hushes the street and a foghorn sounds far off.
 
 **Casing cosmetics** (Rig → **Casing**), each an achievement's reward, only ever the casing: a **monitor color** (Stock
 and eight more; `casing color <name>`), **stickers** and **props**. Every sticker you own can go on, anywhere on the plastic: the top, either

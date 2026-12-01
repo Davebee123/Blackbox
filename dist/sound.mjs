@@ -7,7 +7,9 @@
 //            digital blips, chimes) and stand in for everything until the samples have loaded.
 // Voices take any AudioContext and a start time, which is how `renderBoard()` bounces them to a
 // WAV for listening offline.
-import { playAbility, timingOf, warmNoise } from './abilitysound.mjs';
+import { playAbility, timingOf, warmNoise, kit } from './abilitysound.mjs';
+import { CUES, RING } from './cues.mjs';
+import { irOf, db } from './voicekit.mjs';
 import { warmMusic } from './fightmusic.mjs';
 import { playAttack, attackTiming } from './virussound.mjs';
 import { outputOf } from './mixout.mjs';
@@ -882,6 +884,76 @@ function voiceAt(ctx, ch, name, t, opts = {}) {
   else if (name === 'jackin') VOICES.unlock(ctx, v, t, opts);
 }
 
+// ---------- the picked voices (cues.mjs) ----------
+// B13's buses (abilityAt's routing): the dry through its trim into the master and the room, the room bus into the dry
+// and, past the trim, its own sends into the room and the hall. space: { room, hall, level (dB) }.
+function buses(ctx, ch, { room = 0.24, hall = 0.85, level = 0 } = {}) {
+  const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; };
+  const lv = g(db(level)), dry = g(), send = g(room), rm = g(), sends = g(), more = g(0.6), nodes = [lv, dry, send, rm, sends, more];
+  dry.connect(lv); lv.connect(ch.master); lv.connect(send).connect(ch.room);
+  rm.connect(dry); rm.connect(sends); sends.connect(more).connect(ch.room);
+  if (hall) { const h = g(hall), h2 = g(Math.min(0.5, hall)); lv.connect(h).connect(hallOf(ctx, ch)); sends.connect(h2).connect(hallOf(ctx, ch)); nodes.push(h, h2); }
+  return { o: { dry, room: rm, sends }, nodes };
+}
+const spaces = new WeakMap(); // a chain → its spaces of their own (the lift's shaft, a floor's room), built once
+// The player a cue plays on (cues.mjs): the chain's buses, a space of its own, a recipe, a key. ring: how long its
+// buses live (s past t) before they are cut.
+function player(ctx, ch, ring = 8) {
+  const list = (name) => { const l = banks.get(ctx)?.buffers.get(name); return l && take(l, name); };
+  const P = {
+    ctx,
+    take(fn, t, opts = {}, space = {}, secs = ring) {
+      const { o, nodes } = buses(ctx, ch, space);
+      fn(kit(ctx, list), o, t, opts, ctx);
+      release(ctx, t + secs, nodes);
+    },
+    // The threat's routing (attackAt's), or a space of its own in the hall's place. gain: the whole sound. Returns a
+    // handle that cuts the sound off (its echoes with it; the spaces ring on) at a context time.
+    play(t, fn, { gain = 1, send = 0.2, hall = 0.6, far = 0.5, more = 0.6, space = null, ring: secs = 5 } = {}) {
+      const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; };
+      const dIn = g(gain), rIn = g(gain), dry = g(), room = g(), s = g(send), m = g(more), h = g(hall), f = g(far), into = space || hallOf(ctx, ch);
+      dIn.connect(dry); rIn.connect(room);
+      dry.connect(ch.master); dry.connect(s).connect(ch.room); dry.connect(h).connect(into);
+      room.connect(dry); room.connect(m).connect(ch.room); room.connect(f).connect(into);
+      fn(kit(ctx, list), { dry: dIn, room: rIn }, t);
+      release(ctx, t + secs, [dIn, rIn, dry, room, s, m, h, f]);
+      return { cut(at = ctx.currentTime) { for (const x of [dIn, rIn]) { x.gain.cancelScheduledValues(at); x.gain.setValueAtTime(x.gain.value, at); x.gain.linearRampToValueAtTime(0, at + 0.02); } } };
+    },
+    space(name, o) {
+      let m = spaces.get(ch);
+      if (!m) spaces.set(ch, (m = new Map()));
+      if (!m.has(name)) { const cv = ctx.createConvolver(), w = ctx.createGain(); cv.buffer = irOf(ctx, o); w.gain.value = o.wet ?? 0.5; cv.connect(w).connect(ch.master); m.set(name, cv); }
+      return m.get(name);
+    },
+    // A recipe at a trim (dB), panned.
+    voice(name, t, opts = {}, trim = 0, pan = 0) {
+      const r = RECIPES[name];
+      if (!r) return;
+      const v = ctx.createGain(), lv = ctx.createGain(), send = ctx.createGain(), cut = [v, lv, send];
+      lv.gain.value = db(trim); send.gain.value = r.room;
+      let to = ch.master;
+      if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; p.connect(ch.master); to = p; cut.push(p); }
+      v.connect(lv).connect(to); lv.connect(send).connect(ch.room);
+      r.play(ctx, v, t, opts, (n, at, o) => sample(ctx, v, t, n, { ...o, at }), (n) => clipAt(ctx, v, t, n));
+      release(ctx, t + 20, cut);
+    },
+    key(t, kind = 'char') { (KEYS[kind] || KEYS.char)((n, at, o) => sample(ctx, ch.master, t, n, { ...o, at })); },
+  };
+  return P;
+}
+// A sample picker on a context (name → one of its takes, never the same twice running), for a sound outside this chain
+// (the window's beds, windowsound.mjs). Null until the samples are in.
+export function samplerOf(ctx) {
+  if (!banks.get(ctx)?.ready) return null;
+  return (name) => { const l = banks.get(ctx)?.buffers.get(name); return l && take(l, name); };
+}
+// Play a picked voice at time t: whatever its cue returns (the tell's race, a handle to cut it). Undefined until the
+// samples are in.
+function cueAt(ctx, ch, name, t, opts = {}) {
+  if (!banks.get(ctx)?.ready) return undefined;
+  return CUES[name](player(ctx, ch, RING[name] ?? 8), t, opts);
+}
+
 // ---------- the room tone: a CRT humming, a fan, a drive seeking now and then ----------
 function ambience(ctx, dest, { seeks = true } = {}) {
   const bus = ctx.createGain();
@@ -988,7 +1060,7 @@ export function createSound() {
       const at = ctx.currentTime + Math.max(0, delay);
       if (Math.abs((lastVoice.get(name) ?? -1) - at) < 0.06) return; // the same voice twice at once: once is as loud and half the work
       lastVoice.set(name, at);
-      try { voiceAt(ctx, ch, name, ctx.currentTime + 0.005 + Math.max(0, delay), opts); } catch { /* no audio */ }
+      try { return CUES[name] ? cueAt(ctx, ch, name, at + 0.005, opts) : voiceAt(ctx, ch, name, at + 0.005, opts); } catch { /* no audio */ }
     },
     // An ability's sound in a style (abilitysound.mjs), timed by its effect's plan ({ travel, hold, impact, stop } ms
     // from now; none: contact at once), its hit ({ result, power, tier, gain }) and a delay (s). False if it has none
@@ -1020,6 +1092,7 @@ export function createSound() {
       try {
         const t = ctx.currentTime + 0.002;
         if (!banks.get(ctx)?.ready) { noise(ctx, ch.master, t, { type: 'bandpass', f0: 2400 + Math.random() * 1200, q: 1.4, a: 0.001, peak: kind === 'enter' ? 0.12 : 0.07, d: 0.018 }); return; }
+        if (kind === 'enter') { cueAt(ctx, ch, 'latch', t); return; } // Enter: the Latch, the key and a relay catching under it
         (KEYS[kind] || KEYS.char)((n, at, o) => sample(ctx, ch.master, t, n, { ...o, at }));
       } catch { /* no audio */ }
     },
@@ -1073,6 +1146,7 @@ export async function renderBoard(names = Object.keys(RECIPES), gap = 1.3, { syn
     if (n.startsWith('key:')) (KEYS[n.slice(4)] || KEYS.char)((s, at, x) => sample(ctx, ch.master, t, s, { ...x, at }));
     else if (n.startsWith('ability:')) { const [, style, key] = n.split(':'); abilityAt(ctx, ch, style, key, timingOf(t, o.plan || {}, o)); }
     else if (n.startsWith('attack:')) { const [, style, key] = n.split(':'); attackAt(ctx, ch, style, key, attackTiming(t, o.plan, o, o.drawn !== false)); }
+    else if (CUES[n]) cueAt(ctx, ch, n, t, o);
     else voiceAt(ctx, ch, n, t, o);
   }
   const buf = await ctx.startRendering();

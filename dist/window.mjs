@@ -65,7 +65,7 @@ function windowTone(v) {
 }
 
 // onShown(bool): whether any of the city shows (a strip beside the monitor), on each change, for its sounds.
-export function createWindow({ canMove, onThunder = () => {}, onWeather = () => {}, onShown = () => {} }) {
+export function createWindow({ canMove, onThunder = () => {}, onWeather = () => {}, onMover = () => {}, onShown = () => {} }) {
   let shown = false;
   const tell = (v) => { if (v !== shown) { shown = v; onShown(v); } };
   // A frame is drawn on a canvas off the page, the size of the screen; only the parts that show (`paint`, and the desk)
@@ -632,6 +632,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
         const ltr = Math.random() < 0.5, cars = 6 + Math.floor(Math.random() * 4), len = cars * CAR, wins = [];
         for (let c = 0; c < cars; c++) for (let o = 6; o < CAR - 8; o += 8) if (Math.random() < 0.85) wins.push({ o: c * CAR + o, c: rgba(windowTone(Math.random() * 0.8), 0.35 + Math.random() * 0.35) });
         tr = { x0: ltr ? -len - 30 : W + 30, v: (ltr ? 1 : -1) * (70 + Math.random() * 30), len, cars, wins };
+        onMover('train', { dur: (W + len + 60) / Math.abs(tr.v), ltr }); // heard crossing (windowsound.mjs)
       },
       back() {
         if (!tr) return;
@@ -857,14 +858,17 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     }
     const lamp = sprite(10, [255, 236, 200], 0.8), glints = [];
     for (const s of strips) for (let i = 0; i < 14; i++) glints.push({ x: s.x + Math.random() * (s.w - 6), y: horizon + 2 + Math.random() * (quay - horizon - 6), w: 1 + Math.random() * 4, a: 0, rate: 0.5 + Math.random() * 2, ph: Math.random() * 6 });
-    let ship = null, wait = 40 + Math.random() * 60, ang = Math.random() * 6.28, clock = 0;
+    let ship = null, wait = 40 + Math.random() * 60, ang = Math.random() * 6.28, clock = 0, sweeps = 0;
     movers.push({
       step(dt) {
-        clock += dt; ang = (ang + dt * 0.55) % 6.283;
+        clock += dt;
+        if (ang + dt * 0.55 >= 6.283 && (sweeps = (sweeps + 1) % 2) === 0) onMover('foghorn'); // the light's horn, every other sweep
+        ang = (ang + dt * 0.55) % 6.283;
         for (const gl of glints) gl.a = Math.sin(clock * gl.rate + gl.ph) * 0.5 + (Math.random() - 0.5) * 0.2;
         if (ship) { ship.x += ship.v * dt; if (ship.v > 0 ? ship.x > W + 20 : ship.x + ship.len < -20) { ship = null; wait = 90 + Math.random() * 120; } }
         else if ((wait -= dt) <= 0 && strips.length) {
           const ltr = Math.random() < 0.5, len = 110 + Math.random() * 60;
+          onMover('ship'); // it answers the light
           ship = { x: ltr ? -len - 20 : W + 20, v: (ltr ? 1 : -1) * (10 + Math.random() * 6), len, y: horizon + (quay - horizon) * (0.25 + Math.random() * 0.2), wins: Array.from({ length: Math.floor(len / 5) }, () => Math.random() < 0.55) };
         }
       },
