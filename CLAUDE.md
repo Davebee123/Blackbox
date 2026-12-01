@@ -155,6 +155,14 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     glow in the floor's tokens, the Sink's structure colour a pale rose `#ecc4bb` so a cache never reads as threat);
   - the rooms map's ground: the *Carried* (the floor's light pools round your room and lights its material there, each
     floor's pool its own shape, fading up where you arrive on a step; ground.mjs poolSvg);
+  - read into space: a relay's ping the *Ping: Readout* (the ping runs down the link, its reply prints beside each ?, the
+    family folds under it as its label and stays), the Core the *Core: Readout* (after the Dial, `mount /core` decodes to
+    `open · resident` beside it, folds into the chip and SEALED drops over a dark release; textspace.mjs);
+  - a new trace: the *Readout* (a traceroute prints beside the ?; the name and level fly into the label, the kind into
+    the glyph, three ? fly out down the new links; Tone); the first trace away from the map the *Trace: Held* (a count
+    on the Map tab, the Readout when it opens); a hub's first visit the *Hub: Label* (its name low on the page in its
+    colour); a floor's first arrival the *Label* (its name low on its ground like the Horizon's word, higher where a
+    node would sit under it; the Plumb answered by a boom and a low brass fifth by depth; textspace.mjs);
   - network map ground: the *Chart* (faint crosshairs and hairlines that pan and zoom with the map);
   - fights by floor: the *Place* (the floor's scene in characters inside the render, its light and camera on the virus,
     the floor's entrance and break physics; stage.mjs), the fight log on its newest line (▴ opens it), chips typed or

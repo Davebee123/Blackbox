@@ -5473,3 +5473,26 @@ body.bd-2 #virus-canvas, body.bd-2 #stage-flash,
 body.bd-3 .hud-bar.enemy { opacity: 0.12; transition: opacity 90ms steps(3, end); }
 body.bd-4 #board .bhead, body.bd-4 #board .phase-strip { opacity: 0.3; transition: opacity 90ms steps(3, end); }
 body.bd-card #virus-canvas { opacity: 0; }
+/* Text into space (textspace.mjs): what BLACKBOX reads, printed beside the map, then folded into it. Amber is the
+   machine's structure; a room's own colour on its name. */
+.tsx { position: fixed; left: 0; top: 0; width: 0; height: 0; overflow: visible; pointer-events: none; z-index: 60; }
+.tsx > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tsx-t { font: 500 12px/18px var(--mono); color: var(--amber); white-space: pre; text-shadow: 0 0 2px var(--bg), 0 0 4px var(--bg), 0 0 8px var(--bg); }
+.tsx-t .a { color: var(--muted); } .tsx-t .ms { color: var(--dim); } .tsx-t .p { color: var(--amber); } .tsx-t .n { color: var(--text); } .tsx-t .h { color: var(--hot); }
+.tsx-t .lv { color: var(--hot); } .tsx-t .g { color: var(--amber-deep); } .tsx-t .q { color: var(--muted); } .tsx-t .you { color: var(--you); }
+.tsx-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--amber); }
+.tsx-ring { width: 32px; height: 32px; border: 1.5px solid var(--amber); border-radius: 50%; transform-origin: 50% 50% !important; }
+.tsx-lift { overflow: visible !important; max-width: none !important; max-height: none !important; }
+.mfam { fill: var(--muted); font-size: calc(11px / var(--z, 1)); letter-spacing: 0.4px; }
+.tsx-t.tsx-hub { font: 600 26px/1 var(--mono); letter-spacing: 12px; text-align: center; text-transform: uppercase; }
+.tsx-t.tsx-hubsub { font: 600 11px/1 var(--mono); letter-spacing: 3px; text-align: center; color: var(--dim); }
+[data-form='phone'] .tsx-t.tsx-hub { font-size: 17px; letter-spacing: 6px; white-space: normal; }
+.tsx-gone { opacity: 0 !important; }
+.tsx-clip { overflow: hidden; }
+.tsx-clip > * { position: absolute; left: 0; top: 0; }
+/* A floor reached for the first time (*Label*): its name low on its ground, the Horizon's word. */
+.tsx-floor { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.tsx-floor .nm { font: 400 24px var(--sans); letter-spacing: 0.72em; margin-right: -0.72em; color: var(--bright); text-transform: uppercase; white-space: nowrap; }
+.tsx-floor .nm span { display: inline-block; opacity: 0; }
+.tsx-floor .sb { font: 400 11px var(--mono); letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; color: var(--dim); opacity: 0; }
+[data-form='phone'] .tsx-floor .nm { font-size: 18px; letter-spacing: 0.5em; margin-right: -0.5em; }

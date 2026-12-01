@@ -672,6 +672,176 @@ function resolve(K, o, t, _, ctx) {
   K.hum(fx, t + RESOLVE.breakers[3], { f: 60, f1: 30, d: 0.6, peak: 0.05 });
 }
 
+
+// ---------- text into space: C Tone (BLACKBOX reading a server into the map) ----------
+// Signal's grammar at a whisper: a slice of glass stuck and climbing as it reads; a low FM pip on A major where each
+// room resolves; one short dark repeat. Each moment's beats are seconds from t (worldfx.mjs and textspace.mjs time
+// them): the read, the rooms resolving, the close, each on a bus of its own with its trim (dB), 10 to 17 LU under the
+// Bash. o.lead: the line out, the view moving.
+const TA = [N(45), N(52), N(57), N(61), N(64), N(69), N(73), N(76)]; // A2 E3 A3 C#4 E4 A4 C#5 E5
+const PENT = [57, 59, 61, 64, 66, 69, 71, 73, 76, 78, 81, 83, 85, 88].map(N); // A major pentatonic from A3
+const panned = (K, d, pan) => (pan ? K.pan(d, pan) : d);
+function glass(K, d, t, i, { g = 1, pan = 0, base = 1.2, rise = 1.03 } = {}) {
+  K.S(panned(K, d, pan), t, 'glass-h', { gain: 0.3 * g, rate: base * Math.pow(rise, i), jitter: 0, off: 0.03, dur: 0.022, fade: 0.002, hp: 1400, lp: 6000 });
+}
+function tpip(K, d, t, f, { g = 1, pan = 0, dur = 0.14 } = {}) {
+  const p = panned(K, d, pan);
+  K.fm(p, t, { fc: f, ratio: 2, i0: 1.3, i1: 0.15, dur, peak: 0.16 * g });
+  K.tone(p, t, { f0: f / 2, a: 0.002, d: dur * 1.2, peak: 0.14 * g });
+}
+const repeat = (K, d) => K.echo(d, { time: 0.12, fb: 0.18, wet: 0.3, lp: 1100 });
+const rise = (K, d, t0, t1, peak = 0.03) => K.tone(d, t0, { f0: N(33), f1: N(40), glide: Math.max(0.1, t1 - t0), a: Math.max(0.05, (t1 - t0) * 0.4), hold: (t1 - t0) * 0.3, d: 0.3, peak });
+// Rooms that land together ripple in a few ms apart, left to right, softer the more there are.
+export function ripple(lands, gap = 0.016) {
+  const groups = [];
+  for (const L of [...lands].sort((a, b) => a.t - b.t)) { const g = groups[groups.length - 1]; if (g && L.t - g[0].t < 0.03) g.push(L); else groups.push([L]); }
+  return groups.flatMap((g) => g.sort((a, b) => (a.pan ?? 0) - (b.pan ?? 0)).map((L, i) => ({ ...L, t: L.t + i * gap, k: 1 / Math.sqrt(g.length), first: i === 0, n: g.length })));
+}
+// b's times shifted to context time.
+function shiftBeats(b, t0) {
+  const s = (x) => (x == null ? x : x + t0), out = {};
+  for (const [k, v] of Object.entries(b || {})) {
+    if (typeof v === 'number') out[k] = ['pan', 'n'].includes(k) ? v : s(v);
+    else if (Array.isArray(v)) out[k] = v.map((x) => (typeof x === 'number' ? s(x) : x && typeof x === 'object' ? { ...x, t: s(x.t) } : x));
+    else out[k] = v;
+  }
+  return out;
+}
+const TONE = {
+  // First entry. wire [t0, t1] (the Carrier's line), reads [t] (the tree printing), lands [{ t, depth, x }], arrive.
+  entry(K, o, b) {
+    if (b.wire) { rise(K, o.lead, b.wire[0], b.wire[1]); tpip(K, repeat(K, o.lead), b.wire[1], TA[0], { g: 0.6 }); }
+    (b.reads || []).forEach((t, i) => glass(K, o.read, t, i));
+    const e = repeat(K, o.res);
+    for (const L of ripple((b.lands || []).map((L) => ({ ...L, pan: ((L.x ?? 0.5) - 0.5) * 0.9, depth: L.depth ?? 1 })))) tpip(K, e, L.t, TA[Math.min(4, L.depth + 1)], { g: 0.8 * L.k, pan: L.pan });
+    if (b.arrive != null) { const c = repeat(K, o.close); tpip(K, c, b.arrive, TA[0], { dur: 0.3 }); tpip(K, c, b.arrive + 0.05, TA[1], { g: 0.7, dur: 0.3 }); }
+  },
+  // A new trace. reads [t] (the readout's lines), node (the server lands), outs [{ t, pan }] (each new ?), pan.
+  trace(K, o, b) {
+    const e = repeat(K, o.res), p = b.pan || 0;
+    (b.reads || []).forEach((t, i) => glass(K, o.read, t, i * 2, { pan: p * 0.6, g: 1.1 }));
+    if (b.node != null) { tpip(K, e, b.node, TA[0], { pan: p, dur: 0.22 }); tpip(K, e, b.node + 0.04, TA[2], { pan: p, g: 0.6, dur: 0.2 }); }
+    (b.outs || []).forEach((L, i) => tpip(K, e, L.t, TA[3 + (i % 2)], { g: 0.45, pan: L.pan, dur: 0.1 }));
+  },
+  // Half cleared, the map drawn. pull [t0, t1] (the view easing out), reads [t], lands [{ t, pan }], settle.
+  drawn(K, o, b) {
+    if (b.pull) rise(K, o.lead, b.pull[0], b.pull[1]);
+    (b.reads || []).forEach((t, i) => glass(K, o.read, t, i));
+    const e = repeat(K, o.res);
+    ripple(b.lands || []).forEach((L, i) => tpip(K, e, L.t, TA[1 + (i % 5)], { g: 0.75 * L.k, pan: L.pan }));
+    if (b.settle != null) { const c = repeat(K, o.close); tpip(K, c, b.settle, TA[0], { g: 0.8, dur: 0.28 }); tpip(K, c, b.settle + 0.04, TA[1], { g: 0.6, dur: 0.28 }); }
+  },
+  // Mapped. reads [t] (the listing printing), ticks [{ t, i, pan }] (each room stamped), stamp (MAPPED lands).
+  mapped(K, o, b, X) {
+    (b.reads || []).forEach((t, i) => glass(K, o.read, t, i * 0.5, { g: 0.7 }));
+    const e = repeat(K, o.res);
+    for (const k of b.ticks || []) tpip(K, e, k.t, PENT[Math.min(PENT.length - 1, k.i)], { g: 0.4, pan: k.pan || 0, dur: 0.08 });
+    if (b.stamp != null) { const c = repeat(K, o.close); tpip(K, c, b.stamp, TA[0], { dur: 0.35 }); [TA[2], TA[3], TA[4]].forEach((f, i) => X.fmBell(c, b.stamp + 0.02 + i * 0.03, f, { peak: 0.03, d: 0.8, ratio: 2, i0: 1.2, i1: 0.1 })); }
+  },
+};
+// Each phase's trim (dB), from the prototype's offline check; the whole at its measured level under the Bash.
+const TONE_TRIM = {
+  entry: { lead: 3.8, read: 6.5, res: 6.1, close: 0.2 },
+  trace: { read: 12.8, res: 4.4 },
+  drawn: { lead: 3.9, read: 11.1, res: 5.5, close: -0.6 },
+  mapped: { read: 6.7, res: 5.9, close: 3.7 },
+};
+export const TONE_LEVEL = { entry: 0, trace: 0, drawn: 0, mapped: 0 };
+const phases = (K, o, trim) => Object.fromEntries(['lead', 'read', 'res', 'close'].map((k) => [k, K.g(db(trim[k]), o.dry)]));
+const tone = (name) => (P, t, beats = {}) => P.take((K, o, _t, b, ctx) => TONE[name](K, phases(K, o, TONE_TRIM[name]), shiftBeats(b, t), V(K, ctx)), t, beats, { room: 0.1, hall: 0.07, level: TONE_LEVEL[name] });
+
+// ---------- the hidden room: F Rewind ----------
+// Relay's body (a print head's tick as `.master/` is typed, three faint relay tries in the pause, a key's soft bottom
+// as the dot falls, the Latch as the chip comes up) and the bell played backwards into the dot falling away, then
+// forwards as the chip comes up; one dark repeat of it from a far room. reads [t], lock [t0, t1], drop, land, pan.
+const FAR_ROOM = { seconds: 1.5, decay: 0.38, dark: 0.86, pre: 0.035, early: [[70, 0.1]], wet: 0.9 };
+function rTick(K, d, t, { g = 1, pan = 0, i = 0 } = {}) {
+  const p = panned(K, d, pan);
+  K.S(p, t, 'tick!', { gain: 0.12 * g, rate: 0.7 + 0.06 * (i % 3), hp: 400, lp: 4500, jitter: 0.03 });
+  K.S(p, t + 0.002, 'key!', { gain: 0.16 * g, rate: 0.6, lp: 1200, dur: 0.045, fade: 0.003, jitter: 0.03 });
+}
+function rLatch(K, d, t, { g = 1, pan = 0, rate = 1.05, low = 1 } = {}) {
+  const p = panned(K, d, pan);
+  K.S(p, t, 'relay', { gain: 0.22 * g, rate, lp: 3200, jitter: 0.02 });
+  K.sub(p, t + 0.003, { f0: 92 * low, f1: 46 * low, glide: 0.07, d: 0.12, peak: 0.13 * g });
+}
+function rewind(K, o, b, X) {
+  const p = b.pan || 0, side = Math.sign(p || 1), tries = b.lock ? [0, 1, 2].map((i) => b.lock[0] + ((b.lock[1] - b.lock[0]) * (i + 0.5)) / 3) : [];
+  (b.reads || []).forEach((t, i) => rTick(K, o.read, t, { i, pan: p * 0.5 }));
+  tries.forEach((t, i) => K.S(panned(K, o.read, p * 0.5), t, 'relay', { gain: 0.05 + 0.02 * i, rate: 1.3 + 0.08 * i, lp: 2600 })); // the lock tried
+  if (b.drop != null) {
+    K.S(panned(K, o.res, p), b.drop, 'key!', { gain: 0.16, rate: 0.55, lp: 1500, dur: 0.05, fade: 0.004 }); // the dot falls away
+    K.S(panned(K, o.far, -0.25 * side), 0, 'bell', { reverse: true, end: b.drop, dur: 0.34, gain: 0.3, rate: 1.16, lp: 3200, hp: 250, jitter: 0 }); // the bell backwards into it
+  }
+  if (b.land == null) return;
+  rLatch(K, o.close, b.land, { pan: p, g: 1.1 });
+  const bell = (d, t, o2 = {}) => X.bell(d, t, TA[5], { peak: 0.035, d: 0.55, bright: 0.6, strike: 0.15, ...o2 });
+  bell(panned(K, o.close, p), b.land + 0.03);
+  bell(panned(K, o.far, -0.5 * side), b.land + 0.33, { peak: 0.03, d: 0.6, bright: 0.3, strike: 0 }); // one dark repeat, far off
+}
+const REWIND_TRIM = { read: 6.3, res: 6.7, close: 10.2, far: 5 }, REWIND_LEVEL = 0.2;
+function hiddenRoom(P, t, beats = {}) {
+  const far = P.space('far', FAR_ROOM);
+  P.take((K, o, _t, b, ctx) => {
+    const ph = phases(K, o, REWIND_TRIM), f = K.g(db(REWIND_TRIM.far));
+    f.connect(K.g(0.3, o.dry)); f.connect(far); ph.far = f;
+    rewind(K, ph, shiftBeats(b, t), V(K, ctx));
+  }, t, beats, { room: 0.08, hall: 0.03, level: REWIND_LEVEL });
+}
+
+// ---------- the world read into space (r4-world) and the floor arriving (firsts) ----------
+// A line printing: a soft synthesized tick; a name decoding: fainter ticks; a node landing: glass, a small bell, a knock.
+const wRead = (K, d, t, i = 0, k = 1) => { K.hiss(d, t, { type: 'bandpass', f0: 3000 + 200 * (i % 3), q: 2.2, a: 0.001, d: 0.018, peak: 0.09 * k }); K.tone(d, t, { f0: 2400 + 120 * (i % 3), a: 0.001, d: 0.025, peak: 0.018 * k }); };
+const wDecode = (K, d, t0, t1, k = 1) => { const n = 6; for (let i = 0; i < n; i++) K.hiss(d, t0 + ((t1 - t0) * i) / n, { type: 'bandpass', f0: 4200 + 300 * (i % 3), q: 2.5, a: 0.001, d: 0.012, peak: 0.035 * k }); };
+const sonar = (K, d, t, m, k) => { const f = N(m); K.modes(d, t, [[f, 1, 0.45], [f * 2.01, 0.16, 0.2]], { peak: 0.06 * k, a: 0.003 }); K.tone(d, t, { type: 'triangle', f0: f / 2, a: 0.006, d: 0.25, peak: 0.02 * k }); };
+export const WORLD_BEATS = {
+  ping: { out: 0, back: 0.3, reads: [0.45, 0.53], decode: [0.53, 0.8] },
+  ring: { back: 0.42, reads: [0.5] },
+  unseal: { reads: [0.2, 0.32], decode: [0.32, 0.7], open: 0.85 },
+  label: { at: 0.15 },
+};
+const WORLD = {
+  // A relay's ping: a small sonar out, its answer a fourth lower, then the family's line printing.
+  ping(K, o, t, b) { sonar(K, o.dry, t + b.out, 84, 1); sonar(K, o.room, t + b.back, 79, 0.7); b.reads.forEach((x, i) => wRead(K, o.dry, t + x, i, 0.8)); wDecode(K, o.dry, t + b.decode[0], t + b.decode[1], 0.8); },
+  // A count on the Map tab: the ping as a ring, a soft knock as it lands.
+  ring(K, o, t, b) { K.flight(o.dry, t, t + b.back, { f0: 1800, f1: 3200, q: 2.5, peak: 0.03, color: 'pink' }); sonar(K, o.room, t + b.back, 79, 0.8); K.tone(o.dry, t + b.back, { f0: 900, f1: 620, glide: 0.02, a: 0.001, d: 0.04, peak: 0.05 }); b.reads.forEach((x, i) => wRead(K, o.dry, t + x, i, 0.7)); },
+  // /core resolving: the reads, then a dark release (a plate let down, a short weight), no clicks (the Dial's).
+  unseal(K, o, t, b) {
+    b.reads.forEach((x, i) => wRead(K, o.dry, t + x, i)); wDecode(K, o.dry, t + b.decode[0], t + b.decode[1]);
+    const u = t + b.open;
+    K.S(o.room, 0, 'shimmer', { reverse: true, end: u, dur: 0.35, gain: 0.12, rate: 0.6, lp: 2200 });
+    K.S(o.dry, u, 'plate-l', { gain: 0.36, rate: 0.42, lp: 1300, dur: 0.6, fade: 0.25 });
+    K.boom(K.g(1, o.dry), u, { f0: 76, f1: 32, glide: 0.16, d: 0.4, peak: 0.34, body: 0.3 });
+    K.tone(o.room, u + 0.02, { type: 'triangle', f0: N(38), a: 0.04, d: 0.9, peak: 0.05 });
+  },
+  // A hub's name settling: a long soft boom and a low fifth, a little air over it (the hub's own bed is already in).
+  label(K, o, t, b) {
+    const u = t + b.at;
+    K.boom(K.g(1, o.dry), u, { f0: 70, f1: 30, glide: 0.3, d: 1.1, peak: 0.34, body: 0.3 });
+    for (const [m, k] of [[43, 1], [50, 0.7], [55, 0.35]]) K.tone(o.room, u + 0.06, { type: 'triangle', f0: N(m), a: 0.35, hold: 0.6, d: 1.6, peak: 0.06 * k, detune: m === 50 ? 4 : 0 });
+    K.hiss(o.room, u + 0.1, { type: 'bandpass', f0: 5200, f1: 3800, q: 1.2, glide: 1.2, a: 0.5, d: 1.2, peak: 0.012, color: 'pink' });
+  },
+};
+const WORLD_LEVEL = { ping: 2.9, ring: 5.9, unseal: -3.1, label: -6.1 };
+const world = (name) => (P, t) => P.play(t, (K, o) => WORLD[name](K, o, t, WORLD_BEATS[name]), { gain: db(WORLD_LEVEL[name]), send: 0.14, more: 0.5, hall: 0.4, far: 0.4, ring: 4 });
+// A floor reached for the first time (Label): the lift's line goes down and the floor answers on the Plumb's beat, a
+// long boom and a low brass fifth pitched by its depth (floor 1 about B1, a step down each floor), glass on the light.
+function arrive(P, t, { from = 1, to = 2 } = {}) {
+  lift(P, t, { from, to });
+  const n = to, at = t + depthOf(to, Math.max(1, Math.abs(to - from))).at;
+  P.take((K, o, _t, _o, ctx) => {
+    const fx = K.echo(o.dry, { time: 0.16 + 0.01 * n, fb: 0.5, wet: 0.45, lp: Math.max(900, 2400 - 170 * n) });
+    fx.connect(K.echo(K.g(0.45, o.room), { time: (0.16 + 0.01 * n) * 2.6, fb: 0.45, wet: 1, lp: 1500 }));
+    const root = N(35 - n);
+    K.S(K.f('lowpass', Math.max(700, 2600 - 220 * n), 0.7, fx), at, 'metal-l', { gain: 0.35, rate: 0.5 - 0.02 * n, jitter: 0 }); // the floor ringing far down
+    pad(ctx, K, o.dry, at, [root, root * 1.5, root * 2], { a: 0.35, hold: 1.4, r: 2.4, peak: 0.07, lp0: 200, lp1: 1300 - 60 * n, drive: 1.8 });
+    K.S(o.room, at + 0.15, 'shimmer', { gain: 0.16, rate: 0.7 - 0.02 * n, lp: 3200, jitter: 0 });
+    K.boom(o.dry, at, { f0: 92 - 3 * n, f1: 24, glide: (1.6 + 0.08 * n) * 0.35, d: 1.6 + 0.08 * n, peak: 0.85, body: 0.5 });
+    K.S(o.dry, at, 'subdrop', { gain: 0.5, rate: 0.85, jitter: 0 });
+    K.rumble(o.dry, at + 0.03, { f: 130, d: 1.4, peak: 0.22 });
+  }, t, {}, { room: 0.3, hall: 1.1, level: -11 }, 9);
+}
+
 // ---------- every cue by name (sound.play(name, opts)) ----------
 export const CUES = {
   ack: palette('ack'), news: palette('news'), pack: palette('pack'), opening: palette('opening'), bonus: palette('bonus'),
@@ -699,8 +869,11 @@ export const CUES = {
   'sweep-lock'(P, t) { P.take(sweepLock, t, {}, { room: 0.06, hall: 0.05, level: -5 }); },
   'sweep-tick'(P, t) { P.take(sweepTick, t, {}, { room: 0.04, hall: 0, level: -5 }); },
   latch, lift, step, horizon,
+  // Text into space (worldfx.mjs, textspace.mjs): opts are each moment's beats (s from now).
+  'ts-entry': tone('entry'), 'ts-trace': tone('trace'), 'ts-drawn': tone('drawn'), 'ts-mapped': tone('mapped'), 'ts-hidden': hiddenRoom,
+  'ts-ping': world('ping'), 'ts-ring': world('ring'), 'ts-unseal': world('unseal'), 'hub-label': world('label'), arrive,
   // The tell's heartbeat (opts.phase: announce, turn, windup, land, off). The race returns a handle to cut it short.
   tell(P, t, opts = {}) { return TELL[opts.phase]?.(P, t, opts); },
 };
 // How long each cue rings (s), for the buses' release; the rest ring under 8 s.
-export const RING = { coins: 9, 'coins-short': 8, 'cancel-round': 10 };
+export const RING = { coins: 9, 'coins-short': 8, 'cancel-round': 10, arrive: 9 };

@@ -100,8 +100,10 @@ import { watchUpdate } from './update.mjs';
 import { noCarrier, NC } from './nocarrier.mjs';
 import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
-import { playRoomFx } from './roomfx.mjs';
+import { playRoomFx, VAULT } from './roomfx.mjs';
 import { liftHold, playLift, stopWorld } from './worldfx.mjs';
+import * as TS from './textspace.mjs';
+import { hiddenNear } from './floors.mjs';
 import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
 // The hover tip's state (ttHide and the tips below). Declared up here: the first render, at boot, reads it
 // (holdPopTip on a save that reloads inside a run), and a const below that is still uninitialised then.
@@ -174,6 +176,7 @@ function wakeTick(input = false) {
   loop = 1; last = chipLast = performance.now(); // the clocks count from the wake, as a running tick's would
   requestAnimationFrame(frame);
 }
+const afterDraw = []; // moments that play on the page just drawn (textspace.mjs): each fn() runs once after the next render
 let liftRide = null; // a floor change waiting for its floor to be drawn: { held, from, to } (worldfx.mjs playLift)
 function markDirty() { dirty = true; wakeTick(); return true; }
 let archView = null; // archetype shown on the Loadout page (defaults to the equipped one)
@@ -1537,6 +1540,53 @@ function roomFxOf(fx) {
   if (module !== 'rooms') { roomFxLater.push(fx); return; }
   feel.add(ROOM_VOICE[fx.kind], null, null, { n: fx.n });
   if (canMove() && fxLevel() !== 'minimal') feel.add(() => playRoomFx(fx));
+  if (fx.kind === 'vault') unsealAfter(fx, TS.holdSeal());
+}
+// A server traced (*Readout*): the trace prints beside its ?, then folds into the map. On a floor reached for the first
+// time the floor's name settles on its ground first (*Label*), the lift's line answered by the floor. The first
+// server traced away from the map waits for it (*Trace: Held*): a count on the Map tab, the Readout when you open it.
+let heldTrace = null;
+function traceArgs(id) {
+  const l = campaign.locations.find((x) => x.id === id);
+  return l && { loc: { id: l.id, name: l.name, level: l.level, template: l.template }, hid: (campaign.hidden || []).filter((h) => h.via === l.id).map((h) => h.id) };
+}
+function readoutNow(a, delay = 0) {
+  const r = TS.playTrace($('app'), a.loc, a.hid, { times: !F.isPhone(), delay });
+  if (r) feel.say('ts-trace', r.beats, delay);
+  return !!r;
+}
+function locatedFx(e) {
+  const a = e.location && !e.hub && traceArgs(e.location);
+  if (!a || !canMove()) return false;
+  const l = campaign.locations.find((x) => x.id === e.location);
+  const newFloor = e.floor > 1 && !campaign.locations.some((x) => x !== l && x.slot && (x.depth || 1) === e.floor);
+  if (module === 'map') {
+    const from = mapFloor;
+    afterDraw.push(() => {
+      if (!newFloor) { if (!readoutNow(a)) feel.say('fresh'); return; }
+      const arr = TS.playArrival($('app'), e.floor, { from, to: e.floor });
+      feel.say('arrive', { from, to: e.floor });
+      if (!readoutNow(a, arr ? arr.settled : 0) && !arr) feel.say('fresh');
+    });
+    return true;
+  }
+  if (!l?.starter) return false;
+  heldTrace = a; mapCount(1); feel.say('ts-ring');
+  return true;
+}
+function mapCount(n) { const c = $('map-count'); if (!c) return; c.hidden = !n; c.textContent = n ? String(n) : ''; if (n && canMove()) c.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1.3)' }); }
+function heldBack() {
+  if (!heldTrace || module !== 'map') return;
+  const a = heldTrace; heldTrace = null; mapCount(0);
+  mapSel = a.loc.id; const fl = V.floorOfSel(campaign, a.loc.id); if (fl) mapFloor = fl;
+  afterDraw.push(() => readoutNow(a, 400)); markDirty();
+}
+// The Core unsealing (*Core: Readout*), once the vault's Dial has played: mount /core resolves beside it, SEALED drops.
+const UNSEAL_AFTER = VAULT.files + 3 * VAULT.gap + VAULT.fly; // ms: the Dial's last file landing
+function unsealAfter(fx, held) {
+  const core = campaign.rooms?.graph?.rooms && Object.values(campaign.rooms.graph.rooms).find((r) => r.kind === 'core');
+  if (!core || !held || !canMove()) { held?.done(); return; } // only the vault that unseals it (its tag was there)
+  setTimeout(() => { if (module === 'rooms' && TS.playUnseal(core.id, held)) feel.say('ts-unseal'); else held?.done(); }, UNSEAL_AFTER);
 }
 function roomFxBack() {
   if (module !== 'rooms' || !roomFxLater.length || active(campaign)) return;
@@ -1780,7 +1830,8 @@ function react(events) {
       case 'rail': feel.add('prewarn', null); notice(e.message, true); break; // a walk stopped before danger, or the auto jack-out
       case 'loot': break; // the break already said it
       case 'net-good': feel.add(/unlocked|forced/.test(e.message) ? 'unlock' : /^pulled/.test(e.message) ? 'pickup' : 'good', null); if (e.gain) showGain('Pulled', '', [e.gain], true); break;
-      case 'located': case 'upgrade': feel.add('fresh', null); break;
+      case 'located': if (!locatedFx(e)) feel.add('fresh', null); break;
+      case 'upgrade': feel.add('fresh', null); break;
       case 'lead': feel.add('news', null); break;
       case 'loadout': feel.add(/^Subclass: /.test(e.message) ? 'earned' : / (tier \d|capstone): /.test(e.message) ? 'fresh' : 'ack', null); break; // the class's biggest choice; a talent: a power opened up; your change took
       case 'intrusion': feel.add('hurt', null); break;
@@ -1816,7 +1867,13 @@ function react(events) {
       case 'table-cancel': feel.add('hangup', null, null, { voice: 'cancel-round' }); break;
       case 'site': if (e.phase === 'up') feel.add('news', null); else if (e.phase === 'won') { if (won) feel.beat(delay(e) + 1200); feel.add('pack', null); } break; // a site settles a beat after the win
       case 'bought': feel.add('pack', null); rewardCard('Bought', e, events, true); break;
-      case 'relay': feel.add('jackin', null); notice(e.message); break;
+      case 'relay': { // a relay's ping (*Ping: Readout*): its readout beside each ? it reaches, on the map
+        notice(e.message);
+        const loc = campaign.locations.find((l) => l.id === e.location), pinged = loc ? hiddenNear(campaign, loc, { junction: false }).filter((h) => h.pinged).map((h) => ({ id: h.id, family: h.family })) : [];
+        if (module === 'map' && canMove() && pinged.length) afterDraw.push(() => { if (TS.playPing($('app'), e.location, pinged)) feel.say('ts-ping'); else feel.say('jackin'); });
+        else feel.add('jackin', null);
+        break;
+      }
 
       case 'synced': feel.add(e.surprise ? 'surprise' : 'sync', row(e.target) || '.bnow', `${e.surprise ? 'SURPRISE' : 'SYNCED'}${e.bonus ? ' · ' + e.bonus.toUpperCase() : ''}`, { floatAt: ['#sync-win', e.target ? row(e.target) : '.bnow'], home: 'sync' }); if (fx) feel.add(() => juice.punch(0.5)); break; // SYNCED off the Sync Window
       case 'boost': feel.add('mend', '.net-signal', `+${e.amount}`); break;
@@ -2145,6 +2202,7 @@ function go(name, quiet = false) {
   if (name !== 'rooms') stopConnect();
   if (name !== 'map') stopHangup();
   module = name;
+  if (name === 'map') heldBack(); // the first trace, waiting for the map (*Trace: Held*)
   if (name === 'rooms' && revealNote) { const m = revealNote; revealNote = null; setTimeout(() => notice(m), 0); } // a hidden room that opened while you fought
   selected = null;
   document.querySelectorAll('.modules button').forEach((b) => b.setAttribute('aria-current', b.dataset.module === name ? 'page' : 'false'));
@@ -2313,6 +2371,12 @@ function openHub(f) {
   hubSel = f; hubWin = null; hubOpen = true;
   hubLines = [...(f === POST.id ? postBanner(campaign) : V.hubBanner(campaign, f)).slice(0, -1), menuLine];
   go('hub');
+  // A hub's first visit (*Hub: Label*): its name settles low on the page in its colour.
+  const H = campaign.hubs?.[f];
+  if (H && !H.met && FACTIONS[f]) {
+    H.met = true; save();
+    if (canMove()) afterDraw.push(() => { if (TS.playHubLabel($('page-view'), FACTIONS[f].name, `HUB · FLOOR ${V.floorOfSel(campaign, `hub-${f}`) || 1} · LV ${FACTIONS[f].hub.level}`, FACTIONS[f].color)) feel.say('hub-label'); });
+  }
 }
 // Closing a hub's Shop: what a new rep tier opened there is seen (factions.mjs tierNew).
 function shopSeen() { if (campaign.tierNew?.[hubSel] != null) { delete campaign.tierNew[hubSel]; save(); } }
@@ -2995,6 +3059,7 @@ function render(force = false) {
   tourCheck();
   placeTip();
   pingFades();
+  for (const fn of afterDraw.splice(0)) fn();
   if (liftRide) { const r = liftRide; liftRide = null; playLift($('app'), r.held, r.from, r.to, { phone: F.isPhone() }); } // the floor lift's ride, on the floor just drawn
   dirty = false;
 }

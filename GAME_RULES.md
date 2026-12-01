@@ -1270,6 +1270,11 @@ from your network's seed, with its own level band, shape and size.
   its level and its specials' glyphs beside it, shown on hover (**Aa** shows them always). **The floor panel** runs down
   the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`). Changing floors is a ride: the
   map leaves the way you go, the lit row rides the shaft to the floor you picked, and the Plumb answers from it.
+- **A server traced** prints its route beside its ? (the hop before it, its name, its kind, level and the ?s past it),
+  then folds into the map: the name and level into its label, the kind into its glyph, each new ? out down its link.
+  The first one traced while you're away from the map waits for it: a count on the Map tab, the readout when you open
+  it. A floor reached for the first time lays its name low on its ground as the floor answers the lift's line.
+- **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it.
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
 
@@ -1297,7 +1302,8 @@ haven't cracked.
 
 **Relays** (Halcyon sells them; the storyline gives you one) go on a server you've taken over (`relay <server>`, or its
 card). While you have none, one Halcyon takeover or recovery job at a time pays a relay too. A relay pings the ?
-servers linked to its server (their family shows) and flags the one carrying a contract's signal. Each kill of a
+servers linked to its server (their family shows: on the map it prints beside each ? and folds under it as its label)
+and flags the one carrying a contract's signal. Each kill of a
 pinged server's family traces it 12% (at home or in SPRAWL-00), and the relay leaves a route file for each on its own
 server (`ping-….trc`), worth 50% banked. Each relay also cuts hub transfer times 10% (up to 40%).
 
@@ -3191,8 +3197,9 @@ test, the wire, fight reports and the log (`logs` opens it).
   now, a little extra, you're whole again, something opened up, long work finished. A drop sounds by its rarity, a
   payout as coins when the money lands, an achievement by its points. An announced tell beats as it locks on, quickens
   to its cycle, and lands or lets go when you call it off; other warnings keep the beep. A floor change on the map
-  sounds its depth; a step into a room is the lift's line in small, in the floor's material. Enter catches a relay. NO
-  CARRIER has its static, the Reboot its own sound, the card one soft knock. A first launch's power-up is heard.
+  sounds its depth; a step into a room is the lift's line in small, in the floor's material. Enter catches a relay. What
+  BLACKBOX reads onto the map (a relay's ping, the Core unsealing, a server read in) is heard quietly, under the
+  fights. NO CARRIER has its static, the Reboot its own sound, the card one soft knock. A first launch's power-up is heard.
 - **Music:** a track on your server and another on a run; one that comes back picks up where it left off, and the
   home track loops on a crossfade. On a run the track plays through its floor's room: a duct's echo on Backhaul, a
   cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights

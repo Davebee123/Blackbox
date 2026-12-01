@@ -25,3 +25,17 @@ test('the floor ground, Carried: the light pools round your room, and fades up w
   assert.ok(step.includes('fp-pool-in') && step.includes('fp-pool-out'));
   assert.ok(poolSvg(1, { ...o, prev: { x: 0, y: 0 }, since: 200 }).includes('animation-delay:-200ms'), 'a redraw mid-fade carries the fade on');
 });
+
+test('text into space: every moment has its voice, timed inside its own moment', async () => {
+  const { CUES, WORLD_BEATS } = await import('./dist/cues.mjs');
+  for (const k of ['ts-entry', 'ts-trace', 'ts-drawn', 'ts-mapped', 'ts-hidden', 'ts-ping', 'ts-ring', 'ts-unseal', 'hub-label', 'arrive']) assert.equal(typeof CUES[k], 'function', k);
+  const { PING, UNSEAL } = await import('./dist/textspace.mjs');
+  assert.ok(WORLD_BEATS.ping.back * 1000 === PING.back && WORLD_BEATS.ping.reads[1] * 1000 === PING.fam, 'the ping is heard where it is seen');
+  assert.ok(WORLD_BEATS.unseal.open * 1000 >= UNSEAL.drop && WORLD_BEATS.unseal.open * 1000 <= UNSEAL.drop + UNSEAL.dropFor, 'the release under SEALED dropping');
+  assert.ok(PING.label > PING.fold && PING.done > PING.label);
+});
+
+test('the map labels a pinged ? with its family', () => {
+  const view = readFileSync(new URL('./dist/view.mjs', import.meta.url), 'utf8');
+  assert.match(view, /h\.pinged && h\.family \? `<text class="mfam"/);
+});

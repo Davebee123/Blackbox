@@ -43,6 +43,13 @@ function fakePlayer() {
 const OPTS = { drop: [{ rarity: 'stock' }, { rarity: 'tuned' }, { rarity: 'custom' }, { rarity: 'zeroday' }, { rarity: 'set' }], achievement: [{ points: 5 }, { points: 10 }, { points: 25 }, { points: 50 }],
   lift: [{ from: 1, to: 2 }, { from: 3, to: 4 }, { from: 7, to: 8 }], step: [1, 2, 3, 4, 5, 6, 7, 8].map((floor) => ({ floor })),
   horizon: ['tube', 'spread', 'land', 'edge', 'leak', 'key'].map((part) => ({ part, i: 2 })),
+  // text into space: each moment's beats (s from t), as textspace.mjs and worldfx.mjs time them
+  'ts-entry': [{ wire: [0, 0.42], reads: [0.6, 0.64, 0.68], lands: [{ t: 1.6, depth: 0, x: 0.5 }, { t: 2.1, depth: 1, x: 0.2 }, { t: 2.1, depth: 1, x: 0.8 }], arrive: 2.3 }],
+  'ts-trace': [{ reads: [0.25, 0.33, 0.41], node: 0.87, outs: [{ t: 1.1, pan: -0.3 }, { t: 1.2, pan: 0.3 }], pan: 0.1 }],
+  'ts-drawn': [{ pull: [0, 0.5], reads: [0.6, 0.64], lands: [{ t: 1.4, pan: -0.3 }, { t: 1.45, pan: 0.3 }], settle: 1.7 }],
+  'ts-mapped': [{ reads: [0.2, 0.24, 0.28], ticks: [{ t: 0.8, i: 0, pan: 0 }, { t: 0.9, i: 1, pan: 0.2 }], stamp: 2, n: 2 }],
+  'ts-hidden': [{ reads: [0.1, 0.15, 0.2], lock: [0.6, 1.1], drop: 1.2, land: 1.5, pan: 0.2 }],
+  arrive: [{ from: 1, to: 2 }, { from: 7, to: 8 }],
   tell: ['announce', 'turn', 'windup', 'land', 'off'].flatMap((phase) => TELL_KINDS.map((kind) => ({ phase, kind, left: 1 }))) };
 
 test('every picked voice plays: its sources start at real times, from the samples and the synth', () => {
