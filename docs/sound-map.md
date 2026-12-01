@@ -34,10 +34,14 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | Enter | Latch | −31 |
 | A relay's ping, its readout on the map | P1 Readout: a sonar out, its answer a fourth lower, the family's line printing | −32 |
 | The Core unsealing, after the Dial | C1 Readout: the reads, then a dark release, no clicks | −24 |
-| A server traced, on the map (its readout) | C Tone: glass climbing as it reads, low FM pips on A major as the node and its ?s land | −29.5 |
-| The first trace, away from the map | the ping as a ring, on the Map tab's count | −33 |
-| A floor reached for the first time | the Plumb, answered by the floor: a long boom and a low brass fifth by depth | −18 |
+| A server traced, on the map (its readout) | C Tone: glass climbing as it reads, low FM pips on A major as the node and its ?s land | −29 |
+| The first trace, away from the map | the ping as a ring, on the Map tab's count | −32 |
+| A floor reached for the first time | the Plumb, answered by the floor: a long boom and a low brass fifth by depth | −17.5 |
 | A hub's first visit | a soft boom and a low fifth over the hub's own bed | −24 |
+| A first entry, the Unfold | C Tone: a low sine up under the line, glass climbing as the tree prints, a pip on A major as each room lands | −27.5 |
+| Half cleared, the Unfold | C Tone, the same grammar | −28 |
+| A hidden room, the Dotfile | F Rewind: Relay's body, the bell backwards into the dot falling away, then forwards | −27.5 |
+| Mapped, the Listing | C Tone: glass as it prints, a pip a room up the pentatonic, a short chord of FM bells as MAPPED lands | −27 |
 | The power-up, a first launch | A Trailer | the box −13, a side −25 |
 | NO CARRIER | A Snow | −31 |
 | The Reboot | A Trace, ending on Mend | −29 |

@@ -453,7 +453,7 @@ function mapSvg(s, tall) {
   const bits = here ? bitsSvg(at(g.rooms[here]), G, here) : '';
   // Fit (the designer's pick, a desktop and a phone): the view fits the rooms you've found, so it starts close and
   // widens as you walk.
-  const fit = roomList(s).filter((r) => shown(r.id) && found(r.id)).map(at);
+  const fit = roomList(s).filter((r) => shown(r.id) && (R.drawn || found(r.id))).map(at); // half cleared: the whole map drawn, and taken in (*Unfold*)
   const fx = G.nw / 2 + 80, fy = G.nh / 2 + 80, box = fit.length
     ? [Math.max(-PAD, Math.min(...fit.map((p) => p.x)) - fx), Math.max(-PAD, Math.min(...fit.map((p) => p.y)) - fy), Math.min(width + PAD, Math.max(...fit.map((p) => p.x)) + fx), Math.min(height + PAD, Math.max(...fit.map((p) => p.y)) + fy)]
     : [-PAD, -PAD, width + PAD, height + PAD];

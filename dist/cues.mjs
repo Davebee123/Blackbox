@@ -746,7 +746,7 @@ const TONE_TRIM = {
   drawn: { lead: 3.9, read: 11.1, res: 5.5, close: -0.6 },
   mapped: { read: 6.7, res: 5.9, close: 3.7 },
 };
-export const TONE_LEVEL = { entry: 0, trace: 0, drawn: 0, mapped: 0 };
+export const TONE_LEVEL = { entry: 1.4, trace: 0, drawn: -0.4, mapped: 2.3 }; // dB: each moment at its measured level under the Bash, through the game's chain
 const phases = (K, o, trim) => Object.fromEntries(['lead', 'read', 'res', 'close'].map((k) => [k, K.g(db(trim[k]), o.dry)]));
 const tone = (name) => (P, t, beats = {}) => P.take((K, o, _t, b, ctx) => TONE[name](K, phases(K, o, TONE_TRIM[name]), shiftBeats(b, t), V(K, ctx)), t, beats, { room: 0.1, hall: 0.07, level: TONE_LEVEL[name] });
 
@@ -779,7 +779,7 @@ function rewind(K, o, b, X) {
   bell(panned(K, o.close, p), b.land + 0.03);
   bell(panned(K, o.far, -0.5 * side), b.land + 0.33, { peak: 0.03, d: 0.6, bright: 0.3, strike: 0 }); // one dark repeat, far off
 }
-const REWIND_TRIM = { read: 6.3, res: 6.7, close: 10.2, far: 5 }, REWIND_LEVEL = 0.2;
+const REWIND_TRIM = { read: 6.3, res: 6.7, close: 10.2, far: 5 }, REWIND_LEVEL = -0.6;
 function hiddenRoom(P, t, beats = {}) {
   const far = P.space('far', FAR_ROOM);
   P.take((K, o, _t, b, ctx) => {
