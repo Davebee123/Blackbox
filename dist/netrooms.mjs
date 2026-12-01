@@ -21,7 +21,7 @@
 // Sockets (R2, sockets.mjs): a traced server's socket rooms (by size, +1 Backbone, +1 Root 4, +1 in a Grid consortium);
 // a server you hold has its Core as its core socket. A Resident's first fall pays a protocol, and Mapped credits. A run on rooms: s.run.rooms, Integrity is the
 // run's, the pack the run's files (run.mjs bank). The save migration (v39) builds every found server's rooms.
-import { hooks, emit, warn, active, hackerLevel, maxSignal, disconnect, gainXp, xpFor, deedXpFor, addItem, findLocation, roomKill, classOf, gainCode, rollDrop, uniqueFrom, rand, setDrop, fxPct, guardedUnique, materialsOf } from './combat.mjs';
+import { hooks, emit, warn, active, hackerLevel, maxSignal, disconnect, gainXp, xpFor, deedXpFor, addItem, findLocation, roomKill, classOf, gainCode, rollDrop, uniqueFrom, rand, setDrop, fxPct, guardedUnique, materialsOf, takeItem } from './combat.mjs';
 import { setCredits } from './sets.mjs';
 import { PUZZLES } from './puzzles.mjs';
 import { CONFIG, BOSSES, FAMILIES, GUARDS, ROOM_FAMILIES, QUIRKS, layerOf } from './data.mjs';
@@ -531,7 +531,7 @@ WORLD_hook('cache', (s, room, { credits }) => { // credits only: a cache's code 
 WORLD_hook('cacheMult', (s) => { const loc = locOf(s); return (loc?.quirk === 'hoard' ? NET.hoard : 1) * setCredits(s, 'cache') * (1 + fxPct(s, 'cache%') / 100); }); // setCredits: Lantern Route, the Logbook (sets.mjs); cache%: Golden Image
 WORLD_hook('packItem', (s, it) => {
   // An item already added to your stash (floorplan.mjs): it goes back out and into the pack, banked when you jack out.
-  s.stash = s.stash.filter((x) => x.id !== it.id);
+  takeItem(s, it.id); // from the stash, or the overflow when the stash was full
   packFile(s, { path: `vault/#item-${it.id}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it });
 });
 WORLD_hook('stash', (s, room) => {

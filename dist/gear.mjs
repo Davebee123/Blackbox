@@ -344,6 +344,7 @@ export const scavengeCut = (scavenge) => Math.min(SCAVENGE_COST.max, Math.max(0,
 export const RAM_COST = { per: 6 };
 export const statCut = (stats = {}) => Math.min(SCAVENGE_COST.max, scavengeCut(stats.scavenge) + Math.max(0, stats.ram || 0) * RAM_COST.per);
 export const STASH_CAP = 40;
+export const OVERFLOW_CAP = 10; // the overflow's tray (combat.mjs addItem): what doesn't fit the stash waits there, never scrapped
 export const CRIT = { multiplier: 1.5 };
 export const ECHO = { share: 0.5 }; // an echo hits for half
 
