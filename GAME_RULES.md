@@ -74,7 +74,7 @@ factor (`length.drawn`). Adds (fragments, Packages, Droppers), breaches and crew
 | Patch | A part with no chits left patches one back 5 cycles later (`CONFIG.patchDelay`), unless it breaks first. The timeline shows the patch (◆ patch). |
 | Veiled | Ghostroot and the Sentinel hide a part's timers while it still has armor. Strip it, or Tag it, to see them. |
 | Stakes | Damage is the only threat: your Integrity (0 on a run: a disconnect, home at 1 with the Warm cache and its held XP lost; at home it stops at 1: Home). Nothing takes your credits or files. Ransomware encrypts (a stack that hits you every cycle until the Encryptor breaks), Worm spawns fragments that gnaw every cycle, Ghostroot's Scrambler hits and scrambles you. |
-| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter is dropped, and the prompt and its key give a short shake. Rules count cycles, so speed never changes balance. No attack lands on cycle 1. |
+| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter is dropped, and the prompt and its key give a short shake. A fight's rules count cycles, so it plays the same at any speed; the world's clocks (invasions, sites, the market, the retainer) run in real time. No attack lands on cycle 1. |
 | Order | Your command (or your routine's) → your daemons → burns → helpers → heals over time → encryption → attacks due → patches. |
 | Crits | Any hit you land that does damage can crit for +50% (5% base, plus Crit and Crit Damage). Enemy damage attacks crit 10% of the time from enemy level 3. Timeline numbers show the normal hit, after your Block. |
 | Misses | Your damaging skills miss 5% of the time against a same-level enemy, +1% a level it's above you, −1% a level below, less your Accuracy; the HUD shows *you miss N%*. A miss spends the cooldown. Enemy attacks miss you the same way, plus your Evasion (up to 20%). Burns, helpers and utility skills never miss. |
@@ -214,7 +214,8 @@ arrived since you last opened its tab (protocols on the Protocols tab), and that
 it held are lost (Visits). The screen holds on the hit for 0.8 s, drops to static with **NO CARRIER** and the server's name, then clears
 onto the map: your signal runs home, HOME's outline draws itself round, and HOME lights with its bar at your Integrity
 (bootfx.mjs `playReboot`; a key skips each). Then the **No carrier** card: the Warm cache's stacks and held XP struck
-through (none, nothing struck); **Reconnection possible in** counts down live, rounded up; short of what a connect
+through (none, nothing struck); **Reconnection possible in** counts down live, rounded up, the longer of the server's wait and your Integrity
+resting to a connect's need (its tooltip names which holds you); short of what a connect
 needs, a **Restore** button with its credits fills your Integrity there (`restore`, as the top bar's **+**).
 What took you out is one red row with what you took; open it for the **death recap** of the last 6 cycles (recap.mjs):
 your Integrity as a bar a cycle, the hits that did it (biggest first, at most 4, the last hit tagged **Last**), and
@@ -1025,20 +1026,21 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   Warm cache, then the amber **Pack** button, which counts its rows (credits summed, each code summed, each item its
   own) and opens the list.
 - **Warm cache** (`visit.mjs` `WARM`): each room you win on a visit adds a stack, up to 10. Each gives **+10% XP** and
-  **+5 Scavenge** to everything after it on that visit (room fights, kills, deeds). The Scavenge pays as you go; the
-  extra XP is **held** and paid when you jack out (the box shows it after its %). Every connect starts cold; a
-  disconnect loses the stacks and the held XP. The strip's dashed **Warm** box beside Jack out: a ladder of ten bars, lit as
+  **+5 Scavenge** to everything after it on that visit (room fights, kills, deeds). The Scavenge pays as you go and on
+  the credits a jack out banks; the extra XP is **held** and paid when you jack out (the box shows it after its %).
+  Every connect starts cold; a disconnect loses the stacks, the held XP and the Scavenge on what it banks. The strip's dashed **Warm** box beside Jack out: a ladder of ten bars, lit as
   rooms are won, then the XP and Scavenge it adds.
 - **A disconnect** (Integrity 0 on a run, combat.mjs `disconnect`): home at 1 Integrity with everything the visit paid,
   the pack banked as a jack out banks it (an Install job's item back in your stash). XP, items, credits, code, contract
-  steps, rooms cleared and rep all stay. The Warm cache and the XP it held are the one thing lost; the **No carrier**
-  card strikes them through.
+  steps, rooms cleared and rep all stay. The Warm cache is the one thing lost (its held XP, and its Scavenge on the
+  pack's credits); the **No carrier** card strikes them through.
 - **Reconnect wait.** A server you leave takes you back after 30 s (`CONFIG.relockMs`), +15 s for each disconnect on
   its run, 2 min at most (`CONFIG.deathWait`). A jack out mid-fight waits like a disconnect; any other jack out resets
   the count. Connect counts it down, with ☠ and the count. **Deadman's Switch** (a unique, every 90 minutes) turns a
   disconnect into a clean jack out: home at 1, no longer wait, and the Warm cache kept for your next
   visit to that server.
-- **Home while out:** an invasion that wants you waits until you're back.
+- **Home while out:** an invader at HOME chips your run's Integrity (never below 1); you can't intercept it from a
+  run. The run's strip shows a quiet **HOME** mark with its rate, the rule and its leave clock in the tooltip.
 - **Contracts ready:** a yellow ✓ by Mail on the top bar.
 
 ### Server kinds, specials and quirks
@@ -1408,8 +1410,10 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row). The Level chip's XP hairline shows it
   as a dim teal band past the fill with a tick where it ends (capped at the level's end); the chip's tooltip gives the
   rule and what's banked. Back after half an hour or more, one line says what it banked, the retainer's pay joined
-  to it (`invasion.mjs rest`, *Back after 14 h: Rested +412 XP, Halcyon retainer +160 credits.*).
-- **Hot strain:** every 4 hours one strain open at your level runs hot: +50% XP from it, on the pager.
+  to it (`invasion.mjs rest`, *Back after 14 h: 412 Rested XP waits to double what
+  your kills earn; Halcyon retainer +160 credits.*).
+- **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level runs hot: +50% XP from it, on
+  the pager with the time left in its window.
 
 ### The level-up
 
@@ -1430,7 +1434,8 @@ You choose your first class after you log in, from four squares (emblem, name, r
 the arrows) opens a drawer from it: its passive and sync, its first two skills, its two subclasses, each rule in a
 tooltip; the others narrow to strips, and Esc or a second click closes it. Start is the command `> start --as <class>`
 (Enter or a double-click). Change class on the Loadout page (`archetype <id>`). **Trying classes is
-free:** until any class reaches level 5, switching to a class you haven't played takes your level with it.
+free:** until any class reaches level 5, switching to a class you haven't played takes your level with it (the one
+you leave goes back to 1); its Loadout tab shows the level Use brings, the rule in the tooltip.
 
 | Class | Role | Passive | Core skills (levels 1, 3, 5, 7) |
 |---|---|---|---|
@@ -2781,8 +2786,9 @@ it is and what it pays (`invasions` in the terminal).
   one half. A virus of that server's family **at its level** (Volatile and an Amplifier +2, a Lockdown −2) and floor
   grade, maybe a strain, maybe mutated (from level 4). The very first is a plain raider.
 - **Travel:** 2 minutes from a floor-1 server, a minute more a floor down, times its kind's; half that from Backbone.
-- **At HOME** it chips 1% of your max Integrity a minute, never below 1. Left alone 15 minutes it leaves, its bounty
-  unpaid (your streak stands), and the next one is scheduled. The card's At HOME bar drains toward that.
+- **At HOME** it chips 1% of your max Integrity a minute (a run's own bar while you're out), never below 1. Left alone 15 minutes it leaves, its bounty
+  unpaid, your streak ended, and the next one is scheduled. The card's At HOME bar drains toward that, and the
+  map's threat rail counts it down (its bounty in the row's tooltip).
 - **Quirks:** a raider, pack or champion carries its server's quirk three times in ten: from a **Hoard** it's Armored
   and pays half again; from a **Nest** it brings a brood (one more virus, two levels under; +1 bounty).
 
@@ -2803,7 +2809,7 @@ it is and what it pays (`invasions` in the terminal).
   nothing chips while you fight.
 - **Daemons** drop only from invasions, one roll per invasion stopped (`DAEMON_DROP`): **35%** your kill at HOME,
   **50%** on its road, a **capture** always; each stop without one adds 5%.
-- **Streak:** invasions stopped in a row pay 10% more each, up to +50%.
+- **Streak:** invasions stopped in a row pay 10% more each, up to +50%. One that leaves HOME unpaid ends it.
 - **Captures** (a champion you kill): a sure daemon, and 10% (+5% a capture without one) at one of the
   **invasion-only uniques** (Tripwire, Honeynet, Sinkhole), one you lack first; a Listening Post works on them.
 

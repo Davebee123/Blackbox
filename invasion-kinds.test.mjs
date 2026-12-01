@@ -4,10 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, resolveCycle, active, restore, syncServer, uniqueFrom, UNIQUES, SAVE_VERSION, endInvasion } from './dist/combat.mjs';
 import { play } from './dist/run.mjs';
-import { tickNetwork, KINDS, BOUNTY, STREAK, CHAMPION, QUIRKED, bountyOf, tellOf, capture, captureChance, invasionUniques, streakMult } from './dist/invasion.mjs';
+import { tickNetwork, KINDS, BOUNTY, STREAK, CHAMPION, QUIRKED, bountyOf, tellOf, capture, captureChance, invasionUniques, streakMult, LEAVE_MS } from './dist/invasion.mjs';
 import { CONFIG, ELITE, codeUnit } from './dist/data.mjs';
 import { logComms } from './dist/comms.mjs';
-import { threatsOf } from './dist/view.mjs';
+import { threatsOf, mapRail } from './dist/view.mjs';
 
 CONFIG.baseCrit = 0;
 CONFIG.enemyCrit = 0;
@@ -217,6 +217,12 @@ test('invasions: lists what is coming, what it does and what it pays', () => {
   assert.match(out, /daemon comes with your kill/);
   assert.match(out, /Streak 0/);
   assert.equal(threatsOf(s)[0].sel, 'invader');
+  // At HOME the rail counts down its leave clock and names it, with its bounty as an icon, in its tooltip.
+  s.invasion.homeFor = 3 * 60000;
+  const row = threatsOf(s)[0];
+  assert.equal(row.left, LEAVE_MS - 3 * 60000, 'its leave clock, never a fixed 100%');
+  assert.match(row.tip, /Invader at HOME[^]*▸ It leaves in 12 min\./);
+  assert.match(mapRail(s, 'threats'), /title="[^"]*Invader at HOME[^"]*"><template class="tt-more"><span class="rw" title="Bounty: /);
 });
 
 test('saves from v32 load with their invasion as a raider, and nothing of signatures', () => {
@@ -256,4 +262,18 @@ test('the firewall is gone: an old save gets its tiers back as credits and code,
   const again = restore(JSON.parse(JSON.stringify(r)));
   assert.equal(again.server.credits, r.server.credits, 'once');
   assert.equal(again.components, r.components);
+});
+
+test('an invader that leaves HOME unpaid ends the streak; a stop keeps building it', async () => {
+  const { streakOf } = await import('./dist/invasion.mjs');
+  const s = world();
+  for (let i = 0; i < 3; i++) { invade(s, 'raider'); s.invasion.queue = []; play(s, 'jack in'); win(s); }
+  assert.equal(streakOf(s), 3, 'each stop builds it');
+  invade(s, 'raider');
+  wait(s, LEAVE_MS + MIN);
+  assert.ok(s.logs.some((e) => /left HOME/.test(e.message || '')), 'it left');
+  assert.equal(streakOf(s), 0, 'the leave ended it');
+  assert.ok(s.logs.some((e) => /Your streak of 3 ended: .* left HOME\./.test(e.message || '')));
+  invade(s, 'raider'); s.invasion.queue = []; play(s, 'jack in'); win(s);
+  assert.equal(streakOf(s), 1, 'a stop starts it again');
 });

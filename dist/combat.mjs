@@ -648,6 +648,18 @@ export function deconstruct(s, item, out = null) {
   if (out) out.push({ label: 'Components', qty: `+${n}`, kind: 'loot', text: `${n} components` }, ...(d.code ? [{ label: MATERIALS[code].name, qty: `+${d.code}`, kind: 'code', text: `${d.code} ${MATERIALS[code].name}` }] : []), ...(ex ? [{ label: 'Exploit', qty: `+${ex}`, kind: 'exploit', text: `${ex} Exploit` }] : []));
   return [`${n} components`, d.code && `${d.code} ${MATERIALS[code].name}`, ex && `${ex} Exploit${ex > 1 ? 's' : ''}`].filter(Boolean).join(', ');
 }
+// What deconstructing these would give (the stash's Scrap all tooltips): components as a range, code by kind ('any':
+// a random kind, for an item from no family), Exploits.
+export function scrapYield(items) {
+  const y = { lo: 0, hi: 0, code: {}, exploit: 0 };
+  for (const it of items) {
+    const d = DECONSTRUCT[it.rarity] || DECONSTRUCT.stock, lv = Math.floor((it.level || 1) / 10);
+    y.lo += d.salvage[0] + lv; y.hi += d.salvage[1] + lv;
+    if (d.code) { const c = (it.from && codeOf(it.from)) || 'any'; y.code[c] = (y.code[c] || 0) + d.code; }
+    if (!it.compiled && d.exploit) y.exploit += d.exploit;
+  }
+  return y;
+}
 // ---------- drops ----------
 // Uniques written in content/items.mjs (the editor's Uniques page).
 for (const u of ITEMS.uniques || []) if (EARN[u.id]) u.earn = EARN[u.id]; // an earned piece's count (content/earned.mjs, the one table to tune)
@@ -778,7 +790,9 @@ export function listenCommand(s, text) {
 }
 // What a kill held back (the spoils card's odds row, the picked *Pity fill*): its names, a set piece or uniques, and the
 // next kill's odds before and after this miss (%).
-const heldOf = (names, set, was, now) => ({ name: names.join(' · '), set, was: Math.round(was * 100), now: Math.round(now * 100) });
+const heldOf = (names, set, was, now) => ({ name: names.join(' · '), set, was: oddsPct(was), now: oddsPct(now) });
+// A chance as a percent precise enough to show a small one and its growth: two figures under 1%, a tenth under 10%.
+export const oddsPct = (p) => { const v = Math.max(0, p) * 100; return v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Number(v.toPrecision(2)); };
 function bossUnique(s, boss, level) {
   if (lairHeld(BOSSES[boss])) return nativeBossUnique(s, boss, level);
   const pool = bossUniques(boss);
@@ -794,7 +808,7 @@ function bossUnique(s, boss, level) {
   } else {
     const was = bossChance(s, boss);
     (s.pity ||= {})[boss] = (s.pity[boss] || 0) + 1;
-    emit(s, 'info', `No unique from ${name} this time. The next kill has a ${Math.round(bossChance(s, boss) * 100)}% chance.`, { held: heldOf(pool.map((u) => u.name), false, was, bossChance(s, boss)) });
+    emit(s, 'info', `No unique from ${name} this time. The next kill has a ${oddsPct(bossChance(s, boss))}% chance.`, { held: heldOf(pool.map((u) => u.name), false, was, bossChance(s, boss)) });
   }
 }
 // A native boss (network.mjs, its lair): its network's natives open at its level, at BOSS_LOOT's odds and pity
@@ -827,7 +841,7 @@ function nativeBossUnique(s, boss, level) {
     const was = lairChance(s, who);
     (s.pity ||= {})[key] = (s.pity[key] || 0) + 1;
     const held = heldOf(own.length ? own.map((id) => UNIQUES[id]?.name).filter(Boolean) : ['Uniques'], false, was, lairChance(s, who));
-    emit(s, 'info', `No ${pool.some((id) => !isNative(id)) ? '' : 'native '}unique from ${name} this time. The next kill has a ${Math.round(lairChance(s, who) * 100)}% chance.`, { held });
+    emit(s, 'info', `No ${pool.some((id) => !isNative(id)) ? '' : 'native '}unique from ${name} this time. The next kill has a ${oddsPct(lairChance(s, who))}% chance.`, { held });
   }
 }
 // Set pieces (sets.mjs SET_LOOT): each source rolls once an event for the pieces it drops, at its kind's odds. Its
@@ -866,7 +880,7 @@ export function setDrop(s, ctx, level, who, { pack = false, path = null, why = `
   if (!lacking) return null;
   const was = setChance(s, ctx, level);
   (s.pity ||= {})[key] = (s.pity[key] || 0) + 1;
-  emit(s, 'info', `No ${sets.length === 1 ? sets[0] : 'set'} piece from ${who} this time. The next ${SET_EVENT[ctx.kind] || 'kill'} has a ${Math.round(setChance(s, ctx, level) * 100)}% chance.`, { held: heldOf([sets.length === 1 ? sets[0] : 'Set piece'], true, was, setChance(s, ctx, level)), set: sets.length === 1 ? setOf(pool[0].id)?.id : null, setFrom: ctx.kind });
+  emit(s, 'info', `No ${sets.length === 1 ? sets[0] : 'set'} piece from ${who} this time. The next ${SET_EVENT[ctx.kind] || 'kill'} has a ${oddsPct(setChance(s, ctx, level))}% chance.`, { held: heldOf([sets.length === 1 ? sets[0] : 'Set piece'], true, was, setChance(s, ctx, level)), set: sets.length === 1 ? setOf(pool[0].id)?.id : null, setFrom: ctx.kind });
   return null;
 }
 // A guard's own set pieces (Kestrel Clearance), as save v45 kept them: its chance, and its table on its Codex page (the
@@ -1725,6 +1739,8 @@ export const hackerOf = (s, arch = classOf(s)) => (s.hackers ||= {})[arch] ||= {
 export const hackerLevel = (s, arch = classOf(s)) => hackerOf(s, arch).level;
 // Still trying classes: no class has reached LOADOUT.trialUntil, so switching carries your level over.
 export const classTrial = (s) => !Object.values(s.hackers || {}).some((h) => h.level >= LOADOUT.trialUntil);
+// The level and XP a switch to id would carry over (the class you leave goes back to 1), or null.
+export const trialCarry = (s, id, from = classOf(s)) => { const cur = hackerOf(s, from), to = hackerOf(s, id); return id !== from && classTrial(s) && to.level === 1 && !to.xp && (cur.level > 1 || cur.xp) ? cur : null; };
 // XP for something at an enemy/location level: a share of a kill, scaled by the level gap.
 export const xpFor = (s, level, share = 1) => Math.round(killXp(level) * share * xpScale(level - hackerLevel(s)));
 // XP for a one-off deed (a first clear, Mapped, a takeover, a Root level, a decode, a first trade): its share of a
@@ -1763,7 +1779,9 @@ function tickHot(s, now) {
   const slot = Math.floor(now / HOT.everyMs);
   const pick = open[(Math.imul(slot, 2654435761) >>> 0) % open.length];
   s.hot = { strain: pick, until: (slot + 1) * HOT.everyMs };
-  emit(s, 'hot-strain', `${STRAINS[pick].name} is running hot. Its kills give 50% more XP and lead for 4 hours.`, { strain: pick });
+  // The fixed 4-hour window it falls in ends on the clock, so it says what's left (a strain picked at 11:58 ends at 12:00).
+  const m = Math.max(1, Math.ceil((s.hot.until - now) / 60000)), h = Math.floor(m / 60), left = [h && `${h} ${h === 1 ? 'hour' : 'hours'}`, m % 60 && `${m % 60} ${m % 60 === 1 ? 'minute' : 'minutes'}`].filter(Boolean).join(' ');
+  emit(s, 'hot-strain', `${STRAINS[pick].name} is running hot. Its kills give 50% more XP and lead for the next ${left}.`, { strain: pick, until: s.hot.until });
 }
 // ---------- varied play (Fresh) ----------
 // XP comes in kinds. The first XP of a kind other than fighting that you haven't earned in 20 minutes
@@ -2257,9 +2275,8 @@ function loadoutCommand(s, text) {
     if (!ARCHETYPES[id]) return warn(s, `No class called ${id}. Try: ${Object.keys(ARCHETYPES).join(', ')}.`);
     // Trying classes out: until any class reaches LOADOUT.trialUntil, a switch to a class you haven't
     // played takes your level and XP with it, so your first pick costs nothing to change.
-    const from = s.loadout.archetype, cur = hackerOf(s, from), to = hackerOf(s, id);
-    const trial = id !== from && classTrial(s) && to.level === 1 && !to.xp && (cur.level > 1 || cur.xp);
-    if (trial) { s.hackers[id] = { ...cur }; s.hackers[from] = { level: 1, xp: 0 }; }
+    const from = s.loadout.archetype, trial = trialCarry(s, id, from);
+    if (trial) { s.hackers[id] = { ...trial }; s.hackers[from] = { level: 1, xp: 0 }; }
     s.loadout.archetype = id;
     return emit(s, 'loadout', `Class: ${ARCHETYPES[id].name}, level ${hackerLevel(s, id)}.${trial ? ' Your level came with you.' : ''} ${ARCHETYPES[id].solo}`);
   }
@@ -2502,7 +2519,7 @@ function payKill(s, e, base, why) {
   const kit = s.killXp ? Math.max(1, Math.round((xp * s.killXp) / 100)) : 0;
   if (kit) { emit(s, 'set-xp', `${s.killXpFrom || 'Set bonus'}: +${kit} XP.`, { amount: kit }); delete s.killXp; delete s.killXpFrom; }
   const haul = Math.round((xp * fxPct(s, 'kill-xp%')) / 100); // Long Haul (3)
-  if (haul) emit(s, 'set-xp', `Long Haul: +${haul} XP.`, { amount: haul });
+  if (haul) emit(s, 'set-xp', `Long Haul: +${haul} XP.`, { amount: haul, every: true });
   const obj = bonusXp(e, xp); // a met objective (objectives.mjs)
   if (obj) emit(s, 'objective-xp', `Objective: +${obj} XP.`, { amount: obj });
   gainXp(s, xp + bonus + hot + orphan + read + rested + kit + haul + obj, why, 'fight', e.xpKind || 'fight'); // xpKind: what it tallies as (a held server's respawns: build, netrooms.mjs)

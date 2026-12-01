@@ -945,7 +945,7 @@ export function tickMail(s, at = now()) {
     if (pay > 0) {
       s.server.credits += pay;
       const back = s.backId && n > 1 && s.logs.findLast((e) => e.id === s.backId); // back from away (invasion.mjs rest): one line
-      if (back) { back.message = back.message.replace(/\.$/, `, ${FACTIONS[commissionOf(s)].short} retainer +${pay} credits.`); back.credits = pay; } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
+      if (back) { back.message = back.message.replace(/\.$/, `; ${FACTIONS[commissionOf(s)].short} retainer +${pay} credits.`); back.credits = pay; } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
     }
   }
   delete s.backId;

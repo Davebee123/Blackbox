@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fresh, command, resolveCycle, active, hooks, restore, tickServices, addLocation, hackerLevel, SAVE_VERSION } from './dist/combat.mjs';
 import { graphOf, locAt, neighbours, hiddenNear } from './dist/floors.mjs';
 import { play, layoutOf } from './dist/run.mjs';
+import { rewardChips } from './dist/view.mjs';
 import * as FP from './dist/floorplan.mjs';
 import { CONFIG, xpToNext } from './dist/data.mjs';
 import { tickNetwork } from './dist/invasion.mjs';
@@ -226,6 +227,9 @@ test('GLASSJAW pays for the risk (2.5x credits, 1.5x XP, a protocol) and its own
   assert.ok(o.reward.credits >= h.reward.credits * 2.4, `${o.reward.credits} vs ${h.reward.credits}`);
   assert.ok(o.reward.xp > h.reward.xp);
   assert.ok(o.reward.drop, 'a protocol on delivery');
+  const chips = rewardChips(s, o).match(/title="GLASSJAW rep">[^]*?<b>[^<]+<\/b>/g) || [];
+  assert.equal(chips.length, 1, 'one GLASSJAW rep chip on the offer');
+  assert.ok(chips[0].endsWith(`<b>+${o.reward.rep}</b>`), 'the rep delivery pays');
   s.mail.offers = [o];
   command(s, `mail accept ${o.id}`);
   s.materials[o.material] = 99;

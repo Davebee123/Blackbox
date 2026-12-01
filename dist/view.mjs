@@ -50,7 +50,7 @@ import { online, listed, inSprawl, whereText, simOn, peopleOn, friends, profileO
 import { pingsMarkup } from './pings.mjs';
 import { runnerRail, runnerMark, runnerCard, runnersMap, runnersList } from './runners-view.mjs';
 import { consortiumOf, isGround, sizeOf, tiersOf, nextTier as nextConTier, serversOf, memberServers, memberLevel, CONSORTIUM, rebooting, alertsOf, tiersOf as conTiers } from './consortium.mjs';
-import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf } from './mail.mjs';
+import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf, repOf, jobGiver } from './mail.mjs';
 import { commsOf } from './comms.mjs';
 import { shopOf, chaseItem, blockOf } from './store.mjs';
 import { shownHidden, flagged as hiddenFlagged, items as kitOf, HIDDEN, leadOf, connectedTo, viaName } from './hidden.mjs';
@@ -70,8 +70,9 @@ import { chipRate, leavesIn, LEAVE_MS, fighting, fmtLeft, bountyOf, tellOf, quir
 import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
+import { heldOf as heldWarm } from './visit.mjs';
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
-import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
+import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, classTrial, trialCarry, scrapYield, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
 import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
@@ -1300,7 +1301,8 @@ export function fleeKey(s) {
   if (!active(s) || e.mode !== 'run' || !s.run || s.roomsPlay || (e.hunter && !s.run.rooms)) return '';
   if (e.leaving) return `<button type="button" class="ability flee stay" data-command="stay" title="${esc('Stay: call off the jack out and fight on.')}" data-tt-kind="Command">${keyFace('cancel', 'Stay')}</button>`;
   const n = CONFIG.jackOut.cycles;
-  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: you leave the fight in ${n} cycles, with your pack. Until then the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost.`)}" data-tt-kind="Command">${keyFace('cancel', 'Jack out')}</button>`;
+  const held = heldWarm(s); // the Warm cache's held XP: a jack out pays it (floorplan.mjs jackOut), a disconnect loses it
+  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: you leave the fight in ${n} cycles. Until then the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost.\n▸ You keep your pack and the Warm cache: its held XP and its Scavenge on the credits you bank.`)}" data-tt-kind="Command">${held ? `<template class="tt-more"><span class="rw" title="Warm cache XP held">${glyph('xp')}<b>${held}</b></span></template>` : ''}${keyFace('cancel', 'Jack out')}</button>`;
 }
 // The jack out's count on your row: a teal chip on the cycle you leave.
 function leaveChip(s, c) {
@@ -1610,9 +1612,14 @@ export const scrapAll = (s) => {
   const free = (s.stash || []).filter((it) => !loadedOn(s, it.id) && !keptItem(it));
   return { whites: free.filter((it) => it.rarity === 'stock'), notUp: free.filter((it) => !it.unique && !it.zeroDay && meetsReq(s, it, hackerLevel(s)) && !isUpgrade(s, it)) };
 };
+// What a Scrap all gives, as icon chips in its tooltip (combat.mjs scrapYield).
+export function scrapYieldChips(list) {
+  const y = scrapYield(list), rw = (g, v, tip) => `<span class="rw" title="${esc(tip)}">${glyph(g)}<b>${v}</b></span>`;
+  return `<template class="tt-more">${rw('salvage', y.lo === y.hi ? `+${y.lo}` : `+${y.lo}–${y.hi}`, 'Components')}${Object.entries(y.code).map(([c, n]) => rw(c === 'any' ? 'materials' : c, `+${n}`, c === 'any' ? 'Code, a random kind' : MATERIALS[c].name)).join('')}${y.exploit ? rw('exploit', `+${y.exploit}`, 'Exploits') : ''}</template>`;
+}
 function scrapAllButtons(s, p) {
   const { whites, notUp } = scrapAll(s);
-  const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
+  const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(list.length ? `${tip}\n▸ ${list.length} ${list.length === 1 ? 'protocol' : 'protocols'}.` : tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${list.length ? scrapYieldChips(list) : ''}${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
   return `<span class="scrap-alls">${btn(whites, '<i class="sa-white" aria-hidden="true"></i>', 'Scrap all whites\nDeconstructs every white in the stash that no class runs.', 'Scrap all whites')}${btn(notUp, '<i class="sa-noup" aria-hidden="true">△</i>', 'Scrap all not ▲\nDeconstructs every protocol that isn’t an upgrade.\nSpares uniques, Zero-days, what a class runs, and anything above your level.', 'Scrap all not upgrades')}</span>`;
 }
 export const protocolGearMarkup = (s) => protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
@@ -1666,7 +1673,7 @@ export function rewardChips(s, c) {
   return [r.credits && chip('credits', r.credits, 'Credits'),
     xpOf(s, c) && chip('xp', xpOf(s, c), 'XP'),
     r.standing && chip('f-halcyon', `${r.standing > 0 ? '+' : ''}${r.standing}`, 'Halcyon standing', r.standing < 0 ? 'neg' : ''),
-    c.offBooks && chip('f-glassjaw', '+5', 'GLASSJAW rep'), r.rep && c.faction && chip('f-' + c.faction, `+${r.rep}`, `${FACTIONS[c.faction].short} rep`),
+    (r.rep != null || c.offBooks) && repOf(c) && chip('f-' + jobGiver(c), `+${repOf(c)}`, `${FACTIONS[jobGiver(c)].short} rep`), // the rep delivery pays (mail.mjs repOf): one chip, an off-books job's too
     r.relay && chip('relay', `×${r.relay}`, 'A relay'), (r.drop || r.daemon) && chip('item', '+1', 'A protocol, Tuned or better'), r.item && chip('item', '+1', 'A protocol'), r.pick && chip('item', '1 of 3', `Pick one of three ${RARITIES[r.pick]?.name || ''} protocols at your level.`, `pick r-${r.pick}`)].filter(Boolean).join('');
 }
 // How to trace an unknown server, shown rather than explained (docs/style-guide.md section 0): the way that is
@@ -2079,8 +2086,12 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
   // (and while trying classes out, your level comes with you).
   const xpBar = (k) => { const h = hackerOf(s, k), f = Math.max(0, Math.min(1, (h.xp || 0) / xpToNext(h.level))); return `<span class="arch-xp"><b style="width:${Math.round(f * 100)}%"></b></span>`; };
   const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', 'Skills and talents', free, `${free} ${free === 1 ? 'talent pick' : 'talent picks'} free.`], ['protocols', 'Protocols', newOn(s, 'loadout'), `${newOn(s, 'loadout')} new.`], ['daemons', 'Daemons', newOn(s, 'daemons'), `${newOn(s, 'daemons')} new.`], ['program', 'Programs']].map(([k, l, n, nTip]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}${n ? `<span class="ltab-n" title="${esc(nTip)}">${n}</span>` : ''}</button>`)).join('')}</nav>`; // a count as a chip (free talent picks, new items) beside the name // a tab with something new in it: teal, like the top bar's count
-  const tabs = Object.entries(ARCHETYPES).map(([k, x]) => `<button type="button" class="arch${k === id ? ' on' : ''}" data-arch="${k}" aria-pressed="${k === id}" title="${esc(x.role.join(' · '))}"><b>${esc(x.name)}${k === equippedArch ? '<i class="arch-inuse" title="In use"></i>' : ''}</b><span>Lv ${hackerLevel(s, k)}</span>${xpBar(k)}</button>${k === id ? sections : ''}`).join('')
-    + (id === equippedArch ? '' : `<button type="button" class="btn small arch-use" data-command="archetype ${id}" ${busy ? 'disabled title="At home only"' : `title="Play ${esc(a.name)}"`}>Use ${esc(a.name)}</button>`);
+  // While classes are free to try (combat.mjs classTrial), an unplayed class shows the level Use would bring it.
+  const trialTip = `Free to try: until a class reaches level ${LOADOUT.trialUntil}, Use on a class you haven't played brings your level and XP, and the class you leave goes back to level 1.`;
+  const lvTab = (k) => { const c = trialCarry(s, k, equippedArch); return c ? `<span title="${esc(`${trialTip}\n▸ Use brings level ${c.level}.`)}">Lv ${c.level}</span>` : `<span${k === equippedArch && classTrial(s) ? ` title="${esc(trialTip)}"` : ''}>Lv ${hackerLevel(s, k)}</span>`; };
+  const carry = trialCarry(s, id, equippedArch), useTip = `Use ${a.name}: Class switch.${carry ? `\n${trialTip}\n▸ You play it at level ${carry.level}.` : ''}`;
+  const tabs = Object.entries(ARCHETYPES).map(([k, x]) => `<button type="button" class="arch${k === id ? ' on' : ''}" data-arch="${k}" aria-pressed="${k === id}" title="${esc(x.role.join(' · '))}"><b>${esc(x.name)}${k === equippedArch ? '<i class="arch-inuse" title="In use"></i>' : ''}</b>${lvTab(k)}${xpBar(k)}</button>${k === id ? sections : ''}`).join('')
+    + (id === equippedArch ? '' : `<button type="button" class="btn small arch-use" data-command="archetype ${id}" ${busy ? 'disabled title="At home only"' : `title="${esc(useTip)}"`}>Use ${esc(a.name)}</button>`);
 
   return `<div class="loadout">
     <div class="lo-side"><nav class="arch-tabs" aria-label="Classes">${tabs}</nav></div>
@@ -2309,7 +2320,9 @@ export function threatsOf(s, now = Date.now()) {
   const inv = s.invasion;
   if (inv) add(inv.state === 'travel'
     ? { cls: 'warn', icon: 'kill', name: inv.name, where: `${inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() : 'invasion'} · HOME`, tag: `lv ${inv.level}`, left: inv.left, total: inv.total, sel: 'invader', verb: 'arrives' }
-    : { cls: 'hot', icon: 'kill', name: inv.name, where: 'at HOME', tag: `lv ${inv.level}`, pct: 1, sel: 'invader' });
+    : (() => { const b = bountyOf(s, inv); return { cls: 'hot', icon: 'kill', name: inv.name, where: 'at HOME', tag: `lv ${inv.level}`, left: leavesIn(inv), total: LEAVE_MS, sel: 'invader', verb: 'leaves', // its leave clock, its bounty in the tooltip
+      tip: `${inv.name}: Invader at HOME.\nIt chips your Integrity while it sits there, and its bounty grows until you stop it. Left alone, it leaves unpaid.\n▸ It leaves in ${fmtTime(leavesIn(inv))}.`,
+      more: b ? `<span class="rw" title="${esc(`Bounty: ${MATERIALS[b.code]?.name || b.code}`)}">${glyph(b.code)}<b>${b.now}</b></span>` : '' }; })());
   else if (threatTop(s) && s.net?.next > 0) add({ cls: 'dim', icon: 'clock', name: 'Next invasion', where: 'HOME', left: s.net.next, total: CONFIG.invasion.everyMs[1], sel: 'server' });
   for (const ev of eventsOf(s)) { const c = EVENT_CARDS[ev.card], l = s.locations.find((x) => x.id === ev.loc); add({ cls: 'drop', icon: EVENT_ICON[ev.card] || 'signal', left: ev.left, total: c.ms, sel: l ? l.id : 'server', verb: c.fight ? 'leaves' : 'ends', ...railOf(s, ev, l) }); }
   for (const row of siteRows(s)) add(row); // a Settlement run's clock (sites.mjs)
@@ -2357,7 +2370,7 @@ export function finishMarkup(s) {
   const f = finishOf(s);
   if (!f) return '';
   const next = goalsOf(s)[0];
-  const pays = f.pays.length ? `<p class="fin-pays">${f.pays.map(([g, n]) => `<span class="fin-pay" title="${esc(STATS[g]?.name || (g === 'credits' ? 'Credits' : g))}">${glyph(g)}+${n.toLocaleString('en-US')}</span>`).join('')}</p>` : '';
+  const pays = f.pays.length ? `<p class="fin-pays">${f.pays.map(([g, n, tip]) => `<span class="fin-pay" title="${esc(tip || STATS[g]?.name || ({ credits: 'Credits', xp: 'XP' })[g] || g)}">${glyph(g)}+${n.toLocaleString('en-US')}</span>`).join('')}</p>` : '';
   return `<section class="pz-card fin-card" id="fin-card" role="dialog" aria-label="${esc(`${FINISH[f.kind]}: ${f.name}`)}">
     <header class="pz-head"><p class="pz-kick">${esc(FINISH[f.kind])}</p><h1>${esc(f.name)}</h1></header>${pays}
     ${next ? `<div class="fin-next"><p class="pz-kick">Next</p>${goalButton(s, next)}</div>` : ''}
@@ -2402,7 +2415,7 @@ export const mapRail = (s, which, sel = null, runner = null) => (which === 'thre
 function threatRail(s) {
   const list = threatsOf(s);
   if (!list.length) return '';
-  return `<aside class="threat-rail" aria-label="Threats and timers">${list.map((x) => { const pct = x.pct != null ? x.pct : x.total ? Math.max(0, Math.min(1, 1 - (x.left || 0) / x.total)) : 1; return `<button type="button" class="tr-row ${x.cls}" data-select="${esc(x.sel)}">${glyph(x.icon)}<span class="tr-txt"><b>${esc(x.name)}${x.tag ? ` <small>${esc(x.tag)}</small>` : ''}</b><small>${esc(x.where)}</small></span><span class="tr-t">${x.left != null ? fmtTime(x.left) : x.pct != null ? `${Math.round(x.pct * 100)}%` : ''}</span><span class="tr-bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></span></button>`; }).join('')}</aside>`;
+  return `<aside class="threat-rail" aria-label="Threats and timers">${list.map((x) => { const pct = x.pct != null ? x.pct : x.total ? Math.max(0, Math.min(1, 1 - (x.left || 0) / x.total)) : 1; return `<button type="button" class="tr-row ${x.cls}" data-select="${esc(x.sel)}"${x.tip ? ` title="${esc(x.tip)}"` : ''}>${x.more ? `<template class="tt-more">${x.more}</template>` : ''}${glyph(x.icon)}<span class="tr-txt"><b>${esc(x.name)}${x.tag ? ` <small>${esc(x.tag)}</small>` : ''}</b><small>${esc(x.where)}</small></span><span class="tr-t">${x.left != null ? fmtTime(x.left) : x.pct != null ? `${Math.round(x.pct * 100)}%` : ''}</span><span class="tr-bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></span></button>`; }).join('')}</aside>`;
 }
 
 // The contract tracker (WoW's objective tracker): the contracts you hold and haven't delivered, each with whose it is
@@ -3152,7 +3165,7 @@ function optionsCard(s, phone = false) {
   const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...fits.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
   const cur = set === 'auto' ? 'auto' : Math.round(UI.scaleFor(set, avail) * 100);
   return `<section class="card settings-card"><h2>Options</h2>
-    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: how long a fight\'s cycle lasts.\n▸ Rules count cycles, so the balance never changes.', kind: 'Setting' })}
+    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: how long a fight\'s cycle lasts.\nA fight\'s rules count cycles, so it plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
     ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: the screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
     <div class="set-checks">
       ${checkRow('data-toggle="sound"', 'Sound', !!s.settings.sound, { tip: 'Sound: every sound in the game, the music and radio too.', kind: 'Setting' })}
@@ -3202,7 +3215,7 @@ export function spoilsOf(events) {
     else if (e.type === 'hot-kill') add('Hot strain', `+${e.amount} XP`, 'fast', { text: `Hot strain +${e.amount} XP` });
     else if (e.type === 'xp' && / decoded$/.test(e.message?.split(' · ')[1]?.replace(/\.$/, '') || '')) add(`Decoded: ${e.message.split(' · ')[1].replace(/ decoded\.?$/, '')}`, `+${e.amount} XP`, 'fast', { text: `${e.message.split(' · ')[1]} +${e.amount} XP` });
     else if (e.type === 'rested') add('Rested', `+${e.amount} XP`, 'fast', { text: `Rested +${e.amount} XP` });
-    else if (e.type === 'set-xp') { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); add(who, `+${e.amount} XP`, 'fast', { text: `${who} +${e.amount} XP`, sub: 'the kill after a delivery' }); } // a set bonus (sets.mjs)
+    else if (e.type === 'set-xp') { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); add(who, `+${e.amount} XP`, 'fast', { text: `${who} +${e.amount} XP`, sub: e.every ? 'every kill' : 'the kill after a delivery' }); } // a set bonus (sets.mjs): Long Haul every kill, the LOWLIGHT Kit the one after a delivery
     else if (e.type === 'fresh') add(`${XP_KINDS[e.kind] || 'XP'} bonus`, `+${e.amount} XP`, 'fast', { text: `${XP_KINDS[e.kind] || 'XP'} bonus +${e.amount} XP` }); // the first of a kind in 20 minutes pays half again (combat.mjs FRESH)
     else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
     else if (e.type === 'server-level') add(`Server level ${e.level}`, '', 'level');
@@ -3261,7 +3274,7 @@ const SPOIL_ICON = {
 };
 const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
 const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
-const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Math.max(0, r.odds.now - r.odds.was)}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${esc(r.qty)}</b>`}</li>`;
+const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${esc(r.qty)}</b>`}</li>`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
