@@ -10,7 +10,7 @@ const cost = (s, n) => lifted(n, hackerLevel(s));
 import { hasSpecial, armoredAt, SPECIAL } from './specials.mjs';
 import { sweepFile, showSweep, sweepCommand } from './forensics.mjs';
 import { isWild, relocks, rogueLayout, rogueSpawns, rogueMotd, liveRogue, ROGUE, relockLeft, clock, farmFile } from './rogue.mjs';
-import { relockWait, findLocation, closest, command, selectEncounter, encounterVirus, active, emit, warn, hackerLevel, addLead, addLocation, disconnect, hooks, maxSignal, syncServer, classOf, equippedSkills, knownSkills, serverLevel, gainXp, addItem, gearStat, regenRate, xpFor, deedXpFor, gainCode, UNIQUES, effectLine, loadoutSuggestions } from './combat.mjs';
+import { relockWait, findLocation, closest, command, selectEncounter, encounterVirus, active, emit, warn, hackerLevel, addLead, addLocation, disconnect, hooks, maxSignal, syncServer, classOf, equippedSkills, knownSkills, serverLevel, gainXp, addItem, gearStat, regenRate, xpFor, deedXpFor, gainCode, UNIQUES, effectLine, loadoutSuggestions, overflowHeld } from './combat.mjs';
 import { ZERO_DAYS, RARITIES, LOOT, uniqueItem, rollItem, seeded, statLine, itemLabel, MATERIALS, codeOf, vaultCode } from './gear.mjs';
 import { jackIn, developerNetwork, invasionsCommand, sabotageBlock } from './invasion.mjs';
 import { developerDamage } from './firewall.mjs';
@@ -416,6 +416,7 @@ export function connect(s, id) {
   if (active(s)) warn(s, 'Finish the fight first.');
   else if (!s.run && signal < Math.ceil(maxSignal(s) * CONFIG.zone.minSignal)) warn(s, `Your Integrity (${signal}/${maxSignal(s)}) is too low to connect. Let it rest back up to ${Math.ceil(maxSignal(s) * CONFIG.zone.minSignal)}.`);
   else if (s.run) warn(s, 'Already connected. Type jack out first.');
+  else if (overflowHeld(s)) warn(s, `Your overflow holds ${overflowHeld(s)}. Make room in your stash to connect.`, { overflow: overflowHeld(s) }); // nothing is scrapped on the way in; the drops wait, and so does Connect (combat.mjs addItem)
   else if (!loc) warn(s, `No server called "${id}" on your map.`);
   else if (isDark(loc)) warn(s, `${loc.name} is dark. Nothing answers.`); // a thread's temporary server, shut down for good (threads.mjs)
   else if (loc.fresh && loc.detached && !joinCost(s, loc).fits) warn(s, `${loc.name} needs ${joinCost(s, loc).add} memory; ${memoryCap(s) - liveCount(s)} free (${liveCount(s)}/${memoryCap(s)}). Detach something first.`);
@@ -716,6 +717,7 @@ export function bank(s, loc, why = '', lost = false) {
   if (clean) credits += Math.round(credits * TRACE.cleanCredits);
   // Hired runners take their cut (runners.mjs cutOf), each of what the run banks.
   const cuts = (s.crewSim || []).filter((x) => x.runner && runnerOf(s, x.name)).map((x) => [x.name, Math.round(credits * cutOf(runnerOf(s, x.name)))]).filter(([, n]) => n > 0);
+  const gross = credits;
   for (const [h, n] of cuts) { credits -= n; emit(s, 'info', `${h}'s cut: ${n} credits.`, { runner: h, cut: n }); }
   s.server.credits += credits;
   const items = pack.filter((f) => f.kind === 'item').map((f) => f.item);
@@ -733,7 +735,9 @@ export function bank(s, loc, why = '', lost = false) {
     if (s.gate && s.encounter?.phase !== 'alert') { s.encounter = s.gate; s.gate = null; }
   }
   // The card: credits as one row (after Scavenge), everything else as it came.
-  const banked = [...(credits ? [packGain({ kind: 'credits' }, credits)] : []), ...pack.filter((f) => f.kind !== 'credits' && f.kind !== 'code').map((f) => packGain(f)), ...Object.entries(code).map(([material, amount]) => packGain({ kind: 'code', material, amount }))];
+  // A runner's cut shows under Credits (the picked *Shares*): what the run banked, less each cut.
+  const cutRow = (row) => (cuts.length ? { ...row, sub: `${gross} − ${cuts.map(([h, n]) => `${n} ${h}’s cut`).join(' − ')}`, title: `Credits\nBanked\n${cuts.map(([h]) => h).join(' and ')} take${cuts.length === 1 ? 's' : ''} a share of the credits each run banks while they're with you. Items and code stay yours.\n▸ ${cuts.map(([h, n]) => `${n} of ${gross} to ${h}`).join(', ')}.` } : row);
+  const banked = [...(credits ? [cutRow(packGain({ kind: 'credits' }, credits))] : []), ...pack.filter((f) => f.kind !== 'credits' && f.kind !== 'code').map((f) => packGain(f)), ...Object.entries(code).map(([material, amount]) => packGain({ kind: 'code', material, amount }))];
   const said = [credits ? credits + ' credits' : '', ...items, ...gear.map((f) => itemLabel(f.item)), ...Object.entries(code).map(([m, n]) => `${n} ${MATERIALS[m].name}`), ...pack.filter((f) => f.kind === 'deeper').map(() => 'a trace record'), ...pack.filter((f) => f.kind === 'harvester').map((f) => harvesterName(f.harvester)), ...pack.filter((f) => f.kind === 'filter').map((f) => f.filter.name), ...pack.filter((f) => f.kind === 'contract' || f.kind === 'route').map((f) => f.label)].filter(Boolean).join(', ');
   if (!lost) emit(s, 'jacked-out', `${why ? why + ' ' : ''}JACKED OUT of ${loc.name}. Banked: ${pack.length ? said : 'nothing'}.`, { gains: banked, out: loc.id });
   if (!lost) openUp(s, 'blips'); // the first jack out (progression.mjs)

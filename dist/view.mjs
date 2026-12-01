@@ -24,7 +24,7 @@ export const setOrder = (o) => { order = o; };
 import { PIECES, PARTS, pieceState, isFactionPiece, pendingClaims, appraisedOf, cleanStacks } from './faction-gear.mjs';
 import { keptReceipts, receiptLine, STAMPS, STAMP_ORDER, RECEIPT, tallyOf, sumText } from './receipts.mjs';
 import { SUPPLY, supplyOf } from './supply.mjs';
-import { FACTIONS as FX, FACTION_IDS, rep, repTier, REP_TIERS, hubsOf, hubOf, hubFound, hubTraceOf, commissionOf, stanceLine, STANCE } from './factions.mjs';
+import { FACTIONS as FX, FACTION_IDS, rep, repTier, REP_TIERS, RIPPLE, hubsOf, hubOf, hubFound, hubTraceOf, commissionOf, stanceLine, STANCE } from './factions.mjs';
 import { GLYPHS } from './glyphs.mjs';
 import { SKILL_TEXT } from './lore.mjs';
 import { ruleHtml } from './ruletext.mjs';
@@ -50,9 +50,9 @@ import { online, listed, inSprawl, whereText, simOn, peopleOn, friends, profileO
 import { pingsMarkup } from './pings.mjs';
 import { runnerRail, runnerMark, runnerCard, runnersMap, runnersList } from './runners-view.mjs';
 import { consortiumOf, isGround, sizeOf, tiersOf, nextTier as nextConTier, serversOf, memberServers, memberLevel, CONSORTIUM, rebooting, alertsOf, tiersOf as conTiers } from './consortium.mjs';
-import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf, repOf, jobGiver } from './mail.mjs';
+import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, SLAYER, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf, repOf, jobGiver } from './mail.mjs';
 import { commsOf } from './comms.mjs';
-import { shopOf, chaseItem, blockOf } from './store.mjs';
+import { shopOf, chaseItem, blockOf, SHOP } from './store.mjs';
 import { shownHidden, flagged as hiddenFlagged, items as kitOf, HIDDEN, leadOf, connectedTo, viaName } from './hidden.mjs';
 import { floorsOf, graphOf, locAt, hiddenAt, exitOpen, floorOfSlot, floorName, FLOOR, canDescend, waypointOf, holderOf } from './floors.mjs';
 import { ROOT, ROOT_RULES, rootOf, rootProgress, procOf, freeOfMemory } from './root.mjs';
@@ -67,14 +67,15 @@ import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
 import { chipRate, leavesIn, LEAVE_MS, fighting, fmtLeft, bountyOf, tellOf, quirkLine, labelOf, sendersOf, senderGrade, sendsAt, streakOf, streakMult, STREAK, daemonChance, SCOUTED, KINDS as INV_KINDS, scoutedLine, sendTop } from './invasion.mjs';
-import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
+import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, OVERFLOW_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
-import { heldOf as heldWarm } from './visit.mjs';
+import { heldOf as heldWarm, ladderHtml, WARM } from './visit.mjs';
+const WARM_MAX = WARM.max;
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
-import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, classTrial, trialCarry, scrapYield, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
+import { fxCooldownOf, hotStrain, HOT, freshCap, freshReady, XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, classTrial, trialCarry, scrapYield, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
-import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
+import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance, overflowHeld, makeRoomPick } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
@@ -99,7 +100,7 @@ import { casingPageMarkup } from './casing-view.mjs';
 import { terminalPageMarkup } from './terminal-view.mjs';
 import { housePageMarkup } from './house-view.mjs';
 import { objectiveText, objectiveTip, backupAims } from './objectives.mjs';
-import { pointsOf } from './achievements.mjs';
+import { pointsOf, rigNew } from './achievements.mjs';
 import { goalsOf } from './goals.mjs';
 import { FINISH, finishOf } from './finish.mjs';
 import { flowSvg } from './flowfx.mjs';
@@ -354,8 +355,46 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" title="Champion: an elite-grade invader, sized for one. It is tougher, gives three times the XP, and leaves a capture when it falls: a sure daemon.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" title="Elite\nA tougher virus, with a clash: two rules whose answers pull against each other.\nIt gives three times the XP and drops better loot.">◆ CREW</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}</strong><span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong><span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
     <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}</p>${geneChips(s, v)}</div>`;
+}
+// Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
+// amber +50% on the kinds whose Fresh bonus is ready (combat.mjs freshReady). Fights never take Fresh.
+const MIX_GLYPH = { fight: 'kill', trade: 'credits', breakin: 'takeover', intel: 'eye', build: 'blueprint' };
+export function xpMixCard(s) {
+  const h = hackerOf(s), need = xpToNext(h.level), top = h.level >= LOADOUT.maxLevel;
+  const mix = s.xpLevelMix?.level === h.level ? s.xpLevelMix.mix : {}, all = Object.values(mix).reduce((a, b) => a + b, 0);
+  const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0), cap = freshCap(h.level);
+  const rows = Object.keys(XP_KINDS).map((k) => {
+    const n = mix[k] || 0, ready = freshReady(s, k);
+    const tip = k === 'fight' ? '' : `Fresh · ${XP_KINDS[k]}\nXP bonus\nThe first ${XP_KINDS[k]} XP after 20 minutes of play away from it pays half again.\n▸ ${ready ? `Ready: up to +${cap} XP.` : 'Not ready yet.'}`;
+    return `<li${tip ? ` title="${esc(tip)}"` : ''}>${glyph(MIX_GLYPH[k])}<span>${XP_KINDS[k]}</span><span class="x-b" style="--f:${pct(n, all)}%"></span><em>${pct(n, all)}%</em>${k === 'fight' ? '<span></span>' : `<span class="x-fr${ready ? '' : ' off'}">${ready ? '+50%' : '—'}</span>`}</li>`;
+  }).join('');
+  const rested = Math.floor(s.rested || 0);
+  return `<div class="x-card" role="tooltip"><b>Level ${h.level}</b><span class="x-kind">${esc(ARCHETYPES[classOf(s)]?.name || '')}</span>${top ? '' : `<div class="x-lvbar"><i style="--f:${pct(h.xp, need)}%"></i>${h.xp.toLocaleString('en-US')} / ${need.toLocaleString('en-US')}</div>`}<ul class="x-mix">${rows}</ul><span class="tt-ans">▸ +50%: that kind’s next XP pays half again.${rested ? ` ${rested.toLocaleString('en-US')} XP rested.` : ''}</span></div>`;
+}
+// The stake in a fight on a visit (the picked *In the bar's head*): the Warm cache's held XP in its dashed box and the
+// Pack, beside the words Your Integrity: what a disconnect loses (the held XP) and banks (the pack).
+function stakeIn(s) {
+  const R = s.rooms;
+  if (!(R?.world && R.at && R.visit)) return '';
+  const held = heldWarm(s), pack = packTally(s.run?.pack || []);
+  if (!held && !pack.n) return '';
+  const heldTip = `Held XP\nVisit bonus\nThe Warm cache's extra XP from this visit, ${held.toLocaleString('en-US')} so far. It pays when you jack out.\n▸ A disconnect loses it.`;
+  const packTip = `Pack\nWhat you carry\n${pack.text}.\n▸ A jack out or a disconnect banks it.`;
+  return `<i class="stake-in">${held ? `<i class="held-q" title="${esc(heldTip)}">${glyph('xp')}${held.toLocaleString('en-US')}</i>` : ''}${pack.n ? `<i class="packchip" title="${esc(packTip)}">${glyph('pack')}${pack.n}</i>` : ''}</i>`;
+}
+// A run's pack, tallied as the strip's Pack button counts it: credits one line, each code one, each item one.
+export function packTally(pack) {
+  let credits = 0; const code = {}, items = [];
+  for (const f of pack) {
+    if (f.kind === 'credits') credits += f.amount || 0;
+    else if (f.kind === 'code') code[f.material] = (code[f.material] || 0) + (f.amount || 0);
+    else if (f.kind === 'gear' && f.item) items.push(itemLabel(f.item));
+    else if (f.kind !== 'payload') items.push(f.label || f.name || 'a file');
+  }
+  const parts = [credits ? `${credits.toLocaleString('en-US')} credits` : '', ...Object.entries(code).map(([k, n]) => `${n} ${MATERIALS[k]?.name || k}`), ...items].filter(Boolean);
+  return { n: parts.length, text: parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || 'Nothing', credits, code, items };
 }
 // The *Segments* (act bars, acts.mjs): the boss's bar in one segment an act, the acts done dark, the act now draining
 // (bar: its own bigbar), the acts to come full and dim.
@@ -1563,7 +1602,7 @@ function itemSheet(s, it, vs = null, acts = '') {
   }).join('');
   const lost = fxName(out) && fxName(out) !== fxName(it) ? `<p class="silk-lost">▼ ${esc(fxName(out))}</p>` : '';
   const [fxHead, ...fxRest] = fxText(it, W.L).split(' — ');
-  const effect = fxHead ? `<h4 class="silk-kicker">Effect</h4><p class="silk-fx">${fxRest.length ? `<b>${esc(fxHead)}</b> — ${esc(fxRest.join(' — '))}` : esc(fxHead)}</p>` : '';
+  const effect = fxHead ? `<h4 class="silk-kicker">Effect</h4><p class="silk-fx">${fxRest.length ? `<b>${esc(fxHead)}</b> — ${esc(fxRest.join(' — '))}` : esc(fxHead)}</p>${coolRing(s, it) ? `<p class="silk-cool">${coolRing(s, it)}</p>` : ''}` : '';
   return `<div class="silk-head"><div class="silk-headtext"><h3 class="silk-title iname ${rarityClass(it)}">${esc(itemLabel(it))}</h3>
     <p class="silk-sub">${esc(rarityName(it))} · ${esc(SLOTS[groupOf(it)]?.name || '')} · Lv ${it.level}${W.by ? ` · <span class="silk-rebased" title="${esc(W.by)} is one codebase. Loaded beside a newer piece of it, this piece is rebased onto v${W.L}: it runs at that version and keeps its own roll.">rebased onto v${W.L}</span>` : ''}${!meetsReq(s, it, hackerLevel(s)) ? ` · <b class="silk-req">Requires Level ${reqLevel(it)}</b>` : ''}${where && where !== classOf(s) ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}${home ? ` <span class="tag native" title="About ten times as likely on its home network as anywhere else">Native · ${esc(home)}</span>` : ''}</p>${acts}</div><div class="silk-plate">${glyphMarkup(it, 'lg')}</div></div>
     <h4 class="silk-kicker">${vs ? (out ? `Stats · vs ${esc(itemLabel(out))}` : 'Stats') : 'Stats'}</h4><dl class="silk-stats${vs ? ' vs' : ''}">${rows}</dl>${implicitRow(it, 'p')}${lost}${effect}${it.unique && setOf(it.unique) ? setLines(s, it.unique) : ''}${flavour ? `<em class="silk-flavour">${esc(flavour)}</em>` : ''}`;
@@ -1583,6 +1622,14 @@ export function protocolDetailMarkup(s, id) {
 // A stash item as a row, to scan down: its glyph, the name in its rarity colour, kind and level (and the class it's on
 // elsewhere), and its three biggest stats as numbers with ▲ ▼ against what its slot runs now. A click (Enter) loads it;
 // its datasheet pops up beside it. Load (or Swap) and Deconstruct on it. fit: the picked slot takes it.
+// A unique's cooldown as a ring and its minutes (the picked *On the thing*), or armed. Static: redrawn with the page.
+export function coolRing(s, it) {
+  const c = fxCooldownOf(s, it);
+  if (!c) return '';
+  const r = 6, C = 2 * Math.PI * r, f = c.left ? 1 - c.left / c.total : 1, m = Math.ceil(c.left / 60000);
+  const tip = `${UNIQUES[it.unique].name}\nCooldown · ${Math.round(c.total / 60000)} minutes\nOnce it fires, it rearms ${Math.round(c.total / 60000)} minutes later, real time.\n▸ ${c.left ? `Rearms in ${m} min.` : 'Armed.'}`;
+  return `<span class="cool-ring${c.left ? '' : ' armed'}" title="${esc(tip)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="${r}" class="bg"/><circle cx="8" cy="8" r="${r}" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 8 8)"/></svg>${c.left ? `${m}m` : 'armed'}</span>`;
+}
 function stashTile(s, it, pick, busy) {
   const where = loadedOn(s, it.id), fit = pick.chosen && SLOT_KINDS[pick.slot] === groupOf(it);
   const out = loadOut(s, it), at = loadSlot(s, it), vs = at >= 0, why = loadBlock(s, it, busy);
@@ -1592,7 +1639,7 @@ function stashTile(s, it, pick, busy) {
     return `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(k)}<b>${v < 0 ? '−' : '+'}${fmtStat(k, Math.abs(v))}</b><span class="sr-only"> ${esc(STATS[k].name)}</span>${vs && Math.abs(d) > 1e-9 ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
   }).join('');
   const go = why ? `aria-disabled="true" title="${esc(why)}"` : `data-command="load ${it.id}" aria-label="${esc(`${out ? 'Swap' : 'Load'} ${itemLabel(it)} into ${SLOT_REFS[at]}`)}"`;
-  return `<li class="silk-tile ${rarityClass(it)}${fit ? ' fit' : ''}" data-kind="${groupOf(it)}" data-pdetail="${esc(it.id)}"><button type="button" class="silk-pick" ${go}>${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${isUpgrade(s, it) ? `<i class="silk-up" title="${esc(`Upgrade\nBetter than what ${out ? SLOT_REFS[at] : 'its slot'} runs now.`)}">▲</i> ` : ''}${esc(itemLabel(it))}${where ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}</b><span class="silk-sts">${stats}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></button><span class="inv-acts">${loadButton(s, it, busy)}${scrapButton(s, it, busy)}</span></li>`;
+  return `<li class="silk-tile ${rarityClass(it)}${fit ? ' fit' : ''}" data-kind="${groupOf(it)}" data-pdetail="${esc(it.id)}"><button type="button" class="silk-pick" ${go}>${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${isUpgrade(s, it) ? `<i class="silk-up" title="${esc(`Upgrade\nBetter than what ${out ? SLOT_REFS[at] : 'its slot'} runs now.`)}">▲</i> ` : ''}${esc(itemLabel(it))}${coolRing(s, it)}${where ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}</b><span class="silk-sts">${stats}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></button><span class="inv-acts">${loadButton(s, it, busy)}${scrapButton(s, it, busy)}</span></li>`;
 }
 
 // Protocols you run, for the class in use (the Loadout's Protocols tab): the board, the stash, then the set bonuses
@@ -1604,7 +1651,7 @@ export function protocolSlotsCard(s) {
 export const protocolStatsCard = (s) => `<section class="card silk-statcard"><h2>Stats</h2>${setBonusCard(s)}${statSheet(s, 'hacker')}</section>`;
 export function protocolStashCard(s) {
   const p = protocolsParts(s);
-  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${overflowTray(s, p.busy)}${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
 }
 // The stash's bulk scraps, each an icon and a count with the page's two-click confirm (data-confirm, app.js): every white
 // no class runs, and every protocol that isn't ▲ (no unique or Zero-day, nothing a class runs, nothing above your level).
@@ -1622,7 +1669,27 @@ function scrapAllButtons(s, p) {
   const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(list.length ? `${tip}\n▸ ${list.length} ${list.length === 1 ? 'protocol' : 'protocols'}.` : tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${list.length ? scrapYieldChips(list) : ''}${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
   return `<span class="scrap-alls">${btn(whites, '<i class="sa-white" aria-hidden="true"></i>', 'Scrap all whites\nDeconstructs every white in the stash that no class runs.', 'Scrap all whites')}${btn(notUp, '<i class="sa-noup" aria-hidden="true">△</i>', 'Scrap all not ▲\nDeconstructs every protocol that isn’t an upgrade.\nSpares uniques, Zero-days, what a class runs, and anything above your level.', 'Scrap all not upgrades')}</span>`;
 }
-export const protocolGearMarkup = (s) => protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
+// The overflow (combat.mjs addItem; the picked *Tray*): drops that found the stash full, over it, with their cells and
+// Make room (two clicks: the oldest whites no class runs, as many as wait). Past OVERFLOW_CAP they're held in your pack.
+const ofCells = (n) => `<span class="of-cells" aria-hidden="true">${Array.from({ length: OVERFLOW_CAP }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+export const overflowKind = (s) => { const n = overflowHeld(s), held = Math.max(0, n - OVERFLOW_CAP); return `${Math.min(n, OVERFLOW_CAP)} of ${OVERFLOW_CAP}${held ? ` · ${held} held in your pack` : ''}`; };
+export const overflowTip = 'Overflow: Drops that find your stash full wait here, oldest first. You can connect again once it is empty.\n▸ Make room in your stash: scrap a protocol, or Make room.';
+export function overflowTray(s, busy = active(s) || !!s.run) {
+  const o = s.overflow || [];
+  if (!o.length) return '';
+  const n = Math.min(o.length, OVERFLOW_CAP), held = o.length - n, pick = makeRoomPick(s), k = pick.length;
+  const roomTip = k ? `Make room: Scraps the ${k === 1 ? 'oldest white' : `${k} oldest whites`} no class runs: ${pick.map(itemLabel).join(', ')}.\n▸ Click twice.` : 'Make room: Every white is loaded. Deconstruct something else to make room.';
+  const room = `<button type="button" class="inv-btn scrap-all of-room" data-command="makeroom" data-confirm="Scrap ${k}?" ${busy || !k ? 'disabled' : ''} data-tt-kind="${k} ${k === 1 ? 'white' : 'whites'}" title="${esc(roomTip)}" aria-label="Make room: scrap ${k}">${k ? scrapYieldChips(pick) : ''}${glyph('scrap')}<i class="sa-white" aria-hidden="true"></i><b>${k}</b></button>`;
+  const tile = (it, i) => {
+    const top = Object.entries(it.stats || {}).filter(([key]) => STATS[key]).sort(([a, x], [b, y]) => Math.abs(y) / STATS[b].base - Math.abs(x) / STATS[a].base).slice(0, 3);
+    const tip = `${itemLabel(it)}: ${statLine(it.stats)}.\n▸ ${i < OVERFLOW_CAP ? 'It moves into your stash when a slot frees.' : 'Held in your pack: it moves in after the tray.'}`;
+    return `<li class="silk-tile ${rarityClass(it)} of-tile${i < OVERFLOW_CAP ? '' : ' of-pack'}" title="${esc(tip)}" data-tt-kind="${esc(`${it.unique && setOf(it.unique) ? 'Set piece' : RARITIES[shownRarity(it)]?.name || 'Protocol'} · ${i < OVERFLOW_CAP ? 'in your overflow' : 'held in your pack'}`)}"><span class="silk-pick">${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${esc(itemLabel(it))}</b><span class="silk-sts">${top.map(([key, v]) => `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(key)}<b>${v < 0 ? '−' : '+'}${fmtStat(key, Math.abs(v))}</b></span>`).join('')}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></span></li>`;
+  };
+  return `<div class="of-tray"><div class="of-head"><span class="of-name" title="${esc(overflowTip)}" data-tt-kind="${esc(overflowKind(s))}">${glyph('tray')}<span>Overflow</span><span class="of-n">${n}/${OVERFLOW_CAP}</span>${ofCells(n)}${held ? `<span class="of-more">+${held}${glyph('pack')}</span>` : ''}</span>${room}</div><ul class="silk-tiles">${o.map(tile).join('')}</ul></div>`;
+}
+// The Banked card's last row while the overflow holds anything (app.js): its cells and count.
+export const overflowRows = (s) => (overflowHeld(s) ? [{ label: 'Overflow', qty: `${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}`, qtyHtml: `${ofCells(Math.min(overflowHeld(s), OVERFLOW_CAP))}${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}`, kind: 'of', sub: `Stash ${(s.stash || []).length}/${STASH_CAP}${overflowHeld(s) > OVERFLOW_CAP ? ` · ${overflowHeld(s) - OVERFLOW_CAP} held in your pack` : ''}`, title: overflowTip, text: `Overflow ${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}` }] : []);
+export const protocolGearMarkup = (s) =>protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
 export const protocolsMarkup = (s) => `<div class="page-grid gear-page"><div style="display:grid;gap:12px;align-content:start">${protocolGearMarkup(s)}</div></div>`;
 
 // ---------- costs ----------
@@ -1667,13 +1734,27 @@ export function slotPips(icon, used, total, name) {
 export const threatTop = (s) => sendTop(s);
 // A button's price, after its label: an icon and a number for each thing it takes.
 const bcost = (c) => `<span class="bcost">${Object.entries(c).filter(([, n]) => n).map(([k, n]) => `<span title="${esc(k === 'credits' ? 'Credits' : MATERIALS[k]?.name || k)}">${glyph(k)}${n}</span>`).join('')}</span>`;
+// What delivering will do to the giver's rivals and allies (factions.mjs rippleRep), before you take it: after a hairline,
+// a smaller chip a faction in its colour; one that crosses a tier wears ▲ or ▼, the rule in its tip.
+function rippleChips(s, g, d) {
+  const F = FX[g];
+  if (!F || !d) return '';
+  const moves = [...(F.rivals || []).map((f) => [f, -Math.round(d * RIPPLE.rival), 'rival']), ...(F.allies || []).map((f) => [f, Math.round(d * RIPPLE.ally), 'ally'])].filter(([, n]) => n);
+  if (!moves.length) return '';
+  const tierAt = (r) => Math.max(0, REP_TIERS.findLastIndex((m) => r >= m));
+  return `<i class="rw-sep"></i>${moves.map(([f, n, rel]) => {
+    const a = rep(s, f), b = Math.max(1, Math.min(100, a + n)), cross = tierAt(a) !== tierAt(b), T = FX[f].tiers;
+    const tip = `${FX[f].name}\n${F.short}’s ${rel}\n${cross ? `Rep ${a} → ${b}. ${n > 0 ? 'Up' : 'Down'} to ${T[tierAt(b)]}.` : `Rep ${a} → ${b}, ${T[tierAt(b)]}.`}\n▸ Work for a faction ${rel === 'rival' ? 'costs half its rep with each rival' : 'pays a quarter of its rep to each ally'}.`;
+    return `<span class="rw rip${cross ? ' cross' : ''}" style="--fc:${FX[f].color}" title="${esc(tip)}">${glyph('f-' + f)}<b>${n > 0 ? '+' : '−'}${Math.abs(n)}</b>${cross ? `<i>${n > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
+  }).join('')}`;
+}
 // A contract's pay as icon chips: credits, XP, standing and rep, anything extra.
 export function rewardChips(s, c) {
   const r = c.reward, chip = (ic, v, tip, cls = '') => `<span class="rw ${cls}" title="${esc(tip)}">${glyph(ic)}<b>${esc(String(v))}</b></span>`;
   return [r.credits && chip('credits', r.credits, 'Credits'),
     xpOf(s, c) && chip('xp', xpOf(s, c), 'XP'),
     r.standing && chip('f-halcyon', `${r.standing > 0 ? '+' : ''}${r.standing}`, 'Halcyon standing', r.standing < 0 ? 'neg' : ''),
-    (r.rep != null || c.offBooks) && repOf(c) && chip('f-' + jobGiver(c), `+${repOf(c)}`, `${FACTIONS[jobGiver(c)].short} rep`), // the rep delivery pays (mail.mjs repOf): one chip, an off-books job's too
+    (r.rep != null || c.offBooks) && repOf(c) && chip('f-' + jobGiver(c), `+${repOf(c)}`, `${FACTIONS[jobGiver(c)].short} rep`) + rippleChips(s, jobGiver(c), repOf(c)), // the rep delivery pays (mail.mjs repOf): the giver's chip, then each faction it moves (the picked *Ripple chips*)
     r.relay && chip('relay', `×${r.relay}`, 'A relay'), (r.drop || r.daemon) && chip('item', '+1', 'A protocol, Tuned or better'), r.item && chip('item', '+1', 'A protocol'), r.pick && chip('item', '1 of 3', `Pick one of three ${RARITIES[r.pick]?.name || ''} protocols at your level.`, `pick r-${r.pick}`)].filter(Boolean).join('');
 }
 // How to trace an unknown server, shown rather than explained (docs/style-guide.md section 0): the way that is
@@ -1705,6 +1786,14 @@ function traceWays(s, h, via, kit) {
 }
 // The invasion's own card on the map: its name and tags, then rows (label | value) like HOME's card: where it's from,
 // where it is (a bar on its road, the chip at HOME), its bounty and its daemon chance; Intercept under them.
+// Your invasion streak (invasion.mjs STREAK, the picked *Streak row*): a row of its own under Bounty, a pip a stop, its
+// share of the bounty; the rule in its tip. Nothing with no streak.
+export function streakLine(s) {
+  const n = Math.min(streakOf(s), STREAK.max), pct = Math.round((streakMult(s) - 1) * 100);
+  if (!n) return '';
+  const tip = `Streak\nInvasions\nEach invasion you stop in a row adds ${Math.round(STREAK.step * 100)}% to the next bounty, up to ${Math.round(STREAK.step * STREAK.max * 100)}%. One that leaves HOME unpaid ends it.\n▸ ${streakOf(s)} in a row: +${pct}%.`;
+  return srvLine('medal', 'Streak', `<span class="stk-pips inv">${Array.from({ length: STREAK.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`, `+${pct}%`, tip);
+}
 function invaderCard(s) {
   const inv = s.invasion;
   if (!inv) return '';
@@ -1718,7 +1807,7 @@ function invaderCard(s) {
   return `<section class="card inv-card ${home ? 'breach' : 'travel'}"><h2>Invasion</h2><h1>${esc(inv.name)}</h1><p class="svc-line tagline">${tags}</p>
     ${srvLine('router', 'From', '', `<span class="inv-from">${esc(inv.fromName)}</span>`)}
     ${where}
-    ${srvLine(b.code, 'Bounty', '', b.now >= b.max ? `${b.now}` : `${b.now}<small> → ${b.max}</small>`, `${name} for your kill: ${b.now} now, up to ${b.max} the longer it sits at HOME.`)}
+    ${srvLine(b.code, 'Bounty', '', b.now >= b.max ? `${b.now}` : `${b.now}<small> → ${b.max}</small>`, `${name} for your kill: ${b.now} now, up to ${b.max} the longer it sits at HOME.`)}${streakLine(s)}
     ${srvLine('daemon', 'Daemon', '', odds, b.capture ? 'Your kill leaves a capture: a sure daemon, and a chance at a unique only invasions carry.' : `The chance your kill leaves a daemon (band ${daemonBand(inv.level)}, level ${inv.level}). Every stop without one raises it.`)}
     ${tellOf(s, inv) ? `<p class="inv-tell">${esc(tellOf(s, inv))}</p>` : ''}
     <div class="row acts">${jackInButton(st)}</div></section>`;
@@ -1904,16 +1993,23 @@ const jobFaction = (c) => c.faction || (c.story !== undefined || /LOWLIGHT/.test
 // A contract's level (mail.mjs levelOf) as a tag in WoW colours before its name: Lv 12, or Lv 8+ for kills.
 const jobLv = (s, c) => { const x = contractLevel(s, c); return x ? `<span class="mlvl">${levelTag(s, x.level, `Lv ${x.level}${x.plus ? '+' : ''}`)}</span>` : ''; };
 const lvBare = (s, c, t) => (contractLevel(s, c)?.plus ? t.replace(/, Lv \d+\+$/, '') : t); // the tag says it, so the name doesn't
+// A strain contract's streak (mail.mjs SLAYER, the picked *Streak row*): five pips, the fifth ×2 in amber; where the
+// streak stands in this run of five.
+export function streakRow(s) {
+  const n = s.slayer?.streak || 0, at = n % SLAYER.every;
+  const tip = `Strain streak\nContract\nEvery fifth strain contract delivered in a row pays double and rolls for the strain’s trophy.\n▸ ${n} in a row. Dropping one starts the count over.`;
+  return `<div class="streak-row" title="${esc(tip)}"><span class="stk-k">Streak</span><span class="stk-pips">${Array.from({ length: SLAYER.every }, (_, i) => `<i class="${i < at ? 'on' : ''}${i === SLAYER.every - 1 ? ' x2' : ''}"></i>`).join('')}</span><b class="stk-x">×2</b></div>`;
+}
 function jobBox(s, c, now) {
   const isOffer = c.expiresAt != null;
   const pr = contractProgress(s, c), ok = contractReady(s, c);
   const full = heldCount(s) >= MAIL.take, place = placeOf(s, c);
   const acts = c.done ? '' : isOffer
     ? `<button type="button" class="btn primary" data-command="mail accept ${c.id}" ${full ? `disabled title="You hold ${MAIL.take} contracts. Deliver or drop one first."` : ''}>Take</button>${place ? `<button type="button" class="btn" data-go="${esc(place)}">${glyph('trace')}Show on map</button>` : ''}`
-    : `<button type="button" class="btn primary" data-command="mail deliver ${c.id}" ${ok ? '' : 'disabled'}>Deliver</button>${place && !ok ? `<button type="button" class="btn" data-go="${esc(place)}">${glyph('trace')}Show on map</button>` : ''}${c.story === undefined && !c.chain ? `<button type="button" class="btn" data-command="mail drop ${c.id}">Drop</button>` : ''}`;
+    : `<button type="button" class="btn primary" data-command="mail deliver ${c.id}" ${ok ? '' : 'disabled'}>Deliver</button>${place && !ok ? `<button type="button" class="btn" data-go="${esc(place)}">${glyph('trace')}Show on map</button>` : ''}${c.story === undefined && !c.chain ? `<button type="button" class="btn" data-command="mail drop ${c.id}"${c.type === 'strain' && s.slayer?.streak ? ` title="${esc(`Drop\nStrain contract\nYour streak of ${s.slayer.streak} starts over at 0.`)}">Drop <small class="drop-cost">streak ${s.slayer.streak} → 0</small>` : '>Drop'}</button>` : ''}`;
   return `<div class="contract${ok ? ' ready' : ''}${c.done ? ' done' : ''}${isOffer ? ' offer' : ''}">
     <div class="c-head"><b>${glyph(jobIcon(c), 'badge')}${c.done ? esc(contractTitle(s, c)) : jobLv(s, c) + esc(lvBare(s, c, contractTitle(s, c)))}</b>${c.offBooks ? '<span class="tag hot">Off the books</span>' : ''}${isOffer && c.type !== 'side' && !c.waits ? `<small class="c-exp">expires in ${fmtTime(c.expiresAt - now)}</small>` : isOffer && c.type === 'side' ? '<span class="tag you">your call</span>' : ''}</div>
-    ${isOffer ? '' : `<div class="lvl-row"><span class="lvl-bar"><span style="width:${Math.round(pr.part * 100)}%"></span></span><small>${esc(pr.text)}</small></div>`}
+    ${isOffer ? '' : `<div class="lvl-row"><span class="lvl-bar"><span style="width:${Math.round(pr.part * 100)}%"></span></span><small>${esc(pr.text)}</small></div>`}${c.type === 'strain' && !c.done ? streakRow(s) : ''}
     <div class="rw-chips" title="${c.done ? 'Paid' : 'Pays'}: ${esc(rewardLine(s, c))}">${rewardChips(s, c)}</div>
     ${acts ? `<div class="row">${acts}</div>` : ''}
   </div>`;
@@ -2308,7 +2404,14 @@ const SV_R = 16;
 const KIND_GLYPH = { Mailhub: 'letter', Relay: 'relay', Mirror: 'mirror', Archive: 'storage', Lab: 'flask', Router: 'router', Honeypot: 'honeypot', Cold: 'cold' };
 function serverIcon(l, st) {
   const kind = KIND_OF[l.template] || 'Relay', taken = takenOf(l), total = takeable(l).length, share = total ? Math.min(1, taken / total) : 0;
-  return `<circle r="11" class="sv-plate"/>${st === 'new' ? `<circle r="${SV_R}" class="sv-ring"/><circle r="${SV_R}" class="ring"/>` : ''}<g class="sv-kind" title="${esc(layoutRule(l))}" transform="translate(-9 -10) scale(1.125)"><rect width="16" height="16" class="sv-hit"/>${GLYPHS[KIND_GLYPH[kind]]}</g><rect class="sv-track" x="-8" y="11" width="16" height="2"/>${share ? `<rect class="sv-lit" x="-8" y="11" width="${(16 * share).toFixed(1)}" height="2"/>` : ''}`;
+  return `<circle r="11" class="sv-plate"/>${st === 'new' ? `<circle r="${SV_R}" class="sv-ring"/><circle r="${SV_R}" class="ring"/>` : ''}<g class="sv-kind" title="${esc(layoutRule(l))}" transform="translate(-9 -10) scale(1.125)"><rect width="16" height="16" class="sv-hit"/>${GLYPHS[KIND_GLYPH[kind]]}</g><rect class="sv-track" x="-8" y="11" width="16" height="2"/>${share ? `<rect class="sv-lit" x="-8" y="11" width="${(16 * share).toFixed(1)}" height="2"/>` : ''}${warmCarrySvg(l)}`;
+}
+// The kept Warm cache under a server's node (view.mjs warmCarryChip's ladder, drawn in the map's SVG): its rungs and ×n.
+function warmCarrySvg(l) {
+  const n = Math.min(WARM_MAX, l?.floorplan?.warmCarry || 0);
+  if (!n) return '';
+  const rungs = Array.from({ length: WARM_MAX }, (_, i) => { const h = 3 + Math.round((i * 5) / (WARM_MAX - 1)); return `<rect x="${-14 + i * 2.4}" y="${24 - h}" width="1.6" height="${h}"${i < n ? ' class="on"' : ''}/>`; }).join('');
+  return `<g class="sv-warm"><title>${esc(`Warm cache\nVisit bonus\nDeadman's Switch kept ${n} ${n === 1 ? 'stack' : 'stacks'} from your last visit. Your next visit here starts with them: +${n * 10}% XP and +${n * 5} Scavenge.\n▸ A disconnect on that visit loses them.`)}</title>${rungs}<text x="11" y="24">×${n}</text></g>`;
 }
 // A thin progress arc around a node (share 0–1).
 const arc = (r, share, cls) => { const c = 2 * Math.PI * r; return `<circle r="${r}" class="marc-bg ${cls}"/><circle r="${r}" class="marc ${cls}" stroke-dasharray="${(c * Math.min(1, share)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90)"/>`; };
@@ -2403,6 +2506,7 @@ export function mapChips(s, pick = null) {
   const th = threatsOf(s), jobs = trackedJobs(s), ready = jobs.filter((j) => j.ready).length, open = jobs.length - ready, rr = runnerRail(s, pick);
   const soon = th.filter((x) => x.left != null).sort((a, b) => a.left - b.left)[0];
   const chips = [
+    hotChip(s),
     th.length ? `<button type="button" class="ph-chip hot" data-phone="threats" aria-label="${th.length} threat${th.length > 1 ? 's' : ''} and timers">${glyph('kill')}<b>${th.length}</b>${soon ? `<small data-chip-t>${fmtTime(soon.left)}</small>` : ''}</button>` : '',
     open || (rr && !ready) ? `<button type="button" class="ph-chip job" data-phone="jobs" aria-label="${open} contract${open === 1 ? '' : 's'} under way">${glyph('contract')}${open ? `<b>${open}</b><small>contract${open === 1 ? '' : 's'}</small>` : '<small>Runners</small>'}</button>` : '',
     ready ? `<button type="button" class="ph-chip ok" data-phone="jobs" aria-label="${ready} contract${ready === 1 ? '' : 's'} ready to turn in"><b>✓ ${ready}</b><small>ready</small></button>` : '',
@@ -2412,10 +2516,19 @@ export function mapChips(s, pick = null) {
 }
 // A chip's list, for the sheet: the threat rail, or the contract tracker with the Runners under it.
 export const mapRail = (s, which, sel = null, runner = null) => (which === 'threats' ? threatRail(s) : which === 'pins' ? goalsTracker(s) : pathTracker(s, sel) + contractTracker(s, sel, null, pathJobId(s)) + runnerRail(s, runner));
+// The hot strain (combat.mjs HOT, the picked *On the rail*): a timer row of its own, in amber (a reward), over the map's
+// threats and over a server's Contracts; a phone gets it as a chip. Redrawn with the rail; nothing ticks of its own.
+export function hotRail(s, now = Date.now()) {
+  const id = hotStrain(s, now), st = id && STRAINS[id];
+  if (!st) return '';
+  const left = s.hot.until - now, tip = `${st.name} runs hot\nHot strain · 4 hours\n${st.name} kills pay half again in XP and lead. One strain at your level runs hot every 4 hours.\n▸ ${fmtTime(left)} left.`;
+  return `<aside class="threat-rail hs-rail" aria-label="Hot strain"><button type="button" class="tr-row hs" title="${esc(tip)}">${glyph('burn')}<span class="tr-txt"><b>${esc(st.name)} <small>hot</small></b><small>${glyph('xp')} +50%</small></span><span class="tr-t">${fmtTime(left)}</span><span class="tr-bar"><i style="width:${Math.max(0, Math.min(100, (left / HOT.everyMs) * 100)).toFixed(0)}%"></i></span></button></aside>`;
+}
+const hotChip = (s, now = Date.now()) => { const id = hotStrain(s, now), st = id && STRAINS[id]; return st ? `<button type="button" class="ph-chip hs" title="${esc(`${st.name} runs hot\nHot strain · 4 hours\n${st.name} kills pay half again in XP and lead.\n▸ ${fmtTime(s.hot.until - now)} left.`)}">${glyph('burn')}<b>${esc(st.name)}</b><small>${fmtTime(s.hot.until - now)}</small></button>` : ''; };
 function threatRail(s) {
-  const list = threatsOf(s);
-  if (!list.length) return '';
-  return `<aside class="threat-rail" aria-label="Threats and timers">${list.map((x) => { const pct = x.pct != null ? x.pct : x.total ? Math.max(0, Math.min(1, 1 - (x.left || 0) / x.total)) : 1; return `<button type="button" class="tr-row ${x.cls}" data-select="${esc(x.sel)}"${x.tip ? ` title="${esc(x.tip)}"` : ''}>${x.more ? `<template class="tt-more">${x.more}</template>` : ''}${glyph(x.icon)}<span class="tr-txt"><b>${esc(x.name)}${x.tag ? ` <small>${esc(x.tag)}</small>` : ''}</b><small>${esc(x.where)}</small></span><span class="tr-t">${x.left != null ? fmtTime(x.left) : x.pct != null ? `${Math.round(x.pct * 100)}%` : ''}</span><span class="tr-bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></span></button>`; }).join('')}</aside>`;
+  const list = threatsOf(s), hs = hotRail(s);
+  if (!list.length) return hs;
+  return hs + `<aside class="threat-rail" aria-label="Threats and timers">${list.map((x) => { const pct = x.pct != null ? x.pct : x.total ? Math.max(0, Math.min(1, 1 - (x.left || 0) / x.total)) : 1; return `<button type="button" class="tr-row ${x.cls}" data-select="${esc(x.sel)}"${x.tip ? ` title="${esc(x.tip)}"` : ''}>${x.more ? `<template class="tt-more">${x.more}</template>` : ''}${glyph(x.icon)}<span class="tr-txt"><b>${esc(x.name)}${x.tag ? ` <small>${esc(x.tag)}</small>` : ''}</b><small>${esc(x.where)}</small></span><span class="tr-t">${x.left != null ? fmtTime(x.left) : x.pct != null ? `${Math.round(x.pct * 100)}%` : ''}</span><span class="tr-bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></span></button>`; }).join('')}</aside>`;
 }
 
 // The contract tracker (WoW's objective tracker): the contracts you hold and haven't delivered, each with whose it is
@@ -3050,9 +3163,17 @@ function mapSide(s, sel, node) {
     ${dropLine(s, l)}
     ${programsLine(s, l)}
     ${l.takenOver && !l.relay && !kitOf(s).relay ? `<p class="op-hint">${boardOpen(s) ? 'You can install a relay here once you have one. Buy one in Halcyon\'s store, or earn one from a contract.' : 'You can install a relay here once you have one. Halcyon Mutual sells them once you start working for them.'}</p>` : ''}
-    <div class="row">${l.takenOver && !l.relay ? `<button type="button" class="btn" data-command="relay ${esc(l.id)}" ${kitOf(s).relay ? '' : 'disabled title="You have no relay yet."'}>Install relay${kitOf(s).relay ? ` (${kitOf(s).relay})` : ''}</button>` : ''}${!l.takenOver && !l.member && !l.passwordKnown && kitOf(s).cracker ? `<button type="button" class="btn" data-command="use cracker ${esc(l.id)}">Key cracker (${kitOf(s).cracker})</button>` : ''}${st === 'here' ? btn('net', 'Back to the run', true) : `<button type="button" class="btn ${st !== 'done' ? 'primary' : ''}" data-command="connect ${esc(l.id)}" ${busy ? 'disabled title="Finish what you are doing first"' : relockLeft(l) ? 'disabled title="Still tracing your last connection"' : ''}>${relockLeft(l) ? `Connect · ${relockLeft(l)}s` : 'Connect'}</button>${st !== 'done' ? `` : ''}`}${!l.member && !l.trunk && s.locations.includes(l) && MEMORY.on && !freeOfMemory(l) ? `<button type="button" class="btn small mem-x" data-command="detach ${esc(l.id)}" data-confirm="Click again to detach" ${busy ? 'disabled' : ''} title="Free a memory slot. Frozen until you attach it again.">${glyph('memory')}Detach · ${memoryCost(l)}</button>` : ''}${st !== 'here' ? deathMark(l.deaths) : ''}</div></section>`;
+    <div class="row">${l.takenOver && !l.relay ? `<button type="button" class="btn" data-command="relay ${esc(l.id)}" ${kitOf(s).relay ? '' : 'disabled title="You have no relay yet."'}>Install relay${kitOf(s).relay ? ` (${kitOf(s).relay})` : ''}</button>` : ''}${!l.takenOver && !l.member && !l.passwordKnown && kitOf(s).cracker ? `<button type="button" class="btn" data-command="use cracker ${esc(l.id)}">Key cracker (${kitOf(s).cracker})</button>` : ''}${st === 'here' ? btn('net', 'Back to the run', true) : `<button type="button" class="btn ${st !== 'done' ? 'primary' : ''}" data-command="connect ${esc(l.id)}" ${busy ? 'disabled title="Finish what you are doing first"' : relockLeft(l) ? 'disabled title="Still tracing your last connection"' : ''}>${relockLeft(l) ? `Connect · ${relockLeft(l)}s` : 'Connect'}${warmCarryChip(l, 'small')}</button>${st !== 'done' ? `` : ''}`}${!l.member && !l.trunk && s.locations.includes(l) && MEMORY.on && !freeOfMemory(l) ? `<button type="button" class="btn small mem-x" data-command="detach ${esc(l.id)}" data-confirm="Click again to detach" ${busy ? 'disabled' : ''} title="Free a memory slot. Frozen until you attach it again.">${glyph('memory')}Detach · ${memoryCost(l)}</button>` : ''}${st !== 'here' ? deathMark(l.deaths) : ''}</div></section>`;
 }
 
+// A Warm cache Deadman's Switch kept for a server (combat.mjs disconnect: its floorplan's warmCarry), in sight at rest
+// (the picked *On the screen*): its ladder under the server's node and on Connect. '' with none.
+export function warmCarryChip(l, tag = 'span') {
+  const n = Math.min(WARM_MAX, l?.floorplan?.warmCarry || 0);
+  if (!n) return '';
+  const tip = `Warm cache\nVisit bonus\nDeadman's Switch kept ${n} ${n === 1 ? 'stack' : 'stacks'} from your last visit. Your next visit here starts with them: +${n * 10}% XP and +${n * 5} Scavenge.\n▸ A disconnect on that visit loses them.`;
+  return `<${tag} class="warm-carry" title="${esc(tip)}">${ladderHtml(n, 'fp-ladder', 6)}×${n}</${tag}>`;
+}
 // The Antenna (a Lantern Route piece, sets.mjs): a server's ★ rare spawn on its map card, the room it waits in.
 export function rareLine(s, l) {
   const R = l.floorplan, rooms = R?.rare && seesRare(s) ? Object.keys(R.rare).filter((id) => R.rare[id] && R.graph?.rooms?.[id]) : [];
@@ -3107,7 +3228,7 @@ const systemTabs = (tab, dev) => dev ? `<nav class="ltabs sys-tabs" role="tablis
 // the monitor's color, plate and stickers), Terminal (terminal-view.mjs: the boot, the prompt and the cursor) and
 // House (house-view.mjs: your house and its furniture).
 export const RIG_TABS = [['achievements', 'Achievements'], ['casing', 'Casing'], ['terminal', 'Terminal'], ['house', 'House']];
-const rigTabs = (s, tab) => `<nav class="ltabs sys-tabs" role="tablist" aria-label="Rig">${RIG_TABS.map(([k, l]) => `<button type="button" role="tab" data-rtab="${k}" aria-selected="${tab === k}">${esc(l)}${k === 'achievements' ? `<small class="sys-pts">${glyph('medal')}${pointsOf(s)}</small>` : ''}</button>`).join('')}</nav>`;
+const rigTabs = (s, tab) => `<nav class="ltabs sys-tabs" role="tablist" aria-label="Rig">${RIG_TABS.map(([k, l]) => `<button type="button" role="tab" data-rtab="${k}" aria-selected="${tab === k}">${esc(l)}${k === 'achievements' ? `<small class="sys-pts">${glyph('medal')}${pointsOf(s)}</small>` : ''}${rigNew(s, k) ? `<span class="ltab-n" title="${rigNew(s, k)} new">${rigNew(s, k)}</span>` : ''}</button>`).join('')}</nav>`;
 export function rigMarkup(s, { tab = 'achievements', ach = {}, house = {}, casing = 'color' } = {}) {
   if (tab === 'house') return rigTabs(s, tab) + housePageMarkup(s, house);
   if (tab === 'casing') return rigTabs(s, tab) + casingPageMarkup(s, { sec: casing });
@@ -3208,16 +3329,14 @@ export function spoilsOf(events) {
   const loot = events.filter((e) => e.type === 'loot');
   const comps = loot.reduce((n, e) => n + (e.credits ? 0 : e.harvest || 1), 0); // a break's one, a Harvester's or an elite's more (a Payload Box is credits)
   if (comps) add('Components', String(comps), 'loot', { text: `${comps} components` });
-  const xp = events.filter((e) => e.type === 'xp').reduce((n, e) => n + e.amount, 0);
-  if (xp) add('XP', `+${xp}`, 'xp', { text: `+${xp} XP` });
+  // Mapped (floorplan.mjs mapped): its lump and its credits lead the card as rows of their own (the picked *Held row*).
+  const mappedXp = (e) => e.type === 'xp' && / · .+ Mapped\.$/.test(e.message || '');
+  for (const e of events) if (mappedXp(e)) add(`${e.message.match(/ · (.+) Mapped\.$/)[1]} Mapped`, `+${e.amount} XP`, 'fast', { sico: 'xp', text: `Mapped +${e.amount} XP` });
+  for (const e of events) if (e.type === 'info' && e.credits && /^Mapped: /.test(e.message || '')) add('Credits', `+${e.credits}`, 'credits', { text: `+${e.credits} credits` });
+  const xp = events.filter((e) => e.type === 'xp' && !mappedXp(e)).reduce((n, e) => n + e.amount, 0);
+  if (xp) add('XP', `+${xp}`, 'xp', { text: `+${xp} XP`, ledger: xpLedger(events.filter((e) => !mappedXp(e)), xp) });
   for (const e of events) {
-    if (e.type === 'fast-kill') add('Fast kill', `+${e.amount} XP`, 'fast', { text: `Fast kill +${e.amount} XP`, sub: `${e.cycles} cycles` });
-    else if (e.type === 'hot-kill') add('Hot strain', `+${e.amount} XP`, 'fast', { text: `Hot strain +${e.amount} XP` });
-    else if (e.type === 'xp' && / decoded$/.test(e.message?.split(' · ')[1]?.replace(/\.$/, '') || '')) add(`Decoded: ${e.message.split(' · ')[1].replace(/ decoded\.?$/, '')}`, `+${e.amount} XP`, 'fast', { text: `${e.message.split(' · ')[1]} +${e.amount} XP` });
-    else if (e.type === 'rested') add('Rested', `+${e.amount} XP`, 'fast', { text: `Rested +${e.amount} XP` });
-    else if (e.type === 'set-xp') { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); add(who, `+${e.amount} XP`, 'fast', { text: `${who} +${e.amount} XP`, sub: e.every ? 'every kill' : 'the kill after a delivery' }); } // a set bonus (sets.mjs): Long Haul every kill, the LOWLIGHT Kit the one after a delivery
-    else if (e.type === 'fresh') add(`${XP_KINDS[e.kind] || 'XP'} bonus`, `+${e.amount} XP`, 'fast', { text: `${XP_KINDS[e.kind] || 'XP'} bonus +${e.amount} XP` }); // the first of a kind in 20 minutes pays half again (combat.mjs FRESH)
-    else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
+    if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
     else if (e.type === 'server-level') add(`Server level ${e.level}`, '', 'level');
     else if (e.type === 'code' && e.gains) for (const [m, n] of Object.entries(e.gains)) add(MATERIALS[m]?.name || m, `+${n}`, m === 'exploit' ? 'exploit' : 'code', { pack: !!e.pack, text: `+${n} ${MATERIALS[m]?.name || m}` });
     else if (e.type === 'drop' && e.daemon && DAEMONS[e.daemon]) {
@@ -3227,7 +3346,7 @@ export function spoilsOf(events) {
     } else if (e.type === 'drop') {
       const what = e.item ? itemLabel(e.item) : 'Drop';
       const kind = e.item ? 'item' : what === 'Daemon' ? 'daemon' : 'item';
-      add(what, '', kind, { pack: !!e.pack, rarity: e.item ? shownRarity(e.item) : undefined, sub: e.item ? statLine(e.item.stats) : '' });
+      add(what, '', kind, { pack: !!e.pack, rarity: e.item ? shownRarity(e.item) : undefined, sub: e.item ? statLine(e.item.stats) : '', ...(e.over ? { over: true } : {}) }); // over: it waits in the overflow (combat.mjs addItem)
     } else if (e.type === 'lead') {
       // Say where the trace leads: the server that sent this family, an unknown server, or a hub.
       const m = e.message.match(/(\w+) lead \+(\d+)% \((\d+)%\)/), h = e.message.match(/Unknown (\w+) server past ([^:]+): (\d+)%/), f = e.message.match(/(\S+(?: \S+)?) hub trace (\d+)%/);
@@ -3251,8 +3370,40 @@ export function spoilsOf(events) {
   }
   out.unshift(...catchRows);
   out.push(...oddsRows, ...masteryRows);
+  // The Warm cache's extra XP from this fight, held till you jack out (visit.mjs holdWarm; the xp events carry it).
+  const held = events.reduce((n, e) => n + (e.type === 'xp' && e.warmHeld || 0), 0), stacks = Math.max(0, ...events.map((e) => e.warm || 0));
+  if (held) out.push({ label: 'Warm cache', lv: null, n: stacks, held, qty: '', kind: 'held', sico: 'xp', title: `Warm cache\nVisit bonus\n${stacks} ${stacks === 1 ? 'stack' : 'stacks'} gave this fight ${held.toLocaleString('en-US')} more XP. It is held until you jack out.\n▸ A disconnect loses it.`, text: `Warm cache held +${held} XP` });
   return out;
 }
+// The XP row's *Ledger*: what its total is made of, the kill (or the deed) first, then each bonus by name; a loot roll
+// a bonus added in amber; a crew's split. Empty when the total is all one thing.
+const LEDGER = {
+  'fast-kill': (e) => ({ k: 'fast', ico: 'clock', label: 'Fast kill', sub: `${e.cycles} cycles`, tip: 'Fast kill\nXP bonus\nBeat your own usual pace by a quarter and the kill pays a quarter more.' }),
+  'hot-kill': () => ({ k: 'hot', ico: 'burn', label: 'Hot strain', tip: 'Hot strain\nXP bonus\nThe strain running hot pays half again, for four hours.' }),
+  'orphan-xp': () => ({ k: 'orphan', ico: 'node', label: 'Orphan', tip: 'Orphan\nXP bonus\nWhile INIT’s table runs Full, an orphan’s kill pays more.' }),
+  'read-xp': (e) => ({ k: 'read', ico: 'eye', label: `Read ${e.reads}`, roll: !!e.clean, tip: 'Read tells\nXP bonus\nEach tell you answer adds a tenth of the kill’s XP, up to four tenths. Read every tell and the loot rolls once more.' }),
+  rested: () => ({ k: 'rested', ico: 'regen', label: 'Rested', tip: 'Rested\nXP bonus\nTime logged off banks XP that doubles your kills until it runs out.' }),
+  'set-xp': (e) => { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); return { k: 'set', ico: 'xp', label: who, sub: e.every ? 'every kill' : 'after a delivery', tip: `${who}\nSet bonus\n${e.every ? 'Every kill pays more XP.' : 'The kill after a delivered contract pays more XP.'}` }; },
+  'objective-xp': (e) => ({ k: 'obj', ico: 'target', label: e.name || 'Objective', roll: e.rolls > 0, tip: `${e.name || 'Objective'}\nObjective\nMet, it pays half the kill’s XP again and rolls the loot once more.` }),
+  fresh: (e) => ({ k: 'fresh', ico: 'signal', label: 'Fresh', sub: XP_KINDS[e.kind] || '', tip: 'Fresh\nXP bonus\nThe first XP of a kind in 20 minutes of play pays half again.' }),
+};
+export function xpLedger(events, total) {
+  const lines = [];
+  for (const e of events) {
+    const why = e.type === 'xp' ? String(e.message || '').split(' · ')[1]?.replace(/\.$/, '') || '' : '';
+    if (LEDGER[e.type]) lines.push({ ...LEDGER[e.type](e), n: e.amount });
+    else if (e.type === 'xp' && / decoded$/.test(why)) lines.push({ k: 'decoded', ico: 'cipher', label: `Decoded: ${why.replace(/ decoded$/, '')}`, n: e.amount, tip: 'Decoded\nResearch\nA part you learn pays XP the first time.' });
+    if (e.type === 'xp' && e.band) lines.push({ k: 'table', ico: 'table', label: 'Clear table', n: e.band, tip: 'Clear table\nINIT’s table · Clear band\nWhile the process table runs Clear, Break-ins and Intel pay up to a quarter more XP.' });
+  }
+  const split = events.find((e) => e.type === 'xp' && e.split)?.split;
+  if (!lines.length && !split) return null;
+  const main = events.filter((e) => e.type === 'xp' && !/ decoded\.?$/.test(e.message || '')).sort((a, b) => b.amount - a.amount)[0];
+  const why = String(main?.message || '').split(' · ')[1]?.replace(/\.$/, '') || '';
+  const base = { k: 'base', ico: main?.kill ? 'kill' : 'xp', label: main?.kill ? 'Kill' : why ? why[0].toUpperCase() + why.slice(1) : 'XP', n: Math.max(0, total - lines.reduce((n, l) => n + l.n, 0)), tip: '' };
+  return [base, ...lines, ...(split ? [{ k: 'split', ico: 'run', label: `Split with ${split.with.join(', ') || 'your crew'}`, n: `${split.pct}%`, tip: `Split\nXP\nThe kill’s XP, split between you and your crew, with a tenth more for each extra member.\n▸ ${split.pct}% of a solo kill each.` }] : [])];
+}
+const TABLE_GLYPH = '<svg class="glyph x-gi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1"></rect><path d="M2 6h12M2 9.5h12M6.5 6v7.5"></path></svg>';
+const ledgerMarkup = (lines) => `<ul class="x-led">${lines.map((l, j) => `<li class="x-li k-${l.k}" style="--j:${j}"${l.tip ? ` title="${esc(l.tip + (typeof l.n === 'number' ? `\n▸ +${l.n} XP.` : ''))}"` : ''}>${l.ico === 'table' ? TABLE_GLYPH : glyph(l.ico, 'x-gi')}<span class="x-l">${esc(l.label)}${l.sub ? ` <small>${esc(l.sub)}</small>` : ''}</span>${l.roll ? `<span class="x-roll" title="Loot roll\nBonus\nThe kill’s loot rolls once more.">${glyph('item', 'x-gi')}+1</span>` : ''}<b${l.k === 'split' ? ' class="m"' : ''}>${l.k === 'base' || l.k === 'split' ? '' : '+'}${typeof l.n === 'number' ? l.n.toLocaleString('en-US') : l.n}</b></li>`).join('')}</ul>`;
 
 const SPOIL_ICON = {
   xp: '<path d="M3 11l5-5 5 5M3 7l5-5 5 5"/>',
@@ -3270,11 +3421,15 @@ const SPOIL_ICON = {
   level: '<path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2 4.1 13.4l.9-4.4-3.3-3 4.4-.5z"/>',
   credits: '<ellipse cx="8" cy="5" rx="5" ry="2"/><path d="M3 5v6c0 1.1 2.2 2 5 2s5-.9 5-2V5M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>',
   fast: '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
+  research: '<circle cx="8" cy="8" r="2"/><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/>', // a part researched (research.mjs researchRows): the eye
   score: '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M5 8.2l2 2 4-4.4"/>', // a puzzle room's board, how it went
+  of: GLYPHS.tray, // the overflow (overflowRows)
 };
+// A drop's OVERFLOW tag on the spoils card: it waits (combat.mjs addItem), or will when the pack banks.
+const OVER_TAG = 'Overflow: Your stash is full. This waits in your overflow, and Connect waits with it.\n▸ Make room at home to keep it.';
 const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
 const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
-const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${esc(r.qty)}</b>`}</li>`;
+const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.to && r.to > r.n ? `<i>${r.n}→</i>${r.to}` : r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.over ? `<span class="of-tag" data-tt-kind="Stash ${STASH_CAP}/${STASH_CAP}" title="${esc(OVER_TAG)}">${glyph('tray')}overflow</span>` : r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${r.qtyHtml ?? esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
@@ -3287,7 +3442,7 @@ export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
     <i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
     <header class="sp-head"><span class="sp-kicker">Neutralized</span><strong class="sp-name" data-decode="${esc(head.name)}">${esc(head.name)}</strong>
       <span class="sp-meta">Lv ${head.level} ${esc(head.family)} · ${head.cycles} cycles · ${head.clean ? '<em class="sp-clean">clean</em>' : `−${head.damage}`}</span></header>
-    ${xpRow || levels.length ? `<div class="sp-xp" style="--i:0">${icon('xp')}<span class="sp-lbl">Lv ${xp?.level ?? ''}</span>${xp ? bar(xp.from, xp.to, levels.length ? 'up' : '') : ''}<b class="sp-qty">${xpRow ? esc(xpRow.qty) : ''} XP</b></div>` : ''}
+    ${xpRow || levels.length ? `<div class="sp-xp" style="--i:0">${icon('xp')}<span class="sp-lbl">Lv ${xp?.level ?? ''}</span>${xp ? bar(xp.from, xp.to, levels.length ? 'up' : '') : ''}<b class="sp-qty">${xpRow ? esc(xpRow.qty) : ''} XP</b></div>${xpRow?.ledger ? ledgerMarkup(xpRow.ledger) : ''}` : ''}
     ${levels.map((r, i) => `<div class="sp-level" style="--i:${i + 1}">${icon('level')}<span>${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</div>`).join('')}
     <ul class="sp-rows">${main.map((r, i) => spRow(r, i + 1 + levels.length)).join('')}</ul>
     <button type="button" class="sp-go" data-spoils-go style="--i:${main.length + levels.length + 1}">${esc(goLabel)} <kbd>Enter</kbd></button></div>`;
@@ -3310,6 +3465,26 @@ export function receiptLead(s, id) {
     <div class="rc-stamps">${STAMP_ORDER.map(stamp).join('')}</div>
     <button type="button" class="sp-go rc-later" data-gain-cmd="receipt later" title="Keep it in your files. Hand it in at your commission’s hub.">Later</button>`;
 }
+// Back from away (the picked *Card*): what the time away paid, row by row: Rested, the retainer with its hours as cells
+// (lit as far as it built: it stops at 8 hours), each transfer that landed. e: the back event (invasion.mjs rest, with
+// mail.mjs tickMail's credits, pays and periods); transfers: the batch's transfer-in events (market.mjs, their rows).
+export function backRows(e, transfers = []) {
+  const rows = [];
+  if (e.rested) rows.push({ kind: 'xp', label: 'Rested', qty: `+${e.rested.toLocaleString('en-US')}`, sub: 'Kills pay double XP', title: 'Rested\nXP bonus\nTime logged off banks XP that doubles your kills until it runs out.', text: `Rested +${e.rested} XP` });
+  if (e.credits) {
+    const cells = Math.min(16, Math.max(1, Math.ceil((e.periods || e.pays || 1) / 2))), lit = Math.min(cells, Math.ceil((e.pays || 1) / 2)), F = FX[e.payer] || FX.halcyon;
+    const bar = `<span class="bk-hours">${Array.from({ length: cells }, (_, i) => `<i class="${i < lit ? '' : 'off'}"></i>`).join('')}</span>${(e.periods || 0) > (e.pays || 0) ? 'max' : ''}`;
+    rows.push({ kind: 'credits', label: `${F.short} retainer`, qty: `+${e.credits.toLocaleString('en-US')}`, subHtml: bar, title: `${F.short} retainer\nCommission\nPays every 30 minutes while you are away, for 8 hours at most.\n▸ ${e.pays} payments: ${(e.pays || 0) / 2} hours paid.`, text: `${F.short} retainer +${e.credits} credits` });
+  }
+  for (const t of transfers) if (t.row) rows.push(t.row);
+  return rows;
+}
+// Banked's lead after a jack out (the picked *Bar and chips*): the spoils card's XP bar filling with the Warm cache's
+// held XP, paid now, and its ladder under it. xp: { level, from, to } (0–1); n: its stacks.
+export function warmPaidLead(xp, n, held) {
+  const tip = `Warm cache\nVisit bonus\n${n} ${n === 1 ? 'room' : 'rooms'} on this visit held ${held.toLocaleString('en-US')} XP for your jack out.\n▸ Paid now.`;
+  return `<div class="sp-xp" style="--i:0" title="${esc(tip)}">${spIcon('xp')}<span class="sp-lbl">Lv ${xp.level}</span><span class="sp-bar${xp.up ? ' up' : ''}"><span class="sp-was" style="width:${xp.from * 100}%"></span><span class="sp-now" style="--from:${xp.from * 100}%;--to:${xp.to * 100}%"></span></span><b class="sp-qty">+${held.toLocaleString('en-US')} XP</b></div><div class="sp-heldline warmtag" style="--i:0">${ladderHtml(n, 'mini-ladder', 7)}<span>Warm cache ×${n}</span></div>`;
+}
 export function gainMarkup(kicker, name, rows, go = true, lead = '') {
   return `<div class="sp-card gain-card" role="status" aria-label="${esc(kicker)}: ${esc(rows.map((r) => r.text).join(', ') || 'nothing')}">
     <i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
@@ -3319,6 +3494,25 @@ export function gainMarkup(kicker, name, rows, go = true, lead = '') {
     ${go ? `<button type="button" class="sp-go" data-gain-go style="--i:${rows.length + 1}">Continue <kbd>Enter</kbd></button>` : ''}</div>`;
 }
 
+// Rep paid (the picked *Rows*): the giver's row, then a smaller row for each faction it moved, in that faction's colour,
+// with its tier pips; a crossed tier names both tiers (▲ New on a tier up: the picked *At the hub*) and its pip turns.
+// events: a batch's rep-up and rep-down (factions.mjs changeRep: faction, from, rep, tier, wasTier, ripple).
+export function repRows(events) {
+  const by = new Map();
+  for (const e of events) if ((e.type === 'rep-up' || e.type === 'rep-down') && FX[e.faction]) {
+    const m = by.get(e.faction);
+    if (m) { m.b = e.rep; m.tb = e.tier; } else by.set(e.faction, { f: e.faction, a: e.from ?? e.rep, b: e.rep, ta: e.wasTier ?? e.tier, tb: e.tier, ripple: !!e.ripple });
+  }
+  const moves = [...by.values()].filter((m) => m.b !== m.a), giver = moves.find((m) => !m.ripple)?.f || moves[0]?.f;
+  return moves.sort((x, y) => (y.f === giver) - (x.f === giver)).map((m) => {
+    const F = FX[m.f], d = m.b - m.a, cross = m.ta !== m.tb, rel = m.f === giver ? 'Rep' : FX[giver]?.rivals?.includes(m.f) ? `${FX[giver].short}’s rival` : `${FX[giver]?.short || ''}’s ally`;
+    const line = cross ? `Rep ${m.a} → ${m.b}. ${d > 0 ? 'Up' : 'Down'} to ${F.tiers[m.tb]}.` : `Rep ${m.a} → ${m.b}, ${F.tiers[m.tb]}.`;
+    const ans = m.f === giver ? '' : FX[giver]?.rivals?.includes(m.f) ? '\n▸ Work for a faction costs half its rep with each rival.' : '\n▸ Work for a faction pays a quarter of its rep to each ally.';
+    return { kind: 'rep', repMove: { ...m, giver: m.f === giver, cross, up: d > 0 }, label: F.short, qty: `${d > 0 ? '+' : '−'}${Math.abs(d)}`, color: F.color, title: `${F.name}\n${rel}\n${line}${ans}`, text: `${F.short} ${d > 0 ? '+' : '−'}${Math.abs(d)} rep${cross ? `, ${F.tiers[m.tb]}` : ''}` };
+  });
+}
+const movePips = (m) => `<span class="rpips">${REP_TIERS.map((_, i) => `<i class="${i <= (m.cross ? m.ta : m.tb) ? 'on' : ''}${m.cross && i === (m.up ? m.tb : m.ta) ? ' turn' : ''}"></i>`).join('')}</span>`;
+const repRowMarkup = (r, i) => { const m = r.repMove, T = FX[m.f].tiers; return `<li class="sp-row k-rep rr${m.giver ? '' : ' rip'}${m.cross ? ` cross ${m.up ? 'up' : 'down'}` : ''}" style="--i:${i};--fc:${r.color}" title="${esc(r.title)}">${glyph('f-' + m.f, 'sp-ico')}<span class="sp-lbl"><span class="sp-t">${esc(r.label)}${m.cross && m.up ? ' <em class="rr-new">▲ New</em>' : ''}</span>${m.cross ? `<small class="rr-tier">${esc(T[m.ta])} → <b>${esc(T[m.tb])}</b></small>` : ''}</span>${movePips(m)}<b class="sp-qty">${esc(r.qty)}</b></li>`; };
 // "New" counts on the Loadout and Daemons tabs: what arrived since you last opened each.
 // s.seen keeps what you've seen; a save from before badges starts with everything seen.
 const NEW_TABS = {
@@ -3462,7 +3656,7 @@ export function hubOptions(s, f, now = Date.now()) {
   const comm = [{ key: 'commission', label: 'Commission', meta: mine ? '<span class="tag you">yours</span>' : `${glyph('credits')}${retainerWith(s, f)}` }, ...(mine && kept ? [{ key: 'receipts', label: 'Receipts', meta: `${kept}` }] : [])];
   return [
     { key: 'market', label: 'Market', meta: `⇄ ${Math.round(travelMs(s, f) / 60000)}m` },
-    { key: 'shop', label: 'Shop', meta: f === 'halcyon' ? 'instant' : `${shopOf(s, f).shelf.filter((x) => !x.locked && !x.sold).length}` },
+    { key: 'shop', label: 'Shop', meta: `${s.tierNew?.[f] != null ? '<i class="new-dot" title="New: a rep tier opened more of its Shop."></i>' : ''}${f === 'halcyon' ? 'instant' : `${shopOf(s, f).shelf.filter((x) => !x.locked && !x.sold).length}`}` },
     { key: 'work', label: 'Work', meta: `${offers}` },
     ...supplyOption(s, f),
     ...comm,
@@ -3484,7 +3678,9 @@ const busyOf = (s) => (active(s) ? 'Finish the fight first' : '');
 // A hub's Shop (store.mjs), one shape for every hub, top to bottom: the shelf (its clock), the chase line on its tier
 // rail, the tools, the codebases. Prices are credit icons; a locked thing shows the tier pips it needs, its tier on hover.
 const tierPips = (f, need) => `<span class="rpips" style="--fc:${FX[f].color}" title="${esc(`For ${FX[f].tiers[need]} and up (${REP_TIERS[need]} rep).`)}">${REP_TIERS.map((_, i) => `<i class="${i <= need ? 'on' : ''}"></i>`).join('')}</span>`;
-const credits = (n) => `<span class="price">${glyph('credits')}${Number(n).toLocaleString('en-US')}</span>`;
+const credits = (n, list = 0) => `<span class="price"${list > n ? ` title="${esc(`Price\nShop\n${Number(n).toLocaleString('en-US')} credits. The list is ${Number(list).toLocaleString('en-US')}; your rep tier takes ${Math.round((1 - n / list) * 100)}% off.\n▸ Each tier above the first takes 5% more.`)}"` : ''}>${list > n ? `<s class="list">${Number(list).toLocaleString('en-US')}</s>` : ''}${glyph('credits')}${Number(n).toLocaleString('en-US')}</span>`;
+// The list a Shop price came off (store.mjs cut: 5% a rep tier above the first), struck before it (the picked *Struck list*).
+const listOf = (s, f, n) => { const i = repTier(s, f).i; return i ? Math.round(n / (1 - SHOP.discount * i) / 10) * 10 : 0; };
 const buyBtn = (s, cmd, why) => `<button type="button" class="btn small${why ? '' : ' primary'}" data-command="${esc(cmd)}" ${why ? `disabled title="${esc(why)}"` : ''}>Buy</button>`;
 const shortOf = (s, price) => (s.server.credits < price ? `It costs ${price} credits. You have ${s.server.credits}.` : '');
 // A protocol's tile: its glyph, name in its rarity colour, kind and level, its three biggest stats (▲ ▼ against what its
@@ -3494,7 +3690,7 @@ function shopTile(s, f, { it, ref, price, need, locked, sold, cmd, name }) {
   const top = Object.entries(it.stats).filter(([k]) => STATS[k]).sort(([a, x], [b, y]) => Math.abs(y) / STATS[b].base - Math.abs(x) / STATS[a].base).slice(0, 3);
   const stats = top.map(([k, v]) => { const d = v - (out?.stats?.[k] || 0); return `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(k)}<b>${v < 0 ? '−' : '+'}${fmtStat(k, Math.abs(v))}</b><span class="sr-only"> ${esc(STATS[k].name)}</span>${vs && Math.abs(d) > 1e-9 ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`; }).join('');
   const imp = it.implicit && IMPLICITS[it.implicit] ? `<span class="shop-imp" style="--fc:${FX[it.implicit].color}">${glyph('f-' + it.implicit)}${esc(IMPLICITS[it.implicit].name)}</span>` : '';
-  const acts = sold ? '<span class="tag dim">Sold</span>' : `${credits(price)}${locked ? tierPips(f, need) : buyBtn(s, cmd, why)}`;
+  const acts = sold ? '<span class="tag dim">Sold</span>' : `${credits(price, listOf(s, f, price))}${locked ? tierPips(f, need) : buyBtn(s, cmd, why)}`;
   return `<li class="ptile prem ${rarityClass(it)}${locked ? ' locked' : ''}${sold ? ' sold' : ''}" data-ptip="${esc(ref)}"><span class="prem-glyph">${glyphMarkup(it, 'sm')}</span><b class="iname ${rarityClass(it)}">${esc(name || itemLabel(it))}</b><small>${name ? '' : `${esc(rarityName(it))} `}${esc(SLOTS[groupOf(it)]?.name || '')} · Lv ${it.level}</small><span class="silk-sts">${stats}${imp}</span>
       <div class="ptile-acts">${acts}</div></li>`;
 }
@@ -3503,10 +3699,10 @@ export function shopMarkup(s, f) {
   const head = (title, right = '', tip = '') => `<h3 class="shop-h"><span${tip ? ` title="${esc(tip)}"` : ''}>${esc(title)}</span>${right}</h3>`;
   const clock = `<span class="shop-clock" title="${esc(`New stock in ${mins} ${mins === 1 ? 'minute' : 'minutes'} of play, and at each level.`)}">${glyph('clock')}${mins}m</span>`;
   const shelf = shop.shelf.map((x) => shopTile(s, f, { it: x.it, ref: `p:${f}:${x.i}`, price: x.price, need: x.need, locked: x.locked, sold: x.sold, cmd: `buy ${f} shelf-${x.i}` })).join('');
-  const rail = [1, 2, 3].map((t) => { const xs = shop.chase.filter((c) => c.need === t); return xs.length ? `<div class="shop-col${repTier(s, f).i < t ? ' shut' : ''}" style="--n:${xs.length}"><span class="shop-tier">${tierPips(f, t)}<small>${esc(FX[f].tiers[t])}</small></span><ul class="ptiles">${xs.map((c) => shopTile(s, f, { it: chaseItem(s, f, c.id, seeded(7)), ref: `p:${f}:c-${c.id}`, price: c.price, need: c.need, locked: c.locked, cmd: `buy ${f} ${c.id}`, name: c.name })).join('')}</ul></div>` : ''; }).join('');
-  const tools = shop.tools.map((t) => `<li class="shop-tool" title="${esc(`${t.name}. ${t.about} You have ${t.have}.`)}">${glyph(t.id, 'badge')}<b>${esc(t.name)}</b>${credits(t.price)}${buyBtn(s, `buy ${f} ${t.id}`, shortOf(s, t.price))}</li>`).join('');
+  const rail = [1, 2, 3].map((t) => { const xs = shop.chase.filter((c) => c.need === t); return xs.length ? `<div class="shop-col${repTier(s, f).i < t ? ' shut' : ''}${s.tierNew?.[f] === t ? ' is-new' : ''}" style="--n:${xs.length}"><span class="shop-tier">${tierPips(f, t)}<small>${esc(FX[f].tiers[t])}</small>${s.tierNew?.[f] === t ? '<span class="new-tag" title="New: opened by your rep tier since your last visit.">New</span>' : ''}</span><ul class="ptiles">${xs.map((c) => shopTile(s, f, { it: chaseItem(s, f, c.id, seeded(7)), ref: `p:${f}:c-${c.id}`, price: c.price, need: c.need, locked: c.locked, cmd: `buy ${f} ${c.id}`, name: c.name })).join('')}</ul></div>` : ''; }).join('');
+  const tools = shop.tools.map((t) => `<li class="shop-tool" title="${esc(`${t.name}. ${t.about} You have ${t.have}.`)}">${glyph(t.id, 'badge')}<b>${esc(t.name)}</b>${credits(t.price, listOf(s, f, t.price))}${buyBtn(s, `buy ${f} ${t.id}`, shortOf(s, t.price))}</li>`).join('');
   const cbs = shop.codebases.filter((x) => !x.known);
-  const codebases = cbs.map((x) => `<li class="shop-tool" title="${esc(`${PROGRAMS[x.id].name} codebase, ${PROGRAMS[x.id].weight}. ${PROGRAMS[x.id].rule}`)}">${glyph('module', 'badge')}<b>${esc(PROGRAMS[x.id].name)}</b>${credits(x.price)}${x.locked ? tierPips(f, x.need) : buyBtn(s, `buy ${f} codebase-${x.id}`, shortOf(s, x.price))}</li>`).join('');
+  const codebases = cbs.map((x) => `<li class="shop-tool" title="${esc(`${PROGRAMS[x.id].name} codebase, ${PROGRAMS[x.id].weight}. ${PROGRAMS[x.id].rule}`)}">${glyph('module', 'badge')}<b>${esc(PROGRAMS[x.id].name)}</b>${credits(x.price, listOf(s, f, x.price))}${x.locked ? tierPips(f, x.need) : buyBtn(s, `buy ${f} codebase-${x.id}`, shortOf(s, x.price))}</li>`).join('');
   return `<div class="shop">${head('Shelf', clock)}<ul class="ptiles shop-shelf">${shelf}</ul>
     ${head(CHASE_LINE[f], '', `${FX[f].short}’s own protocols: a signature rule and its implicit, rolled at your level when you buy one.`)}<div class="shop-rail" style="grid-template-columns:${[1, 2, 3].map((t) => `${shop.chase.filter((c) => c.need === t).length}fr`).join(' ')}">${rail}</div>
     ${head('Tools')}<ul class="shop-tools">${tools}</ul>
@@ -3565,7 +3761,7 @@ export function hubBanner(s, f, now = Date.now()) {
     { cls: 'you', html: `ssh ${handle}@${esc(hubHost(s, f))}` },
     { cls: 'note', html: `Connecting to ${esc(h.name)} … ⇄ ${Math.round(travelMs(s, f) / 60000)} min` },
     { cls: 'good', html: 'Connected.' },
-    { cls: 'hub-banner', html: `<pre class="hub-ascii" aria-hidden="true">${MARK[f].map(esc).join('\n')}</pre><span class="hub-motd"><b>${esc(F.name)}</b><span class="tag dim">lv ${h.level}</span><span class="tag" title="Rep ${rep(s, f)}">${esc(t.name)}</span></span>` },
+    { cls: 'hub-banner', html: `<pre class="hub-ascii" aria-hidden="true">${MARK[f].map(esc).join('\n')}</pre><span class="hub-motd"><b>${esc(F.name)}</b><span class="tag dim">lv ${h.level}</span><span class="tag${s.tierNew?.[f] === t.i ? ' tier-new' : ''}" style="--fc:${F.color}" title="${esc(s.tierNew?.[f] === t.i ? `${t.name}\n${F.short} rep tier\nIts Shop −${Math.round(SHOP.discount * t.i * 100)}% and the protocols of its ${t.name} column.\n▸ New since your last visit.` : `Rep ${rep(s, f)}`)}">${esc(t.name)}</span></span>` },
     { cls: 'hub-say', html: `<b>${esc(g.who)}:</b> ${esc(g.line)}` },
     hubMenuLine(s, f, now),
   ];

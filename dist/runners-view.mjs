@@ -2,12 +2,13 @@
 // drawn on it: a paper-white diamond with the handle, a dotted route through the servers they've passed, a dashed ring
 // on where they're heading. Paper white throughout (--bright); a runner hunting you (R3) is the one red.
 // The map draws a runner only where you've revealed (runners.mjs revealed, inSight); the Rail gives the rest a floor.
-import { castOf, knownOf, runnerOf, stateOf, clsLabel, doing, shortPlace, headingOf, revealed, inSight, hash, TRAITS, standingOf, tierOf, busyOf, cantHire, feeOf, feePaid, cutOf, hired, clockOf, gainOf, PRESET_PLAY, PRESET_TIP, huntsYou, RUNNERS, whyText } from './runners.mjs';
+import { stayOf, castOf, knownOf, runnerOf, stateOf, clsLabel, doing, shortPlace, headingOf, revealed, inSight, hash, TRAITS, standingOf, tierOf, busyOf, cantHire, feeOf, feePaid, cutOf, hired, clockOf, gainOf, PRESET_PLAY, PRESET_TIP, huntsYou, RUNNERS, whyText } from './runners.mjs';
 import { MATERIALS } from './gear.mjs';
 import { FACTIONS } from './factions.mjs';
 import { glyph } from './glyphs.mjs';
 import { portraitMarkup } from './portraits.mjs';
 import { SUBS, SUBCLASS, ABILITIES, presetBar } from './data.mjs';
+import { PARTY_XP } from './combat.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const RAIL = { rows: 6 };
@@ -16,6 +17,12 @@ export const RAIL = { rows: 6 };
 const clsLine = (r, st) => `<span>${esc(clsLabel(r, st.level))}</span> · Lv ${st.level}`;
 // The tooltip, in WoW's grammar: the handle; Runner · faction (the kind line); class, level and what they're doing;
 // then, muted, how you know them and what they're after.
+// The XP share a hire costs (the picked *Shares*): a kill's XP is split with the crew, a tenth more for each extra member
+// (combat.mjs PARTY_XP), so hiring one more makes your share this much of a solo kill.
+function xpShareChip(s, h) {
+  const n = 2 + (s.crewSim || []).filter((x) => !x.helper).length, pct = Math.round(((1 + PARTY_XP * (n - 1)) / n) * 100);
+  return `<span class="rc-pay x-xp" title="${esc(`XP share\nPay\nA kill's XP is split between you and your crew, with a tenth more for each extra member.\n▸ With ${h}: ${pct}% of each kill.`)}">${glyph('xp')}<b>${pct}%</b></span>`;
+}
 export function runnerTip(s, r, st = stateOf(s, r)) {
   const how = huntsYou(s, r.handle) ? "They're hunting you. Beat them in a race to a vault to settle it." : (s.runners?.known?.[r.handle]?.by || 'net') === 'net' ? 'You know them from #net.' : 'You have met them.';
   return `${r.handle}: ${clsLabel(r, st.level)}, level ${st.level}, ${doing(s, st)}${forWare(st)}.\n▸ ${how} After ${st.trade.what}, frozen on floor ${st.trade.floor}.`;
@@ -201,6 +208,15 @@ export function runnerBadge(s, h) {
 }
 // The runner card (a Rail row opens it beside their diamond); mode 'crew' is the crew card Hire turns it into, with
 // preset picked.
+// When a runner moves on (the picked *On the thing*): a ring of their stay draining, the minutes, and when they're back
+// (logged-on time). Static: redrawn with the card.
+function leavesRow(s, h) {
+  const x = stayOf(s, h);
+  if (!x) return '';
+  const r = 6, C = 2 * Math.PI * r, f = Math.max(0, Math.min(1, x.left / x.stay)), m = Math.max(1, Math.ceil(x.left / 60000)), back = Math.max(1, Math.round(x.back / 3600000));
+  const tip = `Leaves\nRunner\nRunners take turns on the net; ${h} moves on when their turn ends, and comes round again later. Time counts only while you're logged on.\n▸ ${m} min left; back in about ${back} h.`;
+  return row('Leaves', `<span class="cool-ring" title="${esc(tip)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="${r}" class="bg"/><circle cx="8" cy="8" r="${r}" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 8 8)"/></svg>${m} min</span><small class="rc-back">back in ~${back} h</small>`);
+}
 export function runnerCard(s, h, { mode = 'runner', preset = 'rotation' } = {}) {
   const r = runnerOf(s, h);
   if (!r) return '';
@@ -210,7 +226,7 @@ export function runnerCard(s, h, { mode = 'runner', preset = 'rotation' } = {}) 
   const x = '<button type="button" class="btn small rc-x" data-runner-close title="Close">×</button>';
   if (mode === 'crew' && !mine) {
     const fee = feePaid(s, h) ? 0 : feeOf(s, r), cut = Math.round(cutOf(r) * 100);
-    const pay = `<span class="rc-pay" title="${esc(`Fee\nPay\nPaid once, the first time you hire ${h}.${fee ? '' : '\n▸ Paid.'}`)}">${glyph('credits')}<b>${fee ? fee : '✓'}</b></span><span class="rc-pay" title="${esc(`Cut\nPay\n${cut}% of the credits each run banks while ${h} is with you. Items and code stay yours.`)}">${glyph('siphon')}<b>${cut}%</b></span>`;
+    const pay = `<span class="rc-pay" title="${esc(`Fee\nPay\nPaid once, the first time you hire ${h}.${fee ? '' : '\n▸ Paid.'}`)}">${glyph('credits')}<b>${fee ? fee : '✓'}</b></span><span class="rc-pay" title="${esc(`Cut\nPay\n${cut}% of the credits each run banks while ${h} is with you. Items and code stay yours.`)}">${glyph('siphon')}<b>${cut}%</b></span>${xpShareChip(s, h)}`;
     const sub = st.level >= SUBCLASS.from ? r.sub : null, P = SUBS[sub]?.presets || { rotation: [] };
     const tiles = Object.keys(P).map((p) => {
       const keys = sub ? presetBar(r.cls, sub, st.level, P[p]) : [];
@@ -220,7 +236,7 @@ export function runnerCard(s, h, { mode = 'runner', preset = 'rotation' } = {}) 
     const rows = row('Traits', traitChips(r)) + row('Pay', pay) + row('Bar', `<span class="rc-tiles">${tiles}</span>`);
     return `<section class="rcard crew" id="runner-pop" data-runner-card="${esc(h)}">${x}${head}<dl class="rc-rows">${rows}</dl><div class="row acts"><button type="button" class="btn primary" data-command="hire ${esc(h)} ${esc(preset)}"${no ? ` disabled title="${esc(`You can't hire ${h}: ${no}.`)}"` : ''}>Hire</button><button type="button" class="btn" data-runner-hire="0">Back</button></div></section>`;
   }
-  const rows = row('Traits', traitChips(r)) + row('Now', nowRow(s, r, st, busy)) + row('After', `<span>${esc(st.trade.what)}, frozen on floor ${st.trade.floor}</span>`);
+  const rows = row('Traits', traitChips(r)) + row('Now', nowRow(s, r, st, busy)) + row('After', `<span>${esc(st.trade.what)}, frozen on floor ${st.trade.floor}</span>`) + leavesRow(s, h);
   const said = lastLine(s, h);
   const act = mine ? `<button type="button" class="btn" data-command="crew kick ${esc(h)}">Let go</button>`
     : `<button type="button" class="btn primary" data-runner-hire="1"${no ? ` disabled title="${esc(`You can't hire ${h}: ${no}.`)}"` : ''}>${busy ? `${glyph('clock')}${mmss(busy.until - clockOf(s))}` : 'Hire'}</button>`;

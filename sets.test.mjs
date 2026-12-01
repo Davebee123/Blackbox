@@ -663,7 +663,7 @@ test('a class set: anyone wears its 2- and 3-piece and the 4-piece\'s base line;
 });
 
 test('Kestrel pieces held from save v45 keep working, as the retuned set', () => {
-  assert.equal(SAVE_VERSION, 68, 'no save bump since v45 for sets (v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a piece reads its bonuses from its unique, and its id and stats are unchanged');
+  assert.equal(SAVE_VERSION, 69, 'no save bump since v45 for sets (v69 the overflow, v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a piece reads its bonuses from its unique, and its id and stats are unchanged');
   const s = at(12);
   const items = wear(s, KESTREL);
   (s.pity ||= {})['set:bouncer'] = 3;
@@ -804,7 +804,7 @@ test('a tier set drop comes up three times as often for your own class, pieces y
 });
 
 test('tier pieces held from the floor 3 to 6 version keep their item level and stats, and work as the set', () => {
-  assert.equal(SAVE_VERSION, 68, 'no save bump since v45 for sets (v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a held piece keeps its stats and reads its bonuses from its unique and its set');
+  assert.equal(SAVE_VERSION, 69, 'no save bump since v45 for sets (v69 the overflow, v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a held piece keeps its stats and reads its bonuses from its unique and its set');
   // A Wrecking Crew found before, at its old levels and bases.
   const OLD = { crowbar: ['exploit-chain', 15, { damage: [15, 19] }], 'det-cord': ['loader', 20, { damage: 9, signal: 40, payload: 4 }], 'hard-hat': ['ghost-shell', 26, { signal: 70, regen: 15, restore: 30 }], 'blast-map': ['implant', 32, { damage: 6, signal: 30 }] };
   const s = as('breaker', 'demolitionist', 32);
@@ -910,7 +910,9 @@ test('rebasing: a set piece beside a newer piece of its set runs at that version
 });
 
 test('the spoils name when a set\'s XP pays: Long Haul every kill, the LOWLIGHT Kit the kill after a delivery', () => {
-  const rows = spoilsOf([{ id: 1, type: 'set-xp', message: 'Long Haul: +12 XP.', amount: 12, every: true }, { id: 2, type: 'set-xp', message: 'LOWLIGHT Kit (2): +9 XP.', amount: 9 }]);
-  assert.equal(rows.find((r) => r.label === 'Long Haul').sub, 'every kill');
-  assert.equal(rows.find((r) => r.label === 'LOWLIGHT Kit').sub, 'the kill after a delivery');
+  const rows = spoilsOf([{ id: 1, type: 'set-xp', message: 'Long Haul: +12 XP.', amount: 12, every: true }, { id: 2, type: 'set-xp', message: 'LOWLIGHT Kit (2): +9 XP.', amount: 9 }, { id: 3, type: 'xp', amount: 121, kill: true, message: '+121 XP.' }]);
+  const led = rows.find((r) => r.kind === 'xp').ledger; // the XP row's ledger names each, in the set's colour
+  assert.equal(led.find((l) => l.label === 'Long Haul').sub, 'every kill');
+  assert.equal(led.find((l) => l.label === 'LOWLIGHT Kit').sub, 'after a delivery');
+  assert.deepEqual(led.map((l) => [l.k, l.n]), [['base', 100], ['set', 12], ['set', 9]]);
 });
