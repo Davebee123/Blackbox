@@ -18,7 +18,8 @@ test('back after a night: one line, Rested banked and the retainer paid', () => 
   const got = Math.floor(restedGain(5, 14 * 3600000 - 5000));
   assert.ok(got > 0);
   assert.equal(back[0].rested, got);
-  assert.match(back[0].message, new RegExp(`^Back after 14 h: Rested \\+${got} XP`));
+  assert.match(back[0].message, new RegExp(`^Back after 14 h: ${got} Rested XP waits to double what your kills earn`), 'waiting, never paid');
+  assert.doesNotMatch(back[0].message, /Rested \+/);
   if (retainer(s) > 0) {
     assert.equal(ev.filter((e) => e.type === 'retainer').length, 0, 'the retainer joins the line');
     assert.match(back[0].message, /retainer \+\d+ credits\.$/);

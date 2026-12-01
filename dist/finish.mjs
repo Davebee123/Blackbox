@@ -2,7 +2,7 @@
 // the run: what finished, what it paid, and the goal nearest done next (goals.mjs). A big finish: a server mapped or
 // taken over, a boss down, a floor job done, a goal on your tracker reached. The newest one wins; it waits for a calm
 // moment (no run, no fight, nothing else up: app.js renderFinish).
-//   s.finish: { kind, name, pays: [[glyph, n]] }
+//   s.finish: { kind, name, pays: [[glyph, n, tip?]] } (tip: an item's name, for its icon's tooltip)
 export const FINISH = { mapped: 'Server mapped', takeover: 'Server taken over', boss: 'Boss down', chain: 'Floor job done', goal: 'Goal reached' };
 export function noteFinish(s, kind, name, pays = []) {
   if (!s || s.who || !FINISH[kind]) return;

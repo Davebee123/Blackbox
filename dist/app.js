@@ -49,7 +49,7 @@ import { PICKED as SOUND_STYLE, hasSound } from './abilitysound.mjs';
 import { createAbilityFx, keyFor, tickKey, recipeOf, originOf, idOfName, winningBreak, slowAt, SLOW, levelOf as afxLevel } from './abilityfx.mjs';
 import { tierOf as masteryTier, masteryList, earnedTier } from './mastery.mjs';
 import { plan as dmgPlan, queueAfter, absorbOf, armorFloat, missFloat } from './dmgfx.mjs';
-import { warmLostMarkup, foldMarkup } from './recap.mjs';
+import { warmLostMarkup, foldMarkup, reconnectTip } from './recap.mjs';
 import { createLash, shakeOf, SHAKE } from './lash.mjs';
 import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN } from './chipfx.mjs';
 import { ATTACKS, OWN_PLAN } from './virussound.mjs';
@@ -1340,11 +1340,14 @@ function lossCard(e) {
   const max = maxSignal(campaign), need = Math.ceil(max * CONFIG.zone.minSignal), t0 = Date.now();
   // One clock: you can go back once both the reconnect wait and your Integrity allow it, so the later of the two. A
   // restore (the card's button) cuts the second at once.
-  const waitNow = () => { const sig = signalNow(campaign); return Math.max((e.relockMs || 0) - (Date.now() - t0), sig < need ? ((need - sig) / (CONFIG.signalRest * max)) * 60000 : 0); };
+  const waits = () => { const sig = signalNow(campaign); return [Math.max(0, (e.relockMs || 0) - (Date.now() - t0)), sig < need ? ((need - sig) / (CONFIG.signalRest * max)) * 60000 : 0]; };
+  const waitNow = () => Math.max(...waits());
+  // Its tooltip names the wait that holds you (recap.mjs reconnectTip).
+  const tipNow = () => { const [server, rest] = waits(); return reconnectTip(server, rest, need, clock); };
   const fold = foldMarkup(e.recap, e.by);
   const rows = fold ? [] : [{ kind: 'lost', label: e.by ? `Taken out by ${e.by}` : (e.reason || 'Integrity lost'), qty: '', text: 'Integrity lost' }];
   const wait = waitNow();
-  if (wait > 0) rows.push({ kind: 'time', label: 'Reconnection possible in', qty: clock(wait), text: `Reconnection possible in ${clock(wait)}` });
+  if (wait > 0) rows.push({ kind: 'time', label: 'Reconnection possible in', qty: clock(wait), text: `Reconnection possible in ${clock(wait)}`, title: tipNow() });
   // Restore: credits for Integrity now (combat.mjs topUp), while you're short of what a connect needs.
   const cost = () => topUpCost(campaign), short = () => signalNow(campaign) < need && cost() > 0 && campaign.server.credits > 0;
   const buy = short() ? `<button type="button" class="btn sp-topup" data-command="restore" title="Restore: Rebuilds your server's Integrity now, for credits. Resting rebuilds it for free.">Restore ${glyph('credits')}<b>${cost()}</b></button>` : '';
@@ -1355,7 +1358,7 @@ function lossCard(e) {
   if (!cell && !btn) return;
   const tick = setInterval(() => {
     if ($('gain').hidden || !(cell || btn).isConnected) return clearInterval(tick);
-    if (cell) cell.textContent = clock(waitNow());
+    if (cell) { cell.textContent = clock(waitNow()); const row = cell.closest('.sp-row'), tip = tipNow(); if (row.dataset.tt != null) row.dataset.tt = tip; else if (row.title !== tip) row.title = tip; } // the hover moves a title to data-tt
     if (btn) { btn.hidden = !short(); btn.querySelector('b').textContent = cost(); }
   }, 250);
 }
@@ -2479,7 +2482,7 @@ function renderMeters() {
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
   feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;
-  $('speed').title = `Speed: ${campaign.settings.speed || 'normal'}. Click for relaxed (12s) / normal (8s) / fast (5s). Rules count cycles, so balance never changes.`;
+  $('speed').title = `Speed: ${campaign.settings.speed || 'normal'}. Click for relaxed (12s) / normal (8s) / fast (5s). A fight plays the same at any speed; the world's clocks run in real time.`;
   casing();
   pagerUi();
   phoneUi();

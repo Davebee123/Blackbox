@@ -820,7 +820,7 @@ function mapped(s) {
   gainXp(s, xp, `${R.name} Mapped`, 'breakin'); // exploration XP (the old break-ins' share): finishing a server
   say(s, `MAPPED. ${it ? `${itemLabel(it)} goes in your bank. ` : ''}+${xp} XP.`, 'rooms-good');
   if (!rebooting(s)) say(s, `${R.name}'s rooms now respawn fast: a fight room in ${ROOMS.respawn.process} minutes, a guard post in ${ROOMS.respawn.guard}, an elite in ${ROOMS.respawn.elite}.`, 'rooms-good');
-  if (R.world) ask('mapped', s);
+  if (R.world) ask('mapped', s, { xp, item: it }); // what it paid, for the finish card (netrooms.mjs)
 }
 
 // ---------- fog (2.6) ----------
@@ -1041,6 +1041,7 @@ export function jackOut(s, why = '') {
   keysBack(s);
   if (R.world) {
     const held = R.visit.held || 0;
+    if (s.run) s.run.warm = warmOf(s); // the Warm cache's Scavenge reaches what the jack out banks (run.mjs bank), after goHome
     goHome(s);
     if (held) { R.visit.held = 0; gainXp(s, held, 'Warm cache'); } // the Warm cache's XP, held till now (visit.mjs)
     R.last = { result: 'out', xp: xpTotal(s) - R.visit.xp0, banked: s.run.pack.length, visit: R.visit.n };

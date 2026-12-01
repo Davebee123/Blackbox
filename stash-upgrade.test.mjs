@@ -57,7 +57,13 @@ test('Scrap all whites and Scrap all not ▲: counts, the confirm, one command; 
   const html = protocolStashCard(s);
   assert.match(html, /data-confirm="Scrap 3\?"/);
   assert.doesNotMatch(html, /confirm\(/);
+  // Its tooltip gives the yield as icons: components as the range the deconstruct rolls in, then code and Exploits.
+  const { scrapYield } = await import('./dist/combat.mjs');
+  const y = scrapYield(notUp);
+  assert.match(html, new RegExp(`title="Scrap all not ▲\\n[^"]*\\n▸ 3 protocols\\."[^>]*><template class="tt-more"><span class="rw" title="Components">[^]*?<b>\\+${y.lo}–${y.hi}</b>`));
   const ev = command(s, `deconstruct ${notUp.map((x) => x.id).join(' ')}`);
+  const paid = Number(/(\d+) Components/i.exec(ev.map((e) => e.message).join(' '))?.[1]);
+  assert.ok(paid >= y.lo && paid <= y.hi, `${paid} components, in ${y.lo}–${y.hi}`);
   assert.match(ev.map((e) => e.message).join(' '), /3 protocols deconstructed/);
   assert.ok(!stashItem(s, w1.id) && !stashItem(s, blue.id), 'gone');
   assert.ok(stashItem(s, best.id) && stashItem(s, uniq.id) && stashItem(s, high.id), 'spared');

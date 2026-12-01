@@ -5424,7 +5424,7 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .k-odds .cxg-bar { position: relative; display: block; width: 72px; height: 6px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-tag); overflow: hidden; }
 .k-odds .cxg-bar b { position: absolute; inset: 0 auto 0 0; display: block; background: var(--odd, var(--amber)); }
 .k-odds .cxg-bar b.was { opacity: 0.45; }
-.k-odds .cxg-bar b.gn { transform-origin: 0 50%; animation: sp-gain 600ms cubic-bezier(.3, .7, .2, 1) both; animation-delay: calc(var(--i, 1) * 110ms + 570ms); }
+.k-odds .cxg-bar b.gn { min-width: 2px; transform-origin: 0 50%; animation: sp-gain 600ms cubic-bezier(.3, .7, .2, 1) both; animation-delay: calc(var(--i, 1) * 110ms + 570ms); }
 .k-odds em { font: 600 12px var(--mono); font-style: normal; color: var(--odd, var(--amber)); min-width: 4ch; text-align: right; }
 @keyframes sp-gain { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* A boss's fall (the picked *Blackout*): its four breakers take its things dark in held steps, one each: its parts, its
