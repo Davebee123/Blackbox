@@ -160,7 +160,8 @@ export const sprayAt = (u) => (u > 0.15 && u < 0.75 ? Math.sin(((u - 0.15) / 0.6
 // When a broken part's point lets go, 0–1 of the dissolve: stable per point, so it crumbles in a scatter.
 export const releaseOf = (i) => ((i * 0.6180339887) % 1) * 0.8;
 
-export function createArt({ getState, canMove, getSelected, getNowSources, breakout = () => true, stage = null, rate = () => 'full' }) {
+// still: a picture that stands still (the Codex's): drawn when its virus or its size changes, never in between.
+export function createArt({ getState, canMove, getSelected, getNowSources, breakout = () => true, stage = null, rate = () => 'full', still = false }) {
   let canvas = null, ctx = null, previous = 0, angle = 0, clock = 0;
   let builtFor = '', points = [], anims = [], radius = 1, rx = 1, ry = 1, style = { core: 'lunge', limb: 'lunge' };
   let enteredFor = null, camBase = 300;
@@ -562,7 +563,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
   // (graphics.mjs frameMs) is up, then frames until it is. With no picture to draw (no canvas on the page, no virus in
   // the state) it rests: a slow timer looks again, and attach() or wake() starts it at once, so the first frame of a
   // fight or a Codex page comes as soon as it did.
-  let timer = 0, queued = false, rested = false;
+  let timer = 0, queued = false, rested = false, stillKey = '';
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
   const after = (ms) => { if (!timer) timer = setTimeout(() => { timer = 0; ask(); }, ms); };
   const EARLY = 8; // half a frame: the timer wakes this early, and a wait shorter than it waits in frames
@@ -581,6 +582,11 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     const delta = Math.min(100, now - previous);
     previous = now;
     const key = v.id + v.parts.length;
+    if (still) { // a still picture: one draw per virus and size; a slow look between, for a resize
+      const sz = canvas.getBoundingClientRect(), k = `${key}|${sz.width}|${sz.height}|${devicePixelRatio}`;
+      if (k === stillKey) { rested = true; return after(500); }
+      stillKey = k;
+    }
     if (key !== builtFor) { builtFor = key; build(v); shards.length = 0; final = null; }
     const sdelta = delta * slowRate; // the bits and the winning break run on the slow motion's clock
     if (final) final.t += sdelta;
@@ -885,7 +891,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
   ask();
 
   return {
-    attach(el) { if (canvas !== el) { canvas = el; ctx = el.getContext('2d'); } wake(); },
+    attach(el) { if (canvas !== el) { canvas = el; ctx = el.getContext('2d'); stillKey = ''; } wake(); },
     // A virus may have come into the state: draw from the next frame (a no-op while the loop runs).
     wake,
     // Where a part is drawn right now, on the page: { x, y } (its centre, in viewport px) and some of the

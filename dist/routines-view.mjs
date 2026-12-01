@@ -43,7 +43,7 @@ const ramMeter = (used, budget) => `<span class="rt-meter${used > budget ? ' ove
 const ARMOR_TIP = 'Break ◆ first: before a big hit would be absorbed by armor, your program cracks the armor first.';
 function armorToggle(s, body) {
   const on = armorFirst(s, body), cost = ROUTINES.armorRam;
-  return `<button type="button" class="rt-armor${on ? ' on' : ''}" role="switch" aria-checked="${on}" aria-label="Break ◆ first" data-command="program ${esc(body)} armor ${on ? 'off' : 'on'}" title="${esc(ARMOR_TIP)}">${cost ? ramCost(cost, on ? '' : 'off') : ''}<span class="rt-sw" aria-hidden="true"><i></i></span><b>Break <span class="rt-dia">◆</span> first</b></button>`;
+  return `<span class="settings-grid rt-armor-g"><button type="button" class="btn small rt-armor${on ? ' on' : ''}" aria-pressed="${on}" aria-label="Break ◆ first" data-command="program ${esc(body)} armor ${on ? 'off' : 'on'}" title="${esc(ARMOR_TIP)}">${cost ? ramCost(cost, on ? '' : 'off') : ''}<b>Break <span class="rt-dia">◆</span> first</b></button></span>`;
 }
 
 // RAM in use against the budget, and where the budget comes from: level, Codex mastery, gear (each its own tag).

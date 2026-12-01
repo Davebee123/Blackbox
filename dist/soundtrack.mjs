@@ -138,11 +138,17 @@ export function transmission(ctx, dest, { level = 0.05, kind = pick(KINDS) } = {
 }
 
 // ---------- the player ----------
+// The music's level while Tune is open (about -10 dB), under the station.
+export const TUNE_DUCK = 0.3;
 export function createSoundtrack(getCtx) {
-  let want = { on: false, music: true, radio: true, mood: 'home', family: null, heat: 0 };
+  let want = { on: false, music: true, radio: true, mood: 'home', family: null, heat: 0, duck: false };
   let ctx = null, out = null, mus = null, playing = null, theme = null, radioTimer = null;
   const vol = { music: 0.8, ambience: 0.8 }; // sliders; 0.8 is the level it was mixed at
-  const applyVol = () => { if (out) out.gain.value = vol.ambience / 0.8; if (mus) mus.gain.value = vol.music / 0.8; };
+  // While Tune is open (want.duck) the music sits TUNE_DUCK under and the chatter holds (radio()).
+  const applyVol = () => {
+    if (out) out.gain.value = vol.ambience / 0.8;
+    if (mus) { const v = (vol.music / 0.8) * (want.duck ? TUNE_DUCK : 1); if (ctx) mus.gain.setTargetAtTime(v, ctx.currentTime, 0.15); else mus.gain.value = v; }
+  };
   const missing = new Set();
 
   // Which files exist, checked once up front so a mood can fall back without a false start.
@@ -240,7 +246,7 @@ export function createSoundtrack(getCtx) {
     playing = start(mood);
   }
   function radio() {
-    const should = want.on && want.radio;
+    const should = want.on && want.radio && !want.duck;
     if (!should) { clearTimeout(radioTimer); radioTimer = null; return; }
     if (radioTimer) return;
     const next = () => {
@@ -422,10 +428,11 @@ export function createSoundtrack(getCtx) {
   return {
     // { on, music, radio, mood }: call whenever any of them might have changed; it's cheap.
     set(next) {
-      const changed = Object.keys(next).some((k) => next[k] !== want[k]);
+      const changed = Object.keys(next).some((k) => next[k] !== want[k]), ducked = !!next.duck !== !!want.duck;
       want = { ...want, ...next };
+      if (ducked) applyVol();
       if (!want.on && !playing && !theme && !radioTimer) { if (rainBus) weatherLevel(); if (street) applyStreet(); return; }
-      if (!changed && (playing || theme || !want.music) && (radioTimer || !want.radio)) return;
+      if (!changed && (playing || theme || !want.music) && (radioTimer || !want.radio || want.duck)) return;
       if (!setup()) return;
       music(); radio(); weatherLevel(); applyStreet();
     },

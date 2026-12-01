@@ -20,13 +20,13 @@ export const AUTHORS = {
     signature: ['twin', 'floodramp', 'mend', 'hotspare'], toolkit: ['c2', 'hivebrood', 'siphon', 'loadbalancer', 'botnetrecruit', 'antivirussweep', 'fork', 'regenerative', 'hasty', 'countdown', 'leak', 'vendetta', 'amplifier', 'bodyguard', 'thorns'], builds: ['floodgate', 'leech', 'patchwork', 'overrun', 'doomsday', 'badblood', 'amplifiedfloodgate', 'feedingleech', 'guardedpatchwork', 'countingoverrun', 'thornwall'], bosses: ['relayking', 'nb-backorifice', 'nb-patchday', 'nb-floodwall'] },
   palemask: { name: 'PALEMASK', crew: 'ghostroot', colour: '#b8a6ff', style: 'PALEMASK builds with misdirection, so you never quite see where the hit comes from.',
     signature: ['veil', 'decoymirror', 'phaseshift', 'echo', 'dormant'], toolkit: ['frontend', 'honeypot', 'opportunist', 'sandboxed', 'lag', 'turncoat', 'exposed'], builds: ['sleeper', 'flicker', 'echo', 'lurker', 'lurkingsleeper', 'laggingflicker', 'volatileecho', 'desync', 'laststand'], bosses: ['nb-sleepwalker', 'nb-echolalia'] },
-  nullchoir: { name: 'NULL CHOIR', faction: 'nullchoir', colour: '#ff6f91', style: 'NULL CHOIR builds with rhythm and mockery. It copies you and makes you keep time.',
+  nullchoir: { name: 'NULL CHOIR', faction: 'nullchoir', colour: '#b56b8f', style: 'NULL CHOIR builds with rhythm and mockery. It copies you and makes you keep time.',
     signature: ['mimic', 'synclock', 'keystrokedump'], toolkit: ['veil', 'clockglitch', 'handshake', 'stateless', 'adaptive', 'swap', 'stunned'], builds: ['keylogger', 'bodysnatcher', 'leakingkeylogger'], bosses: ['choir', 'nb-mirrorshade'] },
   glassjaw: { name: 'GLASSJAW', faction: 'glassjaw', crew: 'cryptominer', colour: '#e07bd0', style: 'GLASSJAW sells professional denial. It taxes your tools and blocks your favourites.',
     signature: ['cycletax', 'synflood', 'acl'], toolkit: ['exfiltrate', 'badsectors', 'stateless', 'ratecap', 'loadbalancer', 'watchdogtimer', 'hasty', 'junk', 'backtrace', 'feeder'], builds: ['hashrat', 'junkinghashrat', 'junkyard', 'sweatshop'], bosses: ['nb-hashlord'] },
   lantern: { name: 'LANTERN', faction: 'lantern', colour: '#ffb347', style: 'LANTERN listens. Its builds bait you and hide their hand.',
     signature: ['honeypot', 'packed'], toolkit: ['keystrokedump', 'handshake', 'veil'], builds: [], bosses: [] },
-  kestrel: { name: 'Kestrel', faction: 'kestrel', colour: '#8fd46b', style: 'Kestrel defends the door, and it writes the ICE that guards it.',
+  kestrel: { name: 'Kestrel', faction: 'kestrel', colour: '#7fa05a', style: 'Kestrel defends the door, and it writes the ICE that guards it.',
     signature: ['keyring', 'escalation', 'watchdogtimer'], toolkit: ['veil', 'batteringram'], builds: ['bouncer', 'tracer', 'sentinel'], bosses: [] },
   actuary: { name: 'ACTUARY', faction: 'halcyon', colour: '#6fb6ff', style: 'ACTUARY prices you, then raises the premium on what you\'re good at.', signature: [], toolkit: [], builds: [], bosses: [], later: true }, // phase 5
 };

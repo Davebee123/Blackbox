@@ -503,3 +503,15 @@ test('a recovery is offered only on a server you have found, and points at it; a
   const again = JSON.stringify(r.mail); itemRestore(r);
   assert.equal(JSON.stringify(r.mail), again, 'safe to run twice');
 });
+
+test('Halcyon\'s board offers are signed by the voice they are written in: the Claims desk, never wick', () => {
+  const s = contractor();
+  let n = 0;
+  for (let i = 0; i < 300; i++) {
+    const o = offer(s, T0);
+    if (o.offBooks || o.faction !== 'halcyon') continue;
+    n++;
+    assert.equal(o.from, 'Halcyon Mutual · Claims', `${o.type}: ${o.subject}`);
+  }
+  assert.ok(n > 20, `${n} Halcyon offers`);
+});

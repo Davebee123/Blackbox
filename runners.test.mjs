@@ -127,6 +127,8 @@ test('the Rail: the runners you know under Contracts; the one picked drawn in pa
   if (st.stage !== 'hub' && st.stage !== 'down') assert.match(mark, /class="mr-ring"/, 'a dashed ring where they head');
   assert.equal(runnerMark(s, r.handle, st.floor + 1), '', 'only on their own floor');
   assert.equal(runnerMark(s, null, st.floor), '');
+  (s.crewSim ||= []).push({ runner: true, name: r.handle });
+  assert.equal(runnerMark(s, r.handle, st.floor), '', 'hired: with you, not drawn at their old job');
 });
 
 // ---------- R2: meeting, standing and hiring ----------

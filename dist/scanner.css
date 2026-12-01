@@ -57,7 +57,7 @@
 .sc-pad .p-airt { font: 600 10px var(--mono); fill: var(--muted); } .sc-pad .p-airt.hot { fill: var(--hot); }
 .sc-pad .p-tick-text { font: 500 12px var(--mono); fill: var(--amber); opacity: 0.55; }
 .sc-pad .p-tick-text .n { fill: var(--amber-deep); } .sc-pad .p-tick-text .s { fill: var(--gray); opacity: 0.6; }
-.sc-pad .p-tick-text .g { fill: var(--next); } .sc-pad .p-tick-text .y { fill: var(--you); }
+.sc-pad .p-tick-text .g { fill: var(--next); } .sc-pad .p-tick-text .y { fill: #ffb347; } /* LANTERN's sync word, in LANTERN's colour (factions.mjs) */
 .sc-pad .p-head { fill: var(--amber); opacity: 0.5; }
 .sc-pad .p-ascii { font: 600 15px var(--mono); fill: var(--amber); filter: drop-shadow(0 0 5px rgba(241, 185, 47, 0.75)); }
 .sc-pad .p-ascii .fl { fill: var(--bright); }
@@ -97,6 +97,13 @@
 /* The Tune window: wider than a hub's usual, the pad filling it. */
 @media (min-width: 901px) { .hub-session.with-win:has(.post-win.tune) { grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr); } }
 .post-win.tune { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+/* On a desktop the pad fits the window's height too, so its foot (the decoded stream) is never cut off. */
+@media (min-width: 901px) {
+  .post-win.tune { height: 100%; }
+  .post-win.tune .sc-slot { min-height: 0; container-type: size; }
+  .post-win.tune .sc-rx { height: 100%; }
+  .post-win.tune .sc-pad { width: min(100cqw - 22px, (100cqh - 68px) * 900 / 562); margin: 10px auto; }
+}
 .no-motion .mnode.post .post-ping { animation: none; opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .mnode.post .post-ping { animation: none; opacity: 0.6; } }
 /* A phone: the status line wraps, the decoder switch keeps a thumb's height. */

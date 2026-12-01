@@ -50,7 +50,7 @@ export const RUNS = [
   { floor: 1, inst: 'Tenements Board', short: 'the Tenements Board', faction: 'halcyon' },
   { floor: 2, inst: 'Harrow Street Credit Union', short: 'Harrow Street', faction: 'lantern' },
   { floor: 3, inst: 'Corvid Exchange', short: 'Corvid Exchange', faction: 'kestrel' },
-  { floor: 4, inst: 'City Treasury Office', short: "the Treasury's tax rolls", faction: 'halcyon' },
+  { floor: 4, inst: 'City Treasury Office', short: 'the Treasury', faction: 'halcyon' },
 ];
 export const runOf = (floor) => RUNS.find((x) => x.floor === Math.min(4, floor)) || RUNS[0];
 

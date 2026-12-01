@@ -11,7 +11,7 @@ import { restartClass } from './restart.mjs';
 //   Crits        your crit on a part: a short horizontal tear across the virus picture.
 //   Floor colour each floor its own palette (its accent tinting the panels at medium and bold) and a light texture in
 //                the backdrop (neon haze on the Sprawl, frost on Coldline).
-//   Status lights the casing's lamps (PWR GATE WALL NET INST DMN) glow and blink with real state.
+//   Status lights the casing's lamps (PWR GATE HOME NET INST DMN) glow and blink with real state.
 // Off / subtle / medium (default) / bold, and each effect can be switched off on its own (screen fx <effect> off).
 // The same setting says how much moves on the fight board (the old Effects setting: off is minimal, subtle and medium
 // calm, bold full; `effects …` still works). Motion off or reduced motion: still (no tear runs, and screenfx.css
@@ -115,8 +115,8 @@ export function lampsOf(s, { gate = null, now = Date.now(), until = {} } = {}) {
   const waiting = gate && gate.phase !== 'active', fighting = gate?.phase === 'active' || e?.phase === 'active';
   L.gate = { cls: fighting ? 'hot' : waiting ? 'on' : '', blink: waiting ? 'fast' : '', title: waiting ? `GATE: ${gate.virus?.name || 'an intrusion'} waiting at the gate` : fighting ? `GATE: fighting ${e?.virus?.name || gate?.virus?.name || 'an intrusion'}` : 'GATE: intrusions at your gate (clear)' };
   const st = inv?.state;
-  L.wall = !inv ? { cls: '', blink: '', title: 'WALL: invasions on HOME (quiet)' }
-    : { cls: st === 'travel' ? 'low' : 'hot', blink: st === 'travel' ? '' : 'fast', title: `WALL: ${inv.name}${st === 'travel' ? ' on its way' : ' at HOME'}` };
+  L.home = !inv ? { cls: '', blink: '', title: 'HOME: invasions on HOME (quiet)' }
+    : { cls: st === 'travel' ? 'low' : 'hot', blink: st === 'travel' ? '' : 'fast', title: `HOME: ${inv.name}${st === 'travel' ? ' on its way' : ' at HOME'}` };
   const events = (s.events || []).length, news = (until.net || 0) > now;
   L.net = { cls: s.run ? 'you' : events || news ? 'on' : '', blink: news ? 'once' : '', title: `NET: ${s.run ? 'connected' : 'the network'}${events ? ` · ${events} event${events === 1 ? '' : 's'} up` : ''}${news ? ' · news on #net' : ''}` };
   const moving = (s.market?.transfers || []).filter((t) => t.landsAt > now).length;
@@ -135,7 +135,7 @@ export function screenState(s, ctx = {}) {
 // ---------- the DOM side ----------
 // Only these are ever written: <html>'s data-sfx / data-sfx-floor / data-sfx-tex and the palette's tokens, the
 // backdrop, the bezel, the casing's lamps, and the virus picture. screenfx.test.mjs holds it to that list.
-export const TOUCHES = ['html', 'fx-back', 'crt-bezel', 'lamp-pwr', 'lamp-gate', 'lamp-wall', 'lamp-net', 'lamp-inst', 'lamp-dmn', 'virus-canvas'];
+export const TOUCHES = ['html', 'fx-back', 'crt-bezel', 'lamp-pwr', 'lamp-gate', 'lamp-home', 'lamp-net', 'lamp-inst', 'lamp-dmn', 'virus-canvas'];
 export function createScreenFx(doc, { canMove = () => true } = {}) {
   const $ = (id) => doc.getElementById(id);
   let level = 'medium', on = {}, painted = '';

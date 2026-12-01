@@ -317,7 +317,7 @@ export function puzzlePanel(s, ui = pzUi) {
   const [rows, cols] = dimsOf(b), boot = `> ${BOOT[b.kind](b)}${GRID.includes(b.kind) ? ` · ${cols}×${rows}` : ''}`;
   return `<div class="pz-panel k-${b.kind}${b.done ? ` done ${b.done}` : ''}" id="pz-panel" data-pz-key="${esc(keyOf(s, room))}:${s.rooms.puzzles?.[room.id]?.n ?? 0}" data-pz-kind="${b.kind}" role="dialog" aria-label="${esc(`${M.name}: ${M.title}`)}">
     <section class="pz-card"><i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
-      <header class="pz-head"><p class="pz-kick"><span class="pz-at">${esc(addrOf(s, room.id))}</span> · ${esc(M.name)}${v ? ` · <span class="pz-var">${esc(v)}</span>` : ''}</p><h1>${esc(M.title)}</h1><p class="pz-rule">${esc(M.rule)}</p>
+      <header class="pz-head"><p class="pz-kick"><span class="pz-at">${esc(addrOf(s, room.id))}</span> · ${esc(M.kick || M.name)}${v ? ` · <span class="pz-var">${esc(v)}</span>` : ''}</p><h1>${esc(M.title)}</h1><p class="pz-rule">${esc(M.rule)}</p>
         <button type="button" class="btn small pz-x" data-pz-close title="Close (Esc). Walk out and back, or Play on its card, to come back to it." aria-label="Close">×</button></header>
       <p class="pz-boot ok" aria-hidden="true" data-boot="${esc(boot)}">${esc(boot)}</p>
       <div class="pz-stats">${statsOf(s, b, ui)}</div>
@@ -418,7 +418,7 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
         const fx = svg.querySelector('.pz-fx');
         if (kind === 'quarantine') {
           const tall = svg.dataset.tall === '1', w = node(svg, did.wall);
-          if (w) { anim(w, [{ transform: 'scale(1.25)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'none' }], { duration: 380 }); const [x, y] = qXY(did.wall, tall); burst(fx, x, y, 'steel', { r: 22, sparks: 4 }); }
+          if (w) { anim(w, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380 }); const [x, y] = qXY(did.wall, tall); burst(fx, x, y, 'steel', { r: 22, sparks: 4 }); } // transform only: its sparks are the flash
           const marks = svg.querySelectorAll('.pz-next');
           marks.forEach((m) => anim(m, [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 300 + did.spread.length * 340 + 200 }));
           did.spread.forEach((sp, k) => {
@@ -427,7 +427,8 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
             anim(dot, [{ opacity: 0, transform: 'translate(0,0)' }, { opacity: 1, offset: 0.15 }, { opacity: 1, transform: `translate(${x2 - x1}px,${y2 - y1}px)` }], { duration: 280, delay, easing: 'ease-in' });
             setTimeout(() => dot.remove(), delay + 320);
             for (const part of n?.querySelectorAll('.pz-core, .pz-halo') || []) anim(part, [{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: delay + 280 });
-            if (n) anim(n.querySelector('.pz-chip'), [{ fill: '#140d06', stroke: '#6a5224' }, { fill: '#140d06', stroke: '#6a5224', offset: 0.99 }, { fill: '#3a120a', stroke: '#ff5b3d' }], { duration: delay + 280 });
+            const chip = n?.querySelector('.pz-chip'); // clean until the worm lands: one colour change then, not an animation
+            if (chip) { chip.style.fill = '#140d06'; chip.style.stroke = '#6a5224'; setTimeout(() => { chip.style.fill = ''; chip.style.stroke = ''; }, delay + 280); }
             burst(fx, x2, y2, 'hot', { r: 20, sparks: 5, delay: delay + 260 });
             total = Math.max(total, delay + 600);
           });

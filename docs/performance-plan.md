@@ -19,6 +19,7 @@ Phone, main thread busy (frames a second), the first audit (2026-11-15) against 
 | Boss fight, playing | 98% (12) | 92% (28) |
 
 Desktop (1920 × 1080 at 2×, after batch 9): idle pages 37% (the window's city, a canvas), a boss fight 68% (15).
+After the feel-pass fixes (2026-11-30) the Map idles at 37% (23) with the window copied on in pieces.
 A cold load reaches the first screen in about 2.7 s on a phone's CPU (no network), plain files or bundled; bundled
 it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334 and 9 MB.
 
@@ -78,6 +79,10 @@ it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334
 | The class pick's border effects on the compositor (`pickfx.mjs`); no flex-basis transitions in its phone layout | both, phones most | landed |
 | The fight's render reads no layout (`app.js`): the board's overflow, the log's scroll, the top bar's fit and the UI scale measured after layout | both | landed |
 | A fight's effects put on the page in one batch a frame, with no forced layout to restart a flash (`feel.mjs` show, `restart.mjs`) | both | landed |
+| The Codex picture stands still: drawn once a virus and size (`virus-art.mjs` still). Phone, a family's page: 317, 328 → 136, 148 ms/s | phones most | landed |
+| Tune's pad updated in place (`scanner-view.mjs` patchSvg: its markup read straight onto the live SVG, no parse, no rebuild). Phone 496, 513 → 409, 427 ms/s; desktop 458, 425 → 387, 403 | both | landed |
+| The window drawn off the page, only what shows beside the monitor copied on (`window.mjs` pieces), its desk once. Desktop Map at 1920 × 1080: 424, 407 → 368, 376 ms/s, 18 → 23 frames/s (commit 280 → 27 ms/s, the drawing now script); a boss fight four runs each 515 → 534 ms/s at 15 → 17 frames/s | desktops | landed |
+| A Quarantine move and NO CARRIER's clear on transform and opacity (no filter, fill or stroke animated; one-shot, not measurable) | both | landed |
 
 **The same look, by other means (the designer's eye before it lands):**
 

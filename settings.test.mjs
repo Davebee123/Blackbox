@@ -54,3 +54,13 @@ test('Grain: on by default, off by default in the phone layout, and a choice eit
   const css = readFileSync(new URL('./dist/style.css', import.meta.url), 'utf8');
   assert.match(css, /body\.grain-off #crt::after, \[data-form='phone'\] body:not\(\.grain-on\) #crt::after \{ display: none; \}/);
 });
+
+test('a setting the device can\'t use stays off it; every switch and button has a tooltip', () => {
+  const s = fresh(), desk = systemMarkup(s), phone = systemMarkup(s, { phone: true });
+  assert.doesNotMatch(desk, /data-toggle="haptics"/, 'no Vibrate on a desktop');
+  assert.match(phone, /data-toggle="haptics"/, 'Vibrate on a phone');
+  for (const r of [/data-run="casing /, /data-run="window /]) { assert.match(desk, r); assert.doesNotMatch(phone, r); }
+  for (const name of ['Sound', 'Tips']) assert.match(desk, new RegExp(`<label class="set-check[^"]*" title="${name}: `), name);
+  for (const name of ['Replay tips', 'Reboot screen', 'Reset game']) assert.match(desk, new RegExp(`title="${name}: [^"]+"[^>]*>${name}<`), name);
+  assert.match(desk, /title="Reset game: Wipes your save/);
+});

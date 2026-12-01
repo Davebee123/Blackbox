@@ -563,7 +563,8 @@ art.attach($('virus-canvas'));
 let codexArtVirus = null;
 const codexArt = createArt({
   getState: () => (codexArtVirus ? { encounter: { virus: codexArtVirus, phase: 'idle', paused: true, cycle: 2 } } : null),
-  canMove: () => canMove(),
+  canMove: () => false,
+  still: true,
   getSelected: () => null,
   getNowSources: () => new Set(),
 });
@@ -655,7 +656,7 @@ const outside = (() => {
     if (loading || F.isPhone()) return;
     loading = true;
     import('./window.mjs').then(({ createWindow }) => {
-      w = createWindow({ canMove: () => canMove(), onThunder: (d) => feel.thunder(d), onWeather: (_, x) => { outsideRain = x.rain; feel.rain(outsideRain); feel.weather({ fog: x.fog, wind: x.wind }); }, onMover: (kind, o) => feel.mover(kind, o) });
+      w = createWindow({ canMove: () => canMove(), onThunder: (d) => { if (outsideSeen) feel.thunder(d); }, onWeather: (_, x) => { outsideRain = x.rain; if (outsideSeen) feel.rain(outsideRain); feel.weather({ fog: x.fog, wind: x.wind }); }, onMover: (kind, o) => feel.mover(kind, o), onShown: (v) => { outsideSeen = v; markDirty(); } });
       for (const m of ['district', 'hour', 'force', 'set', 'remeasure']) if (wait.has(m)) w[m](...wait.get(m));
       wait.clear();
     });
@@ -665,7 +666,7 @@ const outside = (() => {
   return { district: call('district'), hour: call('hour'), force: call('force'), set: call('set'), remeasure: call('remeasure') };
 })();
 if (params.get('tod')) outside.hour(params.get('tod'));
-let outsideRain = 0, outsideShown = false, lastVols = '';
+let outsideRain = 0, outsideShown = false, outsideSeen = false, lastVols = ''; // outsideSeen: some of the city shows (window.mjs onShown), so its sounds play
 // First launch (or after Reset game): the AI note (ainote.mjs, once per browser), the power-up, the cold open (coldopen.mjs), log in, then Halcyon's transmission.
 const intro = createIntro({ key: (k) => feel.key(k), sound: (v) => { feel.add(v, null); feel.flush(); }, reducedMotion: () => !canMove() });
 let introOn = false, coldOn = false;
@@ -2465,7 +2466,7 @@ function renderMeters() {
   if (JSON.stringify(vols) !== lastVols) { lastVols = JSON.stringify(vols); feel.volumes(vols); }
   // A fight plays its family's theme (fightmusic.mjs), building as the virus breaks: heat is how much of it is gone.
   const fighting = active(campaign), vi = fighting ? virusIntegrity(campaign) : null;
-  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0 });
+  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0 });
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
   feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;
@@ -2981,10 +2982,11 @@ function casing() {
   feel.district(districtOf(campaign)); // and heard: its bed over the street (windowsound.mjs)
   outside.set(win);
   if (moved && win) outside.remeasure();
-  if (win !== outsideShown || moved) { outsideShown = win; feel.rain(win ? outsideRain : 0); }
+  const heard = win && outsideSeen; // the street and the rain play only while some of the city shows
+  if (heard !== outsideShown || moved) { outsideShown = heard; feel.rain(heard ? outsideRain : 0); }
   if (moved) { fitKey = ''; requestAnimationFrame(() => { fitKey = ''; fitTopbar(); }); } // the screen's width changed (casing or window on or off): fit the top bar to it again
   uiScale(moved); // the room changed with the casing: the scale that fits may too
-  feel.street(win);
+  feel.street(heard);
   screenFx();
   const s = campaign;
   $('knob-sound').classList.toggle('on', !!s.settings.sound);

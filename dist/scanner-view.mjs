@@ -4,6 +4,8 @@
 // Tune is built once (tuneMarkup) and painted in place (createScanner); its sounds (createRadio) play only while it's
 // open, with Sound on, at the Effects volume; the ping when a broadcast starts plays anywhere but a fight.
 import * as SC from './scanner.mjs';
+import { createSound } from './sound.mjs';
+import { outputOf } from './mixout.mjs';
 import { glyph } from './glyphs.mjs';
 import { FACTIONS } from './factions.mjs';
 import { chainDef } from './threads.mjs';
@@ -194,7 +196,7 @@ function lostSvg(s, A, t) {
   if (frame && A.dec) for (let i = 0; i < 8; i++) { const [sx, sy] = SC.slotXY(A.dec, i); o += `<circle class="p-slot hot" cx="${n1(ax + (sx - ax) * (1 + 1.4 * e))}" cy="${n1(ay + (sy - ay) * (1 + 1.4 * e))}" r="11" style="opacity:${(1 - e).toFixed(2)}"/>`; }
   for (const q of PTS) { const an = q.a + q.w * t, rr = q.r * (frame ? 7 : 30) + 240 * e * (0.4 + q.b); o += pt(q, ax + Math.cos(an) * rr, ay + Math.sin(an) * rr * 0.9, (1 - e) * (0.3 + 0.7 * q.b), ' dead'); }
   const why = SC.playable(s, t * 1000), note = !why ? 'on tape · play it back once' : SC.tapeOf(s)?.played ? 'played back · nothing left on tape' : 'on tape';
-  if (u > 0.6) o += `<text class="p-k hot" x="${cx}" y="${ty}" text-anchor="middle">${typed(frame ? 'FRAME LOST' : 'INTEGRITY LOST', u, 0.6, 30)}</text>`;
+  if (u > 0.6) o += `<text class="p-k${frame ? ' hot' : ''}" x="${cx}" y="${ty}" text-anchor="middle">${typed(frame ? 'FRAME LOST' : 'SIGNED OFF', u, 0.6, 30)}</text>`; // out of air: the station just signed off
   if (u > 0.9) o += `<text class="p-name dim" x="${cx}" y="${ty + 22}" text-anchor="middle">${typed(st.name, u, 0.9)}</text>`;
   if (u > 1.3) o += `<text class="p-note" x="${cx}" y="${ty + 44}" text-anchor="middle">${typed(note, u, 1.3, 40)}</text>`;
   if (u > 2 && !why) o += playBtn(ty, Math.min(1, (u - 2) / 0.3));
@@ -314,8 +316,54 @@ export function postTerminalMarkup(s, lines, win, at = Date.now()) {
 // Tune is built once and painted in place (the status line when it changes, the pad's SVG every frame at up to 30 fps);
 // app.js mounts it in the Tune window after every redraw. The attempt lives here: closing Tune drops it, with no loss.
 const NOISE = '·:.░▒ ·.:  ';
+// The pad's frame, updated in place: its markup (the pad's own, regular: no comments, every value quoted and escaped)
+// is read in one pass straight onto the live SVG. Each node keeps the values it was last given, so a frame only sets
+// what moved and builds only what's new; nothing is parsed into a throwaway tree, and what stood still isn't restyled.
+const SVGNS = 'http://www.w3.org/2000/svg', XMLNS = 'http://www.w3.org/XML/1998/namespace';
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+const unesc = (t) => (t.includes('&') ? t.replace(/&(amp|lt|gt|quot|#39);/g, (_, k) => ENT[k]) : t);
+const ATTR = /([\w:-]+)="([^"]*)"/g;
+export function patchSvg(live, markup) {
+  let i = 0;
+  const n = markup.length;
+  // Fills `parent` with the nodes from i to its closing tag, reusing them in order.
+  function fill(parent) {
+    let k = 0;
+    while (i < n) {
+      if (markup.charCodeAt(i) !== 60) { // text, up to the next tag
+        const j = markup.indexOf('<', i), text = unesc(markup.slice(i, j < 0 ? n : j));
+        i = j < 0 ? n : j;
+        const x = parent.childNodes[k];
+        if (x && x.nodeType === 3) { if (x.data !== text) x.data = text; } else parent.insertBefore(document.createTextNode(text), x || null);
+        k++;
+        continue;
+      }
+      if (markup.charCodeAt(i + 1) === 47) { i = markup.indexOf('>', i) + 1; break; } // its closing tag
+      const end = markup.indexOf('>', i), self = markup.charCodeAt(end - 1) === 47, head = markup.slice(i + 1, self ? end - 1 : end);
+      const sp = head.search(/\s/), tag = sp < 0 ? head : head.slice(0, sp);
+      i = end + 1;
+      let x = parent.childNodes[k];
+      if (!x || x.nodeType !== 1 || x.localName !== tag) { const y = document.createElementNS(SVGNS, tag); parent.insertBefore(y, x || null); x = y; }
+      const was = x._pa || (x._pa = Object.fromEntries([...x.attributes].map((q) => [q.name, q.value]))), now = {}; // a node from the first mount: what it has
+      for (const m of head.matchAll(ATTR)) {
+        const [, a, raw] = m, v = unesc(raw);
+        now[a] = 1;
+        if (was[a] !== v) { if (a === 'xml:space') x.setAttributeNS(XMLNS, a, v); else x.setAttribute(a, v); was[a] = v; }
+      }
+      for (const a in was) if (!now[a]) { x.removeAttribute(a); delete was[a]; }
+      if (self) { while (x.firstChild) x.firstChild.remove(); } else fill(x);
+      k++;
+    }
+    while (parent.childNodes.length > k) parent.lastChild.remove();
+  }
+  fill(live);
+}
+// The symbols' positions from the keyboard, clockwise from the top (scanner.mjs slotXY): the arrows, the letters round S,
+// and the number pad.
+export const SYM_KEYS = { ArrowUp: 0, ArrowRight: 2, ArrowDown: 4, ArrowLeft: 6, KeyW: 0, KeyE: 1, KeyD: 2, KeyC: 3, KeyX: 4, KeyZ: 5, KeyA: 6, KeyQ: 7,
+  Numpad8: 0, Numpad9: 1, Numpad6: 2, Numpad3: 3, Numpad2: 4, Numpad1: 5, Numpad4: 6, Numpad7: 7 };
 export function createScanner({ state, changed = () => {}, busy = () => false, sound = () => false, volume = () => 0.8, played = () => {}, found = () => {} }) {
-  let open = false, last = 0, lastPaint = 0, lastSched = 0, statusHtml = '', A = null, decoder = 'vox', held = false, lastTick = 99, holdSnd = false;
+  let open = false, last = 0, lastPaint = 0, lastSched = 0, statusHtml = '', A = null, decoder = 'vox', held = false, lastTick = 99, holdSnd = false, heldKey = null;
   const me = [SC.PAD.w * 0.2, SC.PAD.h * 0.8], aim = [...me];
   const stream = { chars: [], acc: 0, src: null, i: 0 };
   const radio = createRadio();
@@ -410,19 +458,30 @@ export function createScanner({ state, changed = () => {}, busy = () => false, s
     lastPaint = now;
     const sh = statusMarkup(A, t, decoder);
     if (sh !== statusHtml) { $('status').innerHTML = sh; statusHtml = sh; }
-    $('svg').innerHTML = padSvg(s, A, t, { me, aim: held ? aim : null, stream });
+    patchSvg($('svg'), padSvg(s, A, t, { me, aim: held ? aim : null, stream }));
     const stage = !A ? 'idle' : A.stage;
     radio.frame({ on: sound(), volume: volume(), stage, s: SC.signalOf(A, t), vis: A ? SC.visOf(A, t) : 0, lock: A?.lock || 0, inZ: !!A && SC.inHold(A, t), kind: A?.kind, text: A ? SC.textOf(s, SC.stationById(A.id)) : '' });
   }
-  // The arrow keys move your light while Tune is open, unless you're typing (Shift for further).
+  // The arrow keys move your light while Tune is open, unless you're typing (Shift for further). Once the symbols are
+  // up, a direction catches the one at that position (SYM_KEYS), held for a long one.
+  const symKey = (e) => SYM_KEYS[e.code] ?? SYM_KEYS[e.key];
   if (typeof document !== 'undefined') document.addEventListener('keydown', (e) => {
-    if (!open || !root.isConnected || !A || (A.stage !== 'search' && A.stage !== 'lock')) return;
-    if (/input|textarea|select/i.test(e.target.tagName || '')) return;
+    if (!open || !root.isConnected || !A || /input|textarea|select/i.test(e.target.tagName || '')) return;
+    if (A.stage === 'sym' && symKey(e) !== undefined) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.repeat) return;
+      const s = state(), t = Date.now() / 1000, ev = SC.tap(s, A, SC.slotXY(A.dec, symKey(e)), t);
+      hear(ev, s, t);
+      if (ev.some((v) => v.e === 'hold')) heldKey = e.code;
+      return;
+    }
+    if (A.stage !== 'search' && A.stage !== 'lock') return;
     const k = e.shiftKey ? 32 : 10, mv = { ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, -k], ArrowDown: [0, k] }[e.key];
     if (!mv) return;
     e.preventDefault();
     const p = clamp([me[0] + mv[0], me[1] + mv[1]]); aim[0] = p[0]; aim[1] = p[1];
   }, true);
+  if (typeof document !== 'undefined') document.addEventListener('keyup', (e) => { if (heldKey && e.code === heldKey) { heldKey = null; SC.release(A); } }, true);
   return {
     // Puts Tune in the window's slot (after every redraw), or takes it away (null: the window is shut).
     mount(slot) {
@@ -470,34 +529,39 @@ export function createScanner({ state, changed = () => {}, busy = () => false, s
 // thud for a miss; the ring running up and a chord when logged; a falling static burst when lost; a tick in the last
 // 10 s. Outside Tune, only the ping when a broadcast starts (anywhere but a fight).
 function createRadio() {
-  let ac = null, n = {}, vIdx = 0, vNext = 0, vKind = null, hold = null, on = false;
+  let ac = null, n = {}, vIdx = 0, vNext = 0, vKind = null, hold = null, on = false, tear = 0;
   const NOTE = [440, 493.9, 554.4, 659.3, 740, 880, 987.8, 1108.7];
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) ac.suspend(); else ac.resume(); } });
+  // On the game's context (sound.mjs), into the one output and its limiter (mixout.mjs); its beds run only while it's
+  // wanted, and are torn down once it goes quiet.
   function wake() {
+    clearTimeout(tear);
     try {
-      if (!ac) {
-        ac = new (window.AudioContext || window.webkitAudioContext)();
-        const m = ac.createGain(); m.gain.value = 0; m.connect(ac.destination);
-        const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), ch = buf.getChannelData(0);
-        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-        const noise = ac.createBufferSource(); noise.buffer = buf; noise.loop = true;
-        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 0.4;
-        const hiss = ac.createGain(); hiss.gain.value = 0; noise.connect(bp).connect(hiss).connect(m); noise.start();
-        const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
-        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
-        const voice = ac.createGain(); voice.gain.value = 0; voice.connect(hp).connect(lp).connect(m);
-        const lt = ac.createOscillator(); lt.type = 'triangle'; lt.frequency.value = 196;
-        const ltf = ac.createBiquadFilter(); ltf.type = 'lowpass'; ltf.frequency.value = 900;
-        const ltg = ac.createGain(); ltg.gain.value = 0; lt.connect(ltf).connect(ltg).connect(m); lt.start();
-        const fx = ac.createGain(); fx.connect(m);
-        const dl = ac.createDelay(); dl.delayTime.value = 0.19; const fb = ac.createGain(); fb.gain.value = 0.28; const wet = ac.createGain(); wet.gain.value = 0.2;
-        fx.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(m);
-        n = { m, hiss, voice, lt, ltg, fx, buf };
-      }
-      if (ac.state === 'suspended') ac.resume();
-    } catch { ac = null; }
+      ac = createSound().context();
+      if (!ac || n.m) return;
+      const m = ac.createGain(); m.gain.value = 0; m.connect(outputOf(ac));
+      const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const noise = ac.createBufferSource(); noise.buffer = buf; noise.loop = true;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2800; bp.Q.value = 0.4;
+      const hiss = ac.createGain(); hiss.gain.value = 0; noise.connect(bp).connect(hiss).connect(m); noise.start();
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+      const voice = ac.createGain(); voice.gain.value = 0; voice.connect(hp).connect(lp).connect(m);
+      const lt = ac.createOscillator(); lt.type = 'triangle'; lt.frequency.value = 196;
+      const ltf = ac.createBiquadFilter(); ltf.type = 'lowpass'; ltf.frequency.value = 900;
+      const ltg = ac.createGain(); ltg.gain.value = 0; lt.connect(ltf).connect(ltg).connect(m); lt.start();
+      const fx = ac.createGain(); fx.connect(m);
+      const dl = ac.createDelay(); dl.delayTime.value = 0.19; const fb = ac.createGain(); fb.gain.value = 0.28; const wet = ac.createGain(); wet.gain.value = 0.2;
+      fx.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(m);
+      n = { m, hiss, voice, lt, ltg, fx, buf, noise };
+    } catch { ac = null; n = {}; }
   }
-  const live = () => on && ac && ac.state === 'running';
+  // After the last sound's tail: the beds stop and leave the context.
+  function later() {
+    clearTimeout(tear);
+    tear = setTimeout(() => { if (on || !n.m) return; try { n.noise.stop(); n.lt.stop(); n.m.disconnect(); } catch {} n = {}; }, 3000);
+  }
+  const live = () => on && ac && n.m && ac.state === 'running';
   const set = (prm, v, tc = 0.08) => prm.setTargetAtTime(v, ac.currentTime, tc);
   const master = (volume) => set(n.m.gain, 0.33 * volume / 0.8, 0.05);
   function tone(f, at, dur, { type = 'sine', peak = 0.2, attack = 0.006, dest = n.fx, glide = 0 } = {}) {
@@ -524,15 +588,15 @@ function createRadio() {
     if (kind !== vKind || vNext < ac.currentTime - 0.5) { vKind = kind; vIdx = 0; vNext = ac.currentTime + 0.05; }
     while (vNext < ac.currentTime + 0.3) { const [f, d, stp, ty, pk] = voiceEvent(kind, text, vIdx++); if (f) tone(f, vNext, d, { type: ty, peak: pk, dest: n.voice, attack: 0.012 }); vNext += stp; }
   }
-  function quiet() { holdOff(); if (!ac) return; for (const k of ['hiss', 'voice', 'ltg']) set(n[k].gain, 0, 0.05); vKind = null; }
+  function quiet() { on = false; holdOff(); if (!ac || !n.m) return; for (const k of ['hiss', 'voice', 'ltg']) set(n[k].gain, 0, 0.05); vKind = null; later(); }
   function holdOff() { if (!hold || !ac) return; const { o, g } = hold, t = ac.currentTime; g.gain.setTargetAtTime(0.0001, t, 0.03); o.stop(t + 0.2); hold = null; }
   return {
     wake, quiet,
     // Every paint: the beds from where you are in the catch.
     frame({ on: o, volume, stage, s, vis, lock, inZ, kind, text }) {
-      on = o;
-      if (!on) return quiet();
-      if (!ac) wake();
+      if (!o) return on && quiet();
+      on = true;
+      if (!n.m) wake();
       if (!live()) return;
       master(volume);
       const hiss = { idle: 0.05, search: 0.05 * (1 - 0.7 * s), lock: 0.035 * (1 - 0.6 * lock), sym: 0.012, logged: 0.008, lost: 0.006 }[stage];
@@ -552,6 +616,6 @@ function createRadio() {
     lost() { holdOff(); if (!live()) return; const t = ac.currentTime; rush(t, 1.1, 3600, 160, 0.22); tone(330, t + 0.05, 1.0, { type: 'triangle', peak: 0.12, glide: 0.33 }); },
     tick() { if (!live()) return; tone(1250, ac.currentTime, 0.05, { peak: 0.045 }); },
     // The ping when a broadcast starts, anywhere but a fight (Tune open or not).
-    cue(volume) { wake(); if (!ac || ac.state !== 'running') return; set(n.m.gain, 0.33 * volume / 0.8, 0.01); const t = ac.currentTime; tone(660, t, 0.25, { peak: 0.06, dest: n.m }); tone(990, t + 0.22, 0.4, { peak: 0.06, dest: n.m }); },
+    cue(volume) { wake(); if (!n.m || ac.state !== 'running') return; set(n.m.gain, 0.33 * volume / 0.8, 0.01); const t = ac.currentTime; tone(660, t, 0.25, { peak: 0.06, dest: n.m }); tone(990, t + 0.22, 0.4, { peak: 0.06, dest: n.m }); if (!on) later(); },
   };
 }
