@@ -910,7 +910,9 @@ test('rebasing: a set piece beside a newer piece of its set runs at that version
 });
 
 test('the spoils name when a set\'s XP pays: Long Haul every kill, the LOWLIGHT Kit the kill after a delivery', () => {
-  const rows = spoilsOf([{ id: 1, type: 'set-xp', message: 'Long Haul: +12 XP.', amount: 12, every: true }, { id: 2, type: 'set-xp', message: 'LOWLIGHT Kit (2): +9 XP.', amount: 9 }]);
-  assert.equal(rows.find((r) => r.label === 'Long Haul').sub, 'every kill');
-  assert.equal(rows.find((r) => r.label === 'LOWLIGHT Kit').sub, 'the kill after a delivery');
+  const rows = spoilsOf([{ id: 1, type: 'set-xp', message: 'Long Haul: +12 XP.', amount: 12, every: true }, { id: 2, type: 'set-xp', message: 'LOWLIGHT Kit (2): +9 XP.', amount: 9 }, { id: 3, type: 'xp', amount: 121, kill: true, message: '+121 XP.' }]);
+  const led = rows.find((r) => r.kind === 'xp').ledger; // the XP row's ledger names each, in the set's colour
+  assert.equal(led.find((l) => l.label === 'Long Haul').sub, 'every kill');
+  assert.equal(led.find((l) => l.label === 'LOWLIGHT Kit').sub, 'after a delivery');
+  assert.deepEqual(led.map((l) => [l.k, l.n]), [['base', 100], ['set', 12], ['set', 9]]);
 });

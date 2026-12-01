@@ -214,7 +214,7 @@ arrived since you last opened its tab (protocols on the Protocols tab), and that
 it held are lost (Visits). The screen holds on the hit for 0.8 s, drops to static with **NO CARRIER** and the server's name, then clears
 onto the map: your signal runs home, HOME's outline draws itself round, and HOME lights with its bar at your Integrity
 (bootfx.mjs `playReboot`; a key skips each). Then the **No carrier** card: the Warm cache's stacks and held XP struck
-through (none, nothing struck); **Reconnection possible in** counts down live, rounded up, the longer of the server's wait and your Integrity
+through (none, nothing struck), the banked pack as one line of chips under them (lost above, kept below); **Reconnection possible in** counts down live, rounded up, the longer of the server's wait and your Integrity
 resting to a connect's need (its tooltip names which holds you); short of what a connect
 needs, a **Restore** button with its credits fills your Integrity there (`restore`, as the top bar's **+**).
 What took you out is one red row with what you took; open it for the **death recap** of the last 6 cycles (recap.mjs):
@@ -1022,14 +1022,21 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
 - **Integrity** (Home) walks in as it is, spent by moves, fights, forcing a vault and bait; an invasion's chip takes it
   too, never below 1. A fight never leaves you with more than you walked into it with. You need a quarter to connect.
 - **Jack out** (`jack out`, or the strip's button): from any room it banks your **pack** (cache credits and code, the
-  vault's files, kill drops; a **Banked** card) and sends you home. Beside Jack out the strip shows the **stake**, the
+  vault's files, kill drops; a **Banked** card, led by the Warm cache's XP filling the XP bar over its ladder, and a
+  runner's cut under Credits) and sends you home. Beside Jack out the strip shows the **stake**, the
   Warm cache, then the amber **Pack** button, which counts its rows (credits summed, each code summed, each item its
   own) and opens the list.
 - **Warm cache** (`visit.mjs` `WARM`): each room you win on a visit adds a stack, up to 10. Each gives **+10% XP** and
   **+5 Scavenge** to everything after it on that visit (room fights, kills, deeds). The Scavenge pays as you go and on
-  the credits a jack out banks; the extra XP is **held** and paid when you jack out (the box shows it after its %).
+  the credits a jack out banks; the extra XP is **held** and paid when you jack out.
   Every connect starts cold; a disconnect loses the stacks, the held XP and the Scavenge on what it banks. The strip's dashed **Warm** box beside Jack out: a ladder of ten bars, lit as
-  rooms are won, then the XP and Scavenge it adds.
+  rooms are won, the XP and Scavenge it adds, then the held XP. A won room's stack flies from the spoils card into the
+  ladder on Continue (the *Spark*). The spoils card ends on a **Warm cache ×N** row with what this fight held (dashed);
+  a fight on a visit shows the held XP and the Pack beside **Your Integrity**. A Warm cache Deadman's Switch kept shows
+  as its ladder under the server's node and on its Connect.
+- **Before you act:** Mapped's XP sits beside **Rooms n/N** (its item and credits in the tooltip); a shut vault's card
+  shows its files. A room's card shows the kill's XP (struck at 0, the cut for each level under you beside it) and,
+  once your pace is known, the cycle a Fast kill must beat.
 - **A disconnect** (Integrity 0 on a run, combat.mjs `disconnect`): home at 1 Integrity with everything the visit paid,
   the pack banked as a jack out banks it (an Install job's item back in your stash). XP, items, credits, code, contract
   steps, rooms cleared and rep all stay. The Warm cache is the one thing lost (its held XP, and its Scavenge on the
@@ -1038,7 +1045,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   its run, 2 min at most (`CONFIG.deathWait`). A jack out mid-fight waits like a disconnect; any other jack out resets
   the count. Connect counts it down, with ☠ and the count. **Deadman's Switch** (a unique, every 90 minutes) turns a
   disconnect into a clean jack out: home at 1, no longer wait, and the Warm cache kept for your next
-  visit to that server.
+  visit to that server. Its stash tile and datasheet show a ring and the minutes until it rearms, or *armed*.
 - **Home while out:** an invader at HOME chips your run's Integrity (never below 1); you can't intercept it from a
   run. The run's strip shows a quiet **HOME** mark with its rate, the rule and its leave clock in the tooltip.
 - **Contracts ready:** a yellow ✓ by Mail on the top bar.
@@ -1405,15 +1412,23 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   Mapped), **Intel** (decodes, boards, sweeps), **Building** (Root levels, a held server's respawned rooms) and
   **Trading**. The first XP of a kind other than fighting that you haven't earned in 20 minutes of play pays half again,
   at most a kill times the deed scale (*FRESH*). Gains under half a kill never count. Contracts count as the activity
-  behind them. The spoils show it as its kind's bonus (*Intel bonus +40 XP*).
+  behind them. The Level chip's hover card shows this level's XP by kind and an amber +50% on each kind whose Fresh is
+  ready.
+- **The ledger:** a card's XP row is the total; under it, what it's made of: the kill (or the deed), then each bonus
+  by name (Read, an objective, Orphan, Fast kill, Hot strain, Rested, a set's, Fresh, Clear table, a decode), a loot
+  roll it added in amber, and a crew's split. A won fight's card also gets a row per part researched, its bar filling
+  toward its next tier.
+- **A crew splits a kill's XP** (`PARTY_XP`): each gets the kill over the party's size, plus a tenth for each extra
+  member (55% each for a pair). The hire card shows it as a third Pay chip.
 - **Rested** (WoW's rule) comes only from time logged off: 5% of a level every 8 hours, up to 1.5 levels
   (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row). The Level chip's XP hairline shows it
-  as a dim teal band past the fill with a tick where it ends (capped at the level's end); the chip's tooltip gives the
-  rule and what's banked. Back after half an hour or more, one line says what it banked, the retainer's pay joined
-  to it (`invasion.mjs rest`, *Back after 14 h: 412 Rested XP waits to double what
-  your kills earn; Halcyon retainer +160 credits.*).
+  as a dim teal band past the fill with a tick where it ends (capped at the level's end). The first kill it pays lights
+  its ledger line teal and wick names it. Back after half an hour or more, a **Back** card at load says what the time
+  away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them) and each transfer that
+  landed; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
 - **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level runs hot: +50% XP from it, on
-  the pager with the time left in its window.
+  the pager with the time left in its window, and as an amber timer row over the map's threat rail and over a server's
+  Contracts (a phone: a chip).
 
 ### The level-up
 
@@ -2416,7 +2431,7 @@ large; `SIZE`), times the **level curve** at the level it was posted (`MAIL.xp`:
 | Kill | N kills of a family anywhere (or anything in SPRAWL-00), no more than 4 levels under the level it was posted at; a protocol it pays rolls at the kills' average level | — |
 | Grind | Many kills of one family (12, +2 every 5 levels) | 3 |
 | Bounty | Kill the virus in one room on a traced server within 3 levels of yours: an elite room, or a room holding a ★ rare spawn (one comes first when standing; 60 + 9L credits, +7 rep and an item). Nothing is spawned for it: the room is marked on the map, and a taken bounty waits through a reboot. A rare one's offer goes if the rare does. The story's (claimjack, *Page nine*) are a named process in SPRAWL-00 | — |
-| Strain | N kills of one strain at your level. Every fifth strain contract in a row pays double and rolls for its trophy; dropping one resets the streak (RuneScape's Slayer) | 7 |
+| Strain | N kills of one strain at your level. Every fifth strain contract in a row pays double and rolls for its trophy; dropping one resets the streak (RuneScape's Slayer); its card shows the streak as five pips, Drop the reset | 7 |
 | Materials | You have the code in stock (it's handed over) | — |
 | Rooms | Clear N rooms you haven't cleared before on a server | — |
 | Map | Map a traced server | — |
@@ -2552,7 +2567,10 @@ first.
   (*Events*), and never moves on its own. Everyone starts at 10
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
-  the same way, never under 1. A feud has no ripple: it never costs rep with anyone.
+  the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
+  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card, and a supply order's card,
+  show a row for every faction it moved, a crossed tier named. A tier up waits at the hub marked New (its tier tag, a
+  dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing
   with your rep, and its menu as tokens). Each choice opens a window beside it: **Market**, **Shop** (Shops), **Work**, **Commission**, **Receipts** (at your commission's hub, while you keep one), **Their
   servers**.
@@ -2646,7 +2664,7 @@ logged-on time after level 5 (a new character: each kind once its trigger has ha
 network: no invasions, no tracing, no takeover. Gear drops on it as anywhere. Built: the Settlement run, the Rack pull
 and a runner's trade, in turn. A runner's trade has no clock and stands beside the others, one at a time.
 
-- **The Settlement run.** A crew (TOLLGATE, SWARMLINE or PALEMASK; the floor's holder when it's one) bolts a rig
+- **The Settlement run.** (The first one gets a wick tip at its card: the lock, the prize, the cost.) A crew (TOLLGATE, SWARMLINE or PALEMASK; the floor's holder when it's one) bolts a rig
   (`TOLLGATE-RIG-31`) beside a server you've located on your floor, at your level + 2 or under and among the three
   nearest your level, at that server's level. It's locking a living institution's settlement run as it passes that
   server: the Tenements Board on floor 1 (Halcyon's), Harrow Street Credit Union on 2 (LANTERN's), Corvid Exchange on 3
@@ -2702,7 +2720,7 @@ Each band grows from its edge to its end:
 | XP | Orphan kills +25% | Break-ins and Intel +25% |
 | Gear | Trash rolls a white or blue up to 1.5× as often | Blue and yellow odds up to ×1.4 on elites, ★ rare spawns and vaults |
 
-The header shows it as *Process table N%*; its tooltip draws the bar from 70% to 95% with the count's tick, the band's effects as rows, and what fills and empties it.
+The header shows it as *Process table N%*, the band's name beside the count while it's in one (*79% CLEAR*; a phone's label says *Clear band*), sliding out with News on the crossing; its tooltip draws the bar from 70% to 95% with the count's tick, the band's effects as rows, and what fills and empties it.
 
 ## The scanner
 
@@ -2809,7 +2827,8 @@ it is and what it pays (`invasions` in the terminal).
   nothing chips while you fight.
 - **Daemons** drop only from invasions, one roll per invasion stopped (`DAEMON_DROP`): **35%** your kill at HOME,
   **50%** on its road, a **capture** always; each stop without one adds 5%.
-- **Streak:** invasions stopped in a row pay 10% more each, up to +50%. One that leaves HOME unpaid ends it.
+- **Streak:** invasions stopped in a row pay 10% more each, up to +50%. One that leaves HOME unpaid ends it. The
+  invasion's card shows it as a row under Bounty: a pip a stop and its share.
 - **Captures** (a champion you kill): a sure daemon, and 10% (+5% a capture without one) at one of the
   **invasion-only uniques** (Tripwire, Honeynet, Sinkhole), one you lack first; a Listening Post works on them.
 
@@ -2910,7 +2929,8 @@ no attaching, detaching or memory pips.
 - **The runner card**: a lone diamond on the map, a row of a counted one's list or a Rail row opens it beside them
   (where it last was when the map doesn't draw them). Its head (the *Badge*): their ASCII bust (from the handle), faction,
   handle, class and level, and the Tier bar; hovering a diamond shows the Badge alone. Then Traits (temperament first), Now (→ a server and its time, or
-  Busy with when they're free), After (their trade); their latest #net line; **Hire**, off with the reason (or the
+  Busy with when they're free), After (their trade), **Leaves** (a ring of their stay draining, the minutes left and
+  about when they're back: runners take turns on the net, on logged-on time); their latest #net line; **Hire**, off with the reason (or the
   clock) until you can.
 - **Hiring** (`hire <runner> [preset]`, anyone on your net, three at most; a new character once a runner you helped has offered, an older save from level 5): the crew card shows Pay as two
   icons, a fee once (20 credits a level, a quarter more a trait and a ★; a Stranger ×2, Known ×1.5, Friend ×1, Close
@@ -2974,7 +2994,8 @@ props, boots, prompts, cursors and the house's furniture. None changes a number.
 - **Checked cheaply:** every second, only the ones not yet earned, each a look at state the game already keeps; what
   only a fight knows is noted as the fight ends. A loss counts for nothing. Nothing is time-limited or missable.
 - **Earning one** is a quiet pager line and a #net line naming it (and the title it brings), and a sound that grows
-  with its points.
+  with its points. The line shows what it brought as chips, which fly to the Rig tab: Rig counts them **New**, and
+  each of its tabs its own, until you open that tab.
 - **The page:** Rig → **Achievements** (`achievements`): the categories down the left with their bars, *Summary*
   first; each achievement's points on a medal, its bar while under way, what it brings shown as itself, and once earned
   the date and **Pin** (up to three on your card; `achieve pin|unpin <name>`). Its rule shows under its name. Four are

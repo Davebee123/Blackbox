@@ -140,6 +140,7 @@ hooks.crewEngage = (s) => {
   // A bigger party: tougher parts.
   e.party = 1 + mates.filter((m) => !m.helper).length; // for the XP split (combat.mjs payKill); a runner you help takes none
   e.guests = mates.filter((m) => m.guest && !m.helper).map((m) => m.who); // drop-ins earn by their damage (payKill)
+  e.splitWith = mates.filter((m) => !m.helper).map((m) => m.who); // who the kill's XP is split with (the spoils card's Split line)
   e.runners = mates.filter((m) => m.helper).length; // runners you helped (never a solo win: achievements.mjs)
   // An elite is already sized for a crew, so it doesn't grow with it.
   // A crew boss (raid.mjs) is sized for four: a smaller crew gets a smaller one.

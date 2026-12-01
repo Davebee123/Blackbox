@@ -196,6 +196,23 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     F minor pattern on a cold FM piano, rewritten a note at a time), GLASSJAW *Sealed bid* (5/4, a glass offer climbing a
     semitone a bar until sold), Kestrel *Rent roll* (a D minor lament procession in 3/4), LANTERN *Every name* (a toll for
     each name read), NULL CHOIR *Next floor* (a techno party through the wall, a door opening onto it).
+  - legibility (round 8, legible.css): a won room's Warm stack the *Spark* (a rung flies off the spoils card into the
+    ladder, the numbers count up, the box flares; the held number reads *N XP*); the fight's stake *In the bar's head*
+    (the held XP dashed and the Pack beside Your Integrity); the spoils card's *Held row* (Mapped's XP and credits lead,
+    Warm cache ×N ends it, dashed); the visit's end *Bar and chips* (Banked opens on the XP bar filling over the ladder;
+    No carrier keeps the pack as chips under the struck cache); *On the screen* (Mapped's XP beside Rooms, a vault's
+    files on its card, a kept cache's ladder on the node and Connect); the XP row's *Ledger* (the kill, then each bonus
+    by name down a hairline, a loot roll in amber; deed cards too); crew cost *Shares* (an XP Pay chip, a split line,
+    the cut under Credits); a kill's worth *On the card* (its XP, struck at 0, and the Fast kill's cycle); the Level
+    chip's *Chip card* (this level's XP by kind, Fresh ready in amber); research *On the card* (a row a part, its bar
+    filling); rep paid as *Rows* (a row a faction moved, a crossed tier named, its pip turning); a new tier *At the hub*
+    and the *Struck list* (New on the tier tag, Shop and column; list prices struck); *Ripple chips* and the *Streak row*
+    before you take; INIT's band as the *Header word*; the invasion's *Streak row*; back from away the *Card* (Rested,
+    the retainer's hours as cells to its 8 h max, each transfer); Rested *At the kill* (its first ledger line teal, wick
+    names it); the hot strain *On the rail* (an amber timer row over the threats and a server's Contracts, a phone
+    chip); clocks *On the thing* (a ring and minutes on Deadman's Switch, a Leaves row on the runner card); unlocks
+    *Delivered* (an achievement's rewards fly from its line to Rig, which counts them New); the first Settlement run's
+    *wick*;
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

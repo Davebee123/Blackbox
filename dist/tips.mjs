@@ -8,6 +8,7 @@
 // sit clear of this container, so the thing it explains stays in view) · clear (optional: what else it never covers,
 // the buttons it names; app.js placeTip).
 import { keyMap } from './combat.mjs';
+import { AUTHORS } from './authors.mjs';
 import { ARCHETYPES, SYNC } from './data.mjs';
 import { GENES } from './genes.mjs';
 import { rivalOf, wickLine } from './rivals.mjs';
@@ -62,6 +63,10 @@ export const TIPS = [
   { id: 'protocol-load', page: 'loadout', at: '.inv-btn.load:not([disabled])', text: 'hit load. every protocol you load adds its stats to yours, every fight.' },
   { id: 'top-up', page: '*', at: '#meter-integrity .meter-buy', text: 'integrity refills on its own at home, and the clock says how long. hit + to restore it now with credits.' },
   { id: 'routines', page: '*', at: '.modules [data-module="loadout"]', when: (s, m) => m !== 'loadout' && hackerLevel(s) >= 5, text: 'from level 5, when the timer runs out, your program moves for you. set it up on loadout → program.' },
+  // Rested, taught at the first kill it pays (the picked *At the kill*): its ledger line lit teal on the spoils card.
+  { id: 'rested', page: '*', at: '#spoils .x-li.k-rested', text: 'that teal line is rested. time logged off banks xp, and each kill pays double until it runs out. it never runs out while you\'re away.' },
+  // The first Settlement run on the map (the picked *wick*): the lock, the prize, the cost.
+  { id: 'settle', page: 'map', at: '.site-card.hot .evc-site', lead: (s) => { const l = (s.locations || []).find((x) => x.site?.kind === 'rig' && x.site.state === 'up'); return l ? `${(AUTHORS[l.site.crew]?.name || 'a crew').toLowerCase()} is locking a settlement run.` : ''; }, text: 'break the lock in the rig\'s core before the clock ends and the exploits are yours. if it lands, its trades go orphan and the process table fills.' },
   { id: 'level', page: '*', at: '#whoami', urgent: true, when: (s) => hackerLevel(s) >= 2, text: 'that\'s you: your handle, your class and its level. each level to 6 makes you 6% stronger. past that your gear carries you, and some levels unlock new skills.' },
 
   // ---------- map ----------

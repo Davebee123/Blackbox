@@ -128,7 +128,7 @@ export function tickNetwork(s, now = Date.now()) {
 // Rested (RESTED in data.mjs): safe time away banks a share of the level you're on, up to the cap. Back from half an
 // hour or more, one line says what it banked; the retainer's pay joins it (mail.mjs tickMail, s.backId).
 export const BACK_MS = 30 * 60000;
-const awayText = (ms) => { const t = Math.round(ms / 60000), h = Math.round(ms / 3600000); return t < 60 ? `${t} min` : h < 48 ? `${h} h` : `${Math.floor(h / 24)} d ${h % 24} h`; };
+export const awayText = (ms) => { const t = Math.round(ms / 60000), h = Math.round(ms / 3600000); return t < 60 ? `${t} min` : h < 48 ? `${h} h` : `${Math.floor(h / 24)} d ${h % 24} h`; };
 function rest(s, ms) {
   if (ms <= 0) return;
   const L = hackerLevel(s), cap = restedCap(L), was = s.rested || 0;

@@ -1,0 +1,182 @@
+/* Legibility (round 8): what you gain and lose, seen at its moment. Amber is loot and what you carry; teal only you. */
+
+/* ---- The XP row's *Ledger* (view.mjs xpLedger): what the total is made of, down a hairline ---- */
+.x-led { list-style: none; margin: -3px 0 9px 7px; padding: 0 0 0 12px; border-left: 1px solid var(--line-strong); display: grid; gap: 1px; }
+.x-li { display: flex; align-items: center; gap: 8px; font: 500 11px/18px var(--mono); color: var(--muted); opacity: 0; animation: sp-line 0.3s ease-out forwards; animation-delay: calc(var(--j) * 90ms + 520ms); }
+.x-li .x-gi { width: 12px; height: 12px; flex: none; }
+.x-li .x-l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x-li small { color: var(--dim); font-size: 10px; }
+.x-li b { font: 600 11px var(--mono); color: var(--next); font-variant-numeric: tabular-nums; min-width: 4ch; text-align: right; }
+.x-li.k-base b, .x-li b.m { color: var(--muted); }
+.x-li.k-set, .x-li.k-set b { color: var(--r-set); }
+.x-li.k-rested.first, .x-li.k-rested.first b { color: var(--you); } /* the first kill Rested pays: lit teal (tips.mjs wick names it) */
+.x-roll { display: inline-flex; align-items: center; gap: 2px; color: var(--amber); font: 600 10px var(--mono); }
+.sp-rows .x-wrap { list-style: none; padding: 0; margin: 0; }
+.sp-rows .x-wrap .x-led { margin: 2px 0 4px 9px; }
+
+/* ---- The Warm cache's held XP (the strip's dashed box): the spoils card's last row, the fight's bar head ---- */
+.held-q { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: 1px dashed var(--line-strong); border-radius: 2px; font: 600 12px var(--mono); color: var(--amber); white-space: nowrap; }
+.held-q .glyph { width: 12px; height: 12px; }
+.sp-row.k-held .sp-t em { font-style: normal; color: var(--muted); margin-left: 4px; }
+.sp-row.k-held .sp-ico { color: var(--amber); }
+.sp-row.k-credits .sp-ico { color: var(--amber-soft); }
+/* A ring flashes once on the held box as its row lands (Bonus plays with it: app.js rowVoice). */
+.held-q { position: relative; }
+.sp-row.k-held .held-q::after { content: ''; position: absolute; inset: -3px; border: 1px solid var(--amber); border-radius: 3px; opacity: 0; pointer-events: none; animation: x-ring 0.7s ease-out both; animation-delay: calc(var(--i) * 110ms + 560ms); }
+@keyframes x-ring { from { opacity: 0.95; transform: scale(1); } to { opacity: 0; transform: scale(1.18, 1.5); } }
+
+/* ---- The stake in a fight (the picked *In the bar's head*): held XP and the Pack beside Your Integrity ---- */
+.bar-top .stake-in, .stake-in i { font-style: normal; }
+.bar-top .stake-in { position: relative; display: inline-flex; align-items: center; gap: 8px; margin-left: 12px; vertical-align: 1px; }
+.stake-in.ringed::after { content: ''; position: absolute; inset: -3px; border: 1px solid var(--amber); border-radius: 3px; pointer-events: none; opacity: 0; animation: x-ring 0.7s ease-out 0.7s both; } /* once, as the fight's HUD arrives (app.js) */
+.bar-top .stake-in .held-q { height: 18px; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.bar-top .stake-in .glyph { margin: 0; }
+.packchip { display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; height: 18px; border-radius: 2px; background: var(--amber); color: #0a0703; font: 700 12px var(--mono); letter-spacing: 0; text-transform: none; }
+.packchip .glyph { width: 13px; height: 13px; }
+@keyframes x-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+[data-form='phone'] body.ph-fight .hud .stake-in { gap: 4px; margin-left: 6px; }
+[data-form='phone'] body.ph-fight .hud .stake-in .held-q { height: 16px; padding: 0 3px; font-size: 11px; }
+[data-form='phone'] body.ph-fight .hud .stake-in .packchip { height: 16px; padding: 0 3px; font-size: 11px; }
+[data-form='phone'] body.ph-fight .hud .stake-in .glyph { width: 11px; height: 11px; }
+
+/* ---- The strip: the held XP as XP (the *Spark*), Mapped's XP beside Rooms (*On the screen*) ---- */
+.fp-warm b small.w-unit { margin-left: 3px; font: 600 10px var(--mono); letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+.fp-warm .fp-ladder i { transform-origin: 50% 100%; }
+.fp-prog .rw { display: inline-flex; align-items: center; gap: 3px; padding: 0 2px; font: 600 11px var(--mono); color: var(--amber); opacity: 0.9; }
+.fp-prog .rw .glyph { width: 12px; height: 12px; }
+.x-spark { position: fixed; left: 0; top: 0; width: 5px; height: 14px; background: var(--amber); box-shadow: 0 0 8px rgba(241, 185, 47, 0.8); z-index: 80; border-radius: 1px; pointer-events: none; }
+.fp-warm.x-flare { position: relative; }
+.fp-warm.x-flare::after { content: ''; position: absolute; inset: -3px; border: 1px solid var(--amber); border-radius: 3px; pointer-events: none; opacity: 0; animation: x-ring 0.7s ease-out both; }
+[data-form='phone'] body.ph-rooms #page-view .fp-warm:has(.w-h2) > b.w-sc { display: none; } /* a phone: the held XP takes the Scavenge's place, which its tooltip keeps */
+
+/* ---- Where the visit ends (the picked *Bar and chips*): Banked's Warm ladder, No carrier's kept line ---- */
+.sp-heldline.warmtag { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px 22px; font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); opacity: 0; animation: sp-line 0.34s ease-out 0.3s forwards; }
+.mini-ladder { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.mini-ladder i { width: 3px; background: var(--amber); opacity: 0.18; }
+.mini-ladder i.on { opacity: 1; }
+.rs.kept { margin-top: -4px; }
+.rs-kept { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-kept > span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font: 600 12px var(--mono); color: var(--amber); border: 1px solid var(--line-strong); border-radius: 2px; text-decoration: none; }
+.rs-kept > span .glyph { width: 13px; height: 13px; }
+.rs-kept > .k-lead { padding: 2px 0; border: 0; color: var(--muted); }
+
+/* ---- Know what it pays (the picked *On the screen*): the kept Warm cache on the server's node and its Connect; a vault's files ---- */
+.warm-carry { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font: 600 11px var(--mono); color: var(--amber); }
+.warm-carry .fp-ladder { display: inline-flex; align-items: flex-end; gap: 1px; height: 9px; }
+.warm-carry .fp-ladder i { width: 2px; background: var(--amber); opacity: 0.2; }
+.warm-carry .fp-ladder i.on { opacity: 1; }
+.btn.primary .warm-carry { color: inherit; }
+.btn.primary .warm-carry .fp-ladder i { background: currentColor; }
+.sv-warm rect { fill: var(--amber); opacity: 0.2; }
+.sv-warm rect.on { opacity: 1; }
+.sv-warm text { font: 600 7px var(--mono); fill: var(--amber); }
+.pay-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.pay-row .rw { display: inline-flex; align-items: center; gap: 3px; font: 600 12px var(--mono); color: var(--amber); }
+.pay-row .rw .glyph { width: 13px; height: 13px; }
+
+/* ---- What a kill will pay (the picked *On the card*): its XP and the Fast kill's cycle on the room card ---- */
+.x-worth { display: flex; gap: 12px; align-items: center; margin: 8px 0 0; }
+.x-worth .rw { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
+.x-worth .glyph { width: 14px; height: 14px; }
+.x-worth .rw b { font: 600 13px var(--mono); }
+.x-worth .x-xp { color: var(--next); }
+.x-worth .x-xp.none { color: #8a8174; }
+.x-worth .x-xp.none b { text-decoration: line-through; text-decoration-thickness: 1px; }
+.x-worth small { font: 10px var(--mono); color: var(--dim); }
+.x-worth .x-par { color: var(--muted); }
+/* The hire card's XP share: a third Pay chip (the picked *Shares*) */
+
+/* ---- Where XP came from (the picked *Chip card*): the Level chip's hover card ---- */
+.x-card-host { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }
+.x-card { width: 300px; padding: 10px 12px; background: rgba(10, 8, 5, 0.97); border: 1px solid var(--line-strong); border-top: 2px solid var(--amber); border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); font: 12px/1.4 var(--sans); color: var(--text); animation: x-fade 0.15s ease-out both; }
+@keyframes x-fade { from { opacity: 0; } to { opacity: 1; } }
+.x-card > b { display: block; font: 600 12px var(--mono); color: var(--amber); }
+.x-card .x-kind { display: block; color: var(--muted); margin-bottom: 6px; }
+.x-card .glyph { width: 13px; height: 13px; flex: none; }
+.x-lvbar { display: flex; align-items: center; gap: 8px; font: 600 11px var(--mono); color: var(--next); margin-bottom: 8px; }
+.x-lvbar i { flex: 1; height: 4px; background: rgba(255, 216, 92, 0.12); position: relative; }
+.x-lvbar i::after { content: ''; position: absolute; inset: 0; width: var(--f); background: var(--next); }
+.x-mix { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: grid; gap: 3px; }
+.x-mix li { display: grid; grid-template-columns: 14px 76px 1fr 34px 46px; align-items: center; gap: 6px; font: 500 11px var(--mono); color: var(--muted); }
+.x-mix li .x-b { height: 4px; background: rgba(255, 216, 92, 0.1); position: relative; }
+.x-mix li .x-b::after { content: ''; position: absolute; inset: 0; width: var(--f); background: var(--next); opacity: 0.8; }
+.x-mix li > em { font-style: normal; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.x-fr { justify-self: end; display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; height: 15px; border: 1px solid var(--amber); border-radius: 2px; font: 600 10px var(--mono); color: var(--amber); }
+.x-fr.off { border-color: transparent; color: var(--dim); }
+.x-card .tt-ans { display: block; margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+
+/* ---- Rep paid (the picked *Rows*): a row a faction moved, the giver first; a crossed tier's pip turns ---- */
+.sp-row.rr .rpips { margin-left: auto; margin-right: 8px; }
+.sp-row.rr .rpips i { position: relative; }
+.sp-row.rr.rip { padding-top: 2px; padding-bottom: 2px; font-size: 11px; }
+.sp-row.rr.rip .sp-qty { font-size: 12px; }
+.sp-row.rr.rip .rpips i { width: 8px; height: 5px; }
+.rr-tier { color: var(--muted); }
+.rr-tier b { color: var(--fc); font-weight: 600; opacity: 0; animation: x-fade 0.3s ease-out both; animation-delay: calc(var(--i) * 110ms + 680ms); }
+.rr-new { font-style: normal; margin-left: 6px; font: 600 10px var(--mono); color: var(--fc); opacity: 0; animation: x-fade 0.3s ease-out both; animation-delay: calc(var(--i) * 110ms + 680ms); }
+.rr.cross .rpips i.turn::after { content: ''; position: absolute; inset: -1px; opacity: 0; animation: x-pip 0.38s ease-out both; animation-delay: calc(var(--i) * 110ms + 680ms); }
+.rr.cross.up .rpips i.turn::after { background: var(--fc); }
+.rr.cross.down .rpips i.turn::after { background: #0a0703; }
+@keyframes x-pip { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
+
+/* ---- Before you take (the picked *Ripple chips · Streak row*) ---- */
+.rw-sep { width: 1px; align-self: stretch; margin: 2px 2px; background: var(--line); }
+.rw.rip { padding: 2px 6px; gap: 3px; border-color: color-mix(in srgb, var(--fc) 30%, transparent); background: transparent; }
+.rw.rip .glyph { width: 12px; height: 12px; color: var(--fc); }
+.rw.rip b { font: 600 12px var(--mono); color: var(--fc); }
+.rw.rip i { font-style: normal; font-size: 9px; color: var(--fc); }
+.streak-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.stk-pips { display: inline-flex; gap: 3px; }
+.stk-pips i { width: 10px; height: 7px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.3); }
+.stk-pips i.on { background: var(--bright); border-color: var(--bright); }
+.stk-pips i.x2 { border-color: var(--amber); }
+.stk-pips i.x2.on { background: var(--amber); }
+.stk-x { font: 700 11px var(--mono); color: var(--amber); letter-spacing: 0; }
+.drop-cost { margin-left: 6px; font: 11px var(--mono); color: var(--muted); text-transform: none; letter-spacing: 0; }
+.stk-pips.inv i { width: 12px; }
+
+/* ---- Into a band (the picked *Header word*): the band's name beside INIT's count ---- */
+.band-word { margin-left: 6px; padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 2px; font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--bright); }
+[data-form='phone'] .meter-table .meter-label[data-band]:not([data-band='']) { font-size: 0; }
+[data-form='phone'] .meter-table .meter-label[data-band]:not([data-band=''])::after { content: attr(data-band); font-size: var(--ph-small, 11px); font-weight: 600; color: var(--bright); }
+[data-form='phone'] .meter-table .band-word { display: none; }
+
+/* ---- A new tier (the picked *At the hub · Struck list*) ---- */
+.hub-motd .tag.tier-new { color: var(--fc); border-color: var(--fc); }
+.new-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 8px; vertical-align: 1px; }
+.shop-col.is-new .shop-tier { position: relative; }
+.new-tag { margin-left: 6px; font: 600 9px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--amber); }
+.price s.list { font-size: 0.82em; color: var(--dim); margin-right: 6px; text-decoration-thickness: 1px; }
+
+/* ---- Back from away (the picked *Card*): the retainer's hours as cells, lit as far as it built ---- */
+.bk-hours { display: inline-flex; gap: 2px; margin-right: 6px; vertical-align: middle; }
+.bk-hours i { width: 5px; height: 7px; background: var(--amber); opacity: 0.9; }
+.bk-hours i.off { background: none; border: 1px solid rgba(241, 185, 47, 0.35); opacity: 1; }
+
+/* ---- Hot strain (the picked *On the rail*): its own timer row in amber, a reward ---- */
+.tr-row.hs { border-left-color: var(--amber); }
+.tr-row.hs > .glyph, .tr-row.hs .tr-t { color: var(--amber); }
+.tr-row.hs .tr-bar i { background: var(--amber); }
+.tr-row.hs .tr-txt small { color: var(--muted); }
+.tr-row.hs .tr-txt small .glyph { width: 11px; height: 11px; vertical-align: -1px; }
+.threat-rail.hs-rail { margin-bottom: 8px; }
+.fp-ctrack .threat-rail.hs-rail { margin: 0 0 8px; }
+.ph-chip.hs { color: var(--amber); border-color: rgba(241, 185, 47, 0.55); }
+.ph-chip.hs small { color: var(--muted); }
+
+/* ---- Clocks you can't see (the picked *On the thing*): a ring and the minutes ---- */
+.cool-ring { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font: 600 11px var(--mono); color: var(--amber); white-space: nowrap; }
+.cool-ring svg { width: 14px; height: 14px; }
+.cool-ring .bg { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+.cool-ring .fg { fill: none; stroke: var(--amber); stroke-width: 2; }
+.cool-ring.armed { color: var(--muted); }
+.silk-cool { margin: 4px 0 0; }
+.silk-cool .cool-ring { margin-left: 0; }
+.rc-back { margin-left: 8px; color: var(--muted); }
+
+/* ---- What landed (the picked *Delivered*): an achievement's rewards on its line, flying to the Rig tab ---- */
+.ul-gets { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-left: 6px; }
+.ul-get { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; height: 16px; border: 1px solid rgba(241, 185, 47, 0.4); border-radius: 2px; font: 600 10px/1 var(--mono); color: var(--amber); white-space: nowrap; }
+.ul-get .glyph { width: 11px; height: 11px; }
+.ul-fly { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }
+.ltab-n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 6px; border-radius: 8px; background: var(--you); color: var(--bg); font: 600 10px/16px var(--mono); text-align: center; vertical-align: middle; }

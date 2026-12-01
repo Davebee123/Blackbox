@@ -24,8 +24,10 @@ export function holdWarm(s, extra) {
   return true;
 }
 export const heldOf = (s) => s?._held ?? ((s?.rooms?.at && s.rooms.visit?.held) || 0); // _held: a co-op guest's view (coop.mjs viewOf)
-// A room won: one more stack (floorplan.mjs roomEnd, after the room's own pay).
-export const warmUp = (R) => { if (R?.world && R.visit) R.visit.warm = Math.min(WARM.max, (R.visit.warm || 0) + 1); };
+// A room won: one more stack (floorplan.mjs roomEnd, after the room's own pay). True when it grew (the Spark: app.js).
+export const warmUp = (R) => { if (!(R?.world && R.visit) || (R.visit.warm || 0) >= WARM.max) return false; R.visit.warm = (R.visit.warm || 0) + 1; return true; };
+// The Warm cache's ladder: a rung a stack, lit amber as rooms are won (the strip, the fight's spoils, Banked, a server's node).
+export const ladderHtml = (n, cls = 'fp-ladder', H = 9) => `<span class="${cls}" aria-hidden="true">${Array.from({ length: WARM.max }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="height:${4 + Math.round((i * H) / (WARM.max - 1))}px"></i>`).join('')}</span>`;
 
 // A save from before Phase 6 (demo-plan.md) carries the visit's snap on its run (s.run.snap): it goes, keyed on the field.
 export function snapRestore(s) { if (s?.run && 'snap' in s.run) delete s.run.snap; return s; }

@@ -290,14 +290,14 @@ test('Warm cache: each room won on a visit adds +10% XP and +5 Scavenge to what 
   const html = roomsMarkup(s);
   assert.match(html, /<span class="lbl">Warm<\/span>/);
   assert.equal((html.match(/<i class="on"/g) || []).length, 6, 'six bars of ten lit');
-  assert.match(html, /\+60%(<small class="fp-held">[^<]*<\/small>)?<\/b>/); assert.match(html, /\+30<\/b>/);
+  assert.match(html, /\+<span class="w-pn">60<\/span>%<\/b>/); assert.match(html, /\+<span class="w-sn">30<\/span><\/b>/); // in spans the Spark counts up (app.js warmSpark)
   assert.match(html, /6 rooms: \+60% XP, \+30 Scavenge\./, 'the tooltip\'s answer');
   assert.doesNotMatch(html, /class="pbar"/, 'Rooms: no bar');
   const btnB = html.match(/data-fp-pack[^>]*>(?:<svg[\s\S]*?<\/svg>)<b>(\d+)<\/b>/);
   assert.equal(Number(btnB?.[1]), 2, 'the Pack: credits summed into one row, the code into another');
   const held = s.rooms.visit.held, xpOut = hackerOf(s).xp, lvOut = hackerOf(s).level;
   assert.ok(held > 0);
-  assert.match(html, /XP held\./);
+  assert.match(html, /XP held\./); assert.match(html, new RegExp(`class="w-hn">${held}</span><small class="w-unit">XP</small>`), 'the held number reads as XP (the picked *Spark*)');
   const cr0 = s.server.credits, gear = scavengeOf(s) - WARM.scavenge * 6;
   play(s, 'jack out');
   assert.ok(hackerOf(s).level > lvOut || hackerOf(s).xp === xpOut + held, 'the jack out pays what it held');

@@ -716,6 +716,7 @@ export function bank(s, loc, why = '', lost = false) {
   if (clean) credits += Math.round(credits * TRACE.cleanCredits);
   // Hired runners take their cut (runners.mjs cutOf), each of what the run banks.
   const cuts = (s.crewSim || []).filter((x) => x.runner && runnerOf(s, x.name)).map((x) => [x.name, Math.round(credits * cutOf(runnerOf(s, x.name)))]).filter(([, n]) => n > 0);
+  const gross = credits;
   for (const [h, n] of cuts) { credits -= n; emit(s, 'info', `${h}'s cut: ${n} credits.`, { runner: h, cut: n }); }
   s.server.credits += credits;
   const items = pack.filter((f) => f.kind === 'item').map((f) => f.item);
@@ -733,7 +734,9 @@ export function bank(s, loc, why = '', lost = false) {
     if (s.gate && s.encounter?.phase !== 'alert') { s.encounter = s.gate; s.gate = null; }
   }
   // The card: credits as one row (after Scavenge), everything else as it came.
-  const banked = [...(credits ? [packGain({ kind: 'credits' }, credits)] : []), ...pack.filter((f) => f.kind !== 'credits' && f.kind !== 'code').map((f) => packGain(f)), ...Object.entries(code).map(([material, amount]) => packGain({ kind: 'code', material, amount }))];
+  // A runner's cut shows under Credits (the picked *Shares*): what the run banked, less each cut.
+  const cutRow = (row) => (cuts.length ? { ...row, sub: `${gross} − ${cuts.map(([h, n]) => `${n} ${h}’s cut`).join(' − ')}`, title: `Credits\nBanked\n${cuts.map(([h]) => h).join(' and ')} take${cuts.length === 1 ? 's' : ''} a share of the credits each run banks while they're with you. Items and code stay yours.\n▸ ${cuts.map(([h, n]) => `${n} of ${gross} to ${h}`).join(', ')}.` } : row);
+  const banked = [...(credits ? [cutRow(packGain({ kind: 'credits' }, credits))] : []), ...pack.filter((f) => f.kind !== 'credits' && f.kind !== 'code').map((f) => packGain(f)), ...Object.entries(code).map(([material, amount]) => packGain({ kind: 'code', material, amount }))];
   const said = [credits ? credits + ' credits' : '', ...items, ...gear.map((f) => itemLabel(f.item)), ...Object.entries(code).map(([m, n]) => `${n} ${MATERIALS[m].name}`), ...pack.filter((f) => f.kind === 'deeper').map(() => 'a trace record'), ...pack.filter((f) => f.kind === 'harvester').map((f) => harvesterName(f.harvester)), ...pack.filter((f) => f.kind === 'filter').map((f) => f.filter.name), ...pack.filter((f) => f.kind === 'contract' || f.kind === 'route').map((f) => f.label)].filter(Boolean).join(', ');
   if (!lost) emit(s, 'jacked-out', `${why ? why + ' ' : ''}JACKED OUT of ${loc.name}. Banked: ${pack.length ? said : 'nothing'}.`, { gains: banked, out: loc.id });
   if (!lost) openUp(s, 'blips'); // the first jack out (progression.mjs)

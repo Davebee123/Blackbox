@@ -622,6 +622,7 @@ FP.WORLD.view = {
   fightNote: (s, room) => { const sp = room.wild ? spawnOf(s, room) : null, line = arcChallenge(s, locOf(s), room); return line ? line : sp?.bounty ? 'A named target: a contract wants it.' : sp?.boss && BOSSES[sp.boss]?.raid ? 'A crew boss, sized for your crew.' : room.kind === 'core' && s.rooms.type === 'server' ? 'Beat it and the server is yours.' : ''; },
   vaultLeft: (s, room) => { const loc = locOf(s); if (!loc || room.id !== s.rooms.graph.vaults[0]) return 0; return vaultFiles(loc).filter(({ dir, name }) => { const info = fileInfo(loc, dir, name); return info && !['text', 'trap', 'sweep'].includes(info.kind) && !loc.state?.taken?.[`${dir}/${name}`] && !s.run?.pack.some((f) => f.path === `${dir}/${name}`); }).length; },
   entryFiles: (s) => entryFiles(s, locOf(s)).length,
+  mappedCredits: (s) => (s.rooms.type === 'server' ? NET.mapped(levelOf(locOf(s))) : 0), // what Mapped pays besides its XP (the strip's Rooms tooltip)
   downNote: (s, room) => { if (!room.wild) return undefined; const at = FP.backAt(s, room); return at ? `Back in ${FP.fmtLeft(at - now())}.` : undefined; },
   offNote: (s, room) => (room.extra === 'grid' ? 'A Grid consortium\'s socket: offline outside one.' : undefined),
   // Contracts on this server (mail.mjs): the item you carry for this room, the rooms a job marks, each job's progress.

@@ -41,6 +41,6 @@ export function deliver(s, f) {
   if (o.ware === 'salvage') spend(s, o.n); else materialsOf(s)[o.ware] -= o.n;
   s.server.credits += o.credits;
   (s.supply ||= {})[f] = { next: playMs(s) + SUPPLY.nextMs, done: o.done + 1 };
-  emit(s, 'supply', `${FACTIONS[f].short}'s supply order filled: ${o.n} ${o.name} for ${o.credits} credits.`, { faction: f });
+  emit(s, 'supply', `${FACTIONS[f].short}'s supply order filled: ${o.n} ${o.name} for ${o.credits} credits.`, { faction: f, credits: o.credits, n: o.n, ware: o.ware, name: o.name }); // its card (app.js): the credits, then every faction it moved
   changeRep(s, f, o.rep, `${FACTIONS[f].short}'s supply order`);
 }

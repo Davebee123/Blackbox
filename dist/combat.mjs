@@ -11,7 +11,7 @@ import INFILTRATOR_FX from './classes/infiltrator.mjs';
 import OPERATOR_FX from './classes/operator.mjs';
 
 import { contractKill, contractTakeover, mailCommand, tickMail, initMail, openContracts, systemLetter, contractDefuse, contractLocated, itemRestore } from './mail.mjs';
-import { snapRestore, warmXp, warmScavenge, holdWarm } from './visit.mjs';
+import { snapRestore, warmXp, warmScavenge, holdWarm, warmOf } from './visit.mjs';
 import { buy, indemnityRestore, hubsRestore, shopRestore } from './store.mjs';
 import { buyFrom, claimServer, reclaimCheck, clearedFor, strikeServer, setCommission, repRestore } from './factions.mjs';
 import { receiptCommand } from './receipts.mjs';
@@ -33,7 +33,7 @@ import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './i
 import { actsStart, actsOf, LASH_VERBS, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
 import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own, FLOORS } from './data.mjs';
-import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit } from './objectives.mjs';
+import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
 import { hardenRestore } from './firewall.mjs';
@@ -1187,6 +1187,16 @@ function fxReady(s, fx, id) {
   if (fx.limit === 'cooldown') return !((s.fxCooldown || {})[id] > (hooks.now?.() ?? Date.now()));
   return true;
 }
+// A unique's real-time cooldown (Deadman's Switch's 90 minutes): { left, total } in ms, left 0 while it's armed; null
+// for an item without one (the picked *On the thing*: a ring on its stash tile and datasheet, view.mjs coolRing).
+export function fxCooldownOf(s, it) {
+  const u = it?.unique && UNIQUES[it.unique];
+  if (!u) return null;
+  const i = fxList(u).findIndex((fx) => fx.limit === 'cooldown');
+  if (i < 0) return null;
+  const total = (fxList(u)[i].cooldown || 60) * 60000, left = Math.max(0, ((s.fxCooldown || {})[fxIdOf(it.unique, i)] || 0) - (hooks.now?.() ?? Date.now()));
+  return { left: Math.min(left, total), total };
+}
 function fxSpend(s, fx, id) {
   if (fx.limit === 'fight' && s.encounter) s.encounter.once['fx:' + id] = true;
   if (fx.limit === 'run' && s.run) (s.run.fx ||= {})[id] = true;
@@ -1793,6 +1803,8 @@ function tickHot(s, now) {
 export const FRESH = { gapMs: 20 * 60000, bonus: 0.5, minKill: 0.5 };
 export const XP_KINDS = { fight: 'Fights', breakin: 'Break-ins', intel: 'Intel', build: 'Building', trade: 'Trading' };
 const playMs = (s) => s.pace?.ms || 0;
+// Whether a kind's Fresh bonus is ready now: 20 minutes of play since it last paid (or never).
+export const freshReady = (s, kind) => kind !== 'fight' && !!XP_KINDS[kind] && (s.freshAt?.[kind] == null || playMs(s) - s.freshAt[kind] >= FRESH.gapMs);
 export const freshCap = (level) => killXp(level) * deedScale(level); // the most one Fresh bonus pays at your level
 function freshBonus(s, amount, kind) {
   const L = hackerLevel(s), k = killXp(L);
@@ -1804,17 +1816,24 @@ function freshBonus(s, amount, kind) {
 }
 // kind: what earned it (XP_KINDS), for the Fresh bonus. tally: what it counts as in the XP mix
 // (a contract's activity), when there's no bonus.
-export function gainXp(s, amount, why, kind = null, tally = kind) {
+// extra: fields for the xp event (a kill's: kill, split; the spoils card's ledger, view.mjs xpLedger).
+export function gainXp(s, amount, why, kind = null, tally = kind, extra = null) {
   if (amount <= 0) return;
-  if (kind === 'breakin' || kind === 'intel') amount = Math.round(amount * intelXpMult(s)); // INIT's table, Clear (table.mjs)
+  let band = 0; // INIT's table, Clear (table.mjs): its share, on the xp event for the card's ledger
+  if (kind === 'breakin' || kind === 'intel') { const was = amount; amount = Math.round(amount * intelXpMult(s)); band = amount - was; }
   const bonus = freshBonus(s, amount, kind);
   if (bonus) { emit(s, 'fresh', `Fresh bonus +${bonus} XP (${XP_KINDS[kind]}).`, { amount: bonus, kind }); amount += bonus; }
-  { const extra = Math.round(amount * warmXp(s)) - amount; if (extra > 0 && !holdWarm(s, extra)) amount += extra; } // Warm cache (visit.mjs): held till you jack out
-  if (tally) (s.xpMix ||= {})[tally] = (s.xpMix[tally] || 0) + amount;
+  let held = 0; // Warm cache (visit.mjs): held till you jack out; the xp event carries it for the spoils card's Held row
+  { const extra = Math.round(amount * warmXp(s)) - amount; if (extra > 0) { if (holdWarm(s, extra)) held = extra; else amount += extra; } }
   const h = hackerOf(s);
+  if (tally) {
+    (s.xpMix ||= {})[tally] = (s.xpMix[tally] || 0) + amount;
+    if (s.xpLevelMix?.level !== h.level) s.xpLevelMix = { level: h.level, mix: {} }; // this level's XP by kind (the Level chip's card: view.mjs xpMixCard)
+    s.xpLevelMix.mix[tally] = (s.xpLevelMix.mix[tally] || 0) + amount;
+  }
   if (h.level >= LOADOUT.maxLevel) return;
   h.xp += amount;
-  emit(s, 'xp', `+${amount} XP${why ? ' · ' + why : ''}.`, { amount, kind: tally });
+  emit(s, 'xp', `+${amount} XP${why ? ' · ' + why : ''}.`, { amount, kind: tally, ...(held ? { warmHeld: held, warm: warmOf(s) } : {}), ...(band > 0 ? { band } : {}), ...(extra || {}) });
   while (h.level < LOADOUT.maxLevel && h.xp >= xpToNext(h.level)) {
     const arch = classOf(s);
     // Pin the bar you have now before the level changes, so nothing falls off it (and the preset it follows).
@@ -2521,8 +2540,9 @@ function payKill(s, e, base, why) {
   const haul = Math.round((xp * fxPct(s, 'kill-xp%')) / 100); // Long Haul (3)
   if (haul) emit(s, 'set-xp', `Long Haul: +${haul} XP.`, { amount: haul, every: true });
   const obj = bonusXp(e, xp); // a met objective (objectives.mjs)
-  if (obj) emit(s, 'objective-xp', `Objective: +${obj} XP.`, { amount: obj });
-  gainXp(s, xp + bonus + hot + orphan + read + rested + kit + haul + obj, why, 'fight', e.xpKind || 'fight'); // xpKind: what it tallies as (a held server's respawns: build, netrooms.mjs)
+  if (obj) emit(s, 'objective-xp', `Objective: +${obj} XP.`, { amount: obj, name: OBJECTIVES[e.objective?.kind]?.name || 'Objective', rolls: bonusRolls(e) });
+  const solo = pool / (1 + PARTY_XP * (n - 1)), split = n > 1 ? { pct: Math.round((xp / Math.max(1, solo)) * 100), with: e.splitWith || [] } : null; // a crew's share (the spoils card's Split line)
+  gainXp(s, xp + bonus + hot + orphan + read + rested + kit + haul + obj, why, 'fight', e.xpKind || 'fight', { kill: true, ...(split ? { split } : {}) }); // xpKind: what it tallies as (a held server's respawns: build, netrooms.mjs)
 }
 
 // A room fight won on the network (netrooms.mjs, GAME_RULES.md "Runs: servers as rooms"): what the kill pays besides its XP. wild: SPRAWL-00
