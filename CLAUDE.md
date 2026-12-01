@@ -183,7 +183,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     *Their line*; LANTERN's cancel round *Numbers*; the window's districts (*Yard*, *Cooling*, *Water*, *Up top*; the
     Sprawl keeps its street), movers (*Rails*, *Horn*, *Vent*), wind *Gusts* and fog *B* (a hush and a far foghorn).
   - music (docs/sound-map.md Music): into a fight and out the *Carry* (the theme swells in under the run track, bar 1 on
-    the board; on the win the drums stop, the last chord hangs over the spoils and the track comes back from where it
+    the board, a boss's after its opening strip; on the win the drums stop, the last chord hangs over the spoils and the track comes back from where it
     was); a boss's acts *A step up* (the strip cuts the groove, each act from bar 1 a semitone higher); a theme's *Form*
     (32 bars: A, A revoiced, B reordered at half time, a break, a turn); floors 1–4's bosses their *Own theme* (RELAY,
     DEMAND, FRAMES, COUNCIL); the borrowers their own (MIRAINET, TIMEBOMB, POPUPZ, FAKEAV); a floor's run the *Room*
@@ -192,7 +192,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     a racing crew's callsign, broken up two rooms out, a jam at the boss's door, silent through the boss); Halcyon's
     transmission the *Carrier* (a line under the pager, a warble with the bar, the logo on the lock); a loss the *Cut*
     (the music cuts on the losing hit, silent through the static); low Integrity *Thin* (under a quarter of your bar the
-    theme's top closes). The hubs' music goes back to prototyping.
+    theme's top closes); the hubs each their own piece in place of the home track, the bed under it: Halcyon *Actuary* (an
+    F minor pattern on a cold FM piano, rewritten a note at a time), GLASSJAW *Sealed bid* (5/4, a glass offer climbing a
+    semitone a bar until sold), Kestrel *Rent roll* (a D minor lament procession in 3/4), LANTERN *Every name* (a toll for
+    each name read), NULL CHOIR *Next floor* (a techno party through the wall, a door opening onto it).
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

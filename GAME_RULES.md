@@ -3160,13 +3160,15 @@ test, the wire, fight reports and the log (`logs` opens it).
   cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights
   have their own theme (dark, gritty industrial synthwave, synthesized live), and floors 1 to 4's bosses theirs, built
   on the boss's motif and developed act by act. The boot takes the track down as the theme swells in, its bar 1
-  landing with the board. A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
+  landing with the board (a boss's after act 1's opening strip, which it holds through). A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
   reordered, half time when hot, a break and a turn) with fills from its own drums, so it never comes back whole. A
   boss's act break cuts the groove under the strip; each act starts on bar 1, a semitone higher. On the win the drums
   stop, the last chord hangs over the spoils, and the track comes back under it from where it was. The losing hit
   cuts the music; it stays silent through NO CARRIER's static. Under a quarter of your bar the theme thins (its top
   closes, a little quieter) until you're back over. Themes play a little under the track, on the Music slider. A fight
-  with no theme (Exfil, Crawler, ICE) keeps the track that was playing.
+  with no theme (Exfil, Crawler, ICE) keeps the track that was playing. Each faction's hub plays its own piece in place
+  of the track, its bed under it: Halcyon's *Actuary*, GLASSJAW's *Sealed bid*, Kestrel's *Rent roll*, LANTERN's *Every
+  name*, NULL CHOIR's *Next floor*.
 - **Radio:** the band carries where you are: LANTERN's numbers at home, the server's handshakes on a run, a rival
   crew's chatter and callsign while it races you (more often, and nearer, as it gains), a signal breaking up two rooms
   from the boss, a jamming burst at its door, nothing through the boss fight, LANTERN counting again after it falls.

@@ -3,7 +3,7 @@
 // overdrive with a bit-crushed copy under it, shredded drums, a stamping press, overdriven basses, supersaw pads that
 // duck under the kick, tape hiss and a factory rumble. Heat (0-1, how far the fight has gone) brings layers in.
 // soundtrack.mjs fades a theme in when a fight starts and out when it ends.
-const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
+export const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 let noiseBuf = null;
@@ -58,7 +58,7 @@ function makeBus(ctx, dest, delayTime, fb = 0.4, floor = null) {
   }
   return bus;
 }
-function out(bus, node, { rev = 0, del = 0, pan = 0, pumped = false } = {}) {
+export function out(bus, node, { rev = 0, del = 0, pan = 0, pumped = false } = {}) {
   const { ctx } = bus; let n = node;
   if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; n.connect(p); n = p; }
   n.connect(pumped ? bus.pump : bus.dry);
@@ -149,7 +149,8 @@ function press0(bus, t, { peak = 0.08, f = 150, ...send } = {}) {
 // A held sound for the theme's whole life (a drone, a fan): started now, stopped with the theme.
 function hold(bus, node) { bus.held.push(node); node.start(); return node; }
 // Every voice a theme's step calls passes the form's router first (routed, below): the bare voices are tone0 and so on.
-const tone = routed('tone', tone0), pad = routed('pad', pad0), lead = routed('lead', lead0), noise = routed('noise', noise0), kick = routed('kick', kick0), snare = routed('snare', snare0), bell = routed('bell', bell0), metal = routed('metal', metal0), press = routed('press', press0);
+// (tone, bell, noise, kick, metal: the hubs' music plays on them too, hubmusic.mjs)
+export const tone = routed('tone', tone0), pad = routed('pad', pad0), lead = routed('lead', lead0), noise = routed('noise', noise0), kick = routed('kick', kick0), snare = routed('snare', snare0), bell = routed('bell', bell0), metal = routed('metal', metal0), press = routed('press', press0);
 
 export const THEMES = [
   {
@@ -646,6 +647,7 @@ export function createForm(id, seed = 1) {
   return {
     get act() { return act; },
     newAct() { act++; n = -1; ci = 0; secBar = -1; },
+    restart() { n = -1; ci = 0; secBar = -1; }, // bar 1 again, the same act (the opening strip)
     next(h) {
       n++; secBar++;
       if (secBar >= CLOCK[ci][1]) { ci = (ci + 1) % CLOCK.length; secBar = 0; }
@@ -697,7 +699,7 @@ export const THIN = { under: 0.25, cut: 1400, gain: 0.84, in: 0.6, out: 0.8 };
 //   actBreak(ms)  a boss's act ends: the groove cuts, the factory floor holds, a riser under the refill, and the next act
 //           lands on bar 1 a semitone up, ms later (actbreak.mjs actBreakMs).
 //   win()   the drums stop, the last chord hangs 6 s and closes; cut() the losing hit cuts it in 60 ms.
-export function playTheme(ctx, dest, id, { level = 1, fadeIn = 3, heat = 0.2, floor = null, carry = false, seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
+export function playTheme(ctx, dest, id, { level = 1, fadeIn = 3, heat = 0.2, floor = null, carry = false, entrance = false, seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
   const th = FIGHT_THEMES[id];
   if (!th) return null;
   const s = 60 / th.bpm / 4, main = makeBus(ctx, dest, s * (th.delay || 3), th.fb ?? 0.4, floor), g = main.fader.gain, t0 = ctx.currentTime;
@@ -738,6 +740,9 @@ export function playTheme(ctx, dest, id, { level = 1, fadeIn = 3, heat = 0.2, fl
   thinLp.type = 'lowpass'; thinLp.frequency.value = 18000; thinLp.Q.value = 0.5;
   main.fader.disconnect(); main.fader.connect(thinG).connect(thinLp).connect(dest);
   let low = false, resume = null;
+  // A boss's entrance: after the swell the theme waits for act 1's strip (actBreak with open), then lands on bar 1; with
+  // no strip (Motion off) it lands a moment after the board.
+  if (entrance) { held = true; resume = setTimeout(() => { if (stopped || !held) return; held = false; if (next < ctx.currentTime) next = ctx.currentTime + 0.02; tick(); }, (CARRY.board + 0.6) * 1000); }
   const end = (after) => { clearTimeout(resume); setTimeout(() => { clearInterval(timer); main.held.forEach((n) => { try { n.stop(); } catch {} }); thinLp.disconnect(); }, after * 1000); };
   return {
     id,
@@ -745,13 +750,15 @@ export function playTheme(ctx, dest, id, { level = 1, fadeIn = 3, heat = 0.2, fl
     get act() { return form.act; },
     get done() { return done; },
     setHeat(h) { heat = Math.max(0, Math.min(1, h)); },
-    actBreak(ms) {
+    // open: act 1's strip at the boss's entrance (or a fight's opening act): the theme holds the same way, and lands
+    // on bar 1 of act 1 in its own key. tail: the riser's length (the strip's fade or refill).
+    actBreak(ms, { open = false, tail = Math.max(0.3, ms / 1000 - 5.9) } = {}) {
       if (stopped) return;
-      const t = ctx.currentTime, back = t + ms / 1000, tail = Math.max(0.3, ms / 1000 - 5.9); // the refill (or the fade) after the strip's gap and hold
+      const t = ctx.currentTime, back = t + ms / 1000;
       gate(0, t, 0.03); held = true;
       riser(main, back - tail, tail, 1);
       clearTimeout(resume);
-      resume = setTimeout(() => { if (stopped) return; form.newAct(); bar = null; k = 16; next = back; gate(1, back - 0.01, 0.01); held = false; tick(); }, Math.max(0, (back - AHEAD - ctx.currentTime) * 1000));
+      resume = setTimeout(() => { if (stopped) return; if (open) form.restart(); else form.newAct(); bar = null; k = 16; next = back; gate(1, back - 0.01, 0.01); held = false; tick(); }, Math.max(0, (back - AHEAD - ctx.currentTime) * 1000));
     },
     win() {
       if (stopped) return;

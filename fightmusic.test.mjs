@@ -60,3 +60,11 @@ test('Carry lands bar 1 with the boot\'s board; Thin under a quarter; the strip\
   assert.equal(THIN.under, 0.25);
   assert.ok(actBreakMs({ refill: true }) / 1000 - (ACT_BREAK.gap + ACT_BREAK.hold) / 1000 > 1, 'a refill leaves the riser its tail');
 });
+
+test('the opening strip: the theme lands on bar 1 after it, in act 1\'s own key', () => {
+  const f = createForm('relayking', 3);
+  f.next(0.2); f.next(0.2);
+  f.restart();
+  const b = f.next(0.2);
+  assert.equal(b.n, 0); assert.equal(b.sec, 'A'); assert.equal(b.tr.bass, 0, 'no step up for the opening');
+});
