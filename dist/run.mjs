@@ -765,7 +765,7 @@ hooks.runWon = (s) => {
   const e = s.encounter;
   if (e?.hunter) { s.run.hunter = false; s.run.trace = TRACE.after; emit(s, 'net-good', `Hunter down. Trace is at ${TRACE.after}%, and you can jack out.`); }
   else if (e && !e.zone && !e.wild && !e.process) traceAdd(s, TRACE.cycle * (e.cycle || 1)); // a guard fight is loud
-  if (s.run) ls(s);
+  if (s.run && layoutOf(currentLocation(s))[s.run.cwd]) ls(s); // a boss playtest's run has no folder to list (app.js ?playtest=boss:)
 };
 
 export function play(s, input) {

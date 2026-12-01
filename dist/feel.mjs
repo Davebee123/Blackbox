@@ -147,6 +147,26 @@ const QUIET_VOICES = new Set(['cycle', 'channel']);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// A phone holds one vibration: each call replaces the last. So the signs that buzz together pick one: the highest
+// rank's pattern, and nothing lower replaces it while it plays. The cycle tick buzzes only when nothing else does.
+const BUZZ_RANK = { act: 7, bosswin: 6, lose: 6, win: 5, levelup: 5, break: 4, crit: 3, hurtcrit: 3, hurt: 2, hit: 1, cycle: -1 };
+const buzzLength = (p) => [].concat(p).reduce((a, b) => a + b, 0);
+export function buzzer(vibrate, clock = () => performance.now(), defer = queueMicrotask) {
+  let held = null, pending = null;
+  const commit = () => {
+    const p = pending; pending = null;
+    if (held && clock() < held.until && p.rank < held.rank) return;
+    vibrate(p.pattern);
+    held = { rank: p.rank, until: clock() + buzzLength(p.pattern) };
+  };
+  return (kind, pattern) => {
+    const rank = BUZZ_RANK[kind] ?? 0;
+    if (pending) { if (rank > pending.rank) pending = { rank, pattern }; return; }
+    pending = { rank, pattern };
+    defer(commit);
+  };
+}
+
 export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   let queue = [];
   let muting = false;
@@ -164,9 +184,10 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (!QUIET_VOICES.has(name)) places.duck(); // the place beds dip under every game sound but the faint ones
   }
 
-  function buzz(pattern) {
+  const buzzOne = buzzer((pattern) => { try { navigator.vibrate(pattern); } catch { /* not allowed yet */ } });
+  function buzz(pattern, kind) {
     if (!settings().haptics || !pattern || !navigator.vibrate) return;
-    try { navigator.vibrate(pattern); } catch { /* not allowed yet */ }
+    buzzOne(kind, pattern);
   }
 
   // src (dmgfx.mjs): { kind, icon, label }: the number gets its kind's icon and colour, and says its source.
@@ -189,12 +210,13 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (size) f.style.setProperty('--size', size.toFixed(2));
     const now = performance.now(), was = spot && lanes.get(spot);
     const n = was && now - was.t < (stack ? 1000 : 700) ? was.n + 1 : 0;
-    if (spot) lanes.set(spot, { t: now, n });
+    const q = !stack && was && now - was.t < 150 ? (was.q || 0) + 1 : 0; // two in one beat: the second a line under the first (big numbers are wider than a lane)
+    if (spot) lanes.set(spot, { t: now, n, q });
     const lane = stack ? 0 : [0, 1, -1][n % 3];
     f.style.setProperty('--dx', stack ? '0px' : `${Math.round((Math.random() - 0.5) * 14 + lane * 12)}px`);
     const word = !/\d/.test(text); // a word (BROKEN) sits mid-bar, clear of the number at its right end
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
-    f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : 0)}px`;
+    f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : Math.min(q, 3) * Math.round(26 * (size || 1)))}px`;
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 1100);
   }
@@ -274,7 +296,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (shown) shown.push(it);
     else showSoon([it]);
     // mute: its ability's own sound plays in its voice's place (the flash and the buzz stay).
-    if (!detail?.silent) { if (!mute) voice(detail?.voice || sign.voice, detail || sign.opts); buzz(sign.buzz); } // detail.voice: another voice under this look
+    if (!detail?.silent) { if (!mute) voice(detail?.voice || sign.voice, detail || sign.opts); buzz(sign.buzz, kind); } // detail.voice: another voice under this look
   }
 
   return {
@@ -337,14 +359,17 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     placesNow() { return { ...places.playing(), loaded: places.loaded() }; },
     // Volume sliders: { master, music, radio, ambience, places, sfx }, each 0–1 (0.8 the mixed level).
     volumes(v) { sound.volumes({ sfx: v.sfx, ambience: v.ambience, master: v.master }); track.volumes({ music: v.music, ambience: v.ambience, radio: v.radio }); places.volumes({ places: v.places }); },
-    flush() {
+    // nextFrame: the screen re-rendered this frame (a turn), so what lands at once shows a frame later, in a frame of its
+    // own (its sound and buzz go now).
+    flush(nextFrame = false) {
       const batch = queue, now = [];
       queue = [];
       for (const item of batch) {
         if (item.at > 0) setTimeout(() => play(item), item.at);
         else play(item, now);
       }
-      showSoon(now);
+      if (nextFrame && now.length && !document.hidden) requestAnimationFrame(() => showSoon(now));
+      else showSoon(now);
     },
     canBuzz: () => typeof navigator !== 'undefined' && 'vibrate' in navigator,
   };

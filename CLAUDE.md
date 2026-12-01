@@ -151,6 +151,12 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - network map servers: the *Glyph* (each server its kind's glyph, a bar of what's cleared, a ring round a new one);
   - INIT's count: *Plain* in the header (*PROCESS TABLE N%* between Signal and Credits, the band's effects in its
     tooltip; docs/init-table.md); the map's *Readout* was too small to notice;
+  - changing floors on the map: the *Sounding* (the ride: the map leaves the way you go, the lit row's frame rides the
+    shaft to the floor you picked; the Plumb answers, later and darker the deeper; worldfx.mjs playLift);
+  - one floor, one palette: the *Pale rose* (ambient packets in the floor's small-print tint, the puzzle board and its
+    glow in the floor's tokens, the Sink's structure colour a pale rose `#ecc4bb` so a cache never reads as threat);
+  - the rooms map's ground: the *Carried* (the floor's light pools round your room and lights its material there, each
+    floor's pool its own shape, fading up where you arrive on a step; ground.mjs poolSvg);
   - network map ground: the *Chart* (faint crosshairs and hairlines that pan and zoom with the map);
   - fights by floor: the *Place* (the floor's scene in characters inside the render, its light and camera on the virus,
     the floor's entrance and break physics; stage.mjs), the fight log on its newest line (▴ opens it), chips typed or

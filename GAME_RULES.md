@@ -74,7 +74,7 @@ factor (`length.drawn`). Adds (fragments, Packages, Droppers), breaches and crew
 | Patch | A part with no chits left patches one back 5 cycles later (`CONFIG.patchDelay`), unless it breaks first. The timeline shows the patch (◆ patch). |
 | Veiled | Ghostroot and the Sentinel hide a part's timers while it still has armor. Strip it, or Tag it, to see them. |
 | Stakes | Damage is the only threat: your Integrity (0 on a run: a disconnect, home at 1 with the Warm cache and its held XP lost; at home it stops at 1: Home). Nothing takes your credits or files. Ransomware encrypts (a stack that hits you every cycle until the Encryptor breaks), Worm spawns fragments that gnaw every cycle, Ghostroot's Scrambler hits and scrambles you. |
-| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter is dropped, and the prompt and its key give a short shake. A fight's rules count cycles, so it plays the same at any speed; the world's clocks (invasions, sites, the market, the retainer) run in real time. No attack lands on cycle 1. |
+| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter waits (its key lit teal, queued), the last one kept, and goes in the moment it has. A fight's rules count cycles, so it plays the same at any speed; the world's clocks (invasions, sites, the market, the retainer) run in real time. No attack lands on cycle 1. |
 | Order | Your command (or your routine's) → your daemons → burns → helpers → heals over time → encryption → attacks due → patches. |
 | Crits | Any hit you land that does damage can crit for +50% (5% base, plus Crit and Crit Damage). Enemy damage attacks crit 10% of the time from enemy level 3. Timeline numbers show the normal hit, after your Block. |
 | Misses | Your damaging skills miss 5% of the time against a same-level enemy, +1% a level it's above you, −1% a level below, less your Accuracy; the HUD shows *you miss N%*. A miss spends the cooldown. Enemy attacks miss you the same way, plus your Evasion (up to 20%). Burns, helpers and utility skills never miss. |
@@ -1268,7 +1268,8 @@ from your network's seed, with its own level band, shape and size.
 - **The map** shows one floor at a time, home drawn above it with a line to its entry. A server is its kind's glyph
   (its rule on hover), a bar under it filling as you clear it, a ring round one you haven't been into; its name with
   its level and its specials' glyphs beside it, shown on hover (**Aa** shows them always). **The floor panel** runs down
-  the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`).
+  the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`). Changing floors is a ride: the
+  map leaves the way you go, the lit row rides the shaft to the floor you picked, and the Plumb answers from it.
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
 
@@ -3173,7 +3174,7 @@ A page stays while it's true, an hour at most; the same news again replaces the 
 On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (a
 slider a bus: Master, Music, Radio, Ambience, Places, Effects; Sound's switch on Master's row, Music's and Radio's on
 theirs. Master moves everything at once; Radio carries the stray chatter, LANTERN's broadcasts and Tune's station),
-**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on phones that have it, tips,
+**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on phones that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
 #net) and **Graphics**. Nothing plays before your first
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).
@@ -3307,7 +3308,8 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
 - **Winning:** the place stays up behind the spoils card, which arrives the floor's way: flickering on (the Sprawl),
   flipping in (Backhaul), surfacing (Coldline) or typed in (Bedrock).
 - **The rooms map** has the floor's material under it, faint and clear of every room and link: window dots, sleepers,
-  racks, swell, grating, the plane's dots, sediment, stone grain.
+  racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
+  material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
 
 Motion off: the place stands still, no entrance, a steady light. Home and Floor colour off: the picture as before.
 
