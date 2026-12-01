@@ -11,6 +11,7 @@
 //   node tools/perf/phone-audit.mjs pick '' idle 8 fresh:
 //   CLICK='[data-pick-class=bastion] .pk-sq' node tools/perf/phone-audit.mjs drawer '' click 8 fresh:
 //   CLICK='[data-pick-class=breaker] .pk-sq|[data-pick-class=bastion] .pk-sq|[data-pick-class=infiltrator] .pk-sq|[data-pick-class=operator] .pk-sq' node tools/perf/phone-audit.mjs switch '' click 8 fresh:
+// SCROLL_SRC=mouse: the scroll as a wheel (a synthesized touch scroll moves no page in headless Chromium: it drags).
 // DROP_RAF=<regex> drops animation-frame callbacks by function name (a knock-out: what a loop is worth).
 // OUT=<file> writes everything as JSON. Prints: frames a second, the renderer's main thread by kind of work and by
 // script entry point, long blocks, the animations running, canvases and layers. The graphics are software here, so
@@ -68,7 +69,7 @@ const TRACE = `${process.env.TMPDIR || '/tmp'}/phone-audit-${process.pid}.json`;
   let taps = 0;
   if (mode === 'scroll') {
     // a thumb flicking the page up and down
-    const loop = (async () => { let dir = -1; while (Date.now() < end - 900) { await cdp.send('Input.synthesizeScrollGesture', { x: VIEW.viewport.width / 2, y: VIEW.viewport.height * 0.57, yDistance: dir * 700, speed: 1400, gestureSourceType: 'touch' }).catch(() => {}); dir = -dir; await page.waitForTimeout(250); } })();
+    const loop = (async () => { let dir = -1; while (Date.now() < end - 900) { await cdp.send('Input.synthesizeScrollGesture', { x: VIEW.viewport.width / 2, y: VIEW.viewport.height * 0.57, yDistance: dir * 700, speed: 1400, gestureSourceType: process.env.SCROLL_SRC || 'touch' }).catch(() => {}); dir = -dir; await page.waitForTimeout(250); } })();
     await loop;
   }
   const clicks = (process.env.CLICK || '').split('|').filter(Boolean), every = +(process.env.CLICK_MS || 1200);
