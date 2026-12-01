@@ -63,7 +63,7 @@ import { collectionRestore, homeOfUnique, logGo } from './collection.mjs';
 import { researchOf, gainResearch, knows as knowsAt, masteryDmg, masteryDrop, TIER, researchAt } from './research.mjs';
 import { PARTS, heatOf } from './parts.mjs';
 import { crewOf, factionAuthor, AUTHORS } from './authors.mjs';
-import { noteUse } from './mastery.mjs';
+import { noteUse, earnedTier, masterable } from './mastery.mjs';
 import { markEvent, markOnce } from './timeline.mjs';
 import { nativeVerb, NATIVE_VERBS, nativeCycle, nativeTaken, remHit, hotfixBroke, nativeLand } from './nativeacts.mjs';
 import { fightNet, noteKill, nativeRoll, biasCode, richMult, networkRestore, networkCommand, lairUniques, lairFell, mine, netOf, isNative, named, nameOf, nameNative, openLair } from './network.mjs';
@@ -776,6 +776,9 @@ export function listenCommand(s, text) {
   if (isNative(u.id)) return emit(s, 'info', `Listening for ${u.name}. Kills on a server running a Listening Post roll for it twice as often, and it drops ${1 + postsOf(s)} times as often off its network.`);
   return emit(s, 'info', `Listening for ${u.name}. Kills on a server running a Listening Post roll for it twice as often.`);
 }
+// What a kill held back (the spoils card's odds row, the picked *Pity fill*): its names, a set piece or uniques, and the
+// next kill's odds before and after this miss (%).
+const heldOf = (names, set, was, now) => ({ name: names.join(' · '), set, was: Math.round(was * 100), now: Math.round(now * 100) });
 function bossUnique(s, boss, level) {
   if (lairHeld(BOSSES[boss])) return nativeBossUnique(s, boss, level);
   const pool = bossUniques(boss);
@@ -789,8 +792,9 @@ function bossUnique(s, boss, level) {
     const u = from[Math.floor(rand(s) * from.length)];
     addItem(s, uniqueItem(u, level, () => rand(s)), `${name} drops: `);
   } else {
+    const was = bossChance(s, boss);
     (s.pity ||= {})[boss] = (s.pity[boss] || 0) + 1;
-    emit(s, 'info', `No unique from ${name} this time. The next kill has a ${Math.round(bossChance(s, boss) * 100)}% chance.`);
+    emit(s, 'info', `No unique from ${name} this time. The next kill has a ${Math.round(bossChance(s, boss) * 100)}% chance.`, { held: heldOf(pool.map((u) => u.name), false, was, bossChance(s, boss)) });
   }
 }
 // A native boss (network.mjs, its lair): its network's natives open at its level, at BOSS_LOOT's odds and pity
@@ -820,8 +824,10 @@ function nativeBossUnique(s, boss, level) {
     if (isNative(it.unique)) it.home = { name: nameOf(s, who), who };
     addItem(s, it, `${name} drops: `);
   } else {
+    const was = lairChance(s, who);
     (s.pity ||= {})[key] = (s.pity[key] || 0) + 1;
-    emit(s, 'info', `No ${pool.some((id) => !isNative(id)) ? '' : 'native '}unique from ${name} this time. The next kill has a ${Math.round(lairChance(s, who) * 100)}% chance.`);
+    const held = heldOf(own.length ? own.map((id) => UNIQUES[id]?.name).filter(Boolean) : ['Uniques'], false, was, lairChance(s, who));
+    emit(s, 'info', `No ${pool.some((id) => !isNative(id)) ? '' : 'native '}unique from ${name} this time. The next kill has a ${Math.round(lairChance(s, who) * 100)}% chance.`, { held });
   }
 }
 // Set pieces (sets.mjs SET_LOOT): each source rolls once an event for the pieces it drops, at its kind's odds. Its
@@ -858,8 +864,9 @@ export function setDrop(s, ctx, level, who, { pack = false, path = null, why = `
     return addItem(s, it, why);
   }
   if (!lacking) return null;
+  const was = setChance(s, ctx, level);
   (s.pity ||= {})[key] = (s.pity[key] || 0) + 1;
-  emit(s, 'info', `No ${sets.length === 1 ? sets[0] : 'set'} piece from ${who} this time. The next ${SET_EVENT[ctx.kind] || 'kill'} has a ${Math.round(setChance(s, ctx, level) * 100)}% chance.`, { set: sets.length === 1 ? setOf(pool[0].id)?.id : null, setFrom: ctx.kind });
+  emit(s, 'info', `No ${sets.length === 1 ? sets[0] : 'set'} piece from ${who} this time. The next ${SET_EVENT[ctx.kind] || 'kill'} has a ${Math.round(setChance(s, ctx, level) * 100)}% chance.`, { held: heldOf([sets.length === 1 ? sets[0] : 'Set piece'], true, was, setChance(s, ctx, level)), set: sets.length === 1 ? setOf(pool[0].id)?.id : null, setFrom: ctx.kind });
   return null;
 }
 // A guard's own set pieces (Kestrel Clearance), as save v45 kept them: its chance, and its table on its Codex page (the
@@ -3891,8 +3898,11 @@ function useAbility(s, intent, auto = false) {
   // What a set bonus compares after the skill (sets.mjs SET_HOOKS.used): your shield, the parts' jams and timers, the
   // helpers and burns already out, and the crew's Integrity and shields. Only with a set piece loaded.
   const before = sxOf(s) ? { shield: e.shield || 0, parts: Object.fromEntries(livingParts(s).map((p) => [p.id, { jam: p.jammedUntil || 0, due: p.attack?.due }])), burns: new Set(e.burns), helpers: new Set(e.helpers), allies: alliesOf(s).map((a) => ({ who: a.who, st: a.st, integrity: defender(a.st)?.integrity || 0, shield: a.st.encounter?.shield || 0 })) } : null;
+  const tierWas = !s.who && auto !== 'daemon' && masterable(id, classOf(s)) ? earnedTier(s, classOf(s), id) : 0;
   e.metrics.actions[id] = (e.metrics.actions[id] || 0) + 1;
   noteUse(s, id, auto, classOf(s)); // ability mastery (mastery.mjs): yours, not a daemon's or a crewmate's
+  // Its next tier, as it comes: a quiet line in the log, and the fight card's last row (the picked *On the card*).
+  if (tierWas && earnedTier(s, classOf(s), id) > tierWas) emit(s, 'mastery', `${id === 'spike' ? spikeName(s) : ABILITIES[id].name}: Mastery ${earnedTier(s, classOf(s), id)}.`, { ability: id, cls: classOf(s), tier: earnedTier(s, classOf(s), id) });
   if (auto === 'daemon') e.metrics.daemon = (e.metrics.daemon || 0) + 1;
   else if (auto) e.metrics.auto++;
   midUse(s, id); // Syscall Table's run, Ring Minus One's wait: before the cooldown starts
@@ -4133,7 +4143,7 @@ const allyOf = (s, who) => hooks.crewAllies?.(s)?.find((x) => x.who === who)?.st
 const fightFromOf = (s) => (s.run?.rooms ? s.rooms?.fightFrom : null);
 export const healCap = (s) => { const d = defender(s), from = fightFromOf(s); return from != null ? Math.min(d.max, from) : d.max; };
 // lift: a restore that counts like a rest: it ignores the cap and raises it with you.
-export function heal(s, amount, label, { lift = false, gear = null, drawn = false, potent = false } = {}) {
+export function heal(s, amount, label, { lift = false, gear = null, drawn = false, potent = false, daemon = null } = {}) {
   const d = defender(s);
   const more = s.encounter ? fxSum(s, 'always', 'heal%') : 0; // the healing you receive (Sump Pump, Bedframe)
   if (more) amount = Math.max(1, Math.round(amount * (1 + more / 100)));
@@ -4147,7 +4157,7 @@ export function heal(s, amount, label, { lift = false, gear = null, drawn = fals
   if (healed < amount && d.integrity >= d.max) classEach('overheal', s, amount - healed); // healing past full (On-Call: sets.mjs)
   if (s.encounter?.commanding && healed) fxState(s.encounter).healed = (fxState(s.encounter).healed || 0) + healed; // what your command healed (Anchor Chain's next heal)
   if (lift && s.run?.rooms && s.rooms?.fightFrom != null) s.rooms.fightFrom = Math.max(s.rooms.fightFrom, d.integrity);
-  emit(s, 'heal', `${label} +${healed}${healed < amount && cap < d.max ? ` (capped at ${cap}, the Integrity you came in with)` : ''}. ${s.encounter.mode === 'run' ? 'Integrity' : 'Server'} ${d.integrity}/${d.max}.`, { amount: healed, ...(gear ? { gear } : {}) });
+  emit(s, 'heal', `${label} +${healed}${healed < amount && cap < d.max ? ` (capped at ${cap}, the Integrity you came in with)` : ''}. ${s.encounter.mode === 'run' ? 'Integrity' : 'Server'} ${d.integrity}/${d.max}.`, { amount: healed, ...(gear ? { gear } : {}), ...(daemon ? { daemon } : {}) }); // daemon: whose face it wears (app.js)
 }
 
 // Bastion Uptime: once per fight, a blow that would drop you to 0 leaves you at 1.

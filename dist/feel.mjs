@@ -170,13 +170,17 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
 
   // src (dmgfx.mjs): { kind, icon, label }: the number gets its kind's icon and colour, and says its source.
   // r: el's box, read before play() writes anything (a read after a write lays the screen out again).
-  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0 } = {}) {
+  // home (the Home callouts): the word rises off the thing it names, by kind: 'pips' (a part's ◆), 'chip' (a tell's or
+  // an attack's chip), 'key' (your key), 'sync' (the Sync Window), 'bar' (your bar), 'tag' (a mark's tag), 'status'
+  // (the Status column). Two words on one thing in one beat stack.
+  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '' } = {}) {
     if (!r?.width || !text) return;
+    if (home) { floatHome(r, text, color, home, spot); return; }
     const f = document.createElement('div');
     const still = reducedMotion() || stack;
     f.className = `fx-float ${color}${src ? ` src k-${src.kind}` : ''}${still ? ' still' : ''}`;
     if (src) {
-      f.innerHTML = `${glyph(src.icon, 'fx-ico')}<span>${esc(text)}</span>`;
+      f.innerHTML = `${src.face ? `<span class="fx-nface">${src.face}</span>` : glyph(src.icon, 'fx-ico')}<span>${esc(text)}</span>`; // a daemon's number wears its face (daemonfx.mjs)
       f.title = src.label;
       f.setAttribute('role', 'img');
       f.setAttribute('aria-label', src.label);
@@ -190,6 +194,29 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     const word = !/\d/.test(text); // a word (BROKEN) sits mid-bar, clear of the number at its right end
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
     f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : 0)}px`;
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 1100);
+  }
+
+  function floatHome(r, text, color, home, spot) {
+    const f = document.createElement('div');
+    const small = /^(chip|key|sync|status)$/.test(home);
+    f.className = `fx-float home h-${home} ${color}${small ? ' small' : ''}${reducedMotion() ? ' still' : ''}`;
+    f.textContent = text;
+    const now = performance.now(), key = `home:${spot}`, was = lanes.get(key);
+    const m = was && now - was.t < 700 ? was.n + 1 : 0;
+    lanes.set(key, { t: now, n: m });
+    let left = r.left, top = r.top - 18 - m * 18;
+    if (home === 'bar') { left = r.left + r.width * 0.3; top = r.top - 26 - m * 18; }
+    else if (home === 'tag') { left = r.right + 6; top = r.top - m * 18; }
+    else if (home === 'sync') { left = r.right + 10; top = r.top - 12 - m * 17; }
+    else if (home === 'chip') { left = r.left + 4; top = r.top - 20 - m * 17; }
+    else if (home === 'key') { left = r.left + 8; top = r.top - 20 - m * 17; }
+    else if (home === 'status') { top = r.top - 2 + m * 17; }
+    // Near the right edge it hangs leftward off the same point, so it never leaves the screen (no read after the write).
+    if (left > innerWidth * 0.78) { f.style.right = `${Math.max(4, innerWidth - left - 40)}px`; f.style.left = 'auto'; }
+    else f.style.left = `${left}px`;
+    f.style.top = `${top}px`;
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 1100);
   }
@@ -222,7 +249,9 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       // detail.softEdge: a fainter edge in place of the lash (a hit on you with Effects minimal, or Motion off).
       if ((sign.edge || detail?.softEdge) && !detail?.silent && !detail?.noEdge) { const el = document.getElementById('fx-edge'); if (el) flashes.push([el, 'on', !!detail?.softEdge]); }
       // detail.floatAt: where the number rises, if not off the flashing element (detail.x: how far across it, 0–1).
-      it.fl = label ? (detail?.floatAt ? document.querySelector(detail.floatAt) || els[0] : els[0]) : null;
+      // A list of places is tried in order (a home and where to fall back to).
+      it.fl = label ? (detail?.floatAt ? [].concat(detail.floatAt).reduce((el, sel) => el || document.querySelector(sel), null) || els[0] : els[0]) : null;
+      if (it.fl && detail?.home && detail.floatAt && !it.fl.matches([].concat(detail.floatAt)[0])) it.homeMissed = true; // its thing is gone: the row's own rise
     }
     for (const it of items) if (it.fl) it.box = it.fl.getBoundingClientRect(); // reads first, before any write
     let off = null;
@@ -233,7 +262,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       el.classList.add(cls);
       setTimeout(() => el.classList.remove(cls), 900);
     }
-    for (const { sign, target, label, detail, box } of items) if (label) float(box, label, (sign.float || 'amber') + (detail?.quiet ? ' quiet' : ''), detail?.size, { src: detail?.src, spot: detail?.floatAt || (typeof target === 'string' ? target : ''), stack: detail?.stack, x: detail?.x });
+    for (const { sign, target, label, detail, box, homeMissed } of items) if (label) float(box, label, (sign.float || 'amber') + (detail?.quiet ? ' quiet' : ''), detail?.size, { src: detail?.src, spot: [].concat(detail?.floatAt || [])[0] || (typeof target === 'string' ? target : ''), stack: detail?.stack, x: detail?.x, home: homeMissed ? '' : detail?.home });
   }
   // shown: where its look goes (the flush's own batch); none: the next frame's.
   function play({ kind, target, label, detail, mute }, shown) {

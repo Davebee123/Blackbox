@@ -25,6 +25,9 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | An achievement | B Signal, by points | −24 (5) to −16 (50) |
 | Contract delivered | C Coins | −17.5 |
 | Credits land, supply filled, the retainer, an outpost held | Coins, short | −20 |
+| A boss's entrance | A Toll, on the boot's beats, in the channel's place | −12.5 |
+| A boss's fall | A Resolve on the winning break (your class's flourish over it), in the break's and the blackout clip's place | −12.5 |
+| A fight's opening read | B Sweep: a lock-on on each tell's chip, a tick on each other chip | lock-on about Opening's level |
 | An announced tell | C Carrier: a beat at IN 3, more to NOW, the race over its last 1.5 s, lands or lets go | a beat about 12 dB under Bash |
 | A floor change on the map | B Plumb | −25 (floor 2) to −30 (floor 8) |
 | A step into a room | C Line, the floor's material | −36 |

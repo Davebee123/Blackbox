@@ -15,10 +15,11 @@ import * as BFX from './boardfx.mjs';
 import { codexPageMarkup, codexEntry } from './codex-view.mjs';
 import { collectionPageMarkup, finds as findsLog } from './collection-view.mjs';
 import { createFeel } from './feel.mjs';
-import { DROP, dropRarity, TELL_KINDS } from './cues.mjs';
+import { DROP, dropRarity, TELL_KINDS, RESOLVE } from './cues.mjs';
 import { tellIntents } from './tells.mjs';
 import { restartClass } from './restart.mjs';
-import { createActBreak, actBreakMs } from './actbreak.mjs';
+import { createActBreak, actBreakMs, ACT_BREAK } from './actbreak.mjs';
+import { actsOf, actInfo } from './acts.mjs';
 import { placeOf, familyCues } from './places.mjs';
 import { createShell } from './shell.mjs';
 import { createScreenFx, screenState, screenFxCommand, SFX, boardFxOf, migrateEffects, levelOf } from './screenfx.mjs';
@@ -97,7 +98,7 @@ import { noCarrier, NC } from './nocarrier.mjs';
 import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
 import { playRoomFx } from './roomfx.mjs';
-import { playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT } from './bootfx.mjs';
+import { playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
 // The hover tip's state (ttHide and the tips below). Declared up here: the first render, at boot, reads it
 // (holdPopTip on a save that reloads inside a run), and a const below that is still uninitialised then.
 const tt = { el: null, at: null, timer: 0, text: null, out: 0 };
@@ -109,6 +110,8 @@ import { createScanner, postBanner, postOptions, postTerminalMarkup, POST } from
 import * as GX from './graphics.mjs';
 import { runBorder } from './pickfx.mjs';
 import { beginTutorial, submitTutorial, tickTutorial, continueTutorial, LESSONS, PRACTICE, PRACTICE_KEYS } from './tutorial.mjs';
+import { researchTag, playResearchTag, RT, playSweep, SWEEP } from './callouts.mjs';
+import * as DFX from './daemonfx.mjs';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -941,7 +944,7 @@ function shake(power, heavy) {
 function slowmo() {
   if (!canMove() || fxLevel() === 'minimal') return;
   const t0 = performance.now();
-  const tick = () => { const t = performance.now() - t0, r = slowAt(t); for (const an of document.getAnimations()) an.playbackRate = r; abilityfx.timeScale(r); if (t < SLOW.dur) requestAnimationFrame(tick); };
+  const tick = () => { const t = performance.now() - t0, r = slowAt(t); for (const an of document.getAnimations()) an.playbackRate = r; abilityfx.timeScale(r); art.timeScale(r); if (t < SLOW.dur) requestAnimationFrame(tick); };
   tick();
 }
 const LASH_TRAVEL = OWN_PLAN.lash.impact; // ms: a hit's number shows as the lash lands, not as it leaves the part
@@ -1290,7 +1293,7 @@ function rowVoice(el, node, at, plain) {
   setTimeout(() => {
     if (el.hidden) return;
     if (item) feel.add('drop', null, null, { rarity: r });
-    else feel.add(/k-daemon/.test(k) ? 'caught' : /k-blueprint/.test(k) ? 'pack' : plain, null);
+    else feel.add(/k-daemon/.test(k) ? 'caught' : /k-blueprint/.test(k) ? 'pack' : /k-mastery/.test(k) ? 'fresh' : plain, null); // an ability's next tier: New
   }, Math.max(0, at - (item ? DROP[r].lead * 1000 : 0)));
 }
 // Rewards land in one place: a centred card (a toast for small things). A card already up queues the next.
@@ -1352,7 +1355,19 @@ function lossCard(e) {
 }
 function hideGain() { clearTimeout(gainTimer); const el = $('gain'); if (el && !el.hidden) { el.hidden = true; el.innerHTML = ''; } const next = gainQueue.shift(); if (next) setTimeout(() => showGain(...next), 120); }
 const gainOpen = () => { const el = $('gain'); return el && !el.hidden && !el.classList.contains('toast'); };
+// A boss's fall (the picked *Blackout*): on the winning number's beat its four breakers (cues.mjs RESOLVE, the Resolve
+// sound's clunks) take its parts, its picture, its bar and the fight's clock dark, one each; the spoils come up in the dark
+// picture after the last.
+const BLACKOUT = { lead: 90, card: 260 };
+let blackTimers = [];
+function blackout() {
+  blackTimers.forEach(clearTimeout);
+  blackTimers = RESOLVE.breakers.map((x, i) => setTimeout(() => document.body.classList.add(`bd-${i + 1}`), x * 1000 - BLACKOUT.lead));
+}
+const blackoutMs = () => RESOLVE.breakers.at(-1) * 1000 + BLACKOUT.card;
+function blackoutOff() { blackTimers.forEach(clearTimeout); blackTimers = []; document.body.classList.remove('bd-1', 'bd-2', 'bd-3', 'bd-4', 'bd-card'); }
 function hideSpoils() {
+  blackoutOff();
   document.body.classList.remove('fight-over'); const el = $('spoils'); if (el) { el.hidden = true; el.innerHTML = ''; } }
 
 // A skill's effect landing: the word on the part (or on you), its own flash and sound.
@@ -1361,8 +1376,8 @@ function markFx(e, mate) {
   const sign = ['burn', 'helper', 'shield', 'buff'].includes(e.mark) ? e.mark : 'mark';
   const word = MARK_WORD[e.mark] || (ABILITIES[e.ability]?.name || 'BUFF').toUpperCase();
   const lvl = fxLevel();
-  if (e.target) feel.add(sign, `${row(e.target)} .part-top`, word, { noFlash: lvl === 'minimal', quiet: mate, silent: mate, floatAt: `${row(e.target)} > .bcell:nth-child(2)` });
-  else feel.add(sign, MINE, word, { noFlash: lvl === 'minimal' });
+  if (e.target) feel.add(sign, `${row(e.target)} .part-top`, word, { noFlash: lvl === 'minimal', quiet: mate, silent: mate, floatAt: [`${row(e.target)} .pmark.m-${e.mark}`, `${row(e.target)} > .bcell:nth-child(2)`], home: 'tag' }); // off its tag
+  else feel.add(sign, MINE, word, { noFlash: lvl === 'minimal', floatAt: ['#hud .hud-status .st-list', BAR], home: 'status' }); // off the Status column
 }
 
 // A room's verb (roomfx.mjs, floorplan.mjs tags it): its sound and buzz, and on the rooms map its motion. One won in a
@@ -1379,7 +1394,40 @@ function roomFxBack() {
   const list = roomFxLater.splice(0);
   setTimeout(() => { if (module === 'rooms') for (const fx of list) { feel.say(ROOM_VOICE[fx.kind], { n: fx.n }); if (canMove() && fxLevel() !== 'minimal') playRoomFx(fx); } }, 450);
 }
+// A boss's entrance (the picked *Act 1*): the Toll on the boot's beats (cues.mjs TOLL; the brackets put them later), and
+// as the board comes up act 1's Strip with the Tritone drone: ACT 1 / 3 and its name (the act's, else the boss's
+// signature). Shorter than an act break's: no breath before it, a 2.6 s hold.
+const ENTRANCE = { strip: 1750, gap: 0, hold: 2600, fade: 700 };
+let entranceAct = null; // the opening's act-open, played here instead (react)
+function bossEntrance(boot, held) {
+  const v = campaign.encounter?.virus, lock = held ? BOOT_LOCK : 0;
+  feel.say('boss-toll', {}, lock);
+  const info = actInfo(v), named = entranceAct?.act?.name || actsOf(v)?.name || BOSSES[v?.boss]?.signature?.name || null;
+  entranceAct = null;
+  if (!info || !boot) return;
+  setTimeout(() => {
+    if (module !== 'combat' || campaign.encounter?.virus !== v) return;
+    const keep = { gap: ACT_BREAK.gap, hold: ACT_BREAK.hold, fade: ACT_BREAK.fade };
+    Object.assign(ACT_BREAK, { gap: ENTRANCE.gap, hold: ENTRANCE.hold, fade: ENTRANCE.fade });
+    actHold = Date.now() + ENTRANCE.hold + ENTRANCE.fade;
+    actBreak.play({ n: 1, of: info.of, name: named, emote: null, part: null, at: null, refill: false }, v.name);
+    setTimeout(() => Object.assign(ACT_BREAK, keep), ENTRANCE.hold + ENTRANCE.fade + 300);
+  }, ENTRANCE.strip + lock);
+}
+// The opening read (callouts.mjs, the picked *Sweep*): a fight's opening tells and the statuses it puts on you wait for
+// the boot, then the playhead sweeps the board once. Kept here between react and go.
+let openRead = null;
+function openingRead(boot, held) {
+  const o = openRead; openRead = null;
+  if (!o) return;
+  const words = () => { for (const e of o.marks) markFx(e, false); feel.flush(); };
+  if (!boot) { for (const e of o.tells) feel.add('prewarn', row(e.source), e.name || null, { ...heartOf(e), floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' }); words(); return; }
+  setTimeout(() => { if (module !== 'combat' || !active(campaign)) return; playSweep({ board: $('board'), tells: o.tells, say: (n, ms) => feel.say(n, {}, ms), done: words }); }, (held ? BOOT.done : BOOT.done - BOOT_LOCK) + SWEEP.lead);
+}
 function react(events) {
+  // A fight opening behind the boot: its words wait for the sweep (openingRead, from go).
+  const opening = events.some((e) => e.type === 'engage') && canMove() && fxLevel() !== 'minimal' && bootFor !== campaign.encounter && active(campaign);
+  openRead = opening ? { tells: [], marks: [] } : null;
   if (events.some((e) => e.type === 'resolved')) turnedAt = performance.now(); // a turn on the timer counts too (turnLocked)
   TM.observe(campaign, events);
   if (events.some((e) => e.type === 'jacked-out') && TM.askable(campaign)) tmAskDue = true;
@@ -1387,11 +1435,12 @@ function react(events) {
   if (TM.due()) tmSend();
   const won = events.find((e) => e.type === 'victory');
   const last = module === 'combat' ? winningBreak(events) : null; // the break that wins the fight: slow motion
+  const bossFall = !!(won && last && BOSSES[campaign.encounter?.virus?.boss] && !last.who); // a boss going down: Resolve and the Blackout
   // The wall stopping a weak invasion is quiet: a log line and a pager entry, no sound or float (invasion.mjs).
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
   const fx = canMove();
   if (events.some((e) => e.type === 'engage')) { barsBefore = null; hideSpoils(); fightFrom = events.find((e) => e.type === 'engage').id; masteryWas = masteryNow(); }
-  if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh')), ...V.wonBatch(events, won)]; dyingUntil = 0; wonBatch = batch; }
+  if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh' || e.type === 'mastery')), ...V.wonBatch(events, won)]; dyingUntil = 0; wonBatch = batch; }
   // Every damage instance gets its own number, with an icon for its source, one after another in the order
   // they resolved (dmgfx.mjs). Effects minimal or Motion off: all at once, stacked.
   const lvl0 = fxLevel(), stack = !fx || lvl0 === 'minimal', lashing = fx && lvl0 !== 'minimal';
@@ -1407,7 +1456,8 @@ function react(events) {
   if (!stack) stepBars(events, delay); // the bars drop with the numbers, one hit at a time
   // The fight's end (the board folds away, the spoils card) waits for the batch's last number: a burn tick that wins
   // lands first.
-  if (won) { const batch = wonBatch; setTimeout(() => whenStill(() => { if (ended) { document.body.classList.add('fight-over'); showSpoils(batch); } }), Math.max(delay(won), split.total) + 900); }
+  // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
+  if (won) { const batch = wonBatch; setTimeout(() => whenStill(() => { if (ended) { if (!bossFall || F.isPhone()) document.body.classList.add('fight-over'); if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }), bossFall ? Math.max(delay(won), delay(last) + blackoutMs()) : Math.max(delay(won), split.total) + 900); }
   const artHit = (id, kind) => feel.add(() => art.hit(id, kind)); // the render reacts on the event's beat
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
@@ -1432,6 +1482,8 @@ function react(events) {
     const fc = famCue.get(e);
     if (fc) feel.add(() => feel.familyShot(fc.family, fc.kind));
     const f = split.of(e), src = f ? { kind: f.kind + (f.at === 'you' ? ' at-you' : '') + (f.hostile ? ' hostile' : ''), icon: f.icon, label: f.label } : null;
+    const dmn = DFX.daemonOf(e); // a daemon's hit or heal wears its face (daemonfx.mjs)
+    if (src && dmn) src.face = DFX.faceOf(dmn, 3);
     if (e.who) {
       const mate = `.pmate[data-mate="${e.who}"]`; // their line under your Integrity (HUD)
       if (e.type === 'server-hit') {
@@ -1474,10 +1526,17 @@ function react(events) {
         const bp = part(campaign, e.target);
         // (It waits for the number of the hit that broke it.)
         const wait = delay(e);
-        if (bp && canMove()) { Object.defineProperty(bp, '_dyingUntil', { value: Date.now() + wait + DISSOLVE_MS, writable: true, configurable: true, enumerable: false }); dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); setTimeout(() => { markDirty(); }, wait + DISSOLVE_MS + 50); pendingStrikes.push(() => later(wait, () => { bp._dyingUntil = Date.now() + DISSOLVE_MS; dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); markDirty(); hitfx.dissolve(partRow(e.target)); if (e === last) slowmo(); setTimeout(() => { markDirty(); }, DISSOLVE_MS + 50); })); }
+        // A research tier on it (callouts.mjs): its row keeps its place, dark, until its held name has gone (view.mjs
+        // _heldUntil), so nothing moves up under the name.
+        if (bp && canMove() && events.some((x) => x.target === e.target && researchTag(x))) Object.defineProperty(bp, '_heldUntil', { value: Date.now() + wait + RT.tag + RT.holdGone, writable: true, configurable: true, enumerable: false });
+        if (bp && canMove()) { Object.defineProperty(bp, '_dyingUntil', { value: Date.now() + wait + DISSOLVE_MS, writable: true, configurable: true, enumerable: false }); dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); setTimeout(() => { markDirty(); }, Math.max(wait + DISSOLVE_MS, (bp._heldUntil || 0) - Date.now()) + 50); pendingStrikes.push(() => later(wait, () => { bp._dyingUntil = Date.now() + DISSOLVE_MS; dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); markDirty(); hitfx.dissolve(partRow(e.target)); if (e === last) slowmo(); setTimeout(() => { markDirty(); }, DISSOLVE_MS + 50); })); }
         if (e === last) pendingStrikes.push(() => later(wait, winSound)); // your class's flourish over the break's voice
       }
-        artHit(e.target, 'break'); feel.add(() => flash(e.message)); feel.add('break', '.hud-bar.enemy', 'BROKEN'); if (selected === e.target) selected = null; break;
+        // The winning break takes the whole virus (virus-art.mjs Husks); a boss's plays Resolve and its blackout.
+        artHit(e.target, e === last ? 'win' : 'break'); feel.add(() => flash(e.message));
+        if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', 'BROKEN', { voice: 'boss-fall' }); feel.add(() => blackout()); }
+        else feel.add('break', '.hud-bar.enemy', 'BROKEN');
+        if (selected === e.target) selected = null; break;
       case 'server-hit': {
         artHit(e.source, 'attack');
         const dm = defender(campaign).max || 100, frac = e.amount / dm, size = 1 + Math.min(1, frac * 5) * 0.8;
@@ -1493,7 +1552,7 @@ function react(events) {
       }
       case 'drop': if (!won) { if (e.daemon) feel.add('caught', null); else feel.add('drop', null, null, { rarity: e.set ? 'set' : e.rarity || e.item?.rarity }); } if (['tuned', 'custom', 'zeroday'].includes(e.rarity) && !active(campaign) && !won && !ended) rewardCard('Found', e, [e], true); break; // a breach shows its own pack
       case 'miss': { const mf = missFloat(e); feel.add(mf.sign, e.target ? row(e.target) : '.bnow', mf.text); break; }
-      case 'evaded': feel.add('evade', MINE, 'EVADED'); break;
+      case 'evaded': feel.add('evade', MINE, 'EVADED', { floatAt: BAR, home: 'bar' }); break;
       case 'gear': feel.add(e.gains?.length ? 'pack' : 'ack', null); if (e.gains?.length) showGain('Deconstructed', e.name || '', e.gains, false); break;
       case 'code': if (!won && !hush) feel.add('pack', null); break;
       case 'service': feel.add('ack', null); break;
@@ -1523,39 +1582,45 @@ function react(events) {
       case 'decrypted': flash('DECRYPTED'); feel.add('mend', MINE, 'KEY'); break;
       case 'blind': flash('SCRAMBLED'); feel.add('blind', '.board', null); break;
       case 'scrambled': { const frac = e.amount / (defender(campaign).max || 100); flash('SCRAMBLED'); if (lashing) { feel.add(() => lashAt(e, 'hit', frac)); feel.beat(delay(e) + LASH_TRAVEL); } feel.add('hurt', MINE, f?.text || `−${e.amount}`, { amount: e.amount, frac, size: 1.3, src, stack, noEdge: lashing, softEdge: !lashing, noFlash: lashing, floatAt: BAR, x: 0.5 }); break; }
-      case 'armor': { const lvl = fxLevel(), af = armorFloat(e); if (!af) break; artHit(e.target, 'chit'); if (e.lock === 'broke') { feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, floatAt: `${row(e.target)} > .bcell:first-child` }); break; } /* a Mutex's lock: its segment shatters (lockDrain, with the hit) */ feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, noFlash: lvl === 'minimal', floatAt: `${row(e.target)} > .bcell:first-child` }); if (fx && lvl !== 'minimal') feel.add(() => { juice.shatter(e.target); if (lvl === 'full') juice.punch(0.35); }); break; } // ◆ ABSORBED: your command's whole hit went into the ◆ (dmgfx.mjs armorFloat), never a MISS
-      case 'patch': feel.add('patch', row(e.target), e.adapt ? 'ADAPTS +◆' : '+◆'); break;
+      case 'armor': { const lvl = fxLevel(), af = armorFloat(e); if (!af) break; artHit(e.target, 'chit'); if (e.lock === 'broke') { feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, floatAt: `${row(e.target)} > .bcell:first-child` }); break; } /* a Mutex's lock: its segment shatters (lockDrain, with the hit) */ feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, noFlash: lvl === 'minimal', floatAt: [`${row(e.target)} .chits`, `${row(e.target)} > .bcell:first-child`], home: 'pips' }); if (fx && lvl !== 'minimal') feel.add(() => { juice.shatter(e.target); if (lvl === 'full') juice.punch(0.35); }); break; } // ◆ ABSORBED: your command's whole hit went into the ◆ (dmgfx.mjs armorFloat), never a MISS
+      case 'patch': feel.add('patch', row(e.target), e.adapt ? 'ADAPTS +◆' : '+◆', { floatAt: [`${row(e.target)} .chits`, row(e.target)], home: 'pips' }); break;
       case 'reroute': feel.add('patch', row(e.target), `+${e.amount} REROUTED`, { src }); if (e.from) artHit(e.target, 'attack'); break;
       case 'xp': if (!hush) feel.add('cycle', null, `+${e.amount} XP`); break;
-      case 'status': if (e.mark) markFx(e, false); else if (e.runner && / I'm out\.$/.test(e.message)) feel.add('hangup', null, null, { voice: 'hangup-far' }); break; // a runner drops out: their line closes
+      case 'status': if (e.mark && e.auto === 'daemon' && dmn && !e.target) { feel.add('shield', null); lampBlink('dmn'); if (canMove() && fxLevel() !== 'minimal') feel.add(() => DFX.onYou(dmn, document.querySelector(MINE))); } else if (e.mark && openRead && !e.target) openRead.marks.push(e); else if (e.mark) markFx(e, false); else if (e.runner && / I'm out\.$/.test(e.message)) feel.add('hangup', null, null, { voice: 'hangup-far' }); break; // a runner drops out: their line closes
       case 'fast-kill': feel.add('bonus', null); break;
       case 'fresh': feel.add('bonus', null, `FRESH +${e.amount}`); break; // stepping away from fighting paid half again
-      case 'codex': feel.add('mark', '.hud-bar.enemy', 'DECODED', { noFlash: true, voice: 'news' }); break;
-      // Part research reaching a tier (research.mjs): a small float on the part; 100% flashes too.
-      case 'research': feel.add('mark', `${row(e.target)} .part-top`, `RESEARCH ${e.tier}`, { noFlash: true, floatAt: `${row(e.target)} > .bcell:first-child`, voice: 'news' }); break;
-      case 'mastered': flash('MASTERED'); feel.add('earned', `${row(e.target)} .part-top`, 'MASTERED', { floatAt: `${row(e.target)} > .bcell:first-child` }); break;
+      // Part research reaching a tier (research.mjs), the picked *On the row* (callouts.mjs): the part's name holds a beat
+      // and its tag punches in on it, with News (DECODED, RULE) or Earned (★ MASTERED). BROKEN keeps the virus's bar.
+      case 'codex': case 'research': case 'mastered': { const tag = researchTag(e); if (!tag) break; feel.beat(delay(e) + RT.tag); feel.add(tag.voice, null); feel.add(() => playResearchTag({ nameEl: document.querySelector(`${row(e.target)} .part-name`), tag, name: part(campaign, e.target)?.name || '', breaking: events.some((x) => x.type === 'broken' && x.target === e.target), codexTab: F.isPhone() ? null : document.querySelector('.modules [data-module="codex"]'), reduced: !canMove(), dissolve: canMove() ? (el) => hitfx.dissolve(el) : null })); break; }
       // What the level brings on every track, and the next level that brings something (levelup-ui.mjs): it waits for
       // the fight's end, and its own sound plays when it comes up.
       case 'level-up': lu.push(e); break;
       case 'heal': if (e.target) feel.add('patch', row(e.target), f?.text, { src, stack }); else feel.add('mend', MINE, f?.text || null, { src, stack, floatAt: BAR, x: 0.5 }); break; // a part patched: on it
-      case 'blocked': if (e.shield) { feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED'); break;
+      case 'blocked': if (e.shield) { feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
       case 'trap': flash('CANARY TRIPPED'); feel.add('hurt', null, `−${e.amount}`); break;
-      case 'interrupt': feel.add('interrupt', row(e.target), f?.text || (e.tell ? 'STOPPED' : 'DELAYED'), { src }); break;
-      case 'telegraph': if (e.source) feel.add('prewarn', row(e.source), e.name || (e.message.match(/ ([A-Z][A-Z' -]{2,})[. ]/) || [])[1] || null, heartOf(e)); break; // a tell (tells.mjs) or a crew boss's mechanic, announced: a tell's first beat
+      case 'interrupt': feel.add('interrupt', row(e.target), f?.text || (e.tell ? 'STOPPED' : 'DELAYED'), { src, ...(f ? {} : { floatAt: [`${row(e.target)} .intent.tell`, `${row(e.target)} .intent.now`, row(e.target)], home: 'chip' }) }); break;
+      case 'telegraph': if (openRead && e.source) { openRead.tells.push(e); break; } if (e.source) feel.add('prewarn', row(e.source), e.name || (e.message.match(/ ([A-Z][A-Z' -]{2,})[. ]/) || [])[1] || null, { ...heartOf(e), floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' }); break; // a tell (tells.mjs) or a crew boss's mechanic, announced: a tell's first beat
       case 'warning': feel.add('nope', '#command-form'); break;
       // A boss changes phase (combat.mjs bossPhases): across its ♛'s act tick, the act break (actbreak.mjs), once the hit
       // has played; the clock holds for it. Its enrage, or a phase of a boss with no act ticks: the flash.
       // A boss's act 1 named as the fight opens (combat.mjs act-open): the same strip, no tick to burst.
-      case 'act-open': feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); }); break;
+      case 'act-open': if (openRead) { entranceAct = e; break; } feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); }); break;
       case 'phase': if (e.act && !e.enrage) { feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); }); feel.add('act', null); } else { flash(e.enrage ? 'ENRAGED' : e.message.split('.')[0]); feel.add('hurt', null); } break;
       case 'scan': art.hit(e.target); flash(e.message.split('.')[0].toUpperCase()); feel.add('opening', row(e.target), 'WEAK'); break;
       case 'proc': feel.add('opening', null); break;
       // Tells (tells.mjs): a read pays (the part Open, or a skill ready again); one that lands bites back.
       case 'read': flash(e.open ? 'READ · OPEN' : 'READ'); feel.add('opening', e.target ? row(e.target) : MINE, e.open ? 'OPEN +50%' : 'READY'); break;
       case 'read-xp': feel.add('bonus', null, `READ +${e.amount} XP`); break;
-      case 'locked': feel.add('nope', MINE, 'OFFLINE'); break;
-      case 'hung': flash('HUNG'); feel.add('nope', MINE, 'HUNG'); break;
-      case 'resolved': feel.add(e.auto === 'daemon' ? 'daemon' : 'cycle', e.auto === 'daemon' ? '.byou' : '.bnow'); if (e.auto === 'daemon') lampBlink('dmn'); break;
+      case 'locked': feel.add('nope', MINE, 'OFFLINE', e.ability ? { floatAt: [`#tray .ability[data-ability="${CSS.escape(e.ability)}"]`, BAR], home: 'key' } : { floatAt: BAR, home: 'bar' }); break; // off its key
+      case 'hung': flash('HUNG'); feel.add('nope', MINE, 'HUNG', { floatAt: BAR, home: 'bar' }); break;
+      case 'resolved': {
+        feel.add(e.auto === 'daemon' ? 'daemon' : 'cycle', e.auto === 'daemon' ? '.byou' : '.bnow'); if (e.auto === 'daemon') lampBlink('dmn');
+        // A daemon acting on a part (daemonfx.mjs): from its chip (or a badge by your bar) a violet streak to the part, a
+        // beat before its number lands.
+        const hitE = dmn && e.auto === 'daemon' && canMove() && fxLevel() !== 'minimal' ? events.slice(events.indexOf(e) + 1).find((x) => x.target && ['damage', 'armor', 'miss'].includes(x.type)) : null;
+        if (hitE) { const chip = document.querySelector(`#board .intent.daemon[data-k="daemon:${dmn}@${e.cycle}"]`), at = chip?.getBoundingClientRect(); feel.beat(Math.max(0, delay(hitE) - 380)); feel.add(() => DFX.strike(dmn, { chip, at, bar: document.querySelector(MINE), target: document.querySelector(`${row(hitE.target)} > .bcell:first-child`) })); feel.beat(delay(e)); }
+        break;
+      }
       case 'hold': feel.add('cycle', '.bnow'); break;
       case 'exception': if (e.cue) { flash('EXCEPTION'); feel.add('escalate', '.board .m-exc', null, { voice: 'yours' }); } break; // routines.mjs: a part with no available handler is yours to play (the cue once a fight)
       case 'rail': feel.add('prewarn', null); notice(e.message, true); break; // a walk stopped before danger, or the auto jack-out
@@ -1597,7 +1662,7 @@ function react(events) {
       case 'bought': feel.add('pack', null); rewardCard('Bought', e, events, true); break;
       case 'relay': feel.add('jackin', null); notice(e.message); break;
 
-      case 'synced': feel.add(e.surprise ? 'surprise' : 'sync', row(e.target) || '.bnow', `${e.surprise ? 'SURPRISE' : 'SYNCED'}${e.bonus ? ' · ' + e.bonus.toUpperCase() : ''}`); if (fx) feel.add(() => juice.punch(0.5)); break;
+      case 'synced': feel.add(e.surprise ? 'surprise' : 'sync', row(e.target) || '.bnow', `${e.surprise ? 'SURPRISE' : 'SYNCED'}${e.bonus ? ' · ' + e.bonus.toUpperCase() : ''}`, { floatAt: ['#sync-win', e.target ? row(e.target) : '.bnow'], home: 'sync' }); if (fx) feel.add(() => juice.punch(0.5)); break; // SYNCED off the Sync Window
       case 'boost': feel.add('mend', '.net-signal', `+${e.amount}`); break;
       case 'infest': feel.add('prewarn', null); break;
       case 'config': feel.add('ack', null); notice(e.message); break;
@@ -1612,6 +1677,7 @@ function react(events) {
       case 'rotation': feel.add(e.rare ? 'prewarn' : 'good', null); break;
       case 'victory':
         { const word = campaign.encounter?.rooms?.as === 'exfil' ? 'ARCHIVE RECOVERED' : 'NEUTRALIZED'; feel.add(() => flash(word)); } // on the win's beat, after the hit that won it
+        if (bossFall) feel.mute(true); // its Resolve plays on the winning break (the blackout clip's place)
         feel.add(campaign.encounter?.virus?.boss ? 'bosswin' : 'win', '.hud');
         // Let the last break land, then show what the fight gave you.
         ending = true; hideTip(false); ended = e.mode || 'home'; endedAt = performance.now();
@@ -1632,7 +1698,7 @@ function react(events) {
     if (typeof e.floor === 'number' && ['floor', 'info', 'located'].includes(e.type)) { mapFloor = e.floor; mapZoom.k = 1; } // floors.mjs: the floor you went to, or asked the map for
     // A conditional rule of your gear that fired (combat.mjs: e.gear): its chip on the HUD flashes, and its name floats
     // off what it touched, the part it hit or your bar, on the event's own beat.
-    if (e.gear?.length && !e.who) e.gear.forEach((g, k) => feel.add('gear', `#hud .gfx[data-fx="${CSS.escape(g.id)}"]`, k ? null : e.gear.map((x) => x.name).join(' · '), { floatAt: e.type === 'damage' && e.target ? `${row(e.target)} .part-top` : BAR, x: e.type === 'damage' ? 0.3 : 0.5 }));
+    if (e.gear?.length && !e.who) e.gear.forEach((g) => feel.add('gear', `#hud .gfx[data-fx="${CSS.escape(g.id)}"]`, null)); // the gear's chips light: that is the word
   }
   feel.beat(0);
   const after = barWas();
@@ -1799,7 +1865,7 @@ function run(raw) {
   if (warning) notice(warning.message, true, warning.suggest);
   else {
     // Rewards have their card; the corner keeps warnings and plain status (never "Server +N XP").
-    const info = events.some((e) => e.type === 'contract-done') ? null : events.findLast((e) => ['info', 'repair', 'daemon-set', 'service'].includes(e.type) && !e.serverXp);
+    const info = events.some((e) => e.type === 'contract-done') ? null : events.findLast((e) => ['info', 'repair', 'daemon-set', 'service'].includes(e.type) && !e.serverXp && !e.held); // what a kill held back is a row on its card (the picked *Pity fill*)
     if (info) notice(info.message);
   }
   // A server's rooms have no terminal: a scan's card (typed, or its Scan button on a room's card) goes up as the notice,
@@ -1901,7 +1967,9 @@ function go(name, quiet = false) {
   const leaving = module === 'combat' && name !== 'combat' && active(campaign) && !campaign.encounter.paused && !coop?.live(); // (a shared fight runs on)
   if (leaving) { campaign.encounter.paused = true; campaign.encounter.autoPaused = true; notice('Fight paused.'); }
   if (name === 'combat' && active(campaign) && campaign.encounter.autoPaused) { campaign.encounter.paused = false; campaign.encounter.autoPaused = false; }
-  if (name !== module && !quiet) feel.add('channel', null);
+  // A boss's entrance (the picked *Act 1*): the Toll under the boot in the channel's place, then act 1's Strip.
+  const bossIn = name === 'combat' && name !== module && active(campaign) && !!BOSSES[campaign.encounter.virus?.boss] && bootFor !== campaign.encounter;
+  if (name !== module && !quiet && !bossIn) feel.add('channel', null);
   if (name !== 'combat') hideSpoils();
   if (gainOpen()) hideGain();
   if (name !== 'hub') { hubOpen = false; hubWin = null; }
@@ -1923,6 +1991,8 @@ function go(name, quiet = false) {
   shell.onModule(name);
   focusPrompt();
   if (boot) { bootFor = campaign.encounter; playBoot($('app'), held, bootLines(bootInfo())); }
+  if (bossIn) bossEntrance(boot, !!held);
+  if (name === 'combat') openingRead(boot, !!held);
 }
 // Connecting to a server (bootfx.mjs, Carrier): from the map, your signal runs from HOME to its node and the rooms
 // open in a circle from there. Screen effects off or Motion off: straight in.
@@ -3145,6 +3215,21 @@ function placeTip() {
   if (!el) return hideTip(false); // it'll come back when its thing does
   document.querySelectorAll('.tip-target').forEach((x) => { if (x !== el) x.classList.remove('tip-target'); });
   el.classList.add('tip-target');
+  // wick's first tip (the picked *Dock*): flat and wide in the board's empty floor under the parts, clear of the keys, the
+  // picture and the log, so it can stay up while you fight.
+  const dockOn = !!tip.t.dock && module === 'combat' && shownRect($('board'));
+  $('tip').classList.toggle('dock', dockOn);
+  if (dockOn) {
+    const box = $('tip'), z = Z(), b = $('board').getBoundingClientRect(), inset = 12;
+    box.style.width = (b.width - inset * 2) / z + 'px';
+    const h = box.offsetHeight * z; // (its height at that width)
+    box.style.left = (b.left + inset) / z + 'px';
+    box.style.top = Math.max(b.top + inset, b.bottom - h - inset) / z + 'px';
+    for (const c of ['above', 'right', 'left']) box.classList.remove(c);
+    box.classList.add('free');
+    return;
+  }
+  $('tip').style.width = '';
   const box = $('tip'), r = el.getBoundingClientRect(), z = Z(), w = box.offsetWidth * z, h = box.offsetHeight * z; // it zooms with the screen (style.css)
   const u = (tip.cur.under && document.querySelector(tip.cur.under)?.getBoundingClientRect()) || r;
   const clear = tip.cur.clear ? [...document.querySelectorAll(tip.cur.clear)].filter(shownRect).map((x) => x.getBoundingClientRect()) : [];
@@ -3180,6 +3265,7 @@ function hideTip(seen) {
   if (tip.paused && active(campaign) && campaign.encounter.paused) { campaign.encounter.paused = false; markDirty(); }
   document.querySelectorAll('.tip-target').forEach((x) => x.classList.remove('tip-target'));
   $('tip').hidden = true;
+  $('tip').classList.remove('dock'); $('tip').style.width = '';
   tip = null;
   if (seen && kind === 'calm') calm.until = performance.now() + CALM_MS;
   tipWait = performance.now() + 700; // a breath before the next one

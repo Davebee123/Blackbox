@@ -111,6 +111,26 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - a boss's act break: the *Strip* (after a breath the board's strip flares in with the act's name, holds about 4 s
     and fades out blurred; the boss's emote types under its bar; then the parts come back in, top to bottom; the clock
     holds; the *Tritone*: a heavy break, then a low G against its tritone droning under the strip);
+  - a fight's words: the *Home* (each word rises off the thing it names: CRACKED off the ◆, a tell's word off its chip,
+    OFFLINE off its key; feel.mjs floatHome); *Stack* and *One word* were the alternatives;
+  - a fight's opening read: the *Sweep* (after the boot the playhead runs once from Now to +3, each chip ringing, a tell
+    red with a lock-on and its name; callouts.mjs playSweep); *Hold* and *Lock-on* were the alternatives;
+  - the winning break: the *Husks* (a broken part leaves its bits dim where it stood; the winning break takes the whole
+    virus at once; virus-art.mjs);
+  - wick's first fight tip: the *Dock* (flat and wide in the board's floor under the parts; app.js placeTip); *Fold* was
+    the alternative;
+  - an ability's mastery tier: *On the card* (the fight stays quiet; the tier is the won fight's card's last row, its bar
+    filling; Toolkit tiles get the Tier bar); *On the key* was the alternative;
+  - daemons on the board: the *Faces* (chips, numbers and a badge by your bar wear the daemon's Roster face, still; a violet
+    streak to what it hits; a catch leads the card, ▲15→19; triggers short, "below half · once"; daemonfx.mjs); the
+    *Party row* was the alternative;
+  - research in a fight: *On the row* (the breaking part's name holds a beat and its tag punches in: DECODED as the ?
+    drops, RULE flying to the Codex tab, ★ MASTERED in amber; callouts.mjs); *After the break* was the alternative;
+  - a boss's entrance: the *Act 1* (the boot with the *Toll*, cues.mjs, then act 1's Strip and Tritone drone: ACT 1 / 3,
+    TELNET SWEEP); *Name* was the alternative;
+  - a boss's fall: the *Blackout* (*Resolve*'s four breakers take the boss's parts, picture, bar and clock dark in steps;
+    your side stays lit; the spoils come up in the dark); *Felled* was the alternative;
+  - what a boss held back: the *Pity fill* (a row on the spoils card, the next kill's odds filling from old to new);
   - a boss's bar: the *Segments* (one segment an act, the acts done dark, the act now draining);
   - the Backlash on the board: the *Return chip* (hatched red, pointing back at you, *↩ −12 if hit*); the beat column
     and a warning on your row were the alternatives;

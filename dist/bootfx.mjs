@@ -18,7 +18,8 @@ export const BOOT = {
   lock: 0, black: 250, virus: 340, centre: 1000, enemy: 910, enemyBar: 990,
   console: 1150, line: 62, chrome: 1710, you: 1750, youBar: 1810, board: 1790, log: 1850, prompt: 1890, tray: 1930, done: 2200,
 };
-const LOCK = 200;
+export const BOOT_LOCK = 200; // the room's brackets locking on (from the rooms page); without them the boot comes this much sooner
+const LOCK = BOOT_LOCK;
 // A panel coming up: [ms, opacity] from the moment it starts, each held until the next. It only ever brightens.
 export const TUBE_ON = [[0, 0], [50, 0.35], [100, 0.7], [150, 1], [155, 1]];
 export const VIRUS_ON = [[0, 0], [70, 0.3], [140, 0.65], [220, 1], [225, 1]];

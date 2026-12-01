@@ -29,6 +29,11 @@ function rng(seed) { let x = (seed >>> 0) || 1; return () => ((x = (x * 1664525 
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 const BREAK_MS = 1500; // a broken part dissolving
+// The winning break (the picked *Husks*): a broken part leaves its bits dim where it stood (HUSK: their colour, how dim
+// they settle, how fast); the break that wins takes the whole virus at once, from the hit, a little faster and pushed
+// out (FINAL), on the slow motion's clock.
+export const HUSK = { color: '#8f7748', from: 0.9, to: 0.34, settle: 380 };
+export const FINAL = { light: 60, spread: 0.75, push: 0.6 };
 const BOSS_SWING = 0.45; // how far a boss turns to either side (radians): it never turns away
 
 // The lunge's reach, 0–1, at a share of its time: a short pull back (negative), a fast strike, a hold, an ease home.
@@ -164,6 +169,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
   const broke = new Set(); // parts whose break has played (a part at 0 Integrity waits whole for it: app.js _dyingUntil)
   let shake = null, glitch = 0;
   const shards = [];
+  let final = null, slowRate = 1; // the winning break: { t (its own clock, ms), cx, cy }; the slow motion's rate
   const flung = []; // characters a strike throws out over the page (shock rings, grind sparks)
   const rain = [];
   // The layer an attacking part strikes out onto: fixed over the page, takes no input, made on first use.
@@ -575,7 +581,9 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     const delta = Math.min(100, now - previous);
     previous = now;
     const key = v.id + v.parts.length;
-    if (key !== builtFor) { builtFor = key; build(v); shards.length = 0; }
+    if (key !== builtFor) { builtFor = key; build(v); shards.length = 0; final = null; }
+    const sdelta = delta * slowRate; // the bits and the winning break run on the slow motion's clock
+    if (final) final.t += sdelta;
     // The floor's stage (stage.mjs): its place behind the virus, its light, its camera, and a new virus's entrance.
     const S = stage?.update(now) ? stage : null;
     if (S && v.id !== enteredFor) { enteredFor = v.id; S.enter(now); }
@@ -653,7 +661,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       const h = part.id ? hits.get(part.id) : null;
       // Broken in the state, its break still on its way (it lands with the hit's number): drawn whole till then.
       if (part.integrity > 0) broke.delete(part.id);
-      else if (!(h?.kind === 'break' && motion) && !(motion && part._dyingUntil > Date.now() && !broke.has(part.id))) continue;
+      else if (!motion) continue; // with motion a broken part stays as its husk (drawn whole till its break lands)
       if (part.ghost) continue;
       if (p.region !== 'body' && part.phase && phased && i % 3) continue; // Flicker: the Shade is half gone on odd cycles
       const q = animate(p, clock);
@@ -687,7 +695,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       if (was && was.z <= z1) continue;
       let lum = Math.max(0, nx1 * LIGHT[0] + ny1 * LIGHT[1] + nz1 * LIGHT[2]);
       if (S) lum = S.light(lum, nx1, ny1, nz1, now);
-      cells.set(cell, { x: cx * gx * step, y: cyc * gy * step, z: z1, lum, part, h, fresh, i, region: p.region, step: lunging ? step : 0, glitch: m?.glitch });
+      cells.set(cell, { x: cx * gx * step, y: cyc * gy * step, z: z1, lum, part, h, fresh, i, region: p.region, step: lunging ? step : 0, glitch: m?.glitch, cell: i });
     }
 
     // An attacking part's cells draw last, on the layer over the page; the rest on the panel.
@@ -695,13 +703,28 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     for (const c of cells.values()) {
       const { part, h, fresh } = c;
       if (c.step) { near.push(c); continue; }
-      const broken = part.integrity === 0 && h?.kind === 'break';
-      // Broken: each point turns to a bit, then lets go as a drifting 1 or 0 (shards below).
-      const done = broken && h ? (now - h.time) / BREAK_MS : 0;
-      if (broken && h) {
-        const at = releaseOf(c.i);
-        if (done > at) { if (motion && !h.gone.has(c.i)) { h.gone.add(c.i); drift(c.x, c.y, h); } continue; }
+      // The winning break: everything lights a beat, then each point turns to a bit and lets go, pushed out from the hit.
+      if (final) {
+        const u = final.t - FINAL.light, rel = releaseOf(c.i) * FINAL.spread;
+        if (u > rel * BREAK_MS) { if (!final.gone.has(c.cell)) { final.gone.add(c.cell); drift(c.x, c.y, final, FINAL.push); } continue; }
+        ctx.fillStyle = COLORS.bright;
+        ctx.globalAlpha = Math.min(1, Math.max(0.35, Math.min(1, 0.95 - c.z / (radius * 2.2))) * 1.1);
+        ctx.fillText(u > rel * 0.5 * BREAK_MS ? (c.i % 2 ? '1' : '0') : c.glyph || RAMP[Math.max(2, Math.min(RAMP.length - 1, Math.round((0.18 + c.lum * 0.82) * (RAMP.length - 1))))], c.x, c.y);
+        continue;
       }
+      // A broken part's husk: each point turns to a bit as its break lands and settles dim where it stood.
+      if (part.integrity === 0 && part.id && !(part.integrity === 0 && !broke.has(part.id) && h?.kind !== 'break' && part._dyingUntil > Date.now())) {
+        const since = h?.kind === 'break' ? now - h.time : Infinity, rel = releaseOf(c.i);
+        if (since >= rel * 0.5 * BREAK_MS) {
+          const fade = Math.min(1, Math.max(0, (since - rel * BREAK_MS) / HUSK.settle));
+          ctx.fillStyle = HUSK.color;
+          ctx.globalAlpha = HUSK.from + (HUSK.to - HUSK.from) * fade;
+          ctx.fillText(c.i % 2 ? '1' : '0', c.x, c.y);
+          continue;
+        }
+      }
+      const broken = part.integrity === 0 && h?.kind === 'break';
+      const done = broken && h ? (now - h.time) / BREAK_MS : 0;
       const ratio = part.integrity === 0 && !broken ? 1 / part.max : part.integrity / part.max;
       const depth = Math.max(0.35, Math.min(1, 0.95 - c.z / (radius * 2.2)));
       const faded = selected && part.id !== selected && c.region !== 'body' ? 0.55 : 1;
@@ -788,7 +811,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       // Thrown characters come at you: they grow as they go, and fade.
       for (let k = flung.length - 1; k >= 0; k--) {
         const d = flung[k];
-        d.life -= delta;
+        d.life -= sdelta;
         if (d.life <= 0 || !motion) { flung.splice(k, 1); continue; }
         const age = 1 - d.life / d.max, size = 1 + age * d.grow;
         if (d.g) d.vy += d.g * delta / 16;
@@ -823,8 +846,8 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
         if (d.life <= 0) { shards.splice(i, 1); continue; }
         if (d.bit && S?.bit(ctx, d, delta, { width, height, gx, gy })) continue;
         if (d.bit) { // a dissolving point: drifts up and out, wavering, flipping between 1 and 0, dimming
-          d.t += delta;
-          d.x += (d.vx + Math.sin(d.t / 140 + d.ph) * 0.35) * delta / 16; d.y += d.vy * delta / 16; d.vy *= 0.995;
+          d.t += sdelta;
+          d.x += (d.vx + Math.sin(d.t / 140 + d.ph) * 0.35) * sdelta / 16; d.y += d.vy * sdelta / 16; d.vy *= 0.995;
           if (Math.random() < 0.08) d.c = d.c === '1' ? '0' : '1';
           const f = d.life / d.max;
           ctx.globalAlpha = Math.min(1, f * 1.4) * 0.9;
@@ -843,9 +866,9 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
   }
   let lastFrame = null;
   // A broken part's point letting go: a bit that drifts up and away from the part's middle.
-  function drift(x, y, h) {
+  function drift(x, y, h, push = 0) {
     const dx = x - h.cx, dy = y - h.cy, d = Math.hypot(dx, dy) || 1, max = 700 + Math.random() * 700;
-    shards.push({ bit: true, x, y, vx: (dx / d) * (0.2 + Math.random() * 0.6), vy: -(0.5 + Math.random() * 1.1), c: Math.random() < 0.5 ? '1' : '0', life: max, max, t: 0, ph: Math.random() * 6 });
+    shards.push({ bit: true, x, y, vx: (dx / d) * (0.2 + Math.random() * 0.6) * (1 + push), vy: -(0.5 + Math.random() * 1.1) + (dy / d) * push * 0.8, c: Math.random() < 0.5 ? '1' : '0', life: max, max, t: 0, ph: Math.random() * 6 });
   }
   // Throw a burst of characters from where a part was drawn.
   function burst(id, n = 46, set = SHARDS) {
@@ -879,8 +902,12 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       return { x: r.left + x * sx, y: r.top + y * sy, chars };
     },
     // kind: 'hit' (you hit it), 'crit', 'chit' (an armor chit broke), 'attack' (its attack landed on you), 'break'.
+    // The slow motion's rate (app.js slowmo): the winning break and the bits run on it.
+    timeScale(r) { slowRate = Math.max(0.05, Math.min(1, r || 1)); },
     hit(id, kind = 'hit') {
       const t = performance.now();
+      const win = kind === 'win'; // the break that wins: the whole virus goes with it
+      if (win) kind = 'break';
       const h = { time: t, kind };
       if (kind === 'break') { // where it dissolves from: its middle on the last frame
         broke.add(id);
@@ -888,6 +915,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
         h.gone = new Set();
         h.cx = mine.length ? mine.reduce((a, c) => a + c.x, 0) / mine.length : (lastFrame?.width || 0) / 2;
         h.cy = mine.length ? mine.reduce((a, c) => a + c.y, 0) / mine.length : (lastFrame?.height || 0) / 2;
+        if (win && canMove()) final = { t: 0, cx: h.cx, cy: h.cy, gone: new Set() };
       }
       hits.set(id, h);
       if (kind === 'crit' || kind === 'attack' || kind === 'break') shake = { time: t, power: kind === 'attack' ? 9 : kind === 'break' ? 12 : 7 };

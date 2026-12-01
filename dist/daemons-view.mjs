@@ -52,7 +52,14 @@ export function actsLine(id) {
 const actsTip = (id) => (DAEMONS[id].cd
   ? `It acts in a fight's first cycle, then every ${DAEMONS[id].cd} cycles: right after your command, before burns and helpers, and in party order with your other daemons. When it has nothing to do, it tries again the next cycle.${DAEMONS[id].exfil ? ' Only in a fight against an Exfil.' : ''}`
   : 'It acts whenever this happens, in any step of the cycle. A shield or a heal lands at once; a hit lands when the step it came in is over. Daemons never set off daemons.');
-const shortWhen = (id) => (DAEMONS[id].cd ? `every ${DAEMONS[id].cd} cycles` : actsLine(id).replace(/^When /, 'when ').replace(/^As /, 'as '));
+// Its trigger in a few words, for a row that has room for little ("below half · once"); the sentence is its tooltip.
+export const TRIGGER_SHORT = {
+  start: 'as a fight starts', half: 'below half', quarter: 'below a quarter', crash: 'on a killing blow', big: 'on a big attack',
+  cut: 'on an interrupt', stripped: 'on a stripped part', told: 'on a tell', charge: 'on a charge', answered: 'on an answered tell',
+  soaked: 'on a shield hit', burnout: 'on a burn ending', crit: 'on a crit', broke: 'on a break', low: 'below a quarter (a part)',
+  synced: 'on a Sync Window',
+};
+export const shortWhen = (id) => (DAEMONS[id].cd ? `every ${DAEMONS[id].cd} cycles` : `${TRIGGER_SHORT[DAEMONS[id].on] || DAEMONS[id].on}${DAEMONS[id].once ? ' · once' : ''}`);
 // What its number counts, read off its rule.
 export function unitOf(id) {
   const r = DAEMONS[id].rule;
@@ -127,7 +134,7 @@ function partySec(s, sel) {
 
 function benchSec(s, sel) {
   const ids = benchOf(s);
-  const rows = ids.map((id) => `<button type="button" class="dm-who" ${pick(id, sel)}><span class="dm-face">${face(id, true, 5.5)}</span><span class="dm-nm"><b>${esc(DAEMONS[id].name)}</b><small>Lv ${daemonLevel(s, id)} · ${esc(shortWhen(id))}</small></span></button>`).join('');
+  const rows = ids.map((id) => `<button type="button" class="dm-who" ${pick(id, sel)}><span class="dm-face">${face(id, true, 5.5)}</span><span class="dm-nm"><b>${esc(DAEMONS[id].name)}</b><small title="${esc(actsLine(id))}">Lv ${daemonLevel(s, id)} · ${esc(shortWhen(id))}</small></span></button>`).join('');
   return `<section class="dm-sec" aria-label="Bench"><h3 class="dm-h">Bench<small>${ids.length}</small></h3><div class="dm-body">${rows ? `<div class="dm-bench">${rows}</div>` : '<p class="dm-none">None</p>'}</div></section>`;
 }
 
@@ -136,7 +143,7 @@ function rosterSec(s, sel) {
   const groups = DAEMON_BANDS.map((_, i) => {
     const ids = bandDaemons(i + 1), [lo, hi] = dropLevels(i + 1), have = ids.filter((id) => isFound(s, id)).length;
     const rows = ids.map((id) => (isFound(s, id)
-      ? `<button type="button" class="dm-row" ${pick(id, sel)}><span class="dm-face">${face(id, true, 5)}</span><span class="dm-rn">${esc(DAEMONS[id].name)}${party.includes(id) ? '<small class="dm-in">in party</small>' : ''}</span><span class="dm-rw">${esc(shortWhen(id))}</span><span class="dm-rl">Lv ${daemonLevel(s, id)}</span></button>`
+      ? `<button type="button" class="dm-row" ${pick(id, sel)}><span class="dm-face">${face(id, true, 5)}</span><span class="dm-rn">${esc(DAEMONS[id].name)}${party.includes(id) ? '<small class="dm-in">in party</small>' : ''}</span><span class="dm-rw" title="${esc(actsLine(id))}">${esc(shortWhen(id))}</span><span class="dm-rl">Lv ${daemonLevel(s, id)}</span></button>`
       : `<button type="button" class="dm-row unk" ${pick(id, sel)} aria-label="Not found yet"><span class="dm-face">${face(id, false, 5)}</span><span class="dm-rn">???</span><span class="dm-rw"></span><span class="dm-rl"></span></button>`)).join('');
     return `<div class="dm-group"><h4 title="${esc(`Invasions at levels ${lo}–${hi} drop these`)}">Levels ${lo}–${hi}<small>${have}/${ids.length}</small></h4><div class="dm-rows">${rows}</div></div>`;
   }).join('');

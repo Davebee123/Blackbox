@@ -190,7 +190,9 @@ export function toolkitMarkup(s, view, ui = {}) {
     const m = own && masterable(x, id) ? progressOf(s, id, x) : null;
     const tiers = m && m.tier > 1 ? `<span class="tk-mt" role="group" aria-label="Its effect plays at">${[1, 2, 3].map((t) => { const open = t <= m.tier, on = t === m.pick; return `<button type="button" class="tk-tier${on ? ' on' : open ? '' : ' locked'}" ${open && !on ? `data-command="mastery ${id} ${x} ${t}"` : 'disabled'} aria-pressed="${on}" title="${esc(!open ? `Tier ${t}: at ${m.at[t]} uses.` : on ? `Tier ${t}: its effect plays at this tier.` : `Tier ${t}: play its effect at this tier.`)}">${t}</button>`; }).join('')}</span>` : '';
     const sub2 = own ? kindOf(p, x) : `Level ${at}`;
-    const body = `<span class="tk-fr">${skIco(x)}${key ? `<span class="cls-k">${key}</span>` : ''}</span><b>${esc(name)}</b><small>${esc(sub2)}</small>`;
+    // The Tier bar (the picked *On the card*): its tier, and a bar to the next (none at the top).
+    const tb = m ? `<span class="tk-tb${m.next ? '' : ' top'}"><em>${['', 'I', 'II', 'III'][m.tier]}</em>${m.next ? `<span><i style="--p:${Math.min(1, m.uses / m.next).toFixed(3)}"></i></span>` : ''}</span>` : '';
+    const body = `<span class="tk-fr">${skIco(x)}${key ? `<span class="cls-k">${key}</span>` : ''}</span><b>${esc(name)}</b><small>${esc(sub2)}</small>${tb}`;
     const t = abilityTip(p, x, { at, own, cantrip });
     return `<div class="tk-i${own ? '' : ' lock'}${pick?.id === x ? ' picked' : ''}">${moves ? `<button type="button" class="tk-b" data-tk-skill="${x}" draggable="true"${t}>${body}</button>` : `<span class="tk-b" tabindex="0"${t}>${body}</span>`}${tiers}</div>`;
   };

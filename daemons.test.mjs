@@ -157,7 +157,7 @@ test('a champion always leaves a daemon, at its level', () => {
   assert.equal(c.pity.daemon || 0, 0);
   // The win card shows it: its name, level and line.
   const row = spoilsOf(ev).find((r) => r.kind === 'daemon');
-  assert.ok(row && row.label === `${DAEMONS[drop.daemon].name} lv 9` && row.sub === daemonText(drop.daemon, 9), JSON.stringify(row));
+  assert.ok(row && row.label === DAEMONS[drop.daemon].name && row.lv === 9 && row.sub === daemonText(drop.daemon, 9), JSON.stringify(row)); // it leads the card, its face beside (the picked *Faces*)
   // The code bounty rides on the same card.
   assert.ok(spoilsOf(ev).some((r) => r.kind === 'code' && /code/.test(r.label)));
 });

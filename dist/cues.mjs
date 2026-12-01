@@ -553,6 +553,125 @@ function horizon(P, t, { part = 'tube', i = 0 } = {}) {
   if (v) P.take(v.fn, t, { i }, { room: 0.24, hall: 0.85, ...v.space, level: v.space.level + (part === 'edge' ? i * 0.5 : 0) });
 }
 
+// ---------- the opening read: B Sweep ----------
+// The playhead runs once over the board as a fight opens: a tell's chip rings with a lock-on (two crushed teeth falling
+// a minor third over an octave, a low metal touch), any other chip a tick.
+function tooth(K, o, t, semis, k = 1) {
+  const f = N(45 + semis), lp = K.f('lowpass', 1500, 0.707, o.dry);
+  K.tone(K.crush(lp, 10, 2.4, 0.5), t, { type: 'square', f0: f, a: 0.002, peak: 0.16 * k, d: 0.09 });
+  K.tone(o.dry, t, { f0: f / 2, a: 0.002, peak: 0.12 * k, d: 0.12 });
+  K.S(o.dry, t, 'tick', { gain: 0.3 * k, rate: 0.8 });
+}
+function sweepLock(K, o, t) { tooth(K, o, t, 15); tooth(K, o, t + 0.11, 12); K.S(o.dry, t, 'metal-l', { gain: 0.14, rate: 0.5, lp: 1800 }); }
+function sweepTick(K, o, t) { K.S(o.dry, t, 'tick', { gain: 0.2, rate: 1.2 }); }
+
+// ---------- a boss's arrival and fall: A Toll, A Resolve (the bosses round) ----------
+// Today's digital hit taken apart and timed to the moment, a long full boom of real bass under it, deep echoes with a far
+// repeat, the hall; the boss's own motif is the act break's, a low G against its tritone. Both land at −12.5 LUFS.
+const BG = 49;
+// The deep echo of B13: a repeating echo with a far repeat into the room, a crushed bus in front of it.
+function bDeep(K, o, { time = 0.11, fb = 0.5, wet = 0.5, lp = 2600 } = {}) {
+  const fx = K.echo(o.dry, { time: time * 1.2, fb: Math.min(0.8, fb + 0.12), wet: wet + 0.3, lp });
+  fx.connect(K.echo(K.g(0.4, o.room), { time: time * 2.6, fb: 0.5, wet: 1, lp: 1700 }));
+  return { fx, b: K.crush(fx, 12, 2.8, 0.5) };
+}
+// A long full boom: a clipped sub falling, its body an octave up, and the sub-drop.
+function bWeight(K, o, t, { f0 = 90, f1 = 24, d = 1.4, peak = 0.9, drop = 0.6 } = {}) {
+  K.boom(K.g(1.2, o.dry), t, { f0, f1, glide: d * 0.4, d, peak, body: 0.8 });
+  K.S(o.dry, t, 'subdrop', { gain: drop, rate: 0.85, jitter: 0 });
+}
+// The chord struck: G and its tritone in squares through a lowpass that opens and closes, a sine an octave under. bend:
+// the tritone rising to the fifth (s after t). cut: when each voice stops (sub, fifth, root, octave), for the breakers.
+function bChord(K, ctx, dest, room, t, { hold = 0.6, d = 1.8, peak = 0.11, bend = null, cut = null, open = 900, sub = 0.32 } = {}) {
+  const lp = K.f('lowpass', 140, 3, dest), c = cut || [];
+  lp.frequency.setValueAtTime(140, t); lp.frequency.exponentialRampToValueAtTime(open, t + 0.14); lp.frequency.exponentialRampToValueAtTime(260, t + hold + d * 0.6);
+  if (bend != null) { lp.frequency.setValueAtTime(320, t + bend); lp.frequency.exponentialRampToValueAtTime(open * 1.3, t + bend + 0.5); lp.frequency.exponentialRampToValueAtTime(380, t + hold + d); }
+  const voice = (ratio, det, gain, end, to = null) => {
+    const os = ctx.createOscillator(), g = ctx.createGain();
+    os.type = 'square'; os.frequency.value = BG * ratio; os.detune.value = det;
+    if (to) { os.frequency.setValueAtTime(BG * ratio, t + bend); os.frequency.exponentialRampToValueAtTime(BG * to, t + bend + 0.42); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
+    const stop = end ?? t + hold + d;
+    if (end != null) { g.gain.setValueAtTime(gain, Math.max(t + 0.03, end - 0.012)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.01); }
+    else { g.gain.setValueAtTime(gain, t + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + hold + d); }
+    os.connect(g).connect(lp); os.start(t); os.stop(stop + 0.05);
+  };
+  for (const det of [-7, 7]) { voice(1, det, peak, c[2] ?? null); voice(1.414, det, peak, c[1] ?? null, bend != null ? 1.4983 : null); voice(2.003, det, peak * 0.9, c[3] ?? null); }
+  const sn = ctx.createOscillator(), sg = ctx.createGain(), send = c[0] ?? t + hold + d;
+  sn.frequency.value = BG / 2;
+  sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(sub, t + 0.05);
+  if (c[0] != null) { sg.gain.setValueAtTime(sub, Math.max(t + 0.06, send - 0.012)); sg.gain.exponentialRampToValueAtTime(0.0001, send + 0.01); }
+  else { sg.gain.setValueAtTime(sub, t + hold); sg.gain.exponentialRampToValueAtTime(0.0001, t + hold + d); }
+  sn.connect(sg).connect(dest); sn.start(t); sn.stop(send + 0.05);
+  if (room) { const far = K.f('lowpass', 420, 1, room); for (const r of [2.003, 2.828]) K.tone(far, t + 0.32, { type: 'square', f0: BG * r, a: 0.03, hold: 0.12, d: 0.9, peak: peak * 0.5 }); } // a second toll, far off
+}
+// Today's digital hit in its pieces: the impact, the FM drop, the pings.
+function bHit(K, b, fx, t, { p = 1, pings = 0.45 } = {}) {
+  K.impact(b, t, 1, true, p);
+  K.fm(b, t + 0.015, { fc: 110 * p, f1: 40 * p, ratio: 1.5, i0: 8, i1: 0.5, dur: 0.3, peak: 0.38 });
+  if (pings) [2093, 1568, 1047, 784].forEach((f, i) => K.tone(fx, t + 0.12 + i * 0.06, { type: 'square', f0: f * p, a: 0.001, peak: 0.1 * pings, d: 0.05 }));
+}
+// A stuck buffer: one slice again and again, sagging.
+function bStuck(K, dest, t, n, gap, name, { rate = 0.6, gain = 0.5, lp = 2400, sag = 0.94 } = {}) {
+  for (let i = 0; i <= n; i++) K.S(dest, t + i * gap, name, { gain: gain * (1 - i / (n + 2)), rate: rate * Math.pow(sag, i), jitter: 0, off: 0.02, dur: gap * 0.8, fade: 0.002, lp });
+}
+// Grains thrown about, crowding toward the end (rise).
+function bGrains(K, dest, t, n, span, { names = ['glitch', 'scratch'], lo = 0.6, hi = 1.8, gain = 0.4, pan = 0.5 } = {}) {
+  for (let i = 0; i < n; i++) { const u = i / n; K.S(K.pan(dest, (Math.random() * 2 - 1) * pan), t + span * Math.sqrt(u), names[i % names.length], { gain: gain * (0.4 + 0.6 * u), rate: lo + Math.random() * (hi - lo), off: Math.random() * 0.5, dur: 0.012 + Math.random() * 0.03, fade: 0.002 }); }
+}
+// The Toll, as the boot brings a boss in. t: the boot's start; its beats (bootfx.mjs BOOT, without the brackets): the cut,
+// the picture decoding, landing in its panel. The cut a thump with the carrier dropping; the decode the hit's pieces
+// chattering faster over a reversed shimmer; as the picture lands, a crack, the hit low, a metal slam, low brass, a long
+// boom, the chord struck with a bell over it.
+export const TOLL = { cut: 0.05, decode: [0.14, 0.66], land: 1.1, level: -8.3 };
+function toll(K, o, t0, _, ctx) {
+  const { fx, b } = bDeep(K, o, { time: 0.13, fb: 0.5, wet: 0.45 }), d = K.drive(K.g(0.7, fx), 2.2, 1.2);
+  const T = t0 + TOLL.land, [d0, d1] = TOLL.decode.map((x) => t0 + x), c = t0 + TOLL.cut;
+  K.tone(b, c, { type: 'square', f0: 110, f1: 36, glide: 0.08, a: 0.001, peak: 0.22, d: 0.12 });
+  K.surge(d, c, { f0: 260, f1: 40, d: 0.22, peak: 0.16, drive: 4, bright: 2400 });
+  K.S(o.dry, c, 'relay', { gain: 0.4, rate: 0.55 });
+  bGrains(K, d, d0, 16, d1 - d0, { lo: 0.5, hi: 1.4, gain: 0.32 });
+  for (let i = 0; i < 5; i++) K.stat(b, d0 + (i * (d1 - d0)) / 5, { d: 0.05, peak: 0.12 * (1 - i / 6), hp: 1600 });
+  bStuck(K, d, d1, 3, 0.05, 'metal-l', { rate: 0.4, gain: 0.3, lp: 1500, sag: 1.08 });
+  K.S(fx, 0, 'shimmer', { reverse: true, end: T, dur: TOLL.land - 0.3, gain: 0.32, rate: 0.6 });
+  K.whine(fx, T - 0.5, T, { f0: 55, f1: 98, peak: 0.07, lp: 600 });
+  K.crack(d, T, { peak: 0.36, f: 4200 });
+  bHit(K, b, fx, T, { p: 0.7, pings: 0.4 });
+  K.S(d, T, 'plate-l', { gain: 0.6, rate: 0.32, lp: 1500, jitter: 0 });
+  K.surge(d, T, { f0: BG * 2, f1: BG, d: 1.1, peak: 0.36, drive: 6, bright: 1600 });
+  K.rumble(o.dry, T + 0.03, { f: 110, d: 1.2, peak: 0.26 });
+  bWeight(K, o, T, { f0: 82, f1: 22, d: 1.6, peak: 0.95, drop: 0.55 });
+  bChord(K, ctx, K.g(0.9, fx), o.room, T + 0.01, { hold: 0.5, d: 1.9, peak: 0.1, open: 1000, sub: 0.26 });
+  K.modes(o.room, T + 0.01, [[BG * 4, 1, 1.6], [BG * 4 * 1.414, 0.6, 1.3], [BG * 8, 0.35, 0.9], [BG * 8 * 1.414, 0.2, 0.7]], { peak: 0.07 });
+  bStuck(K, d, T + 0.3, 2, 0.11, 'plate-l', { rate: 0.32, gain: 0.26, lp: 1200 });
+}
+// Resolve, the boss going down. t: the winning number's beat. The kill the hit taken apart over a slam and a long boom,
+// stuck and sagging as it slows, a tape stop; the chord rises out of it and its tritone resolves up to the fifth under
+// low brass; then four breakers, each a clunk in the hall cutting one voice (sub, fifth, root, octave). Your class's
+// flourish stays (its own sound, app.js winSound).
+export const RESOLVE = { breakers: [1.55, 1.9, 2.25, 2.6], level: -8.7 };
+function resolve(K, o, t, _, ctx) {
+  const { fx, b } = bDeep(K, o, { time: 0.12, fb: 0.5, wet: 0.45 }), d = K.drive(K.g(0.7, fx), 2.2, 1.2);
+  K.crack(d, t, { peak: 0.4, f: 5000 });
+  bHit(K, b, fx, t, { p: 0.85, pings: 0.35 });
+  K.S(d, t, 'plate-l', { gain: 0.6, rate: 0.36, lp: 1700, jitter: 0 });
+  bWeight(K, o, t, { f0: 90, f1: 22, d: 1.9, peak: 0.95, drop: 0.6 });
+  bStuck(K, d, t + 0.05, 5, 0.07, 'metal-l', { rate: 0.5, gain: 0.36, lp: 1800, sag: 0.88 });
+  K.surge(d, t + 0.18, { f0: 420, f1: 34, d: 0.42, peak: 0.16, drive: 4, bright: 3000 });
+  const c0 = t + 0.42, cut = RESOLVE.breakers.map((x) => t + x);
+  bChord(K, ctx, K.g(0.95, fx), o.room, c0, { hold: 2.4, d: 0.5, peak: 0.085, bend: 0.55, cut, open: 1000, sub: 0.26 });
+  K.S(fx, 0, 'shimmer', { reverse: true, end: c0 + 0.55, dur: 0.5, gain: 0.2, rate: 0.7 });
+  K.surge(d, c0 + 0.55, { f0: BG * 2, f1: BG * 2 * 0.995, d: 1.1, peak: 0.24, drive: 5, bright: 1300 });
+  RESOLVE.breakers.forEach((x, i) => {
+    const at = t + x;
+    K.S(d, at, 'relay', { gain: 0.6, rate: 0.5 - 0.04 * i });
+    K.tone(b, at, { type: 'square', f0: 90 - 10 * i, f1: 30, glide: 0.06, a: 0.001, peak: 0.24, d: 0.12 });
+    K.S(o.dry, at + 0.004, 'plate-l', { gain: 0.32, rate: 0.28 - 0.02 * i, lp: 900, jitter: 0 });
+    K.boom(K.g(0.6, o.dry), at, { f0: 70 - 6 * i, f1: 26, glide: 0.2, d: 0.5, peak: 0.42, body: 0.4 });
+  });
+  K.hum(fx, t + RESOLVE.breakers[3], { f: 60, f1: 30, d: 0.6, peak: 0.05 });
+}
+
 // ---------- every cue by name (sound.play(name, opts)) ----------
 export const CUES = {
   ack: palette('ack'), news: palette('news'), pack: palette('pack'), opening: palette('opening'), bonus: palette('bonus'),
@@ -575,6 +694,10 @@ export const CUES = {
   'crew-hit'(P, t, opts) { P.take(theirLine, t, opts, { room: 0.08, hall: 0.05, level: 2.9 }); },
   'cancel-round'(P, t) { P.take(cancelNumbers, t, {}, { room: 0.1, hall: 0.12, level: -5.3 }); },
   'low-cue'(P, t) { P.take(lowCrossing, t, {}, { room: 0.08, hall: 0.1, level: 3.2 }); },
+  'boss-toll'(P, t) { P.take(toll, t, {}, { room: 0.24, hall: 0.85, level: TOLL.level }, 7); },
+  'boss-fall'(P, t) { P.take(resolve, t, {}, { room: 0.24, hall: 0.85, level: RESOLVE.level }, 8); },
+  'sweep-lock'(P, t) { P.take(sweepLock, t, {}, { room: 0.06, hall: 0.05, level: -5 }); },
+  'sweep-tick'(P, t) { P.take(sweepTick, t, {}, { room: 0.04, hall: 0, level: -5 }); },
   latch, lift, step, horizon,
   // The tell's heartbeat (opts.phase: announce, turn, windup, land, off). The race returns a handle to cut it short.
   tell(P, t, opts = {}) { return TELL[opts.phase]?.(P, t, opts); },

@@ -1,7 +1,9 @@
 // Markup builders. Pure functions of state; they never change it.
 import { chipTheme } from './chipfx.mjs'; // a part's themed chips (docs/ui.md The fight board)
 import { brewMarkup } from './brews.mjs'; // an armed skill's brew, on its key
-import { masteryLine } from './mastery.mjs';
+import { masteryLine, thresholdsOf } from './mastery.mjs';
+const ROMAN = ['', 'I', 'II', 'III'];
+import { spriteHtml } from './daemon-sprites.mjs';
 import { componentsOf } from './salvage.mjs';
 import { glyph } from './glyphs.mjs';
 import { TELL_ICON } from './recap.mjs';
@@ -74,7 +76,7 @@ import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, name
 import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
-import { cantripsOf, spikeOf, TELL, lifted, own, lift, line } from './data.mjs';
+import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version } from './demo.mjs';
 import { usable, hooks, watchdogIn } from './combat.mjs';
@@ -996,7 +998,7 @@ export function boardMarkup(s, selected, preview = null) {
   const planCell = (i) => (e.plan[i] ? `<div class="intent mine plan" data-k="you@${e.cycle + 1 + i}" data-at="${esc(e.plan[i].target || '')}">${esc(e.plan[i].text)}</div>` : '');
   // Your slotted daemons: each chip sits on the cycle it acts next.
   const dmn = fighting ? slottedDaemons(s).filter((id) => DAEMONS[id].cd && (!DAEMONS[id].exfil || e.objective?.kind === 'exfil')) : [];
-  const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}">${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
+  const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon faced" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}"><span class="dm-chipface">${spriteHtml(id, { size: 4, cls: 'still' })}</span>${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
   const cronCell = (c) => daemonCell(c);
   const you = () => fighting
     ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname"><span class="you-top"><b>You</b></span></div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
@@ -1023,7 +1025,7 @@ export function boardMarkup(s, selected, preview = null) {
   // A part just broken stays a moment, dissolving (app.js sets _dyingUntil), before it joins the broken list. It
   // stands whole until the hit that broke it lands (its last DISSOLVE ms are the dissolve), so a late beat (a burn's
   // tick, a long effect) still finds it there.
-  const dying = (p) => !alive(p) && p._dyingUntil > Date.now();
+  const dying = (p) => !alive(p) && Math.max(p._dyingUntil || 0, p._heldUntil || 0) > Date.now(); // _heldUntil: its research tag's name still holds there (callouts.mjs)
   const dissolving = (p) => dying(p) && p._dyingUntil - Date.now() <= 1000;
   const fusing = (p) => !alive(p) && p.fuseAt && !p.fused && fighting; // a broken Zip Bomb stays on the board while its fuse burns
   const living = e.virus.parts.filter((p) => alive(p) || dying(p) || fusing(p)), broken = e.virus.parts.filter((p) => !alive(p) && !dying(p) && !fusing(p));
@@ -3185,10 +3187,11 @@ export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', p
 // Each row: { text (one line, for tests and screen readers), label, qty, kind, pack, rarity, sub }.
 // A won fight's batch for its spoils card: from the victory line on, and what dropped before it in the same batch (a
 // boss's sure item and a jackpot come out before the victory line: combat.mjs finish).
-export const wonBatch = (events, won) => events.filter((e) => e.id >= won.id || ['loot', 'drop', 'collected'].includes(e.type));
+export const wonBatch = (events, won) => events.filter((e) => e.id >= won.id || ['loot', 'drop', 'collected', 'mastery'].includes(e.type) || e.held);
 export function spoilsOf(events) {
   const out = [];
   const add = (label, qty, kind, extra = {}) => out.push({ label, qty, kind, pack: false, ...extra, text: extra.text || (qty ? `${qty} ${label}` : label) });
+  const masteryRows = [], catchRows = [], oddsRows = []; // an ability's next tier: the card's last rows; a daemon caught: its first
   const loot = events.filter((e) => e.type === 'loot');
   const comps = loot.reduce((n, e) => n + (e.credits ? 0 : e.harvest || 1), 0); // a break's one, a Harvester's or an elite's more (a Payload Box is credits)
   if (comps) add('Components', String(comps), 'loot', { text: `${comps} components` });
@@ -3206,7 +3209,8 @@ export function spoilsOf(events) {
     else if (e.type === 'code' && e.gains) for (const [m, n] of Object.entries(e.gains)) add(MATERIALS[m]?.name || m, `+${n}`, m === 'exploit' ? 'exploit' : 'code', { pack: !!e.pack, text: `+${n} ${MATERIALS[m]?.name || m}` });
     else if (e.type === 'drop' && e.daemon && DAEMONS[e.daemon]) {
       // A daemon from an invasion: its name and level, and its line (or that it scrapped for code, a row of its own).
-      if (!e.scrap) add(`${DAEMONS[e.daemon].name} lv ${e.level}`, '', 'daemon', { sub: daemonText(e.daemon, e.level), text: `Daemon: ${DAEMONS[e.daemon].name} lv ${e.level}` });
+      // The picked *Faces*: it leads the card, its face in a frame, ▲ what it brings over yours (its number at your level).
+      if (!e.scrap) catchRows.push({ label: DAEMONS[e.daemon].name, lv: e.level, qty: '', kind: 'daemon', catch: true, face: spriteHtml(e.daemon, { size: 4, cls: 'still' }), up: e.had ? [daemonN(e.daemon, e.had), daemonN(e.daemon, e.level)] : null, sub: daemonText(e.daemon, e.level), title: `${DAEMONS[e.daemon].name} lv ${e.level}, daemon. ${daemonText(e.daemon, e.level)}${e.had ? ` It replaces yours (lv ${e.had}).` : ''}`, text: `Daemon: ${DAEMONS[e.daemon].name} lv ${e.level}` });
     } else if (e.type === 'drop') {
       const what = e.item ? itemLabel(e.item) : 'Drop';
       const kind = e.item ? 'item' : what === 'Daemon' ? 'daemon' : 'item';
@@ -3222,6 +3226,9 @@ export function spoilsOf(events) {
     else if (e.type === 'collected') add('New in collection', '', 'found', { text: `New in collection: ${e.message.replace(/^Collection: /, '')}` });
     else if (e.type === 'located') add(e.message.replace(/^[^:]*: /, 'Found ').replace(/\.$/, ''), '', 'found');
     else if (e.type === 'contract-ready') { if (/is down\. Contract ready/.test(e.message || '')) add('Bounty target down', '', 'bounty', { sub: 'Deliver it from Mail' }); else add('Contract ready', '', 'found'); }
+    else if (e.type === 'mastery' && ABILITIES[e.ability]) masteryRows.push({ label: e.message.split(':')[0], qty: ROMAN[e.tier] || String(e.tier), kind: 'mastery', ico: ABILITIES[e.ability].icon, from: 99, pct: 100, bar: 'up', title: `${e.message.split(':')[0]}: Mastery ${e.tier}. Its effect plays at tier ${e.tier}.${e.tier < 3 ? ` Tier ${e.tier + 1} at ${thresholdsOf(e.ability)[e.tier + 1]} uses.` : ''}`, text: e.message.replace(/\.$/, '') });
+    // What it held back (the picked *Pity fill*): a row with the next kill's odds, the gain filling the bar.
+    else if (e.type === 'info' && e.held) oddsRows.push({ label: e.held.name, qty: '', kind: 'odds', odds: e.held, sub: 'next kill', title: e.message, text: e.message });
     else if (e.type === 'outpost-held') {
       // A consortium bounty: its own row, with the flair it deserves.
       const b = String(e.message || '').match(/Bounty: \+(\d+) credits(?:, \+(\d+) ([^.]+))?/);
@@ -3229,6 +3236,8 @@ export function spoilsOf(events) {
       else add('Outpost secured', '', 'found');
     }
   }
+  out.unshift(...catchRows);
+  out.push(...oddsRows, ...masteryRows);
   return out;
 }
 
@@ -3251,7 +3260,8 @@ const SPOIL_ICON = {
   score: '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M5 8.2l2 2 4-4.4"/>', // a puzzle room's board, how it went
 };
 const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
-const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}">${spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t" data-decode="${esc(r.label)}">${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null ? `<span class="sp-bar lead"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>` : ''}</span>${r.pack ? '<span class="sp-pack">pack</span>' : ''}<b class="sp-qty">${esc(r.qty)}</b></li>`;
+const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
+const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Math.max(0, r.odds.now - r.odds.was)}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${esc(r.qty)}</b>`}</li>`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {

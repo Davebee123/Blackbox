@@ -556,7 +556,16 @@ meet often is decoded in about two fights, gives up its rule in about eight and 
 | 15 | Its rule, what answers it (a muted ▸ line) and the tells it can ride |
 | 60 (mastered) | Its loot; it drops components 25% more often, and every hit of yours on it deals 3% more. A small amber star by its name |
 
-Each tier says so once, in the log and as a float on the part. **Tethers** (`partLinks`): every rule that reaches from
+Each tier says so once, in the log and on the part's row (`callouts.mjs`): its name holds a beat where it stood (a breaking
+row keeps its place, dark, until the name goes) and a tag punches in on it: *DECODED* as its ? drops, *RULE*, which flies
+to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned; BROKEN keeps the virus's bar to itself.
+A word in a fight rises off the thing it names (`feel.mjs` home): CRACKED and ◆ ABSORBED off the part's ◆, a mark off its
+tag, a tell's name and CALLED OFF off its chip, SYNCED off the Sync Window, OFFLINE off its key, EVADED off your bar; gear
+that fires lights its chip in place of a word. A fight's opening read waits for the boot: then the playhead sweeps the board once from
+Now to its last column, each virus chip ringing as it passes (a tick), a tell red with a lock-on and its name off its chip
+(past a phone's last column, at the board's edge with ›); what the fight puts on you rises off the Status column after. In the virus picture a broken part leaves its **husk**, its bits settled dim where it
+stood; the break that wins takes the whole virus at once, husks and body too, pushed out from the hit in the slow
+motion (virus-art.mjs `HUSK`, `FINAL`). **Tethers** (`partLinks`): every rule that reaches from
 one part to another (a lock, a ward, a twin, a re-arm, a redeploy, a fallback, the Cooler, a C2 Node) draws a steel
 tether in the board's gutter, glowing while it holds, grey while it's down, with a clock and the cycles left when it counts down;
 a Mutex's lock also sits on its partner's bar as an absorb segment, a Lockbox's ward as a cap line. Before the
@@ -680,6 +689,16 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
   bottom, each fading in from a blur as its bar fills. The fight's clock holds for all of it. Its sound is the
   *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
+- **The entrance** (the *Act 1*). A boss comes in on the boot with the *Toll* in the channel's place (the boot's cut, the
+  picture decoding to the hit's pieces, and as it lands a slam, low brass, a long boom and the boss's chord; −12.5
+  LUFS), then act 1 gets the strip with the Tritone drone as the board comes up: *ACT 1 / 3 · TELNET SWEEP* (its act's
+  name, else its signature's), held 2.6 s.
+- **The fall** (the *Blackout*). The winning break plays *Resolve* in the break's and the blackout clip's place (the
+  hit taken apart in the slow motion, the chord's tritone resolving to the fifth, then four breakers; −12.5 LUFS). Each
+  breaker takes one of the boss's things dark in held steps: its parts, its picture, its bar, then the fight's clock;
+  your side stays lit, and the spoils come up in the dark picture after the last. What it held back (a set piece, its
+  uniques) is a row on that card with the next kill's odds, the bar filling from the old odds to the new (*Pity fill*),
+  no toast.
 - **The bar** is the *Segments*: the boss's bar in one segment an act, the acts done dark, the act now draining, the
   acts to come full and dim.
 - **A tell an act.** Act 1 deals the boss's first tell (its charge), act 2 its cast as well, act 3 its third.
@@ -1543,6 +1562,8 @@ crewmate's never does.
   class's iconic skills a flourish of its own: Ban's crack, Bash's quake, Poke's three needles, Ping's echo).
 - The tray key's tooltip ends with *Mastery 2 · 340/1000*; the Skills page shows three pips a skill and **Effect 1 2 3**
   to pick the tier it plays at (default your highest). `mastery <skill> <1|2|3>`.
+- **A tier arrives** quietly: a line in the log, and the won fight's card ends on its row (its icon, its bar filling,
+  the tier in amber; New). The Toolkit's tiles show its tier and a bar to the next (the *Tier bar*).
 
 ### Routines
 
@@ -2802,6 +2823,11 @@ scraps for a unit of its family's code.
 - **How they act:** on top of your order. A cooldown daemon acts in a fight's first cycle, then every so many cycles; a
   triggered one when its moment comes. Shields and heals land at once; a hit when its step is over. **Daemons never set
   off daemons**, and none jacks you in or out.
+- **On the board** each daemon wears its Roster face (still: the Roster's blink stays there): on its chip, on its
+  numbers, and on a badge by your bar when it shields you (its name beside it) or acts with no chip on show. As one acts
+  on a part a violet streak runs from its chip to it, and the DMN lamp blinks. A catch leads the fight card: its face,
+  its level, ▲ its number over yours. A triggered daemon's Roster row says its trigger short (*below half · once*), the
+  sentence on hover.
 
 *n* at its band's first and last level:
 
@@ -3066,7 +3092,8 @@ lists the buttons), nor a phone's tab bar; on a phone it drops wick's face, says
 **Pacing** (tips.mjs `paceOf`). A map, room or menu tip shows at most once a screen visit, and 2 minutes after the last
 one closed. A fight tip about what the fight opened with shows only while it's paused (a room fight opens paused until
 your first order), one a fight; your first fight's is one tip you step through (the timeline, your skills, the
-interrupt's ticks, armor, the Sync Window if one is up). What lands mid-fight (the first Sync Window, a spent tick from
+interrupt's ticks, armor, the Sync Window if one is up). It docks flat and wide in the board's empty floor under the parts (the *Dock*), clear of the keys, the picture and
+the log, so it can stay up as you fight. What lands mid-fight (the first Sync Window, a spent tick from
 your second fight on, a patch, a miss) pauses it. The level tip skips the pacing: it comes as your first level-up closes. A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
 The rooms tour skips the pacing. **Turn tips off** on any tip or the Settings page; **Replay tips** shows
 them again.

@@ -748,6 +748,13 @@ details summary { font-size: 13px; }
 .fx-float.big { font-size: calc(22px * var(--size)); }
 @keyframes fx-rise { 0% { opacity: 1; transform: translate(0, 0) scale(1.7); } 14% { transform: translate(calc(var(--dx) * 0.4), -8px) scale(0.92); } 24% { transform: translate(calc(var(--dx) * 0.5), -12px) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(0.95); } }
 @keyframes fx-fade { from { opacity: 1; } to { opacity: 0; } }
+/* Home callouts (feel.mjs floatHome): a word rises off the thing it names, a short lift and out. */
+.fx-float.home { white-space: nowrap; animation: fx-home 1s ease-out forwards; }
+.fx-float.home.h-sync { margin-top: 0; }
+.fx-float.home.still { animation: fx-fade 1s ease-out forwards; }
+.fx-float.home.small { font-size: 13px; letter-spacing: 1.5px; }
+@keyframes fx-home { 0% { opacity: 0; transform: translateY(4px) scale(1.25); } 12% { opacity: 1; transform: translateY(0) scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+@media (max-width: 640px) { .fx-float.home { font-size: 15px; } .fx-float.home.small { font-size: 11px; letter-spacing: 1px; } }
 /* the hit's edge flash: inside the tube (#crt), drawn only while it plays */
 #fx-edge { display: none; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 rgba(255, 91, 61, 0); }
 #fx-edge.on { display: block; box-shadow: inset 0 0 60px 12px rgba(255, 91, 61, 0.45); animation: fx-fade 0.6s ease-out both; } /* its first frame, faded by opacity: the compositor runs it */
@@ -1162,6 +1169,12 @@ html[data-sfx-floor="7"] .board .brow:not(.bhead) > .bcell:nth-child(2):not(.spa
 .tip.wick::before { border-color: var(--amber); }
 .tip.wick .tip-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5); align-items: start; margin-bottom: var(--s4); }
 .tip.wick .tip-body p { margin: 0; font: 13px/1.55 var(--mono); color: var(--text); }
+/* wick's first tip, docked in the board's floor (app.js placeTip, the picked *Dock*): flat and wide, Next at its right. */
+.tip.dock { box-shadow: none; border-color: rgba(241, 185, 47, 0.55); background: rgba(23, 16, 6, 0.96); }
+[data-form='desk'] .tip.dock { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-items: end; }
+[data-form='desk'] .tip.dock .tip-body { margin: 0; }
+[data-form='desk'] .tip.dock .tip-row { flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 6px; }
+[data-form='desk'] .tip.dock .tip-step { margin: 0; }
 .tip-face:empty { display: none; }
 .tip .q-face { font-size: 4.2px; line-height: 4.2px; padding: var(--s2); margin: 0; border: 1px solid var(--line); }
 .tip-from { display: flex; flex-direction: column; gap: 2px; margin: -2px 0 var(--s3); }
@@ -5336,3 +5349,75 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .ability.empty:hover, .ability.empty:focus-visible { border-color: var(--line-strong); }
 .ability.empty .kc, .ability.ghost .kc { color: var(--dim); border-color: var(--line); }
 .tk-count b { color: var(--muted); font-weight: 600; letter-spacing: 0; margin-left: 4px; }
+
+/* Research on the row (callouts.mjs playResearchTag): the breaking part's name holds where it stood, its tier punches in. */
+.rs-hold { position: fixed; z-index: 52; display: flex; align-items: center; gap: 4px; pointer-events: none; white-space: nowrap; }
+.rs-hold .part-name { color: var(--text); white-space: nowrap; }
+.rs-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 5px; font: 600 11px/17px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--you); border: 1px solid currentColor; border-radius: 2px; background: rgba(127, 209, 199, 0.08); white-space: nowrap; transform-origin: left center; animation: rs-pop 700ms cubic-bezier(.2, .7, .2, 1) both; }
+.rs-tag.gold { color: var(--amber); background: rgba(241, 185, 47, 0.08); }
+.rs-tag .glyph, .rs-star .glyph { width: 11px; height: 11px; }
+.rs-tag.still { animation: none; }
+.rs-star { display: inline-flex; margin-left: 4px; color: var(--amber); }
+@keyframes rs-pop { 0% { transform: scale(1.8); opacity: 0; } 18% { transform: scale(0.94); opacity: 1; } 32% { transform: scale(1); } }
+.rs-out { display: inline-block; transform-origin: center; animation: rs-out 260ms ease-in forwards; }
+@keyframes rs-out { to { transform: scale(0.2) translateY(-4px); opacity: 0; } }
+.rs-fade { animation: fx-fade 360ms ease-out forwards; }
+.rs-glint { position: fixed; z-index: 52; pointer-events: none; border: 1px solid var(--you); border-radius: 3px; box-shadow: 0 0 10px var(--you); animation: rs-glint 700ms ease-out forwards; }
+@keyframes rs-glint { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+/* The opening read (callouts.mjs playSweep): the playhead's one pass over the board, a ring on each chip it passes. */
+.os-line { position: fixed; z-index: 51; width: 2px; pointer-events: none; opacity: 0; background: var(--you); box-shadow: 0 0 8px rgba(127, 209, 199, 0.7); }
+.os-line::before { content: ''; position: absolute; right: 2px; top: 0; bottom: 0; width: 60px; background: linear-gradient(90deg, transparent, rgba(127, 209, 199, 0.12)); }
+.os-ring { position: fixed; z-index: 51; pointer-events: none; opacity: 0; border: 1px solid var(--you); border-radius: 4px; }
+.os-ring.tell { border-color: var(--hot); box-shadow: 0 0 10px rgba(255, 91, 61, 0.5); }
+.fx-float.os-name { white-space: nowrap; }
+/* An ability's mastery (the picked *On the card*): its next tier as the fight card's last row, its bar filling (New);
+   the Toolkit's Tier bar, its tier and a bar to the next. */
+.sp-row.k-mastery { border-left-color: var(--amber); }
+.sp-row.k-mastery .sp-aico { width: 14px; height: 14px; flex: none; background: var(--amber); -webkit-mask: var(--icon) center/contain no-repeat; mask: var(--icon) center/contain no-repeat; }
+.sp-row.k-mastery .sp-bar { flex: 0 0 72px; }
+.sp-row.k-mastery .sp-bar span { background: var(--amber) !important; }
+.sp-row.k-mastery .sp-qty { color: var(--amber); }
+.tk-tb { grid-column: 2; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.tk-tb em { font: 600 10px/14px var(--mono); font-style: normal; color: var(--amber); min-width: 14px; }
+.tk-tb span { position: relative; flex: 0 0 110px; height: 3px; background: rgba(241, 185, 47, 0.14); border-radius: 2px; overflow: hidden; }
+.tk-tb span i { position: absolute; inset: 0; background: var(--amber); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+/* Daemons in violet (daemonfx.mjs, the picked *Faces*): a face on each chip and number, a badge by your bar, a streak. */
+.spr.still .spr-a, .spr.still .spr-b { animation: none; }
+.spr.still .spr-b { opacity: 0; }
+.intent.daemon.faced { display: flex; align-items: center; gap: 6px; padding-top: 2px; padding-bottom: 2px; }
+.dm-chipface { display: inline-flex; flex: none; transform-origin: 50% 60%; }
+.dm-chipface .spr pre { text-shadow: 0 0 4px rgba(195, 166, 255, 0.45); }
+.fx-float .fx-nface { display: inline-flex; margin-right: 3px; }
+.dfx-badge { position: fixed; z-index: 53; display: grid; place-items: center; padding: 3px 4px; border: 1px solid rgba(195, 166, 255, 0.7); border-radius: 3px; background: rgba(20, 12, 32, 0.92); box-shadow: 0 0 10px rgba(195, 166, 255, 0.35); pointer-events: none; transform-origin: left center; animation: rs-pop 700ms cubic-bezier(.2, .7, .2, 1) both; }
+.dfx-badge.mid { translate: 0 -50%; }
+.dfx-badge.out { animation: fx-fade 400ms ease-out forwards; }
+.fx-float.dfx-word { color: var(--daemon); font-size: 14px; letter-spacing: 2px; animation-duration: 1.3s; text-shadow: 0 0 10px rgba(195, 166, 255, 0.5), 0 0 8px rgba(0, 0, 0, 0.9); }
+.dfx-glint { position: fixed; z-index: 52; pointer-events: none; border: 1px solid var(--daemon); border-radius: 3px; box-shadow: 0 0 10px var(--daemon); animation: rs-glint 700ms ease-out forwards; }
+.dfx-streak { position: fixed; z-index: 52; height: 2px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(195, 166, 255, 0.1), var(--daemon)); box-shadow: 0 0 6px rgba(195, 166, 255, 0.6); pointer-events: none; }
+/* A daemon caught: it leads the fight card, its face in a frame, ▲ what it brings over yours. */
+.sp-row.sp-catch { border-left-color: var(--daemon); background: rgba(195, 166, 255, 0.07); padding: 7px 8px 7px 6px; }
+.sp-catch .sp-t { color: var(--bright); }
+.sp-catch .sp-t em { font-style: normal; color: var(--daemon); }
+.sp-cface { display: grid; place-items: center; flex: none; width: 46px; height: 40px; border: 1px solid rgba(195, 166, 255, 0.55); border-radius: 3px; background: rgba(20, 12, 32, 0.6); }
+.sp-up { font: 600 11px var(--mono); color: var(--daemon); white-space: nowrap; }
+.sp-up i { font-style: normal; color: var(--muted); }
+/* What a boss held back (the picked *Pity fill*): its row on the spoils card, the next kill's odds, the gain filling in. */
+.k-odds { background: transparent; border-left-color: var(--line); }
+.k-odds .sp-ico { color: var(--odd, var(--amber)); opacity: 0.7; }
+.k-odds .sp-t { color: color-mix(in srgb, var(--odd, var(--amber)) 80%, transparent); }
+.k-odds small { font: 10px var(--mono); color: var(--dim); }
+.k-odds .up { font: 600 10px var(--mono); color: var(--odd, var(--amber)); opacity: 0.8; }
+.k-odds .cxg-odds { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s3); }
+.k-odds .cxg-bar { position: relative; display: block; width: 72px; height: 6px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-tag); overflow: hidden; }
+.k-odds .cxg-bar b { position: absolute; inset: 0 auto 0 0; display: block; background: var(--odd, var(--amber)); }
+.k-odds .cxg-bar b.was { opacity: 0.45; }
+.k-odds .cxg-bar b.gn { transform-origin: 0 50%; animation: sp-gain 600ms cubic-bezier(.3, .7, .2, 1) both; animation-delay: calc(var(--i, 1) * 110ms + 570ms); }
+.k-odds em { font: 600 12px var(--mono); font-style: normal; color: var(--odd, var(--amber)); min-width: 4ch; text-align: right; }
+@keyframes sp-gain { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* A boss's fall (the picked *Blackout*): its four breakers take its things dark in held steps, one each: its parts, its
+   picture, its bar, then the fight's clock (half). Your side stays lit; the spoils come up in the dark picture. */
+body.bd-1 #board > :not(.byou):not(.bhead):not(.phase-strip),
+body.bd-2 #virus-canvas, body.bd-2 #stage-flash,
+body.bd-3 .hud-bar.enemy { opacity: 0.12; transition: opacity 90ms steps(3, end); }
+body.bd-4 #board .bhead, body.bd-4 #board .phase-strip { opacity: 0.3; transition: opacity 90ms steps(3, end); }
+body.bd-card #virus-canvas { opacity: 0; }
