@@ -898,8 +898,14 @@ function buses(ctx, ch, { room = 0.24, hall = 0.85, level = 0 } = {}) {
 const spaces = new WeakMap(); // a chain → its spaces of their own (the lift's shaft, a floor's room), built once
 // The player a cue plays on (cues.mjs): the chain's buses, a space of its own, a recipe, a key. ring: how long its
 // buses live (s past t) before they are cut.
+// The takes of a sample whose hit sits at its very front (a key's onset wanders up to 46 ms, the third tick peaks 28 ms
+// in): a name ending in '!' draws only from these, for the beats that must land exactly (text into space's reads).
+const FRONT = { key: [0, 2, 3, 5, 6, 9], tick: [0, 1] };
 function player(ctx, ch, ring = 8) {
-  const list = (name) => { const l = banks.get(ctx)?.buffers.get(name); return l && take(l, name); };
+  const list = (name) => {
+    if (name.endsWith('!')) { const n = name.slice(0, -1), l = banks.get(ctx)?.buffers.get(n); return l && take(FRONT[n].map((i) => l[i] || null), name); }
+    const l = banks.get(ctx)?.buffers.get(name); return l && take(l, name);
+  };
   const P = {
     ctx,
     take(fn, t, opts = {}, space = {}, secs = ring) {

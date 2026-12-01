@@ -32,6 +32,12 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | A floor change on the map | B Plumb | −25 (floor 2) to −30 (floor 8) |
 | A step into a room | C Line, the floor's material | −36 |
 | Enter | Latch | −31 |
+| A relay's ping, its readout on the map | P1 Readout: a sonar out, its answer a fourth lower, the family's line printing | −32 |
+| The Core unsealing, after the Dial | C1 Readout: the reads, then a dark release, no clicks | −24 |
+| A server traced, on the map (its readout) | C Tone: glass climbing as it reads, low FM pips on A major as the node and its ?s land | −29.5 |
+| The first trace, away from the map | the ping as a ring, on the Map tab's count | −33 |
+| A floor reached for the first time | the Plumb, answered by the floor: a long boom and a low brass fifth by depth | −18 |
+| A hub's first visit | a soft boom and a low fifth over the hub's own bed | −24 |
 | The power-up, a first launch | A Trailer | the box −13, a side −25 |
 | NO CARRIER | A Snow | −31 |
 | The Reboot | A Trace, ending on Mend | −29 |
