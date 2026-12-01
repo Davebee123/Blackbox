@@ -158,10 +158,14 @@ let dirty = true;
 // The tick (frame) rests when nothing needs it every frame (tickBusy): a slow timer runs it instead, and markDirty(),
 // input, a queued effect or the tab coming back wake it at once. loop: 0 running, 1 a frame asked for, 2 resting on
 // the timer, 3 resting with the tab hidden (nothing runs, as a hidden tab's frames never did).
-let loop = 0, restTimer = 0, awakeUntil = 0;
+let loop = 0, restTimer = 0, awakeUntil = 0, scrolledAt = -1e9;
 const AWAKE_MS = 1000; // after an input, the tick keeps every frame this long (the caret, the pop-ups, the page's answer)
+// A scroll asks the tick for nothing, and while the page scrolls (and this long after) an input's wake keeps no frames:
+// each frame the tick asks for steps the page's CSS animations on the main thread (style, layout, paint) under a
+// scroll the compositor runs on its own.
+const SCROLL_QUIET = 150;
 function wakeTick(input = false) {
-  if (input) awakeUntil = performance.now() + AWAKE_MS;
+  if (input) { const t = performance.now(); awakeUntil = t + AWAKE_MS; if (t - scrolledAt < SCROLL_QUIET) return; } // mid-scroll (a wheel's steps): no frame
   if (loop < 2) return;
   clearTimeout(restTimer);
   loop = 1; last = chipLast = performance.now(); // the clocks count from the wake, as a running tick's would
@@ -3476,7 +3480,7 @@ document.addEventListener('mouseout', (e) => { if (pktHover && e.target.closest?
 // still, and whatever resumes it (an order, a tip closing, the Fight page coming back, the tab shown, the host's
 // snapshot) comes with an input or markDirty().
 function tickBusy(now) {
-  return dirty || now < awakeUntil || (active(campaign) && !campaign.encounter.paused) || feel.pending() > 0 || attackQueue.length > 0 || attackHeld.length > 0
+  return dirty || (now < awakeUntil && now - scrolledAt > SCROLL_QUIET) || (active(campaign) && !campaign.encounter.paused) || feel.pending() > 0 || attackQueue.length > 0 || attackHeld.length > 0
     || lu.pending() > 0 || !!scanner?.isOpen() || !!coop?.busy();
 }
 function frame(now) {
@@ -3539,7 +3543,8 @@ function frame(now) {
   loop = 2;
   restTimer = setTimeout(() => { if (loop !== 2) return; if (document.hidden) loop = 3; else frame(performance.now()); }, due);
 }
-for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup', 'input', 'wheel', 'touchstart', 'focusin', 'scroll', 'resize']) addEventListener(k, () => wakeTick(true), { capture: true, passive: true });
+for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup', 'input', 'wheel', 'touchstart', 'focusin', 'resize']) addEventListener(k, () => wakeTick(true), { capture: true, passive: true });
+addEventListener('scroll', () => { scrolledAt = performance.now(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeTick(true); });
 
 // ---------- co-op (coop-ui.mjs, docs/coop.md) ----------
@@ -4732,7 +4737,7 @@ document.addEventListener('click', (e) => {
   if (!a || e.target.closest('.inv-acts, .silk-out')) return;
   if (a.matches('.silk-tile') || V.stashUi.sel === a.querySelector('[data-silk-sel]')?.dataset.silkSel) { e.stopPropagation(); e.preventDefault(); pdShow(a, true); feel.key('click'); }
 }, true);
-addEventListener('scroll', () => pdPlace(), true);
+{ let asked = false; addEventListener('scroll', () => { if (!pd.id || asked) return; asked = true; requestAnimationFrame(() => { asked = false; pdPlace(); }); }, { capture: true, passive: true }); } // once a frame
 addEventListener('resize', () => (pd.tap ? null : pdHide()));
 
 // ---------- Loadout → Skills and talents, and the Toolkit (skills-view.mjs) ----------
@@ -4896,7 +4901,7 @@ document.addEventListener('pointerout', (e) => {
   if (!tt.at || tt.at.contains(e.relatedTarget)) return;
   if (tt.el && !tt.el.hidden) { clearTimeout(tt.out); const was = tt.at; tt.out = setTimeout(() => tt.at === was && ttHide(), 60); } else ttHide();
 });
-for (const ev of ['pointerdown', 'keydown', 'scroll', 'blur']) addEventListener(ev, ttHide, true);
+for (const ev of ['pointerdown', 'keydown', 'scroll', 'blur']) addEventListener(ev, ttHide, { capture: true, passive: true });
 // Touch has no hover: a tap on a fight's reading (a part's name cell, a tell chip, a gear chip) shows its card for a
 // few seconds. The board redraws on the tap (it targets the part), so the card finds its element again by a selector.
 let ttTap = null, ttTouch = false;
