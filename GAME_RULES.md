@@ -3144,8 +3144,9 @@ test, the wire, fight reports and the log (`logs` opens it).
   it starts as the chip goes off and lands with the strike and the number, which waits for it. A charge and a boss's
   beat add a layer; a blocked or evaded one glances or passes; Encrypt, Scramble, Replicate, Patch, a seal and a cast
   have theirs. One sound an attack a batch, the biggest hit loudest. Each chip strikes at its own hit, a step before
-  the board turns for all but the last. **Places:** each floor and hub has its own quiet loop, and each virus family a sound under
-  its fights, adding its attack and break sounds.
+  the board turns for all but the last. **Places:** each floor and hub has its own quiet bed, and each virus family a sound under
+  its fights, adding its attack and break sounds. A bed never repeats: it plays as 5 to 9 s crossfaded grains from
+  anywhere in its loop, cut on its own beat where it has one.
 - **One sound per meaning** (docs/sound-map.md): your change took, you learned something, it went into your pack, act
   now, a little extra, you're whole again, something opened up, long work finished. A drop sounds by its rarity, a
   payout as coins when the money lands, an achievement by its points. An announced tell beats as it locks on, quickens
@@ -3153,10 +3154,22 @@ test, the wire, fight reports and the log (`logs` opens it).
   sounds its depth; a step into a room is the lift's line in small, in the floor's material. Enter catches a relay. NO
   CARRIER has its static, the Reboot its own sound, the card one soft knock. A first launch's power-up is heard.
 - **Music:** a track on your server and another on a run; one that comes back picks up where it left off, and the
-  home track loops on a crossfade. Each virus family's fights have their own theme (dark, gritty industrial synthwave,
-  synthesized live): it fades in as the fight starts, builds as the virus breaks, and fades back to the track when the
-  fight is over. It plays a little under the track, on the Music slider. A fight with no theme (Exfil, Crawler, ICE)
-  keeps the track that was playing.
+  home track loops on a crossfade. On a run the track plays through its floor's room: a duct's echo on Backhaul, a
+  cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights
+  have their own theme (dark, gritty industrial synthwave, synthesized live), and floors 1 to 4's bosses theirs, built
+  on the boss's motif and developed act by act. The boot takes the track down as the theme swells in, its bar 1
+  landing with the board. A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
+  reordered, half time when hot, a break and a turn) with fills from its own drums, so it never comes back whole. A
+  boss's act break cuts the groove under the strip; each act starts on bar 1, a semitone higher. On the win the drums
+  stop, the last chord hangs over the spoils, and the track comes back under it from where it was. The losing hit
+  cuts the music; it stays silent through NO CARRIER's static. Under a quarter of your bar the theme thins (its top
+  closes, a little quieter) until you're back over. Themes play a little under the track, on the Music slider. A fight
+  with no theme (Exfil, Crawler, ICE) keeps the track that was playing.
+- **Radio:** the band carries where you are: LANTERN's numbers at home, the server's handshakes on a run, a rival
+  crew's chatter and callsign while it races you (more often, and nearer, as it gains), a signal breaking up two rooms
+  from the boss, a jamming burst at its door, nothing through the boss fight, LANTERN counting again after it falls.
+  Other fights keep a transmission now and then. Halcyon's first transmission opens a line under the pager, a data
+  warble climbing with the decode bar, and locks on Halcyon's logo.
 - **Graphics** (graphics.mjs): a preset (`graphics auto|quality|balanced|performance`) over the rows that cost looks,
   and the screen's own (Motion, CRT effects, Casing, Window, Grain, the Screen effects' parts). **Auto** reads
   the device on every load: a desktop plays Quality, a phone Balanced. Changing a row by hand (`graphics virus

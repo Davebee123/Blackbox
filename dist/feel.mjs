@@ -1,7 +1,8 @@
 import { createSound } from './sound.mjs';
 import { PICKED } from './abilitysound.mjs';
 import { PICKED as THEIR_PICK } from './virussound.mjs';
-import { createSoundtrack } from './soundtrack.mjs';
+import { createSoundtrack, halcyonCarrier } from './soundtrack.mjs';
+import { outputOf } from './mixout.mjs';
 import { createPlaces } from './places.mjs';
 import { glyph } from './glyphs.mjs';
 
@@ -312,6 +313,10 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     ambience(on) { sound.ambience(on); },
     // Music and radio chatter: { on, music, radio, mood: 'home'|'run'|'fight' }.
     soundtrack(opts) { track.set(opts); },
+    fightOver(kind) { track.fightOver(kind); }, // a fight won or lost, as its event lands: the theme holds for its beat
+    fightEnd(kind) { track.fightEnd(kind); }, // on its beat: won (the chord hangs) or lost (the music cuts)
+    actBreak(ms) { track.actBreak(ms); }, // a boss's act break: the theme holds for the strip, then a semitone up
+    halcyon() { const c = settings().sound ? sound.context() : null; if (c?.state === 'running') halcyonCarrier(c, outputOf(c)); }, // Halcyon's first transmission (Carrier)
     // One radio transmission now (the System page's test).
     radioTest() { track.test(); },
     // LANTERN read out a dead drop (only with Sound on).

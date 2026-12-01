@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { FLOORS } from './dist/data.mjs';
 import { FACTIONS } from './dist/factions.mjs';
-import { FLOOR_BEDS, HUB_BEDS, FAMILY_SOUNDS, soundOf, LEVEL, FADE, CHIP, LOOP_PAD, LOOP_SECONDS, seal, placeOf, familyCues, realAttack, runFloor, createPlaces } from './dist/places.mjs';
+import { FLOOR_BEDS, HUB_BEDS, FAMILY_SOUNDS, soundOf, LEVEL, FADE, CHIP, LOOP_PAD, LOOP_SECONDS, GRAIN, seal, placeOf, familyCues, realAttack, runFloor, createPlaces, grains, pulseIn } from './dist/places.mjs';
+import { seeded } from './dist/fightmusic.mjs';
 
 // ---------- states ----------
 const loc = (id, floor) => ({ id, name: id.toUpperCase(), slot: `f${floor}s3`, depth: floor });
@@ -108,7 +109,7 @@ test('the break one-shot: a part of the family breaking, the last one too; not o
 // ---------- the player, on a pretend AudioContext ----------
 function fakeAudio() {
   const log = [];
-  const param = (v) => ({ value: v, ramps: [], cancelScheduledValues() {}, setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime(x, t) { this.ramps.push([x, t]); this.value = x; }, setTargetAtTime() {} });
+  const param = (v) => ({ value: v, ramps: [], cancelScheduledValues() {}, setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime(x, t) { this.ramps.push([x, t]); this.value = x; }, setTargetAtTime() {}, setValueCurveAtTime(c, t, d) { this.curves = [...(this.curves || []), [c, t, d]]; } });
   const node = () => ({ connect(n) { return n; }, disconnect() {} });
   const ctx = {
     state: 'suspended', currentTime: 10, destination: node(), listeners: [],
@@ -125,7 +126,8 @@ function fakeAudio() {
 }
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-test('nothing loads or plays before audio is unlocked, with Sound off, or with Places at 0', async () => {
+test('nothing loads or plays before audio is unlocked, with Sound off, or with Places at 0', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] }); // the grains' scheduler
   const A = fakeAudio(), P = createPlaces(() => A.ctx, { fetchFn: A.fetchFn });
   P.set({ on: true, bed: FLOOR_BEDS[3], family: null });
   await settle();
@@ -146,7 +148,8 @@ test('nothing loads or plays before audio is unlocked, with Sound off, or with P
   assert.ok(!B.fetched.includes(FAMILY_SOUNDS.worm.break), 'no one-shot with Sound off');
 });
 
-test('a change of floor crossfades over FADE; loops play between the pads; each file is decoded once', async () => {
+test('a change of floor crossfades over FADE; grains play between the pads; each file is decoded once', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
   const A = fakeAudio(); A.ctx.unlock();
   const shots = [];
   const P = createPlaces(() => A.ctx, { fetchFn: A.fetchFn, clip: (buf, gain) => shots.push([buf.url.replace(/^.*\/sfx\//, ''), gain]) });
@@ -155,7 +158,8 @@ test('a change of floor crossfades over FADE; loops play between the pads; each 
   assert.equal(first.loop, true, 'a Web Audio loop, not an <audio loop>');
   assert.equal(first.loopStart, LOOP_PAD);
   assert.ok(Math.abs(first.loopEnd - (LOOP_PAD + LOOP_SECONDS.floors)) < 1e-9, 'between the pads, by the loop\'s length, not the file\'s');
-  assert.deepEqual(first.started, [10, LOOP_PAD]);
+  assert.equal(first.started[0], 10.05, 'the first grain starts now');
+  assert.ok(first.started[1] >= LOOP_PAD && first.started[1] < LOOP_PAD + LOOP_SECONDS.floors, 'from anywhere in the loop');
   P.set({ bed: FLOOR_BEDS[2] }); await settle();
   assert.equal(P.playing().bed, FLOOR_BEDS[2]);
   assert.equal(A.log.length, 2, 'the new floor started');
@@ -171,7 +175,8 @@ test('a change of floor crossfades over FADE; loops play between the pads; each 
   assert.equal(P.playing().family, null, 'the fight over: the idle fades');
 });
 
-test('the crossfade\'s gain ramps: out to 0 and in to the level, both over FADE; ducking dips and recovers', async () => {
+test('the crossfade\'s gain ramps: out to 0 and in to the level, both over FADE; ducking dips and recovers', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
   const A = fakeAudio(); A.ctx.unlock();
   const gains = [];
   const mk = A.ctx.createGain.bind(A.ctx);
@@ -226,4 +231,37 @@ test('every body a server room fights has a set: the families, the room bodies, 
   assert.equal(soundOf('crawler'), 'crawler');
   for (const g of Object.keys(GUARDS).filter((x) => x !== 'crawler')) assert.equal(soundOf(g), 'ice', `${g}: the ICE's set`);
   assert.equal(soundOf('nonesuch'), null);
+});
+
+test('Shuffle: a bed plays as overlapping grains from anywhere in its loop, never carrying on, never the same order', () => {
+  const L = 20, next = grains(L, null, seeded(5)), gs = Array.from({ length: 60 }, () => next());
+  const near = (x, y) => Math.min(Math.abs(x - y), L - Math.abs(x - y));
+  for (let i = 1; i < gs.length; i++) {
+    const [a, b] = [gs[i - 1], gs[i]];
+    assert.ok(b.dur >= GRAIN.min && b.dur <= GRAIN.max, 'a grain runs 5 to 9 s');
+    assert.ok(Math.abs(b.at - (a.at + a.dur - GRAIN.fade)) < 1e-9, 'each starts as the last fades');
+    assert.ok(near(b.off, (a.off + a.dur - GRAIN.fade) % L) > 2.5, 'never the loop carrying on');
+  }
+  // The same spot of the loop on the same beat as the pass before: almost never (the loop: every time).
+  const at = (g, x) => g.at + ((x - g.off + L) % L);
+  const heard = gs.flatMap((g) => [0, 5, 10, 15].filter((x) => (x - g.off + L) % L < g.dur).map((x) => [x, at(g, x)]));
+  let same = 0, n = 0; const last = new Map(), gap = new Map();
+  for (const [x, t] of heard.sort((p, q) => p[1] - q[1])) { if (last.has(x)) { const d = t - last.get(x); if (gap.has(x)) { n++; if (Math.abs(d - gap.get(x)) < 0.025) same++; } gap.set(x, d); } last.set(x, t); }
+  assert.ok(n > 20 && same / n < 0.1, `${same} of ${n} on the same beat`);
+});
+
+test('Shuffle on a bed with a beat: every grain lands the beat\'s own onsets on the output\'s grid', () => {
+  const sr = 48000, L = 20, P = 0.5, n = (L + 2 * LOOP_PAD) * sr, d = new Float32Array(n);
+  for (let t = 0.1; t < L; t += P) { const i = Math.round((LOOP_PAD + t) * sr); for (let k = 0; k < 80; k++) d[i + k] = Math.sin(k * 1.3) * (1 - k / 80); } // a click a beat
+  for (let i = 0; i < n; i++) d[i] += (Math.random() - 0.5) * 0.002; // a faint floor under it
+  const pulse = pulseIn({ sampleRate: sr, numberOfChannels: 1, duration: n / sr, getChannelData: () => d }, L);
+  assert.ok(pulse && Math.abs(pulse.P - P) < 0.02, 'its beat found');
+  const next = grains(L, pulse, seeded(2)), gs = Array.from({ length: 20 }, () => next());
+  const grid = (t) => { const k = (t - gs[0].at) / P; return Math.abs(k - Math.round(k)); };
+  const first = pulse.onsets.find((x) => x >= gs[0].off) - gs[0].off; // the first grain sets the grid
+  for (const g of gs.slice(1)) {
+    const o = pulse.onsets.map((x) => g.at + ((x - g.off + L) % L)).filter((t) => t - g.at > g.fade && t - g.at < g.dur - g.fade);
+    for (const t of o) assert.ok(Math.abs(((t - gs[0].at - first) / P) - Math.round((t - gs[0].at - first) / P)) < 0.12, 'on the beat');
+  }
+  assert.ok(grid(gs[0].at) < 1e-9);
 });

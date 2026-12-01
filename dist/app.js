@@ -20,7 +20,8 @@ import { tellIntents } from './tells.mjs';
 import { restartClass } from './restart.mjs';
 import { createActBreak, actBreakMs, ACT_BREAK } from './actbreak.mjs';
 import { actsOf, actInfo } from './acts.mjs';
-import { placeOf, familyCues } from './places.mjs';
+import { placeOf, familyCues, runFloor } from './places.mjs';
+import { THIN } from './fightmusic.mjs';
 import { createShell } from './shell.mjs';
 import { createScreenFx, screenState, screenFxCommand, SFX, boardFxOf, migrateEffects, levelOf } from './screenfx.mjs';
 import { play, runSuggestions, nextActions, currentLocation, signalNow, crewWander } from './run.mjs';
@@ -60,7 +61,7 @@ import { tickPlay, newCharacter, isOpen } from './progression.mjs';
 import * as GO from './goals.mjs';
 import * as FN from './finish.mjs';
 import * as FP from './floorplan.mjs';
-import { spawnRival } from './rivals.mjs';
+import { spawnRival, rivalOf, raceOf } from './rivals.mjs';
 import { RUN_CARDS, dealCard } from './runcards.mjs';
 import { roomsMarkup, roomsView, POP_MARK, fillClocks, popOf, pickRoom, closePop, stepPath, traceHop, packUi } from './floorplan-view.mjs';
 import { createPuzzleFx, panelRoom, closePanel, openPanel, pzUi } from './puzzle-view.mjs';
@@ -668,7 +669,7 @@ const outside = (() => {
 if (params.get('tod')) outside.hour(params.get('tod'));
 let outsideRain = 0, outsideShown = false, outsideSeen = false, lastVols = ''; // outsideSeen: some of the city shows (window.mjs onShown), so its sounds play
 // First launch (or after Reset game): the AI note (ainote.mjs, once per browser), the power-up, the cold open (coldopen.mjs), log in, then Halcyon's transmission.
-const intro = createIntro({ key: (k) => feel.key(k), sound: (v) => { feel.add(v, null); feel.flush(); }, reducedMotion: () => !canMove() });
+const intro = createIntro({ key: (k) => feel.key(k), sound: (v) => { feel.add(v, null); feel.flush(); if (v === 'pager') feel.halcyon(); }, reducedMotion: () => !canMove() }); // under the pager, Halcyon's line opens (Carrier)
 let introOn = false, coldOn = false;
 // The game's own room tone, music and places hold off while the cold open plays its mix.
 function playColdOpen() {
@@ -1606,7 +1607,7 @@ function react(events) {
       // has played; the clock holds for it. Its enrage, or a phase of a boss with no act ticks: the flash.
       // A boss's act 1 named as the fight opens (combat.mjs act-open): the same strip, no tick to burst.
       case 'act-open': if (openRead) { entranceAct = e; break; } feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); }); break;
-      case 'phase': if (e.act && !e.enrage) { feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); }); feel.add('act', null); } else { flash(e.enrage ? 'ENRAGED' : e.message.split('.')[0]); feel.add('hurt', null); } break;
+      case 'phase': if (e.act && !e.enrage) { feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); feel.actBreak(actBreakMs(e.act)); }); feel.add('act', null); } else { flash(e.enrage ? 'ENRAGED' : e.message.split('.')[0]); feel.add('hurt', null); } break;
       case 'scan': art.hit(e.target); flash(e.message.split('.')[0].toUpperCase()); feel.add('opening', row(e.target), 'WEAK'); break;
       case 'proc': feel.add('opening', null); break;
       // Tells (tells.mjs): a read pays (the part Open, or a skill ready again); one that lands bites back.
@@ -1677,20 +1678,20 @@ function react(events) {
       case 'streak': feel.add('win', null); rewardCard('Streak', e, events); break;
       case 'rotation': feel.add(e.rare ? 'prewarn' : 'good', null); break;
       case 'victory':
-        { const word = campaign.encounter?.rooms?.as === 'exfil' ? 'ARCHIVE RECOVERED' : 'NEUTRALIZED'; feel.add(() => flash(word)); } // on the win's beat, after the hit that won it
+        { const word = campaign.encounter?.rooms?.as === 'exfil' ? 'ARCHIVE RECOVERED' : 'NEUTRALIZED'; feel.fightOver('win'); feel.add(() => { flash(word); feel.fightEnd('win'); }); } // on the win's beat, after the hit that won it; the theme's last chord hangs (Carry)
         if (bossFall) feel.mute(true); // its Resolve plays on the winning break (the blackout clip's place)
         feel.add(campaign.encounter?.virus?.boss ? 'bosswin' : 'win', '.hud');
         // Let the last break land, then show what the fight gave you.
         ending = true; hideTip(false); ended = e.mode || 'home'; endedAt = performance.now();
         setTimeout(() => { ending = false; }, delay(e) + 900);
         break;
-      case 'crashed': flash(e.mode === 'run' || e.mode === 'rooms' ? 'DISCONNECTED' : 'HELD AT 1'); feel.add('lose', MINE); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { hideTip(false); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { hideTip(false); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
+      case 'crashed': flash(e.mode === 'run' || e.mode === 'rooms' ? 'DISCONNECTED' : 'HELD AT 1'); feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { hideTip(false); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { hideTip(false); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
       case 'cut': feel.add('cut', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, f?.text || (e.phase ? 'PHASE' : e.vent ? 'VENTED' : e.delay ? 'DELAYED' : 'INTERRUPTED'), { src }); break;
       case 'escaped': flash('UPLOAD COMPLETE'); feel.add('nope', null); hideTip(false); setTimeout(() => { if (!active(campaign) && campaign.rooms) go('rooms', true); }, 1600); break; // a runner got away (the Exfil's upload completed): back to the rooms
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
       case 'tick-wasted': feel.add('chip', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, '−tick'); break;
       case 'disconnected': // the board holds on the hit, the screen drops to NO CARRIER, the map comes up under it, your server reboots, then the card (no tip over it)
-        feel.add('lose', null); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; hideTip(false); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
+        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; hideTip(false); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
         lossHold = true;
         noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) });
         break;
@@ -2466,7 +2467,10 @@ function renderMeters() {
   if (JSON.stringify(vols) !== lastVols) { lastVols = JSON.stringify(vols); feel.volumes(vols); }
   // A fight plays its family's theme (fightmusic.mjs), building as the virus breaks: heat is how much of it is gone.
   const fighting = active(campaign), vi = fighting ? virusIntegrity(campaign) : null;
-  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0 });
+  // A floor boss plays its own theme; under a quarter of your bar it thins (Thin); a run's track plays through its floor (Room).
+  const me = fighting ? campaign.run || campaign.server : null;
+  const band = radioPlace(campaign, fighting);
+  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, boss: fighting ? campaign.encounter.virus.boss || null : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0, low: !!me?.max && me.integrity < THIN.under * me.max, room: campaign.run ? runFloor(campaign) : null, radioAt: band.at, near: band.near });
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
   feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;
@@ -2483,6 +2487,17 @@ function renderMeters() {
   document.body.classList.toggle('no-ambient', !gfx().ambient); // the Graphics settings (graphics.mjs): the maps, the backdrop and the CRT hold still
   document.body.classList.toggle('tether-steady', !gfx().tether);
   document.body.dataset.fx = fxLevel(); // Effects: style.css quiets what moves on the board (a tether's snap) at minimal
+}
+
+// Where the radio's band is (soundtrack.mjs RADIO_AT, The world): a fight (a boss's: nothing), home, a rival crew racing
+// you (near: how close it is to the vault, 0-1), two rooms from the boss, its door, or the run.
+function radioPlace(s, fighting) {
+  if (fighting) return { at: s.encounter.virus?.boss ? 'boss' : 'fight' };
+  if (!s.run) return { at: 'home' };
+  const v = rivalOf(s);
+  if (v) { const r = raceOf(s, v); return { at: 'rival', near: r ? Math.max(0, Math.min(1, 1 - r.it / 6)) : 0.5 }; }
+  const R = s.rooms, g = R?.graph, d = g?.core && R.at && !R.cleared?.[g.core] ? FP.distances(g, R.at)[g.core] : null;
+  return { at: d === 1 ? 'door' : d === 2 ? 'near' : 'run' };
 }
 
 // The crew: a narrow side column on every page while you have a crew (none when solo).
