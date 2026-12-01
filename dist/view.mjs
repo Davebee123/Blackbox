@@ -9,7 +9,7 @@ import { glyph } from './glyphs.mjs';
 import { TELL_ICON } from './recap.mjs';
 import { actInfo, actBar, lashVerb, LASH_VERBS } from './acts.mjs';
 import { robinOpen, robinIn, dozer, NATIVE } from './nativeacts.mjs';
-import { FB, BUYER, nextBuyer, insuredAt, dumpOf, topFrame, canCall, frames, leakOf, depthOf, pendingOf, tradeOf, voteOf, forkOf, nodesOf, camerasOf, hatchers, parentOf, leverLeft, rollTo } from './floorbosses.mjs';
+import { FB, BUYER, nextBuyer, insuredAt, dumpOf, topFrame, canCall, frames, leakOf, depthOf, pendingOf, tradeOf, voteOf, forkOf, nodesOf, camerasOf, hatchers, parentOf, leverLeft, rollTo, owes } from './floorbosses.mjs';
 import { glyphMarkup } from './protocol-glyphs.mjs';
 import { isLive, liveCount, memoryCap, memoryCost, joinCost, MEMORY } from './memory.mjs';
 // The server whose Connect is waiting on a yes (app.js): its card shows the memory it takes.
@@ -842,8 +842,9 @@ function floorTags(s, p) {
   // GRACE PERIOD: each part's grace, the balance on its ♛, the Rider.
   if (v.grace && p.grace != null) {
     const paid = p.paidAt === e.cycle, n = paid ? v.grace.days : p.grace;
-    tag(n <= 1 ? 'hot grace' : 'grace', `Grace\nBoss rule\n${paid ? `Paid up: ${v.grace.days} cycles of grace from the end of this cycle.` : `The ${p.name} lapses at the end of ${n <= 1 ? 'this cycle' : `${n} cycles`}.`} Your command on it pays it up. When it lapses, its next attack is a charge${v.grace.reinstate ? ' and its ◆ refill' : ''}. Your command on it on the cycle the charge lands calls it off.${answerLine('Keep three paid, and hit a lapsed part on the cycle its charge lands.')}`, `${glyph('clock')}grace ${n}${paid ? ' · paid' : ''}`);
+    tag(n <= 1 ? 'hot grace' : 'grace', `Grace\nBoss rule\n${paid ? `Paid up: ${v.grace.days} cycles of grace from the end of this cycle.` : `The ${p.name} lapses at the end of ${n <= 1 ? 'this cycle' : `${n} cycles`}.`} Your command on it pays it up. When it lapses, its ◆ refill and its next attack is a charge${v.grace.reinstate ? `, and it hits ${pct(FB.grace.owed)}% harder until its ◆ are stripped` : ''}${v.grace.fast ? ', and every other part loses a cycle of grace' : ''}. Your command on it on the cycle the charge lands calls it off.${answerLine(v.grace.fast ? 'Let one part lapse at a time, and pay the rest the cycle after.' : 'Keep three paid, and hit a lapsed part on the cycle its charge lands.')}`, `${glyph('clock')}grace ${n}${paid ? ' · paid' : ''}`);
     if (p.core && v.grace.fees) tag('hot', `Balance\nBoss rule\nEach lapse charge that lands makes every later one ${pct(FB.grace.fee)}% bigger. ${v.grace.fees === 1 ? 'One has' : `${v.grace.fees} have`} landed: +${pct(FB.grace.fee * v.grace.fees)}% now.${answerLine('Hit each lapsed part as its charge lands.')}`, `fee +${pct(FB.grace.fee * v.grace.fees)}%`);
+    if (owes(p)) tag('hot', `Reinstated\nBoss rule\nThe ${p.name} lapsed: it hits ${pct(FB.grace.owed)}% harder until its ◆ are stripped.${answerLine('Strip its ◆.')}`, `owed +${pct(FB.grace.owed)}%`);
     if (p.role === 'rider') tag('hot', `Rider\nBoss rule\nWhile the ${p.name} stands, every other part hits ${pct(FB.grace.rider)}% harder.`, `rider +${pct(FB.grace.rider)}%`);
   }
   // EXIT NODE: the restore on the Core, what each part goes back to, the Front.

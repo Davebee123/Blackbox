@@ -43,7 +43,7 @@ test('the floor 5 bosses: own parts, a ♛, every part with ticks at 50% and 25%
   }
 });
 
-test("GRACE PERIOD's Grace: a command pays a part up; one left alone lapses into a charge your command calls off; each that lands makes the next bigger; the Rider; each act drains grace; Reinstatement brings parts back", () => {
+test("GRACE PERIOD's Grace: a command pays a part up; one left alone lapses into a charge your command calls off; each that lands makes the next bigger; the Rider; Reinstatement; Acceleration", () => {
   const s = boss('graceperiod'), e = s.encounter, v = e.virus, [policy, notice, collector, rider] = ['policy', 'notice', 'collector', 'rider'].map((id) => of(s, id));
   assert.deepEqual([policy, notice, collector, rider].map((p) => p.grace), [3, 4, 5, 6], 'staggered: left alone, one lapses at a time');
   // Your command pays it up, at the cycle's end: any command on it, a Crack that deals nothing too.
@@ -52,12 +52,14 @@ test("GRACE PERIOD's Grace: a command pays a part up; one left alone lapses into
   assert.equal(notice.grace, FB.grace.days, 'paid up');
   assert.ok(notice.lapsedAt == null, 'it never lapsed');
   assert.match(boardMarkup(s), /Grace\nBoss rule/);
-  // Left alone, it lapses: its next attack is a charge (its ◆ stay as they are in act 1), its grace starts over.
+  // Left alone, it lapses: its ◆ refill, its next attack is a charge, its grace starts over.
   for (const p of [policy, notice, rider]) p.grace = 9;
   collector.integrity = collector.max = 5000; // nothing breaks it
   collector.grace = 1; collector.armor = 0; collector.attack.due = e.cycle + 2;
   hold(s);
-  assert.equal(collector.armor, 0, 'no ◆ back in act 1');
+  assert.equal(collector.armor, collector.maxArmor, 'its ◆ refill');
+  assert.ok(collector.repatched, 'Late Fee reads it');
+  assert.ok(!collector.owed, 'act 1: no surcharge');
   assert.ok(told(s, 'lapse:collector'), 'its next attack is a charge');
   assert.equal(collector.grace, FB.grace.days);
   // Your command on it before the cycle it lands pays its grace but leaves the charge; on that cycle it calls it off.
@@ -90,24 +92,28 @@ test("GRACE PERIOD's Grace: a command pays a part up; one left alone lapses into
   assert.equal(fbPower(s, rider, rider.attack), 1, 'never its own');
   rider.integrity = 0;
   assert.equal(fbPower(s, policy, atk), 1, 'the Rider broken');
-  // Reinstatement: a broken part comes back at 30%, ◆ full; grace drains to 2; a lapse refills the part's ◆ too.
+  // Reinstatement: a part that lapses hits 25% harder until its ◆ are stripped; nothing broken comes back.
+  rider.integrity = rider.max;
   const said = fbVerb(s, 'reinstate');
-  assert.equal(rider.integrity, Math.round(rider.max * FB.grace.back), 'the Rider is back');
-  assert.equal(rider.armor, rider.maxArmor);
-  assert.match(said, /reinstates the Rider/);
-  assert.equal(v.grace.days, FB.grace.days - FB.grace.drain);
-  assert.ok(livingParts(s).every((p) => p.grace <= v.grace.days));
+  assert.ok(!said, 'nothing returns');
   for (const p of [policy, notice, collector, rider]) p.grace = 9;
   notice.grace = 1; notice.armor = 0; hold(s);
-  assert.equal(notice.armor, notice.maxArmor, 'its ◆ refill');
-  assert.ok(notice.repatched, 'Late Fee reads it');
-  // Acceleration: grace drains to 1, so every part you don't touch this cycle lapses at its end.
+  assert.equal(notice.armor, notice.maxArmor);
+  assert.ok(Math.abs(fbPower(s, notice, notice.attack) - (1 + FB.grace.rider) * (1 + FB.grace.owed)) < 1e-9, 'lapsed: 25% harder (and the Rider)');
+  assert.match(boardMarkup(s), /Reinstated\nBoss rule/);
+  notice.armor = 0;
+  assert.ok(Math.abs(fbPower(s, notice, notice.attack) - (1 + FB.grace.rider)) < 1e-9, 'its ◆ stripped: square');
+  // Acceleration: grace is 2, and a lapse takes a cycle off every other part's (never below 1: the chain runs a cycle on).
   fbVerb(s, 'accelerate');
-  assert.equal(v.grace.days, 1);
-  assert.ok(livingParts(s).every((p) => p.grace <= 1));
+  assert.equal(v.grace.days, FB.grace.fast);
+  for (const p of [policy, collector, rider]) p.grace = 3;
+  notice.grace = 1; hold(s);
+  assert.equal(notice.lapsedAt, e.cycle - 1);
+  assert.equal(notice.grace, FB.grace.fast);
+  assert.deepEqual([policy, collector, rider].map((p) => p.grace), [1, 1, 1], 'each counts down a cycle and loses one more');
   command(s, 'spike policy'); resolveCycle(s);
   assert.ok(policy.lapsedAt !== e.cycle - 1, 'paid');
-  assert.ok([notice, collector, rider].every((p) => p.lapsedAt === e.cycle - 1), 'the rest lapse');
+  assert.ok([collector, rider].every((p) => p.lapsedAt === e.cycle - 1), 'the chain: the rest lapse');
 });
 
 test("EXIT NODE's Rollback: the Front; every 6 cycles its bars go back 2 cycles and a quarter lands on you; a broken part stays broken; Glass Cut; Kept charges; Cold image", () => {

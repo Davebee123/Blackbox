@@ -46,12 +46,11 @@
 //                   other part you broke boots back as a Camera. Act 3
 //                   (Lockout): the Hive boots a Camera, and takes no damage while a Camera stands.
 //   GRACE PERIOD    Grace: each part has 3 cycles' grace, and your command on it pays it up (area hits pay every part
-//                   they hit). A part left to run out lapses: its next attack is a charge, 3.5 times a plain one's, and
-//                   your command on it on the cycle it lands calls it off. Each lapse charge that lands makes every later
-//                   one 100% bigger (the balance).
-//                   While the Rider stands the rest hit 15% harder. Each act drains a cycle of grace (3, 2, 1). Act 2
-//                   (Reinstatement): every broken part comes back at 30%, ◆ full, and a lapse refills ◆ too. Act 3
-//                   (Acceleration): grace is 1.
+//                   they hit). A part left to run out lapses: its ◆ refill and its next attack is a charge, 3.5 times a
+//                   plain one's; your command on it on the cycle it lands calls it off. Each lapse charge that lands
+//                   makes every later one 100% bigger (the balance). While the Rider stands the rest hit 15% harder.
+//                   Act 2 (Reinstatement): a lapsed part hits 25% harder until its ◆ are stripped. Act 3
+//                   (Acceleration): grace is 2, and a lapse takes a cycle off every other part's.
 //   EXIT NODE       Rollback: every 6 cycles it restores its own bars (Integrity and ◆) to an image taken 2 cycles before,
 //                   and a quarter of what it gives back lands on you (Chargeback); a broken part stays broken. After each
 //                   restore the Core charges Glass Cut, in the next window when its timer allows. Front: while Backup v7
@@ -76,7 +75,7 @@ export const FB = {
   desk: { full: 4, half: 0.5, grow: 0.15, margin: 0.25, limit: 0.1, backlog: 0 }, // limit: the most one hit takes off the Desk, of its max; backlog: trades pending as the fight opens, on its traders (none since the Night Clerk brings one with the night shift) // margin: each Table full opens every later trade that much bigger, for the act
   vote: { every: 4, pass: 0.15, harder: 0.3, limit: 0.2 }, // limit: the most one hit takes off a Node while another stands, of its max // pass: how far under the level it is restored to the most damaged Node must be; harder: each vote that passes, every Node's hits
   overdraft: 3, // Overdraft: cycles the rest of the hit lands over
-  grace: { days: 3, drain: 1, back: 0.3, fee: 1, lead: 2, rider: 0.15, size: 3.5 }, // days: a part's grace, in cycles; drain: what each act takes off it (3, 2, 1); back: what a part the Reinstatement brings back returns with, of its max; size: a lapse charge's hit against a plain charge's; fee: each lapse charge that landed, every later one that much bigger; lead: a lapse's charge rides its next attack this many cycles away or more; rider: the rest's hits while the Rider stands
+  grace: { days: 3, fast: 2, owed: 0.25, fee: 1, lead: 2, rider: 0.15, size: 3.5 }, // days: a part's grace, in cycles (fast: the Acceleration's); owed: a reinstated part's hits, harder until its ◆ are stripped; size: a lapse charge's hit against a plain charge's; fee: each lapse charge that landed, every later one that much bigger; lead: a lapse's charge rides its next attack this many cycles away or more; rider: the rest's hits while the Rider stands
   roll: { every: 6, back: 2, charge: 0.25 }, // a restore every 6 cycles, to the image taken 2 cycles before it; charge: the share of what it restores that lands on you (Chargeback)
   swarm: { sweep: 5, soonest: 2, grows: 3, cams: 4, limit: 0.15, gnaw: 2, back: 0.3 }, // back: what a part the Botnet re-infects returns with, of a Camera's max; // soonest: each fragment a sweep hatches brings the next sweep a cycle sooner, down to this; limit: the most one hit takes off a part, of its max // grows: cycles a fragment lives before it is a Camera; cams: Cameras at once
 };
@@ -405,16 +404,19 @@ export function fbShrugs(s, p, opts, base) {
 // ---------- GRACE PERIOD: Grace ----------
 export const graceOf = (s) => livingParts(s).filter((p) => p.grace != null);
 // A part's grace runs out (fbCycle): its next attack is a charge, bigger for each lapse charge that landed before it
-// (unpaid, on any part: the balance), and its grace starts over. Your command on it as the charge lands calls it off (pay). Under the Reinstatement
-// its ◆ refill too.
+// (unpaid, on any part: the balance), its ◆ refill, and its grace starts over. Your command on it as the charge lands
+// calls it off (pay). Under the Reinstatement it hits harder until its ◆ are stripped (fbPower); under the Acceleration
+// every other part loses a cycle of grace, never below 1 (the next cycle's lapse: a chain).
 export const feeOf = (v) => FB.grace.size * (1 + FB.grace.fee * (v?.grace?.fees || 0));
 function lapse(s, p) {
   const e = s.encounter, v = e.virus;
-  const gain = v.grace.reinstate ? Math.max(0, (p.maxArmor || 0) - (p.armor || 0)) : 0;
+  const gain = Math.max(0, (p.maxArmor || 0) - (p.armor || 0));
   if (gain) { p.armor = p.maxArmor; p.patchAt = null; p.repatched = true; } // Late Fee reads repatched
   p.grace = v.grace.days; p.lapsedAt = e.cycle;
+  if (v.grace.reinstate && p.armor > 0) p.owed = true;
   const t = forceCharge(s, p, 'Lapse', `lapse:${p.id}`, feeOf(v), FB.grace.lead);
-  emit(s, 'warning', `LAPSED. The ${p.name}'s grace runs out${gain ? `: its ◆ refill (+${gain})` : ''}${t ? `, and its ${p.attack.name} becomes a charge${v.grace.fees ? `, ${Math.round((feeOf(v) - 1) * 100)}% bigger` : ''}. Your command on it as it lands calls it off` : ''}.`, { source: p.id, lapse: true, armor: gain });
+  emit(s, 'warning', `LAPSED. The ${p.name}'s grace runs out${gain ? `: its ◆ refill (+${gain})` : ''}${t ? `, and its ${p.attack.name} becomes a charge${v.grace.fees ? `, ${Math.round((feeOf(v) - 1) * 100)}% bigger` : ''}. Your command on it as it lands calls it off` : ''}.${p.owed ? ` It hits ${Math.round(FB.grace.owed * 100)}% harder until its ◆ are stripped.` : ''}`, { source: p.id, lapse: true, armor: gain });
+  if (v.grace.fast) { const n = graceOf(s).filter((q) => q !== p && q.grace > 1); for (const q of n) q.grace--; if (n.length) emit(s, 'warning', `ACCELERATION. Every other part loses a cycle of grace.`, { source: p.id, accel: true }); }
 }
 // Your command on a part (fbBid, fbCmdHit): paid up at the cycle's end, and a lapse's charge on it landing this cycle
 // is called off.
@@ -424,6 +426,8 @@ function pay(s, p) {
   const t = (tellsOf(s)?.list || []).find((x) => x.told && x.id === `lapse:${p.id}` && tellNext(s, x) <= s.encounter.cycle);
   if (t) callOff(s, t, `PAID. The ${p.name}'s lapse is called off.`);
 }
+// The Reinstatement: a lapsed part whose ◆ still stand hits harder (stripped, it's square until it lapses again).
+export const owes = (p) => !!p?.owed && (p.armor || 0) > 0;
 // The Rider stands: the rest hit harder.
 export const riderUp = (s) => livingParts(s).some((x) => x.role === 'rider');
 
@@ -486,6 +490,7 @@ export function fbPower(s, p, atk) {
   if (p.frame != null && e.virus.stack) m *= depthOf(e.virus); // each Call let through, a harder stack
   if (p.kind === 'fragment' && e.virus.swarm) m *= FB.swarm.gnaw; // CAMSWARM's fragments bite harder
   if (e.virus.grace && p.role !== 'rider' && riderUp(s)) m *= 1 + FB.grace.rider; // GRACE PERIOD's Rider
+  if (e.virus.grace && owes(p)) m *= 1 + FB.grace.owed; // the Reinstatement: lapsed, its ◆ not yet stripped
   if (p.role === 'node' && e.virus.vote?.passed) m *= 1 + FB.vote.harder * e.virus.vote.passed; // each vote that passed, harder Nodes
   if (atk.dump && e.virus.surf?.dumps) m *= 1 + FB.surf.grow * e.virus.surf.dumps; // each Dump before it, a bigger one
   if (atk.dump && e.virus.surf) { const d = dumpOf(s), base = attackAmount(p) || 1; if (d) { m *= d.amount / base; e.dumped = d.id; } else e.dumped = null; }
@@ -617,15 +622,12 @@ export function fbVerb(s, act) {
     for (const p of v.parts.filter((x) => x.kind === 'system' && x.integrity === 0 && !x.core && x.role !== 'c2' && x.role !== 'camera')) if (camerasOf(s).length < FB.swarm.cams) { const was = p.name; Object.assign(p, { armor: 0, maxArmor: 0, patchAt: null, ticks: null }); camera(s, p, true); p.integrity = Math.max(1, Math.round(p.max * FB.swarm.back)); back.push(`${was} as ${p.name}`); }
     if (back.length) return `CAMSWARM links its Cameras and re-infects: ${back.join(', ')}. Each Camera fires when the Beacon lands.`;
   }
-  // Each act drains a cycle of grace from every part (the Reinstatement's lapses refill ◆ too).
-  if ((act === 'reinstate' || act === 'accelerate') && v.grace) {
-    if (act === 'reinstate') v.grace.reinstate = true;
-    v.grace.days = Math.max(1, v.grace.days - FB.grace.drain);
-    for (const p of graceOf(s)) p.grace = Math.min(p.grace, v.grace.days);
-    // Reinstatement: every broken part comes back, at a share of its max, its ◆ full, on the new grace.
-    const back = act === 'reinstate' && FB.grace.back ? v.parts.filter((p) => p.grace != null && p.integrity <= 0) : [];
-    for (const p of back) { Object.assign(p, { integrity: Math.max(1, Math.round(p.max * FB.grace.back)), armor: p.maxArmor, patchAt: null, ticks: null, grace: v.grace.days }); if (p.attack) p.attack.due = e.cycle + 2; }
-    if (back.length) return `GRACE PERIOD reinstates ${back.map((p) => `the ${p.name}`).join(' and ')}, at ${Math.round(FB.grace.back * 100)}%. Grace is ${v.grace.days} cycles now.`;
+  // Reinstatement: a lapsed part hits harder until its ◆ are stripped. Acceleration: grace is 2, and a lapse takes a
+  // cycle off every other part's.
+  if (act === 'reinstate' && v.grace) v.grace.reinstate = true;
+  if (act === 'accelerate' && v.grace) {
+    Object.assign(v.grace, { fast: true, days: FB.grace.fast });
+    for (const p of graceOf(s)) p.grace = Math.min(p.grace, FB.grace.fast + graceOf(s).indexOf(p)); // staggered, as act 1's
   }
   if (act === 'keptcharges' && v.roll) v.roll.kept = true;
   if (act === 'coldimage' && v.roll) { v.roll.coldOn = true; if (v.roll.cold) return 'EXIT NODE goes cold. Every restore returns to the image taken as Backup v6 broke.'; }

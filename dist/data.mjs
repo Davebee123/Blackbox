@@ -1238,21 +1238,22 @@ export const BOSSES = {
     phases: [{ at: 0.6, do: ['botnet'], name: 'Botnet', emote: 'Cameras online. They fire on my beacon.', say: 'CAMSWARM links its Cameras. Each one fires when the Beacon lands.' }, { at: 0.3, do: ['lockout'], name: 'Lockout', emote: 'Locked out. The hive sees through every camera.', say: 'CAMSWARM locks you out. The Hive boots a Camera, and takes no damage while a Camera stands.' }] },
   // The floor 5 bosses (floorbosses.mjs).
   // GRACE PERIOD: in floor 5's lair pool (floors.mjs FLOOR.lairs), TOLLGATE's. Each part's grace runs down; your command on
-  // it pays it up, and a part left to lapse refills its ◆ and charges.
+  // it pays it up, and a part left to lapse refills its ◆ and charges. Act 2 its lapsed parts hit harder until their ◆
+  // are stripped; act 3 grace is shorter and each lapse shortens the rest.
   graceperiod: { long: { hp: 0.9, dmg: 0.9, enrageAt: 40 }, name: 'GRACE PERIOD', bar: 1.45, family: 'ransomware', author: 'tollgate', own: true, crown: 'policy', floor: 28, hp: 0.75, dmg: 0.6, enrageAt: 18, acts: { beat: 'none' }, lair: 'GRACEPERIOD-LEDGER',
     extra: [{ id: 'policy', name: 'Policy', integrity: 56, armor: 1, loot: 'Policy Number', special: true, role: 'policy', attack: { name: 'Surge', effect: 'damage', amount: 12, interval: 4, first: 3 } },
       { id: 'notice', name: 'Notice', integrity: 24, armor: 1, loot: 'Red Envelope', attack: { name: 'Encrypt', effect: 'encrypt', amount: 3, interval: 5, first: 4 } },
       { id: 'collector', name: 'Collector', integrity: 26, armor: 1, loot: 'Ledger Hook', attack: { name: 'Surge', effect: 'damage', amount: 9, interval: 4, first: 2 } },
       { id: 'rider', name: 'Rider', integrity: 20, armor: 1, loot: 'Rider Clause', role: 'rider', attack: { name: 'Surcharge', effect: 'damage', amount: 6, interval: 4, first: 4 } }],
     guide: { open: [['Grace', 'Each part has 3 cycles of grace. Your command on a part pays it up. Area hits pay every part they hit.'],
-      ['Lapse', 'A part whose grace runs out lapses. Its next attack is a heavy charge, and its grace starts over. Your command on the part on the cycle the charge lands calls it off.'],
+      ['Lapse', 'A part whose grace runs out lapses. Its ◆ refill, its next attack is a heavy charge, and its grace starts over. Your command on the part on the cycle the charge lands calls it off.'],
       ['Balance', 'Each lapse charge that lands makes every later one 100% bigger.'],
       ['Rider', 'While the Rider stands, every other part hits 15% harder.'],
       ['Surge and Encrypt', 'The Policy ♛ and the Collector hit you on their own timers. The Notice encrypts you.']],
-      phases: [[['Reinstatement', 'Every broken part comes back at 30% of its Integrity, with full ◆. Grace drops to 2 cycles, and a part that lapses refills its ◆ too.']], [['Acceleration', 'Grace drops to 1 cycle.']]] },
-    signature: { name: 'Grace', rule: 'Each part has 3 cycles of grace, and your command on it pays it up. A part whose grace runs out lapses, and its next attack is a heavy charge. Your command on it as the charge lands calls it off.' },
+      phases: [[['Reinstatement', 'A part that lapses hits 25% harder until its ◆ are stripped.']], [['Acceleration', 'Grace is 2 cycles, and each lapse takes a cycle of grace off every other part.']]] },
+    signature: { name: 'Grace', rule: 'Each part has 3 cycles of grace, and your command on it pays it up. A part whose grace runs out lapses: its ◆ refill, and its next attack is a heavy charge. Your command on it as the charge lands calls it off.' },
     about: 'A payment plan with four clocks. You can keep three paid, so you choose which part lapses.',
-    phases: [{ at: 0.6, do: ['reinstate'], name: 'Reinstatement', emote: 'Coverage reinstated, at the adjusted rate.', say: 'GRACE PERIOD reinstates. Grace is 2 cycles, and a part that lapses refills its ◆ too.' }, { at: 0.3, do: ['accelerate'], name: 'Acceleration', emote: 'Acceleration clause. The full balance is due.', say: 'GRACE PERIOD accelerates. Grace is 1 cycle.' }] },
+    phases: [{ at: 0.6, do: ['reinstate'], name: 'Reinstatement', emote: 'Coverage reinstated, at the adjusted rate.', say: 'GRACE PERIOD reinstates. A part that lapses hits 25% harder until its ◆ are stripped.' }, { at: 0.3, do: ['accelerate'], name: 'Acceleration', emote: 'Acceleration clause. The full balance is due.', say: 'GRACE PERIOD accelerates. Grace is 2 cycles, and each lapse takes a cycle off every other part.' }] },
   // EXIT NODE: floor 5's floor job (arcs.mjs), PALEMASK hiding ACTUARY's backups. Every 6 cycles it rolls its own bars
   // back to an image taken 2 cycles before.
   exitnode: { long: { hp: 0.9, dmg: 0.8, enrageAt: 40 }, name: 'EXIT NODE', bar: 1.4, family: 'ghostroot', author: 'palemask', own: true, crown: 'core', floor: 30, hp: 0.85, dmg: 0.9, enrageAt: 18, acts: { beat: 'none' },
