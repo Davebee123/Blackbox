@@ -10,7 +10,7 @@ const cost = (s, n) => lifted(n, hackerLevel(s));
 import { hasSpecial, armoredAt, SPECIAL } from './specials.mjs';
 import { sweepFile, showSweep, sweepCommand } from './forensics.mjs';
 import { isWild, relocks, rogueLayout, rogueSpawns, rogueMotd, liveRogue, ROGUE, relockLeft, clock, farmFile } from './rogue.mjs';
-import { scavengeOf, relockWait, findLocation, closest, command, selectEncounter, encounterVirus, active, emit, warn, hackerLevel, addLead, addLocation, disconnect, hooks, maxSignal, syncServer, classOf, equippedSkills, knownSkills, serverLevel, gainXp, addItem, gearStat, regenRate, xpFor, deedXpFor, gainCode, UNIQUES, effectLine, loadoutSuggestions } from './combat.mjs';
+import { relockWait, findLocation, closest, command, selectEncounter, encounterVirus, active, emit, warn, hackerLevel, addLead, addLocation, disconnect, hooks, maxSignal, syncServer, classOf, equippedSkills, knownSkills, serverLevel, gainXp, addItem, gearStat, regenRate, xpFor, deedXpFor, gainCode, UNIQUES, effectLine, loadoutSuggestions } from './combat.mjs';
 import { ZERO_DAYS, RARITIES, LOOT, uniqueItem, rollItem, seeded, statLine, itemLabel, MATERIALS, codeOf, vaultCode } from './gear.mjs';
 import { jackIn, developerNetwork, invasionsCommand, sabotageBlock } from './invasion.mjs';
 import { developerDamage } from './firewall.mjs';
@@ -28,6 +28,7 @@ import { presenceCommand, at, peopleOn, PRESENCE, online } from './presence.mjs'
 import { profileCommand } from './profile.mjs';
 import { achieveCommand, developerAchieve } from './achievements.mjs';
 import { masteryCommand, developerMastery } from './mastery.mjs';
+import { WARM } from './visit.mjs';
 import { developerPager } from './pager.mjs';
 import { casingCommand, districtCommand } from './casing.mjs';
 import { terminalCommand } from './terminal.mjs';
@@ -707,8 +708,9 @@ export function bank(s, loc, why = '', lost = false) {
   for (const f of pack.filter((x) => x.kind === 'daemon')) { const m = codeOf(loc.family) || 'cipher'; raw[m] = (raw[m] || 0) + vaultCode(levelOf(loc)); }
   for (const f of pack.filter((x) => x.kind === 'code')) raw[f.material] = (raw[f.material] || 0) + f.amount;
   const code = biasCode(s, netOf(s, loc), raw); // a network rich in a code: a share of the rest comes as it (network.mjs)
-  // Scavenge: more credits from what you bank.
-  credits = Math.round(credits * (1 + scavengeOf(s) / 100));
+  // Scavenge: more credits from what you bank. The Warm cache's share comes with a jack out (its stacks kept on the run,
+  // floorplan.mjs jackOut) and goes with a disconnect, as the No carrier card shows (recap.mjs warmLostMarkup).
+  credits = Math.round(credits * (1 + (gearStat(s, 'scavenge') + (lost ? 0 : WARM.scavenge * (s.run.warm || 0))) / 100));
   // A clean job: the vault opened and the trace still low.
   const clean = !lost && !!s.run.cracked && !s.run.hunter && (s.run.trace || 0) < TRACE.clean;
   if (clean) credits += Math.round(credits * TRACE.cleanCredits);

@@ -652,7 +652,7 @@ WORLD_hook('people', (s, room) => { const loc = locOf(s); return loc && room.pat
 
 // ---------- progress ----------
 WORLD_hook('cleared', (s, room) => { const loc = locOf(s); if (loc) contractRooms(s, loc, room); });
-WORLD_hook('mapped', (s) => {
+WORLD_hook('mapped', (s, got = {}) => {
   const loc = locOf(s);
   if (!loc) return;
   contractMapped(s, loc);
@@ -661,7 +661,7 @@ WORLD_hook('mapped', (s) => {
   if (!s.rooms.mappedRest) earnEvent(s, { kind: 'map-norest', floor: loc.depth || 1 }); // No Rest's count (earned.mjs)
   // Mapped: one ? linked to it is traced the rest of the way (floors.mjs), so a floor opens outward one server at a time.
   if (!loc.zone && !loc.member && HIDDEN.opens) openNext(s, loc, 'Mapped: ');
-  if (s.rooms.type === 'server') { const n = NET.mapped(levelOf(loc)); s.server.credits += n; emit(s, 'info', `Mapped: +${n} credits.`, { credits: n }); noteFinish(s, 'mapped', loc.name, [['credits', n]]); } // the finish card (finish.mjs)
+  if (s.rooms.type === 'server') { const n = NET.mapped(levelOf(loc)); s.server.credits += n; emit(s, 'info', `Mapped: +${n} credits.`, { credits: n }); noteFinish(s, 'mapped', loc.name, [['credits', n], ['xp', got.xp || 0], ...(got.item ? [['item', 1, itemLabel(got.item)]] : [])]); } // the finish card (finish.mjs)
 });
 
 // ---------- reading a server (the network map's card) ----------

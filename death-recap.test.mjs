@@ -118,3 +118,10 @@ test('No carrier, folded: the card opens on the Warm cache struck through; the r
   assert.ok(fold.includes(recapMarkup(d.recap)), 'the whole recap inside');
   assert.equal(foldMarkup(null, d.by), '');
 });
+
+test('the reconnect clock\'s tooltip names the wait that holds you', async () => {
+  const { reconnectTip } = await import('./dist/recap.mjs');
+  const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
+  assert.match(reconnectTip(45000, 20000, 30, clock), /^Reconnection: The longer of two waits\.[^]*\n▸ The server's wait holds you: 0:45\.$/);
+  assert.match(reconnectTip(10000, 66000, 30, clock), /\n▸ Your Integrity holds you: 1:06 to rest to 30\.$/);
+});
