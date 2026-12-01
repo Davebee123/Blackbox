@@ -818,13 +818,24 @@ const row = (id) => `.board [data-target="${id}"]`;
 const MINE = '.hud-bar.mine';
 const BAR = MINE + ' .bigbar'; // where a number on you rises: off your bar, clear of the Integrity figure
 
+// What runs after the next frame's layout and before its paint (a ResizeObserver's turn): a box read there forces nothing.
+const postLayout = (() => {
+  let q = [];
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { ro.disconnect(); const run = q; q = []; for (const f of run) f(); }) : null;
+  return (fn) => {
+    if (!ro || document.hidden) { fn(); return; }
+    q.push(fn);
+    if (q.length === 1) { ro.observe(document.body); requestAnimationFrame(() => {}); }
+  };
+})();
 // ---------- juice: how hits, broken shields and hurts land ----------
 // All fixed on the page (the board re-renders every cycle and would cut them short). Motion off: none.
 const juice = {
   // A chunk of a health bar that lingers white, then drains: you see exactly how much went.
-  trail(sel, from, to) {
+  trail(sel, from, to) { if (from > to) postLayout(() => juice.trailNow(sel, from, to)); }, // its box read after the frame's layout, for free
+  trailNow(sel, from, to) {
     const bar = document.querySelector(sel + ' .bigbar');
-    if (!bar || from <= to) return;
+    if (!bar) return;
     const r = bar.getBoundingClientRect();
     const t = document.createElement('i');
     t.className = 'fx-trail' + (sel === MINE ? ' mine' : '');
@@ -933,10 +944,11 @@ function lashAt(e, mode, frac = 0, heavy = false) {
   const full = fxLevel() === 'full';
   lash.lash({ from: mode === 'tick' ? null : lashFrom(e.source), bar: document.querySelector(MINE + ' .bigbar'), power: Math.min(1, frac * 5), heavy, mode, full });
 }
-// An attack that hurts you shakes the screen as its number lands (lash.mjs shakeOf): harder for a bigger hit, a crit or
-// a charge; half on Screen effects subtle and medium, none off or with Motion off.
+// An attack that hurts you shakes the picture's frame as its number lands (lash.mjs shakeOf): harder for a bigger hit, a
+// crit or a charge; half on Screen effects subtle and medium, none off or with Motion off. The board, the HUD and the
+// tray you read from stay still.
 function shake(power, heavy) {
-  const lvl = fxLevel(), app = document.getElementById('app');
+  const lvl = fxLevel(), app = document.querySelector('#combat-view .virus-stage');
   if (!app?.animate || lvl === 'minimal' || !canMove()) return;
   const { px, ms } = shakeOf({ power, heavy, full: lvl === 'full' });
   try { app.animate([{ transform: 'none' }, ...SHAKE.map((f, i) => ({ transform: `translate(${(f * px).toFixed(1)}px, ${((i % 2 ? 0.5 : -0.6) * f * px).toFixed(1)}px)` })), { transform: 'none' }], { duration: ms, easing: 'ease-out' }); } catch { /* no shake */ }
@@ -1012,18 +1024,43 @@ function turnLocked(own = true) {
   const e = campaign.encounter;
   if (!active(campaign) || e.paused) return false;
   const now = performance.now();
-  return !!e.steps || (own && !!mine && e.queue === mine) || now < turnedAt + TURN_GAP || now < landedBy;
+  return !!acking || !!e.steps || (own && !!mine && e.queue === mine) || now < turnedAt + TURN_GAP || now < landedBy;
 }
 function turnNow(own) {
   if (turnLocked(own)) return [];
   turnedAt = performance.now();
   return command(campaign, 'now');
 }
-// A press dropped by turnLocked: the prompt, and the key it named, give a short shake (with Motion off, a dip).
-function refused(ability) {
-  const key = ability && document.querySelector(`#tray .ability[data-ability="${CSS.escape(ability)}"]`);
-  const frames = canMove() ? [{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }] : [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }];
-  for (const el of [$('command-form'), key]) el?.animate(frames, { duration: 220, easing: 'ease-out' });
+// A press made while the turn plays out waits, the last one kept, and fires the moment the lock lifts (its key lit as
+// queued, teal). raw: the order as typed; '' for an empty Enter (turn the cycle).
+let buffered = null, acking = null;
+// An order paints its acknowledgement first (the prompt cleared, its key lit teal), and its turn runs once that frame is
+// up: the turn's render takes a phone 70–170 ms, and the press waited behind it.
+function ackOrder(raw, ability) {
+  acking = { raw, ability };
+  $('command-input').value = ''; $('suggestions').hidden = true;
+  markBuffered();
+  requestAnimationFrame(() => setTimeout(() => { const a = acking; acking = null; if (a) run(a.raw, true); }, 0));
+}
+function bufferPress(raw, ability = null) {
+  buffered = { raw, ability };
+  markBuffered();
+  if (bufferPress.t) return;
+  const check = () => {
+    bufferPress.t = 0;
+    const b = buffered;
+    if (!b) return;
+    if (!active(campaign) || campaign.encounter.paused || module !== 'combat') { buffered = null; markDirty(); return; }
+    if (turnLocked()) { bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, Math.max(turnedAt + TURN_GAP, landedBy) - performance.now()))); return; }
+    buffered = null;
+    if (b.raw) run(b.raw); else { react(turnNow(true)); save(); }
+    markDirty();
+  };
+  bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, Math.max(turnedAt + TURN_GAP, landedBy) - performance.now())));
+}
+bufferPress.t = 0;
+function markBuffered() {
+  for (const id of [buffered?.ability, acking?.ability]) if (id) $('tray').querySelector(`:scope > .ability[data-ability="${CSS.escape(id)}"]`)?.classList.add('queued');
 }
 // A fight order (a key or a plan), as against a setting, a page or cancel.
 const isOrder = (text) => !/^(cancel|pause|resume|speed |jack out)/.test(text) && !toIntent(campaign, text.split(';')[0].trim(), false).error;
@@ -1031,7 +1068,18 @@ const isOrder = (text) => !/^(cancel|pause|resume|speed |jack out)/.test(text) &
 // while a batch's numbers play out, each damaged part's bar and HP read what it had before that hit, and drop as its
 // number lands. held: part id → the HP shown now; every render re-applies it until the batch has played out.
 const held = new Map();
+let heldMine = null, mineLeft = 0; // your Integrity shown while hits on you play out (their beats), else null: the real figure
+function applyMine(hp) {
+  const d = defender(campaign), max = d.max || 1;
+  const bar = document.querySelector(BAR + ' > span'), num = document.querySelector(MINE + ' .bar-top > span');
+  if (bar) bar.style.width = `${Math.max(0, Math.min(100, (hp / max) * 100))}%`;
+  if (num) num.innerHTML = `${hp}<small>/${d.max}</small>`;
+  const top = campaign.run ? campaign.run.max : maxSignal(campaign); // the top bar's readout (renderMeters)
+  $('integrity-fill').style.height = (top ? Math.max(0, Math.min(100, (hp / top) * 100)) : 0) + '%';
+  $('integrity-value').textContent = hp;
+}
 function applyHeld() {
+  if (heldMine != null) applyMine(heldMine);
   if (!campaign.encounter?.virus) { held.clear(); return; }
   const parts = campaign.encounter.virus.parts;
   for (const p of parts) {
@@ -1049,17 +1097,32 @@ function applyHeld() {
   if (num) num.innerHTML = `${now}<small>/${max}</small>`;
 }
 // Hold the bars of every part this batch damages at their HP before it, then step each one at its hit's beat.
-function stepBars(events, delayOf) {
+// What takes your Integrity, each with its number on your bar (react): a hit, a Scramble, encryption eating you.
+const HURTS_ME = new Set(['server-hit', 'scrambled', 'encrypted']);
+function stepBars(events, delayOf, mineAt = delayOf) { // mineAt: when a hit's number lands on your bar (after its lash)
+  // Your bar and the top bar's readout: back up by what this batch took, down hit by hit as each number lands.
+  const mine = events.filter((e) => HURTS_ME.has(e.type) && !e.who && e.amount > 0);
+  if (mine.length && active(campaign)) {
+    const d = defender(campaign);
+    if (heldMine == null) heldMine = Math.min(d.max, d.integrity + mine.reduce((n, e) => n + e.amount, 0)); // (a batch still playing: its figure goes on from where it is)
+    mineLeft += mine.length;
+    for (const e of mine) setTimeout(() => requestAnimationFrame(() => { // in the frame its number shows (feel.mjs showSoon)
+      if (heldMine == null) return;
+      heldMine -= e.amount;
+      if (--mineLeft <= 0) { heldMine = null; mineLeft = 0; applyMine(defender(campaign).integrity); } else applyHeld();
+    }), mineAt(e));
+    applyHeld();
+  }
   const hits = events.filter((e) => e.type === 'damage' && e.target && e.hp != null && campaign.encounter?.virus?.parts.some((p) => p.id === e.target));
   if (!hits.length) return;
   const seen = new Set();
   for (const e of hits) if (!seen.has(e.target)) { seen.add(e.target); if (!held.has(e.target)) held.set(e.target, e.hp + (e.amount || 0)); }
   const last = new Map(hits.map((e) => [e.target, e]));
-  for (const e of hits) setTimeout(() => {
+  for (const e of hits) setTimeout(() => requestAnimationFrame(() => {
     held.set(e.target, e.hp);
     if (last.get(e.target) === e) held.delete(e.target); // its last hit this batch: the bar is the real one again
     applyHeld();
-  }, delayOf(e));
+  }), delayOf(e));
   applyHeld();
 }
 // Health bars as they were before this batch (so a trail can show what went).
@@ -1456,7 +1519,7 @@ function react(events) {
   // each lands on its strike's impact. Every beat below reads delay().
   const incoming = module === 'combat' && active(campaign) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
   if (split.count && !stack) { cueAt = performance.now() + split.total + incoming.shift; landedBy = Math.min(cueAt, performance.now() + TURN_CAP); }
-  if (!stack) stepBars(events, delay); // the bars drop with the numbers, one hit at a time
+  if (!stack) stepBars(events, delay, (e) => delay(e) + (lashing && e.type !== 'encrypted' ? LASH_TRAVEL : 0)); // the bars drop with the numbers, one hit at a time
   // The fight's end (the board folds away, the spoils card) waits for the batch's last number: a burn tick that wins
   // lands first.
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
@@ -1537,8 +1600,11 @@ function react(events) {
       }
         // The winning break takes the whole virus (virus-art.mjs Husks); a boss's plays Resolve and its blackout.
         artHit(e.target, e === last ? 'win' : 'break'); feel.add(() => flash(e.message));
-        if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', 'BROKEN', { voice: 'boss-fall' }); feel.add(() => blackout()); }
-        else feel.add('break', '.hud-bar.enemy', 'BROKEN');
+        { // on a phone BROKEN rises off the part's row: off the one-line HUD it covered your figure
+          const at = F.isPhone() ? { floatAt: [`${row(e.target)} .bname`, row(e.target)], home: 'chip' } : {};
+          if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', 'BROKEN', { voice: 'boss-fall', ...at }); feel.add(() => blackout()); }
+          else feel.add('break', '.hud-bar.enemy', 'BROKEN', at);
+        }
         if (selected === e.target) selected = null; break;
       case 'server-hit': {
         artHit(e.source, 'attack');
@@ -1705,7 +1771,12 @@ function react(events) {
   }
   feel.beat(0);
   const after = barWas();
-  if (fx && barsBefore && after) { const b = barsBefore; feel.add(() => { juice.trail('.hud-bar.enemy', b.enemy, after.enemy); juice.trail(MINE, b.mine, after.mine); }); }
+  if (fx && barsBefore && after) { // each bar's trail as its last hit lands, with the bar's own drop
+    const b = barsBefore, lastAt = (f) => events.filter(f).reduce((n, e) => Math.max(n, delay(e)), 0);
+    feel.beat(lastAt((e) => e.type === 'damage' && e.target && e.hp != null)); feel.add(() => juice.trail('.hud-bar.enemy', b.enemy, after.enemy));
+    feel.beat(events.filter((e) => HURTS_ME.has(e.type) && !e.who).reduce((n, e) => Math.max(n, delay(e) + (lashing && e.type !== 'encrypted' ? LASH_TRAVEL : 0)), 0)); feel.add(() => juice.trail(MINE, b.mine, after.mine));
+    feel.beat(0);
+  }
   barsBefore = after;
   tellBeats(events, delay);
   contractTick(events);
@@ -1769,7 +1840,7 @@ function noticeUp(on) { $('notice').hidden = !on; document.body.classList.toggle
 const NAV = ['map', 'combat', 'net', 'loadout', 'daemons', 'codex', 'rig', 'system'];
 const ALIAS = { vault: 'loadout', gear: 'loadout', protocols: 'loadout', stash: 'loadout', inventory: 'loadout', services: 'map', ports: 'map', wall: 'map', server: 'map', talents: 'loadout', skills: 'loadout', archetypes: 'loadout', home: 'map', trace: 'map', leads: 'map', logs: 'system', settings: 'system', achievements: 'rig', casing: 'rig', terminal: 'rig', bestiary: 'codex', fight: 'combat', run: 'net' };
 
-function run(raw) {
+function run(raw, acked = false) { // acked: an order whose acknowledgement frame has painted (ackOrder)
   let text = raw.trim().toLowerCase().replace(/\s+/g, ' ');
   aimPreview = null; // the command is going in: the board shows the real aim again
   if (!text) return;
@@ -1850,7 +1921,8 @@ function run(raw) {
   if (text === 'reset game' || text === 'new game') return resetGame();
   if (text === 'help') return notice('In a fight, key 1 is your plain hit, keys 2 to 0 fire your skills, - is SIGINT, hold skips a move and now ends the cycle at once. On a run, use ls, cd, cat, pull, unlock, attack and jack out. For gear, use load, unload and deconstruct. For your server, use restore and intercept. On the net, use connect, relay, detach and mail. The pages are map, mail, loadout and system. Change the screen with shell immersive|plain|boot, and start over with reset game.', false, null, true);
 
-  if (fighting && !realSave && turnLocked() && isOrder(text)) return refused(toIntent(campaign, text.split(';')[0].trim(), false).ability); // one entry a turn (turnLocked)
+  if (fighting && !realSave && turnLocked() && isOrder(text)) return bufferPress(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // one entry a turn (turnLocked): the last press waits for it
+  if (fighting && !realSave && !acked && !document.hidden && isOrder(text)) return ackOrder(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // the press shows first, the turn a frame later
   // A co-op guest: a fight command goes to the host, a loadout change to their own save (and on to the host).
   if (coop?.intercept(text, realSave ? campaign : null)) { markDirty(); return; }
   const wasAlert = campaign.encounter?.phase === 'alert';
@@ -2727,7 +2799,7 @@ function render(force = false) {
     chipfx.place($('board')); // themed chips get their effect back after the rebuild
     for (const k of spentChips) $('board').querySelector(`[data-k="${CSS.escape(k)}"]`)?.classList.add('spent'); // and one that has gone off stays gone
     for (const c of $('board').querySelectorAll('.intent.spent[data-k]')) if (!spentChips.has(c.dataset.k)) c.classList.remove('spent'); // (a kept row: one gone off before this cycle comes back)
-    if (held.size) applyHeld(); // a batch still playing: its bars hold until each hit lands
+    if (held.size || heldMine != null) applyHeld(); // a batch still playing: its bars hold until each hit lands
     $('board').classList.toggle('is-paused', !!(active(s) && s.encounter.paused));
     // Classes for what style.css once asked of :has() (it restyled the board every frame): a tether's gutter, a hotspot's row.
     { const bd = $('board'); bd.classList.toggle('tt-gut', !!bd.querySelector('.tether')); bd.classList.toggle('tt-lane1', !!bd.querySelector('.tether.lane1')); for (const r of bd.querySelectorAll('.brow.bpart')) r.classList.toggle('has-hotspot', !!r.querySelector('.tag.hotspot')); }
@@ -2804,7 +2876,7 @@ function render(force = false) {
   const netTray = module === 'net' && !!campaign.run;
   $('tray').hidden = !(combatLike || netTray);
   $('tray').classList.toggle('net-tray', netTray);
-  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone(), armed: armedShown = armedNow(), brews: gfx().brews && canMove() && fxLevel() !== 'minimal' }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); } // a phone: past eight keys, under +n
+  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone(), armed: armedShown = armedNow(), brews: gfx().brews && canMove() && fxLevel() !== 'minimal' }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); if (buffered || acking) markBuffered(); } // a phone: past eight keys, under +n
   phStage();
   phPicked();
   // An ability that just came off cooldown flashes once. A redraw that replaces its key carries the flash on where it
@@ -3502,13 +3574,14 @@ function frame(now) {
   }
   if (!realSave) stepLoop();
   coop?.tick();
+  const rendered = dirty; // a turn's render: its effects show in the next frame (feel.flush)
   if (dirty) render();
   else tickUi();
   chipTick();
   scanner?.tick(Date.now());
   lu.tick();
   phPops();
-  feel.flush();
+  feel.flush(rendered && module === 'combat');
   attackGo(); // the virus's strikes and sounds count from the same moment as its numbers
   checkTips(now);
   shell.caret();
@@ -3744,7 +3817,7 @@ $('command-form').addEventListener('submit', (e) => {
     if (!active(campaign) && lu.dismiss()) return; // the level-up goes with an empty Enter
     // Empty Enter in a fight: stop waiting and resolve this cycle now.
     if (realSave) return; // a co-op guest: the cycle turns when everyone's in, or on the host's timer
-    if (active(campaign) && !campaign.encounter.paused) { if (turnLocked()) return refused(); react(turnNow(true)); save(); markDirty(); }
+    if (active(campaign) && !campaign.encounter.paused) { if (turnLocked()) return bufferPress(''); react(turnNow(true)); save(); markDirty(); }
     else if (module === 'combat' && ended && !$('spoils').hidden && performance.now() - endedAt > 1200) leaveFight();
     return;
   }

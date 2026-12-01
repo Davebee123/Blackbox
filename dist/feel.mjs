@@ -210,12 +210,13 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (size) f.style.setProperty('--size', size.toFixed(2));
     const now = performance.now(), was = spot && lanes.get(spot);
     const n = was && now - was.t < (stack ? 1000 : 700) ? was.n + 1 : 0;
-    if (spot) lanes.set(spot, { t: now, n });
+    const q = !stack && was && now - was.t < 150 ? (was.q || 0) + 1 : 0; // two in one beat: the second a line under the first (big numbers are wider than a lane)
+    if (spot) lanes.set(spot, { t: now, n, q });
     const lane = stack ? 0 : [0, 1, -1][n % 3];
     f.style.setProperty('--dx', stack ? '0px' : `${Math.round((Math.random() - 0.5) * 14 + lane * 12)}px`);
     const word = !/\d/.test(text); // a word (BROKEN) sits mid-bar, clear of the number at its right end
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
-    f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : 0)}px`;
+    f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : Math.min(q, 3) * Math.round(26 * (size || 1)))}px`;
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 1100);
   }
@@ -358,14 +359,17 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     placesNow() { return { ...places.playing(), loaded: places.loaded() }; },
     // Volume sliders: { master, music, radio, ambience, places, sfx }, each 0–1 (0.8 the mixed level).
     volumes(v) { sound.volumes({ sfx: v.sfx, ambience: v.ambience, master: v.master }); track.volumes({ music: v.music, ambience: v.ambience, radio: v.radio }); places.volumes({ places: v.places }); },
-    flush() {
+    // nextFrame: the screen re-rendered this frame (a turn), so what lands at once shows a frame later, in a frame of its
+    // own (its sound and buzz go now).
+    flush(nextFrame = false) {
       const batch = queue, now = [];
       queue = [];
       for (const item of batch) {
         if (item.at > 0) setTimeout(() => play(item), item.at);
         else play(item, now);
       }
-      showSoon(now);
+      if (nextFrame && now.length && !document.hidden) requestAnimationFrame(() => showSoon(now));
+      else showSoon(now);
     },
     canBuzz: () => typeof navigator !== 'undefined' && 'vibrate' in navigator,
   };

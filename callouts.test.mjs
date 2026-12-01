@@ -20,7 +20,8 @@ test('the words of a fight rise off what they name', () => {
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
   for (const home of ['pips', 'tag', 'chip', 'key', 'sync', 'bar', 'status']) assert.match(app, new RegExp(`home: '${home}'`), home);
   assert.doesNotMatch(app, /'\.hud-bar\.enemy', 'DECODED'/, 'DECODED no longer shares the virus\'s bar with BROKEN');
-  assert.match(app, /feel\.add\('break', '\.hud-bar\.enemy', 'BROKEN'\)/, 'BROKEN keeps the virus\'s bar');
+  assert.match(app, /feel\.add\('break', '\.hud-bar\.enemy', 'BROKEN', at\)/, 'BROKEN keeps the virus\'s bar');
+  assert.match(app, /F\.isPhone\(\) \? \{ floatAt: \[`\$\{row\(e\.target\)\} \.bname`, row\(e\.target\)\], home: 'chip' \}/, "on a phone it rises off the part's row, clear of the one-line HUD");
   const feel = readFileSync(new URL('./dist/feel.mjs', import.meta.url), 'utf8');
   assert.match(feel, /function floatHome/);
   const view = readFileSync(new URL('./dist/view.mjs', import.meta.url), 'utf8');
