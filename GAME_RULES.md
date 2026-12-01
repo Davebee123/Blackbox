@@ -3449,7 +3449,7 @@ Checked by `node balance.mjs` (docs/BALANCE.md, `balance.test.mjs`), `farmsim.mj
 
 ## Saves
 
-The save is `SAVE_VERSION` 67 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
+The save is `SAVE_VERSION` 69 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
 so it is safe to run twice; nothing a save held is lost.
 
 - **Backup** (Settings → Save, `backup.mjs`): **Export save** downloads `blackbox-<handle>-<date>.json`; **Import save**
@@ -3470,6 +3470,7 @@ so it is safe to run twice; nothing a save held is lost.
   unique, or a Failover or Semaphore set piece, takes its new name (`sets.mjs renamedRestore`, keyed on the old name).
 - **v68** smooth depth: every protocol's filling stats and flat rule × the smooth fill over the tiers' one it was filled
   with, once (`curveRestore`, keyed on `s.curve` 4).
+- **v69** the overflow: an older save gets an empty `s.overflow` (`overflowRestore`, keyed on the field).
 - **v67** a disconnect keeps the visit: a run's connect snap (`s.run.snap`) goes (`visit.mjs snapRestore`, keyed on the
   field).
 - **v66** nothing invades while you're logged off: the away clock (`s.net.awayNext`) and an invader's away helper go;
