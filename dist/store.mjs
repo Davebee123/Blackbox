@@ -9,8 +9,8 @@
 // Prices: the shelf and the chase line are hours of credits at your level (incomeAt): the credit sink, so drops stay the
 // main source of gear. Each tier above the first takes 5% off everything. Halcyon's Shop hands things over at once;
 // another hub's come by file transfer (market.mjs sendGood). Code lots, Exploits and salvage are the markets' wares.
-import { rollItem, seeded, SLOT_KINDS, STASH_CAP, ZERO_DAYS } from './gear.mjs';
-import { emit, warn, rand, hackerLevel, addItem, gainCode, maxSignal, hooks, classOf, slotCount } from './combat.mjs';
+import { rollItem, seeded, SLOT_KINDS, STASH_CAP, ZERO_DAYS, itemLabel, shownRarity } from './gear.mjs';
+import { emit, warn, rand, hackerLevel, addItem, gainCode, maxSignal, hooks, classOf, slotCount, active, loadedOn, keptItem, takeItem, drainOverflow } from './combat.mjs';
 import { boardOpen, systemLetter } from './mail.mjs';
 import { items } from './hidden.mjs';
 import { shopCodebases, learnCodebase } from './sockets.mjs';
@@ -23,6 +23,8 @@ export const SHOP = {
   rerollMs: 30 * 60000, // of play
   shelf: [{ rarity: 'tuned', need: 0, hours: 3 }, { rarity: 'tuned', need: 0, hours: 3 }, { rarity: 'custom', need: 1, hours: 6 }, { rarity: 'custom', need: 2, hours: 6 }],
   chaseHours: { 1: 8, 2: 12, 3: 20 }, // by the tier that opens it
+  // Selling a protocol (sellAt): a quarter of what a shelf would ask for its rarity at its level, 5% more a rep tier.
+  sell: { share: 0.25, hours: { stock: 1.5, tuned: 3, custom: 6, set: 6, zeroday: 8, indemnified: 8 } },
 };
 export const TOOLS = {
   relay: { name: 'Relay', about: 'Pings the unknown servers next to a server you have taken over, and flags a contract’s signal. Install it on a server you hold.', credits: (L) => 120 + 8 * L },
@@ -84,6 +86,27 @@ function itemBlock(s, price) {
   return null;
 }
 export const blockOf = itemBlock;
+
+// ---------- selling protocols (the picked *Counter*: a hub menu's sell line) ----------
+// Any hub you've found buys any protocol no class runs, uniques and set pieces too (a kept one, wick's, never), at once.
+export const sellPrice = (s, f, it) => round10((SHOP.sell.hours[shownRarity(it)] || SHOP.sell.hours.stock) * incomeAt(it.level) * SHOP.sell.share * (1 + SHOP.discount * repTier(s, f).i));
+export const sellable = (s) => (s.stash || []).filter((it) => !loadedOn(s, it.id) && !keptItem(it));
+export function sellAt(s, f, id) {
+  if (!FACTIONS[f]) return warn(s, 'No such hub.');
+  if (!boardOpen(s)) return warn(s, `${FACTIONS[f].short} buys from contractors. Finish LOWLIGHT’s jobs first.`);
+  if (!hubFound(s, f)) return warn(s, `${FACTIONS[f].short}’s hub isn’t on your map yet.`);
+  if (active(s)) return warn(s, 'Finish the fight first.');
+  const it = (s.stash || []).find((x) => x.id === id);
+  if (!it) return warn(s, `No protocol ${id} in your stash.`);
+  if (loadedOn(s, it.id)) return warn(s, `${itemLabel(it)} is loaded. Unload it first.`);
+  if (keptItem(it)) return warn(s, `${itemLabel(it)} isn’t for sale.`);
+  const price = sellPrice(s, f, it);
+  takeItem(s, it.id);
+  s.server.credits += price;
+  const done = emit(s, 'sold', `Sold ${itemLabel(it)} to ${FACTIONS[f].short} for ${price} credits.`, { faction: f, item: it.id, credits: price, name: itemLabel(it) });
+  drainOverflow(s); // a freed slot pulls the oldest waiting drop in
+  return done;
+}
 
 // buy <what> at hub f. what: a tool's id, shelf-<n>, a chase protocol's id, or codebase-<id>.
 export function buyAt(s, f, what, at = now()) {

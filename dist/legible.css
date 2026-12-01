@@ -181,3 +181,9 @@
 .ul-fly { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }
 .ltab-n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 6px; border-radius: 8px; background: var(--you); color: var(--bg); font: 600 10px/16px var(--mono); text-align: center; vertical-align: middle; }
 .sp-row.k-held .sp-t em i { font-style: normal; color: var(--dim); }
+
+/* ---- Selling (the picked *Counter*): a hub's Sell window, your stash as the Shop's tiles ---- */
+.sell-head { display: flex; align-items: center; justify-content: space-between; }
+.sell-stash { display: inline-flex; align-items: center; gap: 4px; font: 600 11px var(--mono); color: var(--muted); letter-spacing: 1px; }
+.sell-stash .glyph { width: 12px; height: 12px; }
+.sell-win .price { color: var(--amber); }

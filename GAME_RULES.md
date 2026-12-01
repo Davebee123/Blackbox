@@ -1661,7 +1661,7 @@ stash full (or others already waiting) waits in the **overflow**, oldest first: 
 stays in your pack. Every source goes through it: kills, bosses, set pieces, the pack a jack out banks, vault files,
 contracts and streaks, events, earned pieces, market transfers, the darknet, Residents, the archive. While it holds
 anything, **Connect is off** for every server, SPRAWL-00 too (the run you're on, jacking out and home stay open). Each
-freed stash slot pulls the oldest waiting drop in. **Make room** (`makeroom`, the tray's two-click button) scraps the
+freed stash slot (a scrap, a sale) pulls the oldest waiting drop in. **Make room** (`makeroom`, the tray's two-click button) scraps the
 oldest whites no class runs, as many as wait. Its marks: the tray, an amber tray meter on the top bar, Connect held
 with the count (lit again with the Ack when it empties), an OVERFLOW tag on a spoils row whose drop waits or will when
 the pack banks, and an **Overflow n/10** row ending the Banked card. Buying and faction assembly still refuse on a
@@ -2175,6 +2175,10 @@ Every hub's **Shop** has one shape (store.mjs), Halcyon's included. It opens wit
 contracts). `buy <faction> <what>`; plain `buy <what>` is Halcyon's. Halcyon hands things over at once; another hub's
 come by file transfer (Markets). Each rep tier above the first takes 5% off everything. Code, Exploits and components are
 the markets' wares, never a Shop's.
+
+- **Selling** (`sell <faction> <id>`, a hub's **Sell** line): any hub you've found buys any protocol no class runs,
+  uniques and set pieces too (a kept one, wick's, never), at once, for a quarter of what its shelf would ask for that
+  rarity at that level, 5% more a rep tier. Its window shows your stash as the Shop's tiles, each with its price.
 
 - **The shelf:** four protocols at your level with the hub's implicit, each for a different open slot: two blues, a
   yellow at the second tier and one at the third. It rerolls every **30 minutes of play** (`s.pace.ms`; nothing turns

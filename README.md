@@ -139,7 +139,7 @@ comment saying what it does.
 | `dist/earned.mjs`, `dist/content/earned.mjs` | Earned pieces (a floor feat's unique): their counts in one table, each from its band, the piece once it fills, and the map's pins. |
 | `dist/faction-gear.mjs` | Faction gear: implicit lines on a faction's items, and the five faction uniques assembled from parts (feuds, receipts). |
 | `dist/salvage.mjs` | Components, one currency every broken part drops. |
-| `dist/store.mjs` | Every hub's Shop, one shape: tools, the shelf (rerolls every 30 minutes of play), the chase line, codebases; `buy`. |
+| `dist/store.mjs` | Every hub's Shop, one shape: tools, the shelf (rerolls every 30 minutes of play), the chase line, codebases; `buy`; selling a protocol (`sellAt`, a hub's Sell window). |
 | `dist/chase.mjs` | The other hubs' chase protocols' rules (Failover to Crescendo), on the class hooks. |
 | `dist/daemons.mjs` | Daemons: programs that fight beside you, dropped only by invasions. |
 | `dist/daemons-view.mjs`, `dist/daemons.css` | The Loadout's Daemons tab: the party with each one's 12-cycle bar. |

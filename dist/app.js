@@ -1744,6 +1744,7 @@ function react(events) {
       case 'back': { const rows = V.backRows(e, events.filter((x) => x.type === 'transfer-in')); if (rows.length) { showGain(`Back · ${awayText(e.away || 0)}`, '', rows, false); if (e.credits) feel.say('coins', null, 260 + 110); } break; } // back from away (the picked *Card*): Continue clears it
       case 'transfer-in': feel.add(/ credits for /.test(e.message) ? 'paid' : 'pack', null); break; // a sale's credits land, or the goods
       case 'retainer': feel.add('paid', null); break;
+      case 'sold': feel.add('paid', null); break; // a protocol sold at a hub (store.mjs sellAt)
       case 'ticker': feel.add('news', null); break;
       case 'table-cancel': feel.add('hangup', null, null, { voice: 'cancel-round' }); break;
       case 'site': if (e.phase === 'up') feel.add('news', null); else if (e.phase === 'won') { if (won) feel.beat(delay(e) + 1200); feel.add('pack', null); } break; // a site settles a beat after the win
@@ -4478,7 +4479,7 @@ function overflowMeter() {
 $('meter-overflow').addEventListener('click', () => { loadoutTab = 'protocols'; go('loadout'); });
 const TRAY_ICON = '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 9.5h3.2l1 2h4.6l1-2h3.2v4h-13z"/><rect x="5" y="2" width="6" height="5" rx=".8"/><path d="M8 7v2"/></svg>';
 function holdConnects(el) {
-  const tip = `Connect: ${ofShown} ${ofShown === 1 ? 'protocol waits' : 'protocols wait'} in your overflow. You can connect again once it is empty.\n▸ Make room in your stash: scrap a protocol, or Make room.`;
+  const tip = `Connect: ${ofShown} ${ofShown === 1 ? 'protocol waits' : 'protocols wait'} in your overflow. You can connect again once it is empty.\n▸ Make room in your stash: scrap or sell a protocol, or Make room.`;
   for (const b of el.querySelectorAll('button[data-command^="connect "], button[data-rooms="connect"]')) {
     b.removeAttribute('data-command'); b.removeAttribute('data-rooms'); b.removeAttribute('disabled');
     b.setAttribute('aria-disabled', 'true'); b.classList.add('of-held');
