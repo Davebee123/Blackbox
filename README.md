@@ -267,7 +267,7 @@ comment saying what it does.
 | `dist/graphics.mjs` | The Graphics settings: presets (Auto by device), the rows that cost looks, `settings.graphics` and its migration. |
 | `dist/bootfx.mjs`, `dist/bootfx.css` | A new fight: the screen boots into it, the virus first; leaving a won one, a channel cut; connecting to a server, the carrier; jacking out, the carrier backwards; a disconnect, your server rebooting on the map. |
 | `dist/worldfx.mjs` | The map between fights, moving: the floor lift's ride. |
-| `dist/textspace.mjs` | BLACKBOX reading text into space: a new trace's readout, a relay's ping and the Core unsealing printed beside the map, then folded into it; a floor's and a hub's name on their first arrival. |
+| `dist/textspace.mjs` | BLACKBOX reading text into space: a new trace's readout, a relay's ping and the Core unsealing printed beside the map, then folded into it; a floor's and a hub's name on their first arrival; on the rooms map a first entry's Unfold, half cleared, a hidden room's Dotfile and Mapped's Listing. |
 | `dist/window.mjs`, `dist/districts.mjs` | The slum outside the window behind the monitor, and its weather (loaded only on a desktop), drawn off the page and copied on only where it shows; its sounds play only then; its districts as data. |
 | `dist/abilityfx.mjs`, `dist/abilityfx-table.mjs`, `dist/abilityfx-playtest.mjs` | Ability effects on the board, the table of every ability's effect, and its playtest. |
 | `dist/brews.mjs`, `dist/brews.css` | Brews: what an armed skill plays on its key until you fire it, one an ability (Spike by its class's word), in eight batches; classes bw-*, animations named by batch. |

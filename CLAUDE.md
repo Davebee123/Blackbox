@@ -163,6 +163,14 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     on the Map tab, the Readout when it opens); a hub's first visit the *Hub: Label* (its name low on the page in its
     colour); a floor's first arrival the *Label* (its name low on its ground like the Horizon's word, higher where a
     node would sit under it; the Plumb answered by a boom and a low brass fifth by depth; textspace.mjs);
+  - text into space on the rooms map (textspace.mjs, the *Tone* sounds, quiet under the Bash): a first entry the *Unfold*
+    (the Carrier's circle opens on the server's tree printed at your room, unseen rooms as ?; each branch swings out to
+    its room carrying its folders, the threads becoming links; 2.75 s, a click or a key skips it); half cleared the
+    *Unfold* (the view eases out to take in the whole map, which changes the *Fit*: once half cleared it fits every
+    room drawn; the new rooms swing out from the rooms they hang off); a hidden room the *Dotfile* (`.name/` typed where
+    it stands, the dot falls away, the name folds into the address plate; the *Rewind* sound); Mapped the *Listing* (the
+    `map` listing reads back beside the map, each room stamped, then folds into MAPPED; the *Dark*: black at 80% while it
+    runs);
   - network map ground: the *Chart* (faint crosshairs and hairlines that pan and zoom with the map);
   - fights by floor: the *Place* (the floor's scene in characters inside the render, its light and camera on the virus,
     the floor's entrance and break physics; stage.mjs), the fight log on its newest line (▴ opens it), chips typed or
@@ -175,7 +183,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - rooms map: each room kind its own outline and hue (the *Hues*: orange socket, green rest, gold vault, white
     entry and den), thick borders. The one place a colour means a kind. An elite is red like any threat, with its bevel
     and a chevron rank tag (magenta was dropped); a fight room's icon is its virus family's. Its view is the *Fit* on a desktop and a
-    phone (fits the rooms you've found; *Pan*, the whole grid at a bigger scale, was the phone's alternative).
+    phone (fits the rooms you've found; *Pan*, the whole grid at a bigger scale, was the phone's alternative); once half cleared it fits every room drawn (the designer's pick with the *Unfold*).
   - class picker: the *Drawer* (four squares; the picked one slides its traits, starting skills and subclasses out of
     its side, the rest narrow to strips) with a class border each (Breaker *Fracture*, Bastion *Deflect*, Infiltrator
     *Trace*, Operator *Threads*) and Start as a lit command, `> start --as <class>` (docs/ui.md);

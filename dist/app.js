@@ -158,6 +158,22 @@ const armedNow = () => (module === 'combat' ? armedSkill($('command-input').valu
 let suggestionList = [];
 let suggestionIndex = -1;
 let noticeTimer = 0;
+const roomsLater = {}; // half cleared and Mapped, waiting for the room map (textspace.mjs)
+function roomsMoments() {
+  const d = roomsLater.drawn, mp = roomsLater.mapped;
+  delete roomsLater.drawn; delete roomsLater.mapped;
+  if (d) afterDraw.push(() => { const x = TS.playDrawn(campaign, d.ids, d.vb); if (x) feel.say('ts-drawn', x.beats); });
+  if (mp) afterDraw.push(() => setTimeout(() => { if (module !== 'rooms') return; const x = TS.playMapped(campaign); if (x) feel.say('ts-mapped', x.beats); }, d ? 2600 : 0));
+}
+let hiddenLater = null; // a hidden room that opened mid-fight: its Dotfile plays when you're back on the room map
+// A hidden room's Dotfile, on the map about to be drawn: the room's card closes so it shows.
+function hiddenFx(id) {
+  if (!id || !canMove() || fxLevel() === 'minimal') return false;
+  closePop(campaign);
+  afterDraw.push(() => { const h = TS.playHidden(campaign, id); feel.say(h ? 'ts-hidden' : 'fresh', h?.beats || {}); });
+  markDirty();
+  return true;
+}
 let revealNote = null; // a hidden room that opened mid-fight: its line goes up when you're back on the room map
 let dirty = true;
 // The tick (frame) rests when nothing needs it every frame (tickBusy): a slow timer runs it instead, and markDirty(),
@@ -1765,7 +1781,7 @@ function react(events) {
       case 'invader': if (!e.quiet) notice(e.message); break;
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
-      case 'run-start': feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch)
+      case 'run-start': if (!firstEntry(e)) feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch; a first entry's Unfold has its own sound)
       case 'jacked-out': { feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); if (e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, [...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
       case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
@@ -1843,7 +1859,11 @@ function react(events) {
       case 'thread-talk': feel.add('news', null); break;
       case 'thread-start': feel.add('fresh', null); break;
       case 'thread': feel.add('news', null); if (module !== 'rooms') notice(e.message); break;
-      case 'rooms-reveal': feel.add('fresh', null); if (module === 'rooms' && !active(campaign)) notice(e.message); else revealNote = e.message; break; // floorplan.mjs revealSecret
+      case 'rooms-reveal': { // floorplan.mjs revealSecret: the hidden room opens as a dot-folder (*Dotfile*)
+        const id = campaign.rooms?.visit?.revealed?.at(-1);
+        if (module === 'rooms' && !active(campaign)) { notice(e.message); if (!hiddenFx(id)) feel.add('fresh', null); } else { revealNote = e.message; hiddenLater = id; }
+        break;
+      }
       case 'thread-temp': feel.add('jackin', null); break;
       case 'thread-dark': feel.add('break', null); break;
       case 'thread-done': feel.add('earned', null); thOffer.later = null; break;
@@ -2204,6 +2224,7 @@ function go(name, quiet = false) {
   module = name;
   if (name === 'map') heldBack(); // the first trace, waiting for the map (*Trace: Held*)
   if (name === 'rooms' && revealNote) { const m = revealNote; revealNote = null; setTimeout(() => notice(m), 0); } // a hidden room that opened while you fought
+  if (name === 'rooms' && hiddenLater) { const id = hiddenLater; hiddenLater = null; if (!hiddenFx(id)) feel.say('fresh'); }
   selected = null;
   document.querySelectorAll('.modules button').forEach((b) => b.setAttribute('aria-current', b.dataset.module === name ? 'page' : 'false'));
   markDirty();
@@ -2223,9 +2244,13 @@ function connectTo(e) {
   const node = dialFx() && module === 'map' && sel ? shown(`${sel} .mhit`) || shown(sel) : null; // its node on the map (or its row on the list)
   const held = node ? bootHold($('page-view'), node) : null;
   go('net', true);
-  if (!dialFx() || module !== 'rooms') return;
-  playConnect($('app'), held);
+  if (!dialFx() || module !== 'rooms') { if (firstEntry(e)) feel.say('jackin'); return; }
+  // The first time in (*Unfold*): the circle opens onto the server as text, and your room rings once its rooms land.
+  const ent = firstEntry(e) ? TS.playEntry(campaign) : null;
+  playConnect($('app'), held, { ringAt: ent?.ring ?? null });
+  if (ent) feel.say('ts-entry', ent.beats); else if (firstEntry(e)) feel.say('jackin');
 }
+const firstEntry = (e) => !!e.rooms && campaign.locations.find((l) => l.id === e.location)?.runs === 1;
 // Jacking out (bootfx.mjs, the Carrier backwards): from the rooms page your room locks teal and the rooms close in a
 // circle onto the server's node on the map; your signal runs home along a teal line. Screen effects off or Motion off:
 // straight to the map.
@@ -2919,8 +2944,17 @@ function render(force = false) {
     // Rooms you've just seen or just discovered resolve on the map (floorplan.css .resolve), never the map you connect to.
     const seen = R ? { ...R.seen } : {};
     if (fpWas.visit !== visit) fpFresh = [];
-    if (was.seen) fpFresh.push(...Object.keys(seen).filter((id) => seen[id] !== was.seen[id]));
-    fpWas = { visit, at, hAt, hSeen, seen };
+    const fresh = was.seen ? Object.keys(seen).filter((id) => seen[id] !== was.seen[id]) : [];
+    const vb = module === 'rooms' ? [...$('page-view').querySelectorAll('.fp-svg')].find((x) => x.getBoundingClientRect().width)?.getAttribute('viewBox') || was.vb : was.vb; // the view as it stood
+    // Half cleared (*Unfold*): the rooms the whole map drew hang off the rooms they're found from and swing out to
+    // their places, the view easing out to take them in; they don't resolve where they stand. Mapped (*Listing*): the
+    // map's listing reads back over the dark. Either waits for the room map if it happened in a fight.
+    const drawn = was.seen && R?.drawn && !was.drawn && canMove() ? fresh.filter((id) => !was.seen[id]) : [];
+    if (drawn.length) roomsLater.drawn = { ids: drawn, vb };
+    if (was.seen && R?.mapped && !was.mapped && canMove()) roomsLater.mapped = true;
+    if (module === 'rooms' && !active(campaign)) roomsMoments();
+    fpFresh.push(...fresh.filter((id) => !drawn.includes(id)));
+    fpWas = { visit, at, hAt, hSeen, seen, drawn: !!R?.drawn, mapped: !!R?.mapped, vb };
   }
   queueMicrotask(roomFxBack); // a key won in the fight, once the map is drawn
   if (force) cache.clear();
@@ -3059,6 +3093,7 @@ function render(force = false) {
   tourCheck();
   placeTip();
   pingFades();
+  if (module === 'rooms') TS.reholdMap(); // what a moment keeps hidden, on the map just drawn
   for (const fn of afterDraw.splice(0)) fn();
   if (liftRide) { const r = liftRide; liftRide = null; playLift($('app'), r.held, r.from, r.to, { phone: F.isPhone() }); } // the floor lift's ride, on the floor just drawn
   dirty = false;
