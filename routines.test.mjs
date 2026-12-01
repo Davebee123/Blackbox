@@ -653,13 +653,13 @@ test('the ready-made routines no longer waste hits on ◆: Focus the lowest and 
   assert.match(sig.tip, /Overload it, its ◆ broken first\./);
 });
 
-test('the toggle: a switch by the RAM meter, its command, saved per routine; it never makes a routine yours', () => {
+test('the toggle: a lamp button by the RAM meter, its command, saved per routine; it never makes a routine yours', () => {
   const s = fight({ level: 14 });
   const html = programMarkup(s);
-  const btn = html.match(/<button[^>]*class="rt-armor on"[\s\S]*?<\/button>/)?.[0];
+  const btn = html.match(/<button[^>]*class="btn small rt-armor on"[\s\S]*?<\/button>/)?.[0];
   assert.ok(btn, 'on, by default');
   assert.ok(html.indexOf('rt-armor') > html.indexOf('rt-ram') && html.indexOf('rt-armor') < html.indexOf('rt-presets'), 'beside the RAM meter, above the stack');
-  assert.match(btn, /role="switch" aria-checked="true"/);
+  assert.match(btn, /aria-pressed="true"/);
   assert.match(btn, /data-command="program ransomware armor off"/);
   assert.match(btn, /title="Break ◆ first: before a big hit would be absorbed by armor, your program cracks the armor first\."/);
   assert.match(btn, /Break <span class="rt-dia">◆<\/span> first/);
@@ -669,7 +669,7 @@ test('the toggle: a switch by the RAM meter, its command, saved per routine; it 
   assert.equal(R.routineOf(s, 'ransomware').armor, false);
   assert.equal(R.armorFirst(s, 'worm'), true, 'each routine its own');
   assert.equal(R.confirmed(s, 'ransomware'), false, 'a setting, not a handler: nothing is left to you for it');
-  assert.match(programMarkup(s), /class="rt-armor"[^>]*aria-checked="false"[^>]*data-command="program ransomware armor on"/);
+  assert.match(programMarkup(s), /class="btn small rt-armor"[^>]*aria-pressed="false"[^>]*data-command="program ransomware armor on"/);
   assert.match(command(s, 'program').find((e) => e.type === 'info').message, /break ◆ first off/);
   assert.match(warning(command(s, 'program ransomware armor maybe')), /armor on or off/);
   // Saved, and carried to a subclass's first program.

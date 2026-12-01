@@ -2076,7 +2076,7 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
   // one you're looking at, its sections as sub-folders. Looking at one you aren't playing, Use switches to it, at home
   // (and while trying classes out, your level comes with you).
   const xpBar = (k) => { const h = hackerOf(s, k), f = Math.max(0, Math.min(1, (h.xp || 0) / xpToNext(h.level))); return `<span class="arch-xp"><b style="width:${Math.round(f * 100)}%"></b></span>`; };
-  const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', `Skills and talents${free ? ` · ${free} free` : ''}`], ['protocols', `Protocols${newOn(s, 'loadout') ? ` · ${newOn(s, 'loadout')} new` : ''}`], ['daemons', `Daemons${newOn(s, 'daemons') ? ` · ${newOn(s, 'daemons')} new` : ''}`], ['program', 'Programs']].map(([k, l]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}</button>`)).join('')}</nav>`; // a tab with something new in it: teal, like the top bar's count
+  const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', 'Skills and talents', free, `${free} ${free === 1 ? 'talent pick' : 'talent picks'} free.`], ['protocols', 'Protocols', newOn(s, 'loadout'), `${newOn(s, 'loadout')} new.`], ['daemons', 'Daemons', newOn(s, 'daemons'), `${newOn(s, 'daemons')} new.`], ['program', 'Programs']].map(([k, l, n, nTip]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}${n ? `<span class="ltab-n" title="${esc(nTip)}">${n}</span>` : ''}</button>`)).join('')}</nav>`; // a count as a chip (free talent picks, new items) beside the name // a tab with something new in it: teal, like the top bar's count
   const tabs = Object.entries(ARCHETYPES).map(([k, x]) => `<button type="button" class="arch${k === id ? ' on' : ''}" data-arch="${k}" aria-pressed="${k === id}" title="${esc(x.role.join(' · '))}"><b>${esc(x.name)}${k === equippedArch ? '<i class="arch-inuse" title="In use"></i>' : ''}</b><span>Lv ${hackerLevel(s, k)}</span>${xpBar(k)}</button>${k === id ? sections : ''}`).join('')
     + (id === equippedArch ? '' : `<button type="button" class="btn small arch-use" data-command="archetype ${id}" ${busy ? 'disabled title="At home only"' : `title="Play ${esc(a.name)}"`}>Use ${esc(a.name)}</button>`);
 
@@ -3138,14 +3138,14 @@ function graphicsCard(s, phone) {
     <div class="set-checks">
       ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
       ${checkRow('data-run="shell toggle"', 'CRT effects', !plain, { tip: 'CRT effects: The CRT screen, the boot sequence, the status line and the glitches when you\'re hit.', kind: 'Setting' })}
-      ${checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: the monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
-      ${checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: the city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
+      ${phone ? '' : checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: the monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
+      ${phone ? '' : checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: the city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
       ${((g2) => checkRow(`data-run="grain ${g2 ? 'off' : 'on'}"`, 'Grain', g2, { tip: 'Grain: film grain moving over the screen.\n▸ It starts off on a phone.', kind: 'Setting', disabled: plain }))(s.settings.grain ?? !phone)}
       ${Object.entries(SFX.effects).map(([id, name]) => checkRow(`data-run="screen fx ${id} ${fxOff(id) ? 'on' : 'off'}"`, name, !fxOff(id), { tip: fxTip[id], kind: 'Screen effect', disabled: plain || lvl === 'off' })).join('')}
     </div>
-    <div class="row"><button type="button" class="btn" data-run="shell boot" ${plain ? 'disabled' : ''}>Reboot screen</button></div></section>`;
+    <div class="row"><button type="button" class="btn" data-run="shell boot" ${plain ? 'disabled' : ''}${tipAttrs('Reboot screen: Plays the boot sequence again.', 'Screen')}>Reboot screen</button></div></section>`;
 }
-function optionsCard(s) {
+function optionsCard(s, phone = false) {
   const avail = UI.ROOM.avail, fits = UI.STEPS.filter((z) => z <= UI.maxScale(avail)), set = s.settings.uiScale ?? 1;
   const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...fits.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
   const cur = set === 'auto' ? 'auto' : Math.round(UI.scaleFor(set, avail) * 100);
@@ -3153,14 +3153,14 @@ function optionsCard(s) {
     ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: how long a fight\'s cycle lasts.\n▸ Rules count cycles, so the balance never changes.', kind: 'Setting' })}
     ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: the screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
     <div class="set-checks">
-      ${checkRow('data-toggle="sound"', 'Sound', !!s.settings.sound)}
+      ${checkRow('data-toggle="sound"', 'Sound', !!s.settings.sound, { tip: 'Sound: every sound in the game, the music and radio too.', kind: 'Setting' })}
       ${checkRow(`data-run="music ${s.settings.music === false ? 'on' : 'off'}"`, 'Music', s.settings.music !== false, { tip: 'Music: a track for home, runs and fights.', kind: 'Setting', disabled: !s.settings.sound })}
       ${checkRow(`data-run="radio ${s.settings.radio === false ? 'on' : 'off'}"`, 'Radio', s.settings.radio !== false, { tip: 'Radio: stray transmissions in the static.', kind: 'Setting', disabled: !s.settings.sound })}
-      ${checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: the phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
-      ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false)}
+      ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: the phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
+      ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false, { tip: 'Tips: wick\'s tips the first time you meet something new.', kind: 'Setting' })}
       ${checkRow(`data-run="channel ${s.settings.channel === false ? 'on' : 'off'}"`, '#net', s.settings.channel !== false, { tip: '#net: the channel\'s latest line over the prompt.', kind: 'Setting' })}
     </div>
-    <div class="row"><button type="button" class="btn" data-run="tips replay">Replay tips</button></div></section>`;
+    <div class="row"><button type="button" class="btn" data-run="tips replay"${tipAttrs('Replay tips: Every tip you have seen shows again, the next time you meet its thing.', 'Setting')}>Replay tips</button></div></section>`;
 }
 // The save: a file out and back in (backup.mjs), Feedback (a report and the Discord), the demo's telemetry, a new game.
 // importing: a save read from a file, waiting for yes ({ who: { handle, level, cls } }).
@@ -3170,13 +3170,13 @@ function saveCard(s, importing) {
   const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: 'Share play data: When you play, how far you get and which bosses win, sent without your handle.\n▸ It helps tune the demo.', kind: 'Setting' })}</div>` : '';
   return `<section class="card save-card"><h2>Save <small class="save-ver">${esc(version())}</small></h2>
     <div class="row"><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button></div>
-    ${ask}${tm}<div class="row"><button type="button" class="btn" data-run="reset game">Reset game</button></div></section>`;
+    ${ask}${tm}<div class="row"><button type="button" class="btn" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div></section>`;
 }
 export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', phone = false, importing = null } = {}) {
   if (tab !== 'dev' || !dev) tab = 'settings';
   const head = systemTabs(tab, dev);
   if (tab === 'dev') return head + devMarkup(s, coop);
-  return `${head}<div class="page-grid settings-page"><div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s)}</div>
+  return `${head}<div class="page-grid settings-page"><div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s, phone)}</div>
     <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}${saveCard(s, importing)}</div></div>`;
 }
 
@@ -3350,7 +3350,7 @@ const CREW_PARTY = (s, mates, inFight, fc, actedWho) => `<div class="party">${ma
         // What they mean to do this cycle: the skill (its verb's colour and icon) and the part.
         const a = q && ABILITIES[q.ability], tgt = q?.target && part(s, q.target);
         const intent = !live ? '' : !up ? '<div class="pm-intent dim">down</div>' : a ? `<div class="pm-intent verb-${a.verb}" title="${esc(a.help || a.short || '')}">${glyph(a.verb)}<b>${esc(a.name)}</b>${tgt ? `<span class="pm-at">→ ${esc(tgt.name)}</span>` : ''}${q.last ? '<small>last</small>' : ''}</div>` : '<div class="pm-intent dim">holding</div>';
-        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) : ''}</div>`;
+        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(subOf(m) ? SUBS[subOf(m)].name : ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) : ''}</div>`;
       }).join('')}</div>`;
 // The crew window (app.js floats it, draggable): the crew as they'll join you, live in a run fight
 // (bars, who's down, what each means to do this cycle). Only there when you have a crew.

@@ -64,11 +64,32 @@ function windowTone(v) {
   return v < 0.5 ? [241, 170, 70] : v < 0.78 ? [255, 206, 150] : v < 0.9 ? [214, 122, 62] : v < 0.97 ? [196, 196, 182] : [222, 128, 140];
 }
 
-export function createWindow({ canMove, onThunder = () => {}, onWeather = () => {} }) {
+// onShown(bool): whether any of the city shows (a strip beside the monitor), on each change, for its sounds.
+export function createWindow({ canMove, onThunder = () => {}, onWeather = () => {}, onShown = () => {} }) {
+  let shown = false;
+  const tell = (v) => { if (v !== shown) { shown = v; onShown(v); } };
+  // A frame is drawn on a canvas off the page, the size of the screen; only the parts that show (`paint`, and the desk)
+  // are copied onto the page, each its own small canvas: a canvas on the page is sent to the screen whole every
+  // frame, and most of the screen is under the monitor.
   const canvas = document.createElement('canvas');
-  canvas.className = 'window-out';
-  canvas.setAttribute('aria-hidden', 'true');
+  const view = document.createElement('div');
+  view.className = 'window-out';
+  view.setAttribute('aria-hidden', 'true');
   const g = canvas.getContext('2d');
+  let pieces = []; // { x, y, w, h, desk, c } in CSS pixels, c the piece's own 2D context
+  function mountPieces() {
+    pieces = [...paint, ...(desk ? [{ x: 0, y: H - desk, w: W, h: desk, desk: true }] : [])].map((p) => {
+      const el = document.createElement('canvas');
+      el.width = Math.max(1, Math.round(p.w * dpr)); el.height = Math.max(1, Math.round(p.h * dpr));
+      el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
+      return { ...p, el, c: el.getContext('2d') };
+    });
+    view.replaceChildren(...pieces.map((p) => p.el));
+  }
+  function present(withDesk) {
+    for (const p of pieces) if (!p.desk || withDesk) p.c.drawImage(canvas, p.x * dpr, p.y * dpr, p.w * dpr, p.h * dpr, 0, 0, p.el.width, p.el.height);
+  }
+  let deskDirty = true;
   let W = 0, H = 0, dpr = 1, mon = null, strips = [], views = [], paint = [], desk = 0, sky = null, clouds = null, drift = 0, band = 0, city = null, glass = null, wet = null, deskImg = null, signs = [];
   let on = false, last = 0, raf = 0, override = null, hourForce = null, hour = hourOf(new Date()), nextHourCheck = 60;
   let wx = { ...WEATHER[weatherAt(Date.now())] }, name = weatherAt(Date.now());
@@ -105,6 +126,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     const lx = Math.min(W / 2, Math.ceil(mon.x + 40)), rx = Math.max(W / 2, Math.floor(mon.x + mon.w - 40)), ty = Math.min(low, Math.ceil(mon.y + 40));
     const by = Math.max(ty, Math.floor(mon.y + mon.h - 40));
     paint = [{ x: 0, y: 0, w: lx, h: low }, { x: rx, y: 0, w: W - rx, h: low }, { x: lx, y: 0, w: rx - lx, h: ty }, { x: lx, y: by, w: rx - lx, h: low - by }].filter((v) => v.w > 0 && v.h > 0);
+    tell(strips.length > 0);
   }
 
   function build() {
@@ -112,6 +134,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     measure();
+    mountPieces();
     const tod = HOURS[hourForce || hour];
     // `r` lays the city out (the same city it has always been); `d` adds the detail, so detail never moves a tower.
     // Each district has its own pair (the Sprawl's are the ones it always had).
@@ -345,6 +368,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     }
     if (desk) drawDesk(x, r);
     deskImg = desk ? slice(glass, dpr, [{ x: 0, y: H - desk, w: W, h: desk }])[0].c : null;
+    deskDirty = true;
     glass = slice(glass);
     for (const b of beacons) b.shows = shows(b.x, b.y);
     for (const m of movers) m.ready?.();
@@ -1067,7 +1091,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
   }
   const shows = (x, y) => paint.some((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
   function draw(t) {
-    const tod = HOURS[hourForce || hour];
+    const tod = HOURS[hourForce || hour], sill = H - desk;
     blit(sky); // opaque: every frame starts from it, nothing to clear
     if (flash > 0) fill(`rgba(190,180,230,${flash * 0.3})`, 0, H * 0.8);
     // clouds drifting over, lit from inside by lightning (only the top of the window: one plain clip a rect)
@@ -1112,7 +1136,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
       const k = 0.6 + wx.rain * 0.4;
       for (let z = 0; z < 3; z++) {
         g.strokeStyle = `rgba(178,176,190,${[0.09, 0.14, 0.19][z] * k})`; g.lineWidth = [0.5, 0.7, 0.9][z]; g.beginPath();
-        for (const d of drops) if (d.z === z) { g.moveTo(d.x, d.y); g.lineTo(d.x - wx.wind * d.len * 0.5, d.y - d.len); }
+        for (const d of drops) if (d.z === z && d.y - d.len < sill) { const u = d.y > sill ? (d.y - sill) / d.len : 0; g.moveTo(d.x - wx.wind * d.len * 0.5 * u, Math.min(d.y, sill)); g.lineTo(d.x - wx.wind * d.len * 0.5, d.y - d.len); } // cut at the sill: the desk is drawn once
         g.stroke();
       }
     }
@@ -1129,10 +1153,15 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
       for (const b of beads) g.fillRect(b.x - b.r * 0.5, b.y + b.r * 0.3, b.r, 0.6);
     }
     blit(glass);
-    if (desk) { // the desk isn't behind glass
+    // The desk isn't behind glass and nothing else reaches it (the rain stops at the sill), so it's drawn once a build,
+    // and again only while lightning lights it and the frame after.
+    const deskNow = desk && (deskDirty || flash > 0);
+    if (deskNow) {
       g.drawImage(deskImg, 0, H - desk, W, desk);
       if (flash > 0) { g.fillStyle = `rgba(200,195,240,${flash * 0.07})`; g.fillRect(0, H - desk, W, desk); }
+      deskDirty = flash > 0;
     }
+    present(deskNow);
   }
 
   // The loop: about 20 frames a second while it shows, some wall shows at this size, the tab is visible and things
@@ -1162,8 +1191,8 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     set(show) {
       if (show === on) { if (on && canMove()) start(); return; }
       on = show;
-      if (!on) { stop(); canvas.remove(); return; }
-      document.body.prepend(canvas);
+      if (!on) { stop(); view.remove(); tell(false); return; }
+      document.body.prepend(view);
       requestAnimationFrame(() => {
         build();
         onWeather(name, WEATHER[name]);

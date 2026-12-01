@@ -61,16 +61,15 @@ function summary(s, focus) {
   const S = view(s), recent = Object.entries(S.got).sort((a, b) => b[1] - a[1]).map(([id]) => achievements().find((a) => a.id === id)).filter(Boolean).slice(0, 6);
   // Nearly there: what has progress and is closest to done.
   const near = achievements().filter((a) => !S.got[a.id] && !a.hidden && a.progress && inBuild(a)).map((a) => ({ a, p: progressOf(a, s) })).filter((x) => x.p && x.p[0] > 0).sort((x, y) => y.p[0] / y.p[1] - x.p[0] / x.p[1]).slice(0, 4).map((x) => x.a);
-  const tiles = CATEGORIES.map((c) => { const t = catStats(s, c.id); return `<button type="button" class="ach-tile" data-ach-cat="${c.id}" title="${esc(`${c.name}: ${t.n} of ${t.of} earned. ${t.pts} of ${t.all} points.`)}"><span>${esc(c.name)}</span><small>${t.n}/${t.of}</small>${bar(t.n, t.of)}</button>`; }).join('');
-  return `<div class="ach-tiles">${tiles}</div>
-    ${recent.length ? `<h3 class="ach-group">Recent</h3><ul class="ach-list">${recent.map((a) => achRow(s, a, focus)).join('')}</ul>` : ''}
-    ${near.length ? `<h3 class="ach-group">Nearly there</h3><ul class="ach-list">${near.map((a) => achRow(s, a, focus)).join('')}</ul>` : ''}`;
+  // The categories and their counts are the rail's (achievementsMarkup), not repeated here.
+  return `${recent.length ? `<h3 class="ach-group">Recent</h3><ul class="ach-list">${recent.map((a) => achRow(s, a, focus)).join('')}</ul>` : ''}
+    ${near.length ? `<h3 class="ach-group">Nearly there</h3><ul class="ach-list">${near.map((a) => achRow(s, a, focus)).join('')}</ul>` : ''}${recent.length || near.length ? '' : '<p class="ach-hint">Nothing earned yet.</p>'}`;
 }
 export function achievementsMarkup(s, ui = {}) {
   const cat = ui.cat && (ui.cat === 'summary' || CATEGORIES.some((c) => c.id === ui.cat)) ? ui.cat : 'summary';
   const all = catStats(s, 'all');
   const nav = [`<button type="button" class="ach-cat" data-ach-cat="summary" aria-pressed="${cat === 'summary'}"><span>Summary</span><small>${all.n}/${all.of}</small>${bar(all.n, all.of)}</button>`,
-    ...CATEGORIES.map((c) => { const t = catStats(s, c.id); return `<button type="button" class="ach-cat" data-ach-cat="${c.id}" aria-pressed="${cat === c.id}" title="${esc(`${c.name}: ${t.pts} of ${t.all} points.`)}"><span>${esc(c.name)}</span><small>${t.n}/${t.of}</small>${bar(t.n, t.of)}</button>`; })].join('');
+    ...CATEGORIES.map((c) => { const t = catStats(s, c.id); return `<button type="button" class="ach-cat" data-ach-cat="${c.id}" aria-pressed="${cat === c.id}" title="${esc(`${c.name}: ${t.n} of ${t.of} earned. ${t.pts} of ${t.all} points.`)}"><span>${esc(c.name)}</span><small>${t.n}/${t.of}</small>${bar(t.n, t.of)}</button>`; })].join('');
   const head = cat === 'summary' ? { name: 'Achievements', ...all } : { name: CATEGORIES.find((c) => c.id === cat).name, ...catStats(s, cat) };
   return `<div class="ach-page"><nav class="ach-cats" aria-label="Categories">${nav}</nav>
     <section class="card ach-main"><header class="ach-head"><h2>${esc(head.name)}</h2><span class="ach-total" title="${esc(`Achievement points: ${cat === 'summary' ? pointsOf(s) : head.pts} of ${cat === 'summary' ? totalPoints() : head.all}`)}">${glyph('medal')}<b>${cat === 'summary' ? pointsOf(s) : head.pts}</b><small>/${cat === 'summary' ? totalPoints() : head.all}</small></span></header>

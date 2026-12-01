@@ -70,7 +70,7 @@ const crush = (n) => crushes.get(n) || crushes.set(n, crushOf(n)).get(n);
 const crushOf = (n) => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 1023) * 2 - 1; c[i] = Math.round(x * n) / n; } return c; };
 // A note: an oscillator through an optional (enveloped) filter and shaper, with an attack/decay envelope.
 function tone(bus, t, f, dur, { type = 'sine', peak = 0.1, a = 0.004, cut = 0, cutTo = 0, q = 1, shape = 0, bits = 0, glideTo = 0, glideFrom = 0, detune = 0, ...send } = {}) {
-  const { ctx } = bus, o = ctx.createOscillator(), g = ctx.createGain();
+  const { ctx } = bus, o = ctx.createOscillator(), g = silent(ctx);
   o.type = type; o.detune.value = detune;
   if (glideFrom) { o.frequency.setValueAtTime(glideFrom, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.08); } else o.frequency.setValueAtTime(f, t);
   if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur);
@@ -83,7 +83,7 @@ function tone(bus, t, f, dur, { type = 'sine', peak = 0.1, a = 0.004, cut = 0, c
 }
 // A supersaw chord: three detuned saws a note, one swelling filter, held then released. The synthwave pad.
 function pad(bus, t, notes, dur, { peak = 0.03, a = 0.5, cut = 900, cutTo = 0, q = 2, spread = 14, ...send } = {}) {
-  const { ctx } = bus, fl = ctx.createBiquadFilter(), g = ctx.createGain();
+  const { ctx } = bus, fl = ctx.createBiquadFilter(), g = silent(ctx);
   fl.type = 'lowpass'; fl.Q.value = q; fl.frequency.setValueAtTime(cut, t); if (cutTo) fl.frequency.linearRampToValueAtTime(cutTo, t + dur);
   const rel = Math.min(0.25, dur * 0.3), at = Math.min(a, dur - rel); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + at); g.gain.setValueAtTime(peak, t + dur - rel); g.gain.linearRampToValueAtTime(0.0001, t + dur);
   notes.forEach((m) => [-spread, 0, spread].forEach((d) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = d + rnd(-3, 3); o.connect(fl); o.start(t); o.stop(t + dur + 0.05); }));
@@ -91,14 +91,14 @@ function pad(bus, t, notes, dur, { peak = 0.03, a = 0.5, cut = 900, cutTo = 0, q
 }
 // A lead: two detuned saws with vibrato, sliding in from the last note.
 function lead(bus, t, f, dur, { peak = 0.035, cut = 2400, from = 0, ...send } = {}) {
-  const { ctx } = bus, fl = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+  const { ctx } = bus, fl = ctx.createBiquadFilter(), g = silent(ctx), lfo = ctx.createOscillator(), lg = ctx.createGain();
   fl.type = 'lowpass'; fl.frequency.value = cut; fl.Q.value = 3; lfo.frequency.value = 5.2; lg.gain.value = 9; lfo.connect(lg);
   [-8, 8].forEach((d) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = d; if (from) { o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.12); } else o.frequency.setValueAtTime(f, t); lg.connect(o.detune); o.connect(fl); o.start(t); o.stop(t + dur + 0.05); });
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.05); g.gain.setValueAtTime(peak, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   fl.connect(g); out(bus, g, send); lfo.start(t); lfo.stop(t + dur + 0.05);
 }
 function noise(bus, t, dur, { peak = 0.05, type = 'highpass', f = 6000, q = 0.7, a = 0.002, sweepTo = 0, ...send } = {}) {
-  const { ctx } = bus, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+  const { ctx } = bus, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = silent(ctx);
   s.buffer = noiseOf(ctx); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
   if (sweepTo) fl.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -106,7 +106,7 @@ function noise(bus, t, dur, { peak = 0.05, type = 'highpass', f = 6000, q = 0.7,
 }
 // A kick, driven; `duck` pumps everything routed through the bus's pump (pads, bass) out of its way.
 function kick(bus, t, { peak = 0.3, f0 = 120, f1 = 42, dur = 0.34, drive = 10, duck = true, ...send } = {}) {
-  const { ctx } = bus, o = ctx.createOscillator(), g = ctx.createGain(), sh = ctx.createWaveShaper();
+  const { ctx } = bus, o = ctx.createOscillator(), g = silent(ctx), sh = ctx.createWaveShaper();
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.5); sh.curve = curve(drive);
   g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(sh).connect(g); out(bus, g, send); o.start(t); o.stop(t + dur + 0.05);
@@ -116,14 +116,14 @@ function kick(bus, t, { peak = 0.3, f0 = 120, f1 = 42, dur = 0.34, drive = 10, d
 // The snare: a body thump and a burst of driven, crushed noise into a big room, the tail cut short.
 function snare(bus, t, { peak = 0.12, rev = 0.9, gate = 0.22, grit = 8, bits = 4, ...send } = {}) {
   tone(bus, t, 190, 0.12, { peak: peak * 0.8, glideTo: 140, ...send });
-  const { ctx } = bus, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+  const { ctx } = bus, s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = silent(ctx);
   s.buffer = noiseOf(ctx); fl.type = 'highpass'; fl.frequency.value = 900;
   g.gain.setValueAtTime(peak, t); g.gain.setValueAtTime(peak * 0.55, t + gate * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + gate);
   const sh = ctx.createWaveShaper(), cr = ctx.createWaveShaper(); sh.curve = curve(grit); cr.curve = crush(bits);
   s.connect(fl).connect(sh).connect(cr).connect(g); out(bus, g, { rev, ...send }); s.start(t, Math.random()); s.stop(t + gate + 0.05);
 }
 function bell(bus, t, f, dur, { peak = 0.06, ratio = 1.41, index = 2.5, ...send } = {}) {
-  const { ctx } = bus, c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+  const { ctx } = bus, c = ctx.createOscillator(), m = ctx.createOscillator(), mg = ctx.createGain(), g = silent(ctx);
   c.frequency.value = f; m.frequency.value = f * ratio;
   mg.gain.setValueAtTime(f * index, t); mg.gain.exponentialRampToValueAtTime(1, t + dur);
   m.connect(mg).connect(c.frequency);
@@ -132,7 +132,7 @@ function bell(bus, t, f, dur, { peak = 0.06, ratio = 1.41, index = 2.5, ...send 
 }
 // Metal: four detuned square partials through a band, struck and ringing out (a clang, a rivet, a door).
 function metal(bus, t, { f = 540, peak = 0.04, dur = 0.18, cut = 4200, ...send } = {}) {
-  const { ctx } = bus, bp = ctx.createBiquadFilter(), g = ctx.createGain();
+  const { ctx } = bus, bp = ctx.createBiquadFilter(), g = silent(ctx);
   bp.type = 'bandpass'; bp.frequency.value = cut; bp.Q.value = 1.2;
   [1, 1.47, 2.09, 2.76].forEach((r) => { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f * r; o.connect(bp); o.start(t); o.stop(t + dur + 0.05); });
   g.gain.setValueAtTime(peak * 2.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -273,6 +273,9 @@ export const THEMES = [
 
 // ---------- the floor under the theme ----------
 const flt = (ctx, type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+// A note's gain, silent until its envelope starts: a new GainNode at 1 lets a full-level sample through when a note
+// lands on a sample boundary (sound.mjs does the same).
+const silent = (ctx) => { const g = ctx.createGain(); g.gain.value = 0; return g; };
 const amp = (ctx, v) => { const g = ctx.createGain(); g.gain.value = v; return g; };
 const loopNoise = (ctx, hold) => { const n = ctx.createBufferSource(); n.buffer = noiseOf(ctx); n.loop = true; n.loopStart = Math.random(); hold(n); return n; };
 const lfo = (ctx, param, rate, depth, hold) => { const o = ctx.createOscillator(), g = amp(ctx, depth); o.frequency.value = rate; o.connect(g).connect(param); hold(o); };

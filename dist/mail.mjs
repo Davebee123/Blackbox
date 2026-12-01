@@ -370,7 +370,8 @@ export function offer(s, at = now()) {
   const kind = type === 'takeover' && !j.loc ? 'takeover-unknown' : type;
   const v = pick(s, textFor(kind, faction));
   const vars = jobVars(s, j);
-  const from = theirs ? FACTIONS[faction].name : v.from ? SENDERS[v.from] : off ? SENDERS.glassjaw : pick(s, [SENDERS.claims, SENDERS.claims, SENDERS.wick]);
+  // Signed by its voice: the variant's own sender, else the Claims desk (Halcyon's board is written in its voice).
+  const from = theirs ? FACTIONS[faction].name : v.from ? SENDERS[v.from] : off ? SENDERS.glassjaw : SENDERS.claims;
   j = { subject: fill(v.subject, vars), body: (v.body || []).map((p) => fill(p, vars)).filter(Boolean), ...j };
   const o = { id: s.mail.next++, from, got: 0, at, level: L, expiresAt: at + between(s, MAIL.offerLife), ...j };
   if (off) o.offBooks = true;

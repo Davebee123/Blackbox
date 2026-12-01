@@ -2644,8 +2644,8 @@ and a runner's trade, in turn. A runner's trade has no clock and stands beside t
   this cycle. Its contents are unclaimed.* on #net once you've found its hub. `developer site rack`.
 - **A runner's trade.** A runner you've met (helped in a room, beaten as a rival, pulled out of a crash) traces the
   server their frozen trade sits on (`HARROW-LEDGER-22`, named for its payer), beside one of yours on your floor, at
-  that server's level. Its card shows the trade as a receipt and the stamp they'll put on it, their faction's. No
-  clock: it stays while they're on the net and comes back with them.
+  that server's level. Its card shows the trade as a receipt, an empty slot where their faction's stamp goes; the stamp
+  lands once you've won it. No clock: it stays while they're on the net and comes back with them.
 - **Its Resident** is open from the start, and they fight beside you in every fight there, as a runner you help
   (standing comes with the trade, not each room). Beat it: their standing up a tier, a codebase of their faction's you
   don't know, and a lead (a **?** beside the server it's mounted by, traced the rest of the way). Then they stamp it,
@@ -2704,7 +2704,8 @@ pad in a window beside it), **[2] recordings** (the tape), **[3] log**, **[0] di
   2. **Lock.** Keep your dot's hold ring (30 px) in the cloud: the lock fills in 5 s and drains at 1/8 a second
      outside, at half speed on the wrong decoder (and the stream stays garbled). A faded distress call pauses it.
   3. **Symbols.** The cloud syncs into 8 positions; symbols light there, each with its own time (its ring tightens
-     and brightens as it runs out). Click or tap to catch one; too many misses lose the frame.
+     and brightens as it runs out). Click or tap to catch one, or press its direction (an arrow, Q W E A D Z X C, or
+     the number pad), held for a long one; too many misses lose the frame.
   4. **Logged** when every symbol is caught (below).
   5. **Lost** when the air window runs out before sync, or the frame is lost: the station signs off, onto the tape.
      **Play back** sits on the pad. A loss costs nothing.
@@ -2733,7 +2734,8 @@ pad in a window beside it), **[2] recordings** (the tape), **[3] log**, **[0] di
 - **Sound** follows Sound and the Effects volume, and plays only while Tune is open: static that thins as your light
   nears, the station under it, a two-tone when found, a lock tone that climbs with the lock, a note per symbol
   position, a thud for a miss, a chord when logged, a falling burst when lost, a tick in the last 10 s. The
-  broadcast's ping plays anywhere but a fight.
+  broadcast's ping plays anywhere but a fight. It runs on the game's audio, through the shared limiter; while Tune is
+  open the radio chatter holds and the music dips about 10 dB.
 
 ## Home
 

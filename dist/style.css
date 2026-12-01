@@ -526,9 +526,9 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .notice.bad { border-color: var(--hot); color: var(--bright); }
 
 .tray { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* one row: Spike · 7 to 9 skills · SIGINT · next unlock */
-.tray:has(> :nth-child(11 of .ability)) .ability { column-gap: 8px; padding: 0 8px 3px; } /* eleven keys or more (an eighth slot at 22, a ninth at 30): a size down */
+.tray:has(> :nth-child(11 of .ability)) .ability { grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; padding: 0 6px 3px; } /* eleven keys or more (an eighth slot at 22, a ninth at 30): a size down */
 .tray:has(> :nth-child(11 of .ability)) .ability .name { font-size: 13px; }
-:root:not([data-form='phone']) .tray:has(> :nth-child(11 of .ability)) .ability:has(.kc) { padding-left: 26px; } /* its keycap keeps clear of the icon */
+:root:not([data-form='phone']) .tray:has(> :nth-child(11 of .ability)) .ability:has(.kc) .ico { width: 16px; height: 16px; margin-top: 14px; } /* under its keycap, so the name keeps the width for a whole word */
 /* The Toolkit's button (view.mjs trayMarkup): small and quiet past the last key, out of the grid, so no key moves. */
 .tray:has(> .tk-open) { position: relative; padding-right: 32px; }
 .tk-open { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; background: none; border: 1px solid var(--line); border-radius: var(--r-btn); cursor: pointer; }
@@ -541,7 +541,10 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
    at most; what the key does and what holds now are its tooltip. */
 .ability { position: relative; overflow: hidden; display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; column-gap: 10px; height: 48px; padding: 0 12px 3px; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
 .ability .ico { width: 20px; height: 20px; background: var(--amber); -webkit-mask: var(--icon) center/contain no-repeat; mask: var(--icon) center/contain no-repeat; }
-.ability .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; font-weight: 600; font-size: 14px; line-height: 1.2; color: var(--bright); }
+.ability .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; font-size: 14px; line-height: 1.2; color: var(--bright); }
+/* A name never breaks inside a word: a key too narrow for its icon and a whole word drops the icon (its keycap stays). */
+:root:not([data-form='phone']) .tray > .ability { container-type: inline-size; }
+@container (max-width: 79px) { .tray > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
 /* Ready or recharging, at a glance: a charge bar along the bottom (full amber = ready), and while it
    recharges striped and dimmed, the cycles to go over its icon. */
 .ability .charge { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--amber); transition: width 0.4s ease; }
@@ -1227,6 +1230,7 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 #casing { display: none; }
 /* The window behind the monitor (window.mjs): always out of the page flow; only shown when the monitor is. */
 .window-out { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: -1; pointer-events: none; display: none; }
+.window-out > canvas { position: absolute; display: block; } /* the pieces that show beside the monitor (window.mjs) */
 @media (min-width: 1100px) and (min-height: 720px) {
   /* The monitor is as wide as the screen inside it (at most 1800px of picture) and sits centered on
      the desk, so on a wide display the frame hugs the picture instead of the window edges. */
@@ -1849,6 +1853,8 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template
 .ltabs button { font: 600 12px var(--sans); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; margin-bottom: -1px; cursor: pointer; }
 .ltabs button[aria-selected='true'] { color: var(--amber); border-bottom-color: var(--amber); }
 .ltabs button.ltab-new:not([aria-selected='true']) { color: var(--you); }
+.ltabs .ltab-n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 6px; border-radius: 8px; background: var(--amber); color: var(--bg); font: 600 10px/16px var(--mono); letter-spacing: 0; text-align: center; vertical-align: middle; }
+.ltabs button.ltab-new .ltab-n { background: var(--you); }
 .ltabs button:hover { color: var(--text); }
 
 /* The Sync Window: a slice of the cycle bar; it lights while the bar is inside it. */
@@ -3109,7 +3115,7 @@ button.path-now:hover .path-t, button.path-now:focus-visible .path-t, .path-now.
 .ct-row.ready:hover .ct-turn, .ct-row.ready:focus-visible .ct-turn { background: var(--ready); color: var(--bg); }
 .ct-row.ready > .glyph { color: var(--ready); }
 /* The rail and the tracker share the map's left column; the rail keeps its own rows. */
-.map-lcol { position: absolute; top: 56px; left: 10px; z-index: 3; width: 230px; display: grid; align-content: start; gap: var(--s5); max-height: calc(100% - 60px); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
+.map-lcol { position: absolute; top: 56px; left: 10px; z-index: 3; width: clamp(230px, 20vw, 300px); display: grid; align-content: start; gap: var(--s5); max-height: calc(100% - 60px); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
 .map-lcol::-webkit-scrollbar { display: none; } /* it still scrolls (wheel, touch) when it runs long, without a bar */
 .map-lcol > * { pointer-events: auto; }
 @media (max-width: 900px) { .map-lcol { position: static; width: auto; max-height: none; overflow: visible; margin: 44px 8px 0; gap: var(--s4); } }
@@ -3176,6 +3182,7 @@ button.path-now:hover .path-t, button.path-now:focus-visible .path-t, .path-now.
 .rcard.mine .rc-handle { color: var(--daemon); }
 .rc-handle .glyph { width: 16px; height: 16px; }
 .rc-class { margin: 0 0 8px; font: 11px var(--mono); color: var(--muted); }
+.rc-cl { display: flex; gap: 0.6ch; white-space: nowrap; min-width: 0; } .rc-cl > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rc-rows { margin: 0; }
 .rc-r { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); }
 .rc-r dt { font: 10px var(--mono); letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
@@ -4528,6 +4535,10 @@ body.no-motion .recap { animation: none; }
 .site-rcpt { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border: 1px dashed rgba(255, 242, 200, 0.35); border-radius: 3px; background: rgba(255, 242, 200, 0.03); }
 .site-rcpt code { font: 11px/1.4 var(--mono); color: var(--text); white-space: normal; }
 .site-rcpt .stamp { flex: none; padding: 2px 7px; border: 1.5px solid var(--fc); color: var(--fc); font: 700 11px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; transform: rotate(-6deg); border-radius: 2px; }
+.site-rcpt .stamp.unset { --fc: var(--dim); border-style: dashed; border-width: 1px; transform: none; }
+.site-rcpt .stamp.land { animation: rcpt-stamp 0.32s cubic-bezier(0.3, 0, 0.4, 1) both; } /* once, when the won trade is first shown */
+@keyframes rcpt-stamp { from { opacity: 0; transform: scale(1.8) rotate(-14deg); } 70% { opacity: 1; transform: scale(0.94) rotate(-6deg); } to { opacity: 1; transform: rotate(-6deg); } }
+.no-motion .site-rcpt .stamp.land { animation: none; }
 .site-pay .evc-rw.sp-tier, .site-pay .evc-rw.sp-tier b { color: var(--bright); }
 /* Its card: the run as a track from the lock to the server it passes, then what it pays as icons. */
 .site-card .hot-t { color: var(--hot); }

@@ -24,9 +24,9 @@
 
 /* ---------- entry ---------- */
 .cx-entry { gap: var(--s6); }
-.cx-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.cx-head { display: grid; grid-template-columns: clamp(220px, 24vw, 340px) minmax(0, 1fr); gap: var(--s6); align-items: start; }
 .cx-head.solo { grid-template-columns: minmax(0, 1fr); }
-.cx-art { height: 180px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-btn); overflow: hidden; }
+.cx-art { height: auto; aspect-ratio: 11 / 8; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-btn); overflow: hidden; }
 .cx-art canvas { display: block; width: 100%; height: 100%; }
 .cx-title { display: grid; gap: var(--s4); align-content: start; min-width: 0; }
 .cx-title h2 { font: var(--kicker); letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--muted); }

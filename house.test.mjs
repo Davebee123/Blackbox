@@ -163,3 +163,11 @@ test('furniture keeps to the text colour: no teal, red, violet, steel or amber',
   const piece = css.split('\n').filter((l) => /^\.hs-(piece|shell|ghost|house)/.test(l)).join('\n');
   assert.doesNotMatch(piece, /--(you|teal|threat|red|violet|daemon|steel|armor|amber)/);
 });
+
+test('floors opening at once read as a list: the Loft, the Cellar and the Shack', () => {
+  const s = fresh(), h = H.houseOf(s), open = H.floorsOpen(s);
+  h.seen = 0;
+  const e = H.tickHouse(s), names = open.map((f) => `the ${f.name}`);
+  if (names.length < 2) return;
+  assert.equal(e.message, `House: ${names.slice(0, -1).join(', ')} and ${names.at(-1)} are open.`);
+});

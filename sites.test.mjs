@@ -249,6 +249,9 @@ test('their Resident, open from the start, with them beside you: a tier, a codeb
   if (cb) assert.ok(knowsCodebase(s, cb), 'a codebase of their faction’s');
   assert.equal(runnersOf(s).known[r.handle].settled, loc.site.n, 'that trade is settled with them');
   const S = STAMPS[r.faction];
+  const card = () => mapMarkup(s, loc.id, 'mine', { side: true });
+  assert.match(card(), new RegExp(`class="stamp land" style="--fc:[^"]+"[^>]*>${S.done}<`), 'won: the stamp lands on its receipt');
+  assert.match(card(), new RegExp(`class="stamp" style="--fc:[^"]+"[^>]*>${S.done}<`), 'once');
   assert.match(s.logs.findLast((e) => e.type === 'site').message, new RegExp(`^${loc.site.receipt.id}, \\w[\\w ]* by ${r.handle}: `));
   assert.equal(s.logs.findLast((e) => e.type === 'site').stamp, S.done);
   tickSites(s, 1000);
@@ -264,7 +267,9 @@ test('a runner’s trade on the map: paper white, their diamond under it; its ca
   assert.match(map, /class="rdiamond"/);
   assert.match(map, new RegExp(`${r.handle}’s trade|${r.handle}'s trade`));
   assert.ok(map.includes(loc.site.receipt.id));
-  assert.ok(map.includes(`>${STAMPS[r.faction].verb}<`), 'their stamp');
+  assert.ok(map.includes(`class="stamp unset"`) && map.includes(`>${STAMPS[r.faction].verb}<`), 'their stamp\'s slot, empty till you win');
+  assert.doesNotMatch(map, new RegExp(`>${STAMPS[r.faction].done}<`), 'not stamped yet');
   assert.match(map, />Help</);
+
   assert.equal(threatsOf(s).find((x) => x.sel === loc.id).name, `${r.handle}'s trade`);
 });

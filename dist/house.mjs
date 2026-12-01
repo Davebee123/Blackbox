@@ -107,6 +107,8 @@ export function houseCommand(s, raw) {
   return warn(s, 'house, house place <piece> <floor> <x>, house store <piece>');
 }
 
+// A list in words: a, b and c.
+const listed = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] || '');
 // Every second (profile.mjs tickProfile, after the achievements): a floor your points just opened is one pager line.
 export function tickHouse(s) {
   const h = houseOf(s), open = floorsOpen(s);
@@ -114,7 +116,7 @@ export function tickHouse(s) {
   if (open.length === h.seen) return null;
   const fresh = open.slice(h.seen);
   h.seen = open.length;
-  return emit(s, 'house', `House: ${fresh.map((f) => `the ${f.name}`).join(' and ')} ${fresh.length > 1 ? 'are' : 'is'} open.`, { floors: fresh.map((f) => f.id) });
+  return emit(s, 'house', `House: ${listed(fresh.map((f) => `the ${f.name}`))} ${fresh.length > 1 ? 'are' : 'is'} open.`, { floors: fresh.map((f) => f.id) });
 }
 
 // What brings a piece, in words (its tooltip, a locked tile).

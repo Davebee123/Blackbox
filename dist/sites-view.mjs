@@ -59,6 +59,14 @@ function rackCard(s, l, opts) {
     <div class="site-pay">${pay}</div></div></section>
     ${act ? `<div class="row">${act}</div>` : ''}</section>`;
 }
+// The receipt's stamp: an empty slot until the trade is won, then the faction's stamp, landing the first time it's shown.
+const landed = new Set();
+function stampOf(x, F, S) {
+  if (x.state !== 'won') return `<span class="stamp unset" title="${esc(`${x.handle} will ${S.verb.toLowerCase()} it once you win. ${S.what}`)}">${esc(S.verb)}</span>`;
+  const land = !landed.has(x.receipt.id);
+  landed.add(x.receipt.id);
+  return `<span class="stamp${land ? ' land' : ''}" style="--fc:${F.color}" title="${esc(`${S.done} by ${x.handle}. ${S.what}`)}">${esc(S.done)}</span>`;
+}
 // A runner's trade: the runner on the tag, their trade as a receipt with the stamp they'll put on it, the Resident as
 // the target, what it pays them and you as icons. Help connects you, with them beside you.
 function tradeCard(s, l, opts) {
@@ -70,7 +78,7 @@ function tradeCard(s, l, opts) {
     <p class="tagline">${levelTag(s, l.level)} <span class="tag tag-runner" title="${esc(`${x.handle} waits at its entry.`)}">◆ ${esc(x.handle)}${r ? ` · ${esc(clsLabel(r, L))} lv ${L}` : ''}</span></p>
     <div class="stats"><div class="stat"><span>Rooms</span><strong>${done}/${rooms.length}</strong></div><div class="stat"><span>Standing</span><strong>${esc(now.name)}</strong></div></div>
     <section class="evc evc-site" style="--ec:var(--bright)"><header class="evc-head" title="${esc(`${x.handle} traced the server where ${x.what} froze. The Resident in its Core is the orphan holding it.`)}">${glyph('contract')}<b>${esc(x.handle)}'s trade</b><span class="evc-sub"><span class="evc-fm" style="--fc:${F.color}">${glyph('f-' + x.faction)}</span></span></header>
-    <div class="evc-body"><div class="site-rcpt" title="${esc(`What ${x.handle} is after: ${x.what}.`)}"><code>${esc(receiptLine(x.receipt))}</code><span class="stamp" style="--fc:${F.color}" title="${esc(`${x.handle} will ${S.verb.toLowerCase()} it. ${S.what}`)}">${esc(S.verb)}</span></div>
+    <div class="evc-body"><div class="site-rcpt" title="${esc(`What ${x.handle} is after: ${x.what}.`)}"><code>${esc(receiptLine(x.receipt))}</code>${stampOf(x, F, S)}</div>
     <div class="evc-target site-tile" title="${esc(`The Resident in the Core, with ${x.handle} beside you.`)}"><span class="evc-face">${glyph('node')}</span><span class="evc-who"><b>RESIDENT</b><span class="evc-tags"><b class="con-yellow">lv ${l.level}</b><span class="tag">core</span></span></span></div>
     <div class="site-pay">${tier}${cb}${rw('trace', null, `A lead: a server beside it, traced by ${x.handle}`)}</div></div></section>
     ${act ? `<div class="row">${act.replace('>Connect<', '>Help<')}</div>` : ''}</section>`;

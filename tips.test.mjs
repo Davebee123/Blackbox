@@ -236,8 +236,8 @@ test('the Protocols tab says what is new in your stash, teal, until you open it'
   const s = fresh();
   sawTab(s, 'loadout');
   s.stash = [...(s.stash || []), { id: 'zz-new', name: 'New thing' }];
-  const tabOf = (html) => html.match(/<button[^>]*data-ltab="protocols"[^>]*>[^<]*<\/button>/)?.[0] || '';
-  assert.match(tabOf(loadoutMarkup(s, 'breaker')), /class="ltab-new"[\s\S]*· 1 new/);
+  const tabOf = (html) => html.match(/<button[^>]*data-ltab="protocols"[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
+  assert.match(tabOf(loadoutMarkup(s, 'breaker')), /class="ltab-new"[\s\S]*<span class="ltab-n" title="1 new.">1<\/span>/);
   sawTab(s, 'loadout');
-  assert.doesNotMatch(tabOf(loadoutMarkup(s, 'breaker')), /ltab-new|new</);
+  assert.doesNotMatch(tabOf(loadoutMarkup(s, 'breaker')), /ltab-new|ltab-n/);
 });

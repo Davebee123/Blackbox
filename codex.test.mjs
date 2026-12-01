@@ -76,7 +76,7 @@ test('room fights fill it: the family, your kills, the set you faced (the others
   const e = entryOf(s, key);
   for (const x of e.parts.filter((p) => !p.known)) assert.ok(x.part, `${x.spec.id} is built`);
   assert.ok(e.parts.some((x) => !x.known), 'something left to decode');
-  assert.match(html, /cx-part t0[\s\S]*?<p class="cxp-hits">[^<]+ · [a-z ]+<\/p>[\s\S]*?Research 3 to learn its numbers\./);
+  assert.match(html, /cx-part t0[\s\S]*?<p class="cxp-hits">[^<]+ · [a-z ]+<\/p>[\s\S]*?\?\?\?<\/span>Its numbers/);
   assert.doesNotMatch(html, /undefined|NaN/);
 });
 
@@ -107,7 +107,7 @@ test('a decoded part shows its numbers at your level, the same numbers a room fi
   assert.match(card, new RegExp(`◆ <b>${x.part.maxArmor}</b>`), '◆ at your level');
   assert.match(card, new RegExp(`<b>Surge</b><span class="cxp-dmg">${x.part.attack.amount} damage</span><span class="cxp-when">every ${x.part.attack.interval} cycles`), 'its attack, damage and interval');
   assert.doesNotMatch(card, /cxp-answer/, 'its answer waits for research 15');
-  assert.match(card, /Research 15 to learn its rule, its answer and its tells\./);
+  assert.match(card, /\?\?\?<\/span>Its rule, answer and tells/);
   s.research[`${v.family}:pulse`] = 15;
   assert.match(cardOf(codexPageMarkup(s, `family:${v.family}`)), /cxp-answer">Delay it, or soften the hit with ◆ and shields\./, 'at 15, what answers it (fightread partRead)');
   s.research[`${v.family}:pulse`] = 60;
@@ -260,7 +260,7 @@ test('the P2 parts: a card each, with research tiers and a component, and Kestre
     const card = (n) => { s.research = { [`${f}:${id}`]: n }; return codexPageMarkup(s, `family:${f}`).split(/<div class="cx-part t\d+[^"]*">/).find((c) => c.includes(`<b>${x.spec.name}`)); };
     assert.equal(card(0), undefined, `${id} at 0: ??? until you meet one`);
     assert.match(card(3), /Integrity/, `${id} at 3: its numbers`);
-    assert.match(card(3), /Research 15 to learn its rule/);
+    assert.match(card(3), /\?\?\?<\/span>Its rule, answer and tells/);
     assert.match(card(15), /cxp-answer/, `${id} at 15: its answer`);
     assert.match(card(60), /Drops components \d+% of the time/, `${id} at 60: its drop chance`);
     assert.doesNotMatch(card(60), /undefined|NaN/);

@@ -12,6 +12,8 @@ import { SUBS, SUBCLASS, ABILITIES, presetBar } from './data.mjs';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const RAIL = { rows: 6 };
 
+// Their class and level, as the Crew list names them (view.mjs pmate): the class on one line, cut short before the level.
+const clsLine = (r, st) => `<span>${esc(clsLabel(r, st.level))}</span> · Lv ${st.level}`;
 // The tooltip, in WoW's grammar: the handle; Runner · faction (the kind line); class, level and what they're doing;
 // then, muted, how you know them and what they're after.
 export function runnerTip(s, r, st = stateOf(s, r)) {
@@ -47,7 +49,7 @@ export function runnerRail(s, pick = null, shut = false) {
 // At a place it keeps off avoid as the diamonds do (runnersMap; z: screen pixels per map unit, for its name's box).
 export function runnerMark(s, handle, fl, portrait = false, avoid = [], z = 1) {
   const r = handle && runnerOf(s, handle);
-  if (!r) return '';
+  if (!r || hired(s, handle)) return ''; // your crew is with you, as runnersOn
   const st = stateOf(s, r);
   if (st.floor !== fl || !inSight(s, st)) return '';
   const g = st.g, P = (id) => { const n = g.nodes[id]; return n ? (portrait ? { x: n.y, y: n.x } : { x: n.x, y: n.y }) : null; };
@@ -171,7 +173,7 @@ const factionMark = (r) => `<i class="rc-fmark" title="${esc(FACTIONS[r.faction]
 // A runner's row (the room's card, and the head of their own): handle, faction mark, class and level, their Integrity.
 export function runnerRow(s, r, { sig = null, st = stateOf(s, r) } = {}) {
   const bar = sig != null ? `<span class="rc-sig" title="${esc(`${r.handle}'s Integrity: ${Math.round(sig * 100)}%.`)}"><i style="--f:${sig}"></i></span>` : '';
-  return `<div class="rc-row">${glyph(CLASS_GLYPH[r.cls] || 'run', 'rc-cls')}<span><b>${esc(r.handle)}</b>${factionMark(r)}<small>${esc(clsLabel(r, st.level))} · level ${st.level}</small></span>${bar}</div>`;
+  return `<div class="rc-row">${glyph(CLASS_GLYPH[r.cls] || 'run', 'rc-cls')}<span><b>${esc(r.handle)}</b>${factionMark(r)}<small class="rc-cl">${clsLine(r, st)}</small></span>${bar}</div>`;
 }
 // The room's card: their row, their line, the standing it pays.
 export function roomRunner(s, m) {
@@ -195,7 +197,7 @@ export function runnerBadge(s, h) {
   const r = runnerOf(s, h);
   if (!r) return '';
   const st = stateOf(s, r);
-  return `<div class="rc-head">${portraitMarkup(h, 'runner', 'rc-bust')}<div><p class="rc-kind${huntsYou(s, h) ? ' rival' : ''}">${esc(kindOf(s, r))}</p><h2 class="rc-handle">${glyph(CLASS_GLYPH[r.cls] || 'run', 'rc-cls')}${esc(h)}</h2><p class="rc-class">${esc(clsLabel(r, st.level))} · level ${st.level}</p>${tierBar(s, h)}</div></div>`;
+  return `<div class="rc-head">${portraitMarkup(h, 'runner', 'rc-bust')}<div><p class="rc-kind${huntsYou(s, h) ? ' rival' : ''}">${esc(kindOf(s, r))}</p><h2 class="rc-handle">${glyph(CLASS_GLYPH[r.cls] || 'run', 'rc-cls')}${esc(h)}</h2><p class="rc-class rc-cl">${clsLine(r, st)}</p>${tierBar(s, h)}</div></div>`;
 }
 // The runner card (a Rail row opens it beside their diamond); mode 'crew' is the crew card Hire turns it into, with
 // preset picked.
