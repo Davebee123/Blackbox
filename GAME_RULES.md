@@ -1047,7 +1047,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   disconnect into a clean jack out: home at 1, no longer wait, and the Warm cache kept for your next
   visit to that server. Its stash tile and datasheet show a ring and the minutes until it rearms, or *armed*.
 - **Home while out:** an invader at HOME chips your run's Integrity (never below 1); you can't intercept it from a
-  run. The run's strip shows a quiet **HOME** mark with its rate, the rule and its leave clock in the tooltip.
+  run. The run's strip shows a red **HOME** mark with its rate, the rule and its leave clock in the tooltip.
 - **Contracts ready:** a yellow ✓ by Mail on the top bar.
 
 ### Server kinds, specials and quirks
