@@ -33,7 +33,7 @@ test('the victory clips ship, are credited, and play for a fight, a boss, a take
   assert.match(src, /bosswin: \{ room: 0, play\(ctx, out, t, o, S, C\) \{ if \(!C\('win-blackout'\)\)/);
   assert.match(src, /levelup: \{ room: 0, play\(ctx, out, t, o, S, C\) \{ if \(!C\('levelup-lift'\)\)/);
   const app = fs.readFileSync('dist/app.js', 'utf8');
-  assert.match(app, /feel\.add\(campaign\.encounter\?\.virus\?\.boss \? 'bosswin' : 'win', '\.hud'\)/);
+  assert.match(app, /feel\.add\(campaign\.encounter\?\.virus\?\.boss \? 'bosswin' : 'win', '\.hud \.hud-bar'\)/);
   assert.match(app, /case 'takeover': flash\('TAKEN OVER'\); feel\.add\('bosswin', null\)/);
   assert.match(fs.readFileSync('dist/levelup-ui.mjs', 'utf8'), /feel\.add\('levelup', null\)/);
 });

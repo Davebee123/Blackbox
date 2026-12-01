@@ -271,7 +271,7 @@ comment saying what it does.
 | `dist/abilityfx.mjs`, `dist/abilityfx-table.mjs`, `dist/abilityfx-playtest.mjs` | Ability effects on the board, the table of every ability's effect, and its playtest. |
 | `dist/brews.mjs`, `dist/brews.css` | Brews: what an armed skill plays on its key until you fire it, one an ability (Spike by its class's word), in eight batches; classes bw-*, animations named by batch. |
 | `dist/abilitylight.mjs` | What an ability effect does where it lands, drawn in light: flashes, shock rings, cracks, sparks, flames, the comet, a status cashing in. |
-| `dist/hitfx.mjs`, `dist/dissolvefx.mjs`, `dist/dmgfx.mjs`, `dist/lash.mjs` | Hits landing on a part (a MISS or RESISTED stamped on it; a broken one's row and name breaking into 1s and 0s, drawn on one canvas over the part while it lasts), damage numbers one per source, a virus lashing at the screen (and its shake). |
+| `dist/hitfx.mjs`, `dist/dissolvefx.mjs`, `dist/dmgfx.mjs`, `dist/lash.mjs` | Hits landing on a part (a MISS or RESISTED stamped on it; a broken one's row and name breaking into 1s and 0s, drawn on one canvas over the part while it lasts), damage numbers one per source, a virus lashing at the screen (and its shake, on the picture's frame only: the board, the HUD and the tray stay still). |
 | `dist/chipfx.mjs` | Themed timeline chips: a part's theme (docs/chip-themes.md) played faint inside its chips at +1 and in Now, and its strike into your bar when it goes off (STRIKE_PLAN: when a strike does what, for its sound). |
 | `dist/virus-art.mjs` | Each virus as animated 3D ASCII art: each body's core and limbs attack their own ways out of its window (`STRIKE_OF`, `STRIKES`), a broken part dissolves into 1s and 0s. |
 | `dist/stage.mjs` | The floor's place in the render window behind the virus: its scene, light, camera, a new virus's entrance, a broken part's physics, its reflection. |
@@ -282,7 +282,7 @@ comment saying what it does.
 | `dist/legible.css` | Round 8's legibility: the XP ledger, the Warm cache's held XP and Spark, the fight's stake, rep rows and ripples, the Level chip's card, a kill's worth (`legible.test.mjs`). |
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
-| `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion and sound, its look put up in one batch a frame. |
+| `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion, sound and buzz (one vibration at a time, by rank: `buzzer`), its look put up in one batch a frame (a turn's render, the frame after). |
 | `dist/daemonfx.mjs` | Daemons in violet on the board: a face on each chip and number, a badge by your bar, a streak to what one hits. |
 | `dist/callouts.mjs` | A research tier on the row (the breaking part's name holds and its tag punches in), and a fight's opening read (the playhead's sweep). |
 | `dist/cues.mjs`, `dist/voicekit.mjs` | The picked voices (docs/sound-map.md): one sound per meaning, drops by rarity, the payout, an achievement, the tell's heartbeat, the floor lift and the step, Enter, the Horizon, the loss's static, Reboot and card. `sound.mjs` plays them through the chain on B13's buses at their fitted trims. |

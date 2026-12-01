@@ -245,7 +245,7 @@ test('nothing on the interface moves: no screen shake, no nudge, no jolt that sh
   assert.doesNotMatch(style, /fx-nudge|fx-quake|fx-split|crt-glitch/, 'the screen shakes are gone');
   assert.doesNotMatch(app, /juice\.(nudge|quake)|nudge\(|quake\(/, 'and nothing calls them');
   // The flashes on the interface keep their light and lose their movement.
-  for (const name of ['fx-hurt', 'fx-nope', 'fx-strike', 'fx-lashed', 'fx-jolt', 'fx-jolt-crit', 'fx-jolt-miss', 'pagerbuzz']) {
+  for (const name of ['fx-hurt', 'fx-twice', 'fx-strike', 'fx-lashed', 'fx-jolt', 'fx-jolt-crit', 'fx-jolt-miss', 'pagerbuzz']) {
     const kf = style.match(new RegExp(`@keyframes ${name} \\{.*\\}`))?.[0];
     assert.ok(kf, name);
     assert.doesNotMatch(kf, /transform|translate|rotate/, `${name} doesn't move anything`);
