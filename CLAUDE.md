@@ -95,6 +95,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     pings.mjs), which replaced the *Tray*; a phone keeps its lamp and Comms;
   - player card: the *NET ID badge*;
   - collection log: the *Ledger*;
+  - the overflow: the *Tray* (drops that find the stash full wait in a tray of 10 over it, a meter on the top bar,
+    Connect held with the count; *Over 40* and *Pack* were the alternatives);
   - an item's effect on its card and tooltip: the *Rule* (a 2px rule down it in the item's colour, its text a step
     brighter; *Frame* and *Type* were the alternatives); a unique's or set's reason (`why`) stays off the card;
   - journals: one Ledger entry, a timeline over the writers, a document card on the first find (docs/journals.md);
