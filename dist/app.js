@@ -1583,7 +1583,7 @@ function react(events) {
       case 'encrypt': artHit(e.source, 'attack'); flash('ENCRYPTED'); if (lashing) { feel.add(() => lashAt(e, 'encrypt')); feel.beat(delay(e) + LASH_TRAVEL); } feel.add('encrypt', MINE, f?.text || `+${e.amount}/cycle`, { src, stack, noEdge: lashing, softEdge: !lashing, noFlash: lashing, floatAt: BAR, x: 0.5 }); break;
       case 'encrypted': if (lashing) feel.add(() => lashAt(e, 'tick')); feel.add('drain', MINE, f?.text || `−${e.amount}`, { src, stack, noFlash: lashing, floatAt: BAR, x: 0.5 }); break;
       case 'decrypted': flash('DECRYPTED'); feel.add('mend', MINE, 'KEY'); break;
-      case 'blind': flash('SCRAMBLED'); feel.add('blind', '.board', null); break;
+      case 'blind': flash('SCRAMBLED'); feel.add('blind', '.board .brow.bpart', null); break;
       case 'scrambled': { const frac = e.amount / (defender(campaign).max || 100); flash('SCRAMBLED'); if (lashing) { feel.add(() => lashAt(e, 'hit', frac)); feel.beat(delay(e) + LASH_TRAVEL); } feel.add('hurt', MINE, f?.text || `−${e.amount}`, { amount: e.amount, frac, size: 1.3, src, stack, noEdge: lashing, softEdge: !lashing, noFlash: lashing, floatAt: BAR, x: 0.5 }); break; }
       case 'armor': { const lvl = fxLevel(), af = armorFloat(e); if (!af) break; artHit(e.target, 'chit'); if (e.lock === 'broke') { feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, floatAt: `${row(e.target)} > .bcell:first-child` }); break; } /* a Mutex's lock: its segment shatters (lockDrain, with the hit) */ feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, noFlash: lvl === 'minimal', floatAt: [`${row(e.target)} .chits`, `${row(e.target)} > .bcell:first-child`], home: 'pips' }); if (fx && lvl !== 'minimal') feel.add(() => { juice.shatter(e.target); if (lvl === 'full') juice.punch(0.35); }); break; } // ◆ ABSORBED: your command's whole hit went into the ◆ (dmgfx.mjs armorFloat), never a MISS
       case 'patch': feel.add('patch', row(e.target), e.adapt ? 'ADAPTS +◆' : '+◆', { floatAt: [`${row(e.target)} .chits`, row(e.target)], home: 'pips' }); break;
@@ -1681,7 +1681,7 @@ function react(events) {
       case 'victory':
         { const word = campaign.encounter?.rooms?.as === 'exfil' ? 'ARCHIVE RECOVERED' : 'NEUTRALIZED'; feel.fightOver('win'); feel.add(() => { flash(word); feel.fightEnd('win'); }); } // on the win's beat, after the hit that won it; the theme's last chord hangs (Carry)
         if (bossFall) feel.mute(true); // its Resolve plays on the winning break (the blackout clip's place)
-        feel.add(campaign.encounter?.virus?.boss ? 'bosswin' : 'win', '.hud');
+        feel.add(campaign.encounter?.virus?.boss ? 'bosswin' : 'win', '.hud .hud-bar');
         // Let the last break land, then show what the fight gave you.
         ending = true; hideTip(false); ended = e.mode || 'home'; endedAt = performance.now();
         setTimeout(() => { ending = false; }, delay(e) + 900);
@@ -2917,7 +2917,11 @@ function turnTimeline(before) {
       const r = el.getBoundingClientRect();
       const dx = b.rect.left - r.left, dy = b.rect.top - r.top;
       if (Math.abs(dx) + Math.abs(dy) > 1) { el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 440, easing: ease }); BFX.move(el, floorMotion); }
-      if (el.classList.contains('now') && !/\bnow\b/.test(b.cls)) el.animate([{ boxShadow: '0 0 0 0 rgba(255, 91, 61, 0.7)' }, { boxShadow: '0 0 0 6px rgba(255, 91, 61, 0)' }], { duration: 700, delay: 380, easing: 'ease-out' });
+      if (el.classList.contains('now') && !/\bnow\b/.test(b.cls)) { // into Now: a red ring swells off it and fades (transform and opacity)
+        const ring = document.createElement('i'); ring.className = 'now-ring'; el.appendChild(ring);
+        const an = ring.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.1, 1.3)' }], { duration: 700, delay: 380, easing: 'ease-out', fill: 'backwards' });
+        an.onfinish = an.oncancel = () => ring.remove();
+      }
     } else if (!spentChips.delete(b.k)) fire(b, spawned, before.cycle); // (one that struck at its own step has gone off)
   }
   spentChips.clear();
@@ -4975,7 +4979,7 @@ if (playtest === 'fx') import('./abilityfx-playtest.mjs').then(({ mountFxPlaytes
       const today = A.does ? { blind: 'blind', patch: 'patch', cast: 'hurt', seal: 'patch' }[key] : { crit: 'hurtcrit', blocked: 'interrupt', evaded: 'evade' }[result] || 'hurt'; // (a replicate has no voice today; a charge and a boss's beat play the hurt)
       if (sound !== 'off' && !(sound !== 'today' && feel.attackPreview(sound, key, plan, { result, power }, drawn)) && today) feel.preview(today, { frac }, land / 1000);
       feel.beat(land);
-      if (key === 'blind') { feel.add(() => flash('SCRAMBLED')); feel.add('blind', '.board', null, { silent: true }); }
+      if (key === 'blind') { feel.add(() => flash('SCRAMBLED')); feel.add('blind', '.board .brow.bpart', null, { silent: true }); }
       else if (key === 'patch') feel.add('patch', row(fxRow(id)?.dataset.target), '+◆', { silent: true });
       else if (key === 'cast') feel.add(() => flash('DOUBLE EXTORTION compiles'));
       else if (key === 'seal') for (const p of campaign.encounter?.virus?.parts || []) { if (alive(p)) feel.add('patch', row(p.id), '+◆', { silent: true }); }

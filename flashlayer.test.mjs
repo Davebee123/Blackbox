@@ -22,3 +22,14 @@ test("each flash's layer starts on its keyframes' first frame and fades by opaci
   }
   assert.match(css, /::before \{ animation: fx-fade var\(--fx-d\) ease-out both; \}/);
 });
+
+test("the fight's other flashes (a prewarn, a refusal, the win, the cycle's tick) fade a layer by opacity: no colour, box-shadow or filter runs", () => {
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const gone of ['fx-urgent', 'fx-nope', 'fx-win', 'fx-tick']) assert.doesNotMatch(body, new RegExp(`@keyframes ${gone} \\{`), gone);
+  for (const k of ['fx-pulse', 'fx-twice', 'fx-fade']) {
+    const kf = body.match(new RegExp(`@keyframes ${k} \\{(.*)\\}`))?.[1];
+    assert.ok(kf, k);
+    assert.doesNotMatch(kf.replace(/opacity: [\d.]+;?/g, ''), /[a-z-]+:/, `${k} animates opacity only`);
+  }
+  assert.doesNotMatch(body, /^\.fx-(enrage|strike|urgent|nope|win) \{ animation/m, 'nothing animates on the host itself');
+});
