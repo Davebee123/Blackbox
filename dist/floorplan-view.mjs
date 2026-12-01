@@ -39,13 +39,14 @@
 // the markup only changes when the server does and a hovered chip keeps its tooltip.
 import { esc, conClass, deathMark, trackedJobs, contractTipRows, serverTracker } from './view.mjs';
 import { glyph } from './glyphs.mjs';
-import { WARM, warmOf, heldOf } from './visit.mjs';
+import { WARM, warmOf, heldOf, ladderHtml } from './visit.mjs';
 import { groundSvg } from './ground.mjs';
 import { OBJECTIVES, OBJ, objectiveLine } from './objectives.mjs';
 import { recapMarkup } from './recap.mjs';
 import { GUARDS, BOSSES, CONFIG } from './data.mjs';
 import { itemLabel, statLine, shownRarity } from './gear.mjs';
-import { stashItem, active, classOf, hackerLevel } from './combat.mjs';
+import { stashItem, active, classOf, hackerLevel, xpFor, encounterVirus, FAST } from './combat.mjs';
+import { ELITE } from './data.mjs';
 import { AUTHORS } from './authors.mjs';
 import { BOSS_RULES } from './interrupt.mjs';
 import { familyName, ROOM_RULES, FAMILY_ICON } from './families.mjs';
@@ -55,16 +56,17 @@ import { rivalP, COUNTERS, READS, rivalOf, routeOf, raceOf, lineupOf, memoryOf, 
 import { GENES } from './genes.mjs';
 import { meetingOf, meetingsOf, deadOf, runnerOf } from './runners.mjs';
 import { roomRunner, runnerRow, tierBar } from './runners-view.mjs';
-import { held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, paceOf, moveCost, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, exfilLine, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
+import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, paceOf, moveCost, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, exfilLine, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
 import { puzzlePanel } from './puzzle-view.mjs';
 import { PROGRAMS, SOCKET, programCost, buildBlock, codebasesOf, costLine as programCostLine } from './sockets.mjs';
 import { materialsOf } from './combat.mjs';
 import { MATERIALS } from './gear.mjs';
 import { roomSpark } from './event-cards.mjs';
 import { TH_ICONS, roomMarksOf, nookIcon, nookLive, questSvg, fileSvg, filesHere, threadHud, threadCard, threadAsks, threadPanel, thUi } from './threads-view.mjs';
-import { sweepBlock } from './view.mjs';
+import { sweepBlock, hotRail } from './view.mjs';
 import { flowSvg, quadPts } from './flowfx.mjs';
 import { ORPHAN_TIP } from './table.mjs';
+import { chipRate, leavesIn } from './invasion.mjs';
 
 // The pop-up's state, a view (never saved): the room you clicked, and where you stood when you clicked it (a step
 // or a wait drops it), and the decision you closed (it stays closed until a new one comes up).
@@ -679,6 +681,10 @@ function hudMarkup(s) {
   const v = visitOf(s);
   const pack = v ? ''
     : packed.length ? `<span class="fp-stat fp-packstat" title="${esc(`Pack: ${packed.join(', ')}.\nBanks when you jack out. Lost if your Integrity hits 0.`)}"><span class="lbl">Pack</span><b>${packed.length}</b></span>` : '';
+  // An invader at HOME chips this run's Integrity while you're out (invasion.mjs tickNetwork): a quiet mark, its rule in the tooltip
+  // (its clock in whole minutes: a text that changes every second redraws the mark and closes its tooltip).
+  const inv = R.at && R.world && s.run && s.invasion?.state !== 'travel' ? s.invasion : null;
+  const drain = inv ? `<span class="fp-stat fp-drain" title="${esc(`${inv.name}: Invader at HOME.\nWhile it sits at HOME it chips this run's Integrity, ${chipRate()}% of your max a minute, never below 1. Only you can stop it, from HOME.\n▸ It leaves in ${Math.max(1, Math.ceil(leavesIn(inv) / 60000))} min.`)}">${glyph('kill')}<span class="lbl">HOME</span><b>−${chipRate()}%/min</b></span>` : '';
   // Contracts on this server, and how far along each is. The tip draws them as the map's tracker does, a row each.
   const jobs = net(s, 'jobs') || [], tracked = jobs.length ? trackedJobs(s).filter((t) => jobs.some((j) => j.id === t.id)) : [];
   const job = jobs.length ? `<span class="fp-stat fp-jobs${jobs.some((j) => j.ready) ? ' ready' : ''}" title="${esc(`Contract${jobs.length > 1 ? 's' : ''}: On this server.`)}"><template class="tt-more">${contractTipRows(tracked)}</template>${ic('contract')}<span class="lbl">Contract${jobs.length > 1 ? 's' : ''}</span><b>${jobs.length > 1 ? jobs.length : esc(jobs[0].ready ? 'ready' : jobs[0].text.split('.')[0].slice(0, 28))}</b></span>` : '';
@@ -695,18 +701,41 @@ function hudMarkup(s) {
   return `<header class="fp-hud" aria-label="The server">
     <span class="fp-id"${idTip ? ` title="${esc(idTip)}"` : ''}><span class="ico" ${icon('server')}></span><b>${esc(R.name)}</b><small>${esc(net(s, 'idLine') ?? `${kindName(R.kind)} · lv ${R.level} · ${K.rule}`)}</small></span>
     <div class="fp-sig ${lvl}" title="${esc(`Integrity: your health, carried from fight to fight and rested back at home.\nA room's first step each visit costs ${step}, or ${stepNew} into one you've never been in.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
-    <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)} the whole map is drawn. At ${prog.total} the server is Mapped.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : ''}</div>
-    ${keys}${reboot}${hunt}${rival}${cardStat}${ml}${pack}${job}${R.world && s.threads ? threadHud(s) : ''}
+    <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)} the whole map is drawn. At ${prog.total} the server is Mapped, and pays ${mapPay(s).join(', ')}.\n▸ Mapped servers respawn their rooms fast.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : R.world ? `<span class="rw">${glyph('xp')}${mappedXp(s).toLocaleString('en-US')}</span>` : ''}</div>
+    ${keys}${reboot}${hunt}${rival}${cardStat}${ml}${pack}${job}${drain}${R.world && s.threads ? threadHud(s) : ''}
     <span class="fp-tools">${R.world ? '' : `<span class="fp-rules" role="group" aria-label="Boss rule"><span class="lbl" title="${esc(`Boss rule: how ${BOSSES[RESIDENT].name}'s ticks work. It applies to your next fight with it.`)}">Boss</span>${rule}</span>`}
     <span class="fp-acts">${acts}</span></span>
   </header>`;
 }
-// The Warm cache (visit.mjs WARM): a ladder of its stacks, lit amber as rooms are won, and what they add now.
+// What a kill will pay (the picked *On the card*): its XP by its level against yours (struck at 0, the cut beside it) and
+// the cycle a Fast kill must beat, from your usual pace (combat.mjs fastKill) and this virus's size. The virus is built
+// once per spawn to measure it (seeded, so the same one you'll fight).
+const sizeOf = new Map();
+function killWorth(s, room) {
+  const f = fightOf(s, room);
+  if (!f?.opts || f.size === 'boss') return '';
+  const lvl = f.level ?? f.opts.level, gap = hackerLevel(s) - lvl, xp = Math.round(xpFor(s, lvl) * (f.elite || f.size === 'guard' ? ELITE.xp : 1) * (f.xp || 1));
+  const cut = gap > 0 ? Math.min(100, gap * 10) : 0;
+  const xpTip = `Kill\nXP\nA kill pays by its level against yours: a tenth less for each level under you, none at ten under.\n▸ ${xp ? `${xp} XP${cut ? ` (−${cut}%: ${gap} ${gap === 1 ? 'level' : 'levels'} below you)` : ''}.` : `No XP: ${gap} levels below you.`}`;
+  const p = s.par?.[classOf(s)];
+  let par = 0;
+  if (p && p.n >= FAST.after) {
+    const key = `${f.key}:${f.seed}:${lvl}`;
+    if (!sizeOf.has(key)) { if (sizeOf.size > 64) sizeOf.clear(); try { sizeOf.set(key, encounterVirus(s, f.key, f.seed, f.opts).parts.reduce((n, x) => n + x.max, 0)); } catch { sizeOf.set(key, 0); } }
+    par = Math.floor((p.rate * FAST.share * sizeOf.get(key)) / 100);
+  }
+  const parTip = `Fast kill\nPace\nWin a quarter faster than your usual pace for a quarter more XP.\n▸ Win by cycle ${par}.`;
+  return `<p class="x-worth"><span class="rw x-xp${xp ? '' : ' none'}" title="${esc(xpTip)}">${glyph('xp')}<b>${xp}</b>${xp && cut ? `<small>−${cut}%</small>` : ''}</span>${par > 0 ? `<span class="rw x-par" title="${esc(parTip)}">${glyph('clock')}<b>${par}</b></span>` : ''}</p>`;
+}
+// What Mapped pays (floorplan.mjs mapped): its XP, an item two levels over the server, and a traced server's credits.
+const mapPay = (s) => [`${mappedXp(s).toLocaleString('en-US')} XP`, `an item of level ${s.rooms.level + 2}`, ...(net(s, 'mappedCredits') ? [`${net(s, 'mappedCredits')} credits`] : [])];
+// The Warm cache (visit.mjs WARM): a ladder of its stacks, lit amber as rooms are won, what they add now, and the XP it
+// holds (the picked *Spark*: a won room's rung flies in from the spoils card, app.js warmSpark).
 function warmBox(s) {
   const n = warmOf(s), xp = Math.round(WARM.xp * 100 * n), sc = WARM.scavenge * n, held = heldOf(s);
-  const bars = Array.from({ length: WARM.max }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="height:${4 + Math.round((i * 9) / (WARM.max - 1))}px"></i>`).join('');
-  const tip = `Warm cache: Each room you win on this visit adds +${WARM.xp * 100}% XP and +${WARM.scavenge} Scavenge to the rooms after it, up to ${WARM.max}. Its extra XP is held until you jack out. A disconnect loses the stacks and the XP.\n▸ ${n} room${n === 1 ? '' : 's'}: +${xp}% XP, +${sc} Scavenge. ${held} XP held.`;
-  return `<span class="fp-stat fp-visit fp-warm${n ? '' : ' empty'}" data-tt-kind="Visit bonus" title="${esc(tip)}"><span class="lbl">Warm</span><span class="fp-ladder" aria-hidden="true">${bars}</span><b>${glyph('xp')}+${xp}%${held ? `<small class="fp-held"> · ${held}</small>` : ''}</b><b>${glyph('scavenge')}+${sc}</b></span>`;
+  const bars = ladderHtml(n).replace(/^<span class="fp-ladder" aria-hidden="true">|<\/span>$/g, '');
+  const tip = `Warm cache: Each room you win on this visit adds +${WARM.xp * 100}% XP and +${WARM.scavenge} Scavenge to the rooms after it, up to ${WARM.max}. Its extra XP is held until you jack out, and its Scavenge counts on the credits you bank then. A disconnect loses the stacks, the XP and that Scavenge.\n▸ ${n} room${n === 1 ? '' : 's'}: +${xp}% XP, +${sc} Scavenge. ${held} XP held.`;
+  return `<span class="fp-stat fp-visit fp-warm${n ? '' : ' empty'}" data-tt-kind="Visit bonus" title="${esc(tip)}"><span class="lbl">Warm</span><span class="fp-ladder" aria-hidden="true">${bars}</span><b class="w-pct">${glyph('xp')}+<span class="w-pn">${xp}</span>%</b><b class="w-sc">${glyph('scavenge')}+<span class="w-sn">${sc}</span></b>${held ? `<b class="w-h2">${glyph('xp')}<span class="w-hn">${held.toLocaleString('en-US')}</span><small class="w-unit">XP</small></b>` : ''}</span>`;
 }
 // The Pack: what you carry on this visit, a row per thing (credits summed, each code summed, each item its own).
 export const packUi = { open: false };
@@ -833,6 +862,7 @@ function hereCard(s) {
     // A plain process or elite: the card's title is its name, so the holder says what it is (its family), as from afar.
     body = fightKind(room) && !['guard', 'core', 'boss'].includes(room.kind) && !room.wild && labelOf(s, room) === sc.name ? holder(iconOf(s, room), k.short, k.sub, tip, 'hot', hackerLevel(s))
       : holder(iconOf(s, room), sc.name, fightKind(room) && !['guard', 'core', 'boss'].includes(room.kind) && !room.wild ? `${k.short} · ${k.sub}` : k.sub, tip, 'hot', hackerLevel(s));
+    body += killWorth(s, room);
     const notes = [];
     if (R.rare[room.id]) notes.push(`<span class="fp-tag-inline next">★ rare</span> ${ROOMS.rareLevel} levels up, better loot.`);
     if (R.orphan?.[room.id]) notes.push(`<span class="fp-tag-inline orphan" title="${esc(ORPHAN_TIP)}">◌ orphan</span> Breaking it frees a slot.`);
@@ -873,6 +903,8 @@ function hereCard(s) {
     } else {
       body = open ? (main ? note('The Core is unsealed.') : '') + (left ? note(esc(`${left} ${left === 1 ? 'file' : 'files'} still in it.`)) : '') : note(esc(has ? `Your key fits.${main ? ' Opening it unseals the Core.' : ''}` : `Its key is in ${guardOf(s, room.id) ? labelOf(s, guardOf(s, room.id)) : 'an elite'}.${main ? ' Opening it unseals the Core.' : ''}`));
       acts = open ? (left ? btn('pull', 'Take them', { primary: true }) : '') : btn('open', 'Open', { primary: true, disabled: !has, note: has ? 'your key' : 'no key' }) + btn('force', 'Force it', { hot: true, note: `−${force} Integrity` });
+      const files = !open && R.world && main ? net(s, 'vaultLeft', room) || 0 : 0; // what opening it pays, in sight before you act (the picked *On the screen*)
+      if (files) body += `<div class="pay-row"><span class="rw" title="${esc(`Files\nVault\nOpening it puts them in your pack.\n▸ ${files} ${files === 1 ? 'file' : 'files'}.`)}">${glyph('storage')}<b>${files}</b></span></div>`;
     }
   } else if (room.kind === 'secret') {
     const full = cacheFull(s, room);
@@ -1004,6 +1036,6 @@ export function roomsView(s, ui = fpUi) {
   const pop = id ? `<div class="map-pop fp-pop" id="fp-pop" data-pop="${esc(id)}" role="dialog" aria-label="${esc(R.at || id !== R.graph.entry ? (known(s, id) ? labelOf(s, R.graph.rooms[id]) : 'Unknown room') : 'Home')}" style="visibility:hidden"><button type="button" class="btn small map-pop-x" data-fp-pop-close title="Close (Esc)" aria-label="Close">×</button>${popCard(s, id)}</div>` : '';
   return { shell: `<div class="fp${R.at ? '' : ' home'}">
     ${sprite()}${hudMarkup(s)}
-    <section class="panel fp-map${pz ? ' pz-on' : ''}" data-pane="map"><div class="fp-scroll">${mapSvg(s, false)}${mapSvg(s, true)}</div>${R.at ? `<div class="fp-ctrack">${serverTracker(s, (net(s, 'jobs') || []).map((j) => j.id))}</div>` : ''}<button type="button" class="btn small fp-zoom" data-fp-zoom title="Fit the server (double-click the map too). Scroll to zoom, drag to pan." aria-label="Fit the server">⤢</button>${traceMarkup(s, ui)}${POP_MARK}${pz}</section>
+    <section class="panel fp-map${pz ? ' pz-on' : ''}" data-pane="map"><div class="fp-scroll">${mapSvg(s, false)}${mapSvg(s, true)}</div>${R.at ? `<div class="fp-ctrack">${hotRail(s)}${serverTracker(s, (net(s, 'jobs') || []).map((j) => j.id))}</div>` : ''}<button type="button" class="btn small fp-zoom" data-fp-zoom title="Fit the server (double-click the map too). Scroll to zoom, drag to pan." aria-label="Fit the server">⤢</button>${traceMarkup(s, ui)}${POP_MARK}${pz}</section>
   </div>`, pop, id };
 }

@@ -103,7 +103,7 @@ comment saying what it does.
 
 | File | What it does |
 |---|---|
-| `dist/combat.mjs` | The engine: pure and deterministic, commands in, events out. Fights, XP and levels, the save and its migrations. |
+| `dist/combat.mjs` | The engine: pure and deterministic, commands in, events out. Fights, XP and levels, the save and its migrations. Every drop goes through `addItem`: the stash, else the overflow (`drainOverflow`, `makeRoom`; Connect off while it holds any). |
 | `dist/data.mjs` | Every tunable number: abilities, classes, families, strains, guards, bosses, floors, and `createVirus`; the level curve (`power` compounding for enemies, your slow `own` line, the 4% `line`, the `lift` between, gear's `gearFill`, smooth depth (`CONFIG.floorStep`: `mobPower`'s step), the coefficients' `damageRef`, `tickRef` and `dotRef`); fight length (`CONFIG.length`: Integrity up and hits down by level, a solo boss's own `long` size and enrage); boss rounds (`ROUNDS`: combat.mjs `roundOf`); the level gap above you (`CONFIG.gap`, misses, `resist`: combat.mjs `gapDealt`, `gapTaken`, `resistChance`). |
 | `dist/classes/` | Each class's subclasses: `<class>.data.mjs` their skills and talent tiers, `<class>.mjs` what they do in a fight (talents on the shared events: the `event` hook); `kit.mjs` talent helpers. |
 | `dist/talents.mjs` | The talent tiers' save migration (old ranks and picks to tiers) and the bots' picks (`botTiers`). |
@@ -124,7 +124,7 @@ comment saying what it does.
 | `dist/situations.mjs` | The moment on the board each situational skill is built for; the tray lights it. |
 | `dist/raid.mjs` | Crew bosses: phases and mechanics for KESSLER-FARM-00's three. |
 | `dist/planner.mjs` | The scripted fight player for every class, used by the simulations and bot crewmates. |
-| `dist/research.mjs` | Part research: what you know of a part grows with what you do to it. |
+| `dist/research.mjs` | Part research: what you know of a part grows with what you do to it; a won fight's rows (`researchRows`). |
 | `dist/finish.mjs` | The finish card after a big finish: what finished, what it paid, the next goal. |
 | `dist/goals.mjs` | The map's Goals: pins, then the earned pieces and achievements nearest done (the demo's own only: achievements.mjs `inBuild`); picked at calm moments, folded or pinned from the tracker. |
 | `dist/progression.mjs` | What each level brings on every track, what opens when (`OPENS`: a new character's event triggers; `opens.test.mjs`), the play clock, and old saves' progression migrations. |
@@ -154,7 +154,7 @@ comment saying what it does.
 | File | What it does |
 |---|---|
 | `dist/run.mjs` | Runs: connecting, the pack, banking at jack out, the run commands on rooms. |
-| `dist/visit.mjs` | A visit's Warm cache (all a disconnect loses) and the migration that drops an old run's snap. |
+| `dist/visit.mjs` | A visit's Warm cache (all a disconnect loses), its ladder's markup, and the migration that drops an old run's snap. |
 | `dist/floorplan.mjs` | A server as a graph of rooms: moving, fights, caches, the hunter, the vault and the Core; the server kinds, a Router's one-way links among them; the reboot (a traced server's fight rooms come back together once all have fallen; a Mapped one goes offline for it: offlineLeft). |
 | `dist/objectives.mjs` | A room fight's objective (`e.objective`): Priority, Uptime, Backup, Clean run and the Exfil's upload, their roll, rules, board text and bonus. |
 | `dist/netrooms.mjs` | Every server on the real save as a room graph, kept on its location; takeover and Root rooms. |
@@ -241,7 +241,7 @@ comment saying what it does.
 | `dist/casing.mjs`, `dist/casing-view.mjs`, `dist/casing.css` | Casing cosmetics: the monitor color and plate, stickers anywhere on its plastic, props on the desk or on top. Rig → Casing is a rail of sections beside the open one's pane. |
 | `dist/terminal.mjs`, `dist/terminal-view.mjs`, `dist/terminal.css`, `dist/boots.mjs` | Terminal cosmetics on Rig → **Terminal**: boot looks (POST, Corrupted…), prompts, cursors. |
 | `dist/house.mjs`, `dist/house-view.mjs`, `dist/house.css`, `dist/content/furniture.mjs` | Your house on Rig → **House**: floors opened by achievement points, furniture from achievements, placed by click. |
-| `dist/recap.mjs` | The No carrier card's struck Warm cache and the death recap folded under it. |
+| `dist/recap.mjs` | The No carrier card's struck Warm cache, its reconnect clock's tooltip, and the death recap folded under it. |
 | `dist/uiscale.mjs` | UI scale: the whole screen drawn larger or smaller. |
 | `dist/form.mjs`, `dist/phone-shell.mjs`, `dist/sheet.mjs`, `dist/phone.css` | The phone: the one "is this a phone" answer (`<html data-form>`), its tab bar and More, the one bottom sheet (every pop-up on a phone: app.js `phPops` lifts each into it), every phone rule, the fight on one screen, the maps full bleed (docs/phone-plan.md). |
 
@@ -278,6 +278,7 @@ comment saying what it does.
 | `dist/ground.mjs` | The floor's material under the rooms map: a texture in the map's SVG, clear of rooms and links. |
 | `dist/boss-art.mjs` | Each boss's own body for it (`BOSS_SHAPE`, the Resident's by family): its parts are the model's regions, the ones that join mid-fight modelled from the start. A boss faces you (`BOSS_SWING`) and is fitted to the window. |
 | `dist/nocarrier.mjs`, `dist/nocarrier.css` | Losing a fight: static and NO CARRIER, then the reboot and the No carrier card. |
+| `dist/legible.css` | Round 8's legibility: the XP ledger, the Warm cache's held XP and Spark, the fight's stake, rep rows and ripples, the Level chip's card, a kill's worth (`legible.test.mjs`). |
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
 | `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion, sound and buzz (one vibration at a time, by rank: `buzzer`), its look put up in one batch a frame (a turn's render, the frame after). |

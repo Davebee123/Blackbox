@@ -8,6 +8,9 @@
 import { floatOf } from './dmgfx.mjs';
 import { glyph } from './glyphs.mjs';
 import { WARM } from './visit.mjs';
+import { CONFIG } from './data.mjs';
+import { MATERIALS } from './gear.mjs';
+const MATERIALS_BY_NAME = Object.fromEntries(Object.entries(MATERIALS).map(([k, m]) => [m.name, k]));
 
 export const RECAP = { cycles: 6, rows: 4 };
 // A tell's icon, as its chip on the board wears it (view.mjs tellChip), and its answer in one short line.
@@ -112,6 +115,11 @@ export function recapMarkup(r) {
     <div class="rc-tots">${tile('took', 'Taken', r.took, `Damage you took over the last ${span}.`)}${tile('healed', 'Healed', r.healed, `Integrity you healed over the last ${span}.`)}${tile('shielded', 'Shielded', r.shielded, `Damage your shields absorbed over the last ${span}.`)}</div></div>`;
 }
 
+// The No carrier card's reconnect clock (app.js lossCard) is the longer of two waits; its tooltip names the one holding
+// you. server, rest: ms left on the server's wait and on your Integrity resting to need. clock: ms as m:ss.
+export function reconnectTip(server, rest, need, clock) {
+  return `Reconnection: The longer of two waits. The server takes you back ${CONFIG.relockMs / 1000} seconds after a disconnect, ${CONFIG.deathWait.each / 1000} more for each disconnect in a row; a connect needs ${need} Integrity, which rests back.\n▸ ${server >= rest ? `The server's wait holds you: ${clock(server)}.` : `Your Integrity holds you: ${clock(rest)} to rest to ${need}.`}`;
+}
 // The No carrier card's top (app.js lossCard): the Warm cache's stacks and their bonus, struck through, all a
 // disconnect loses (visit.mjs). e: the disconnected event (combat.mjs: warm). '' with no stacks.
 export function warmLostMarkup(e) {
@@ -119,8 +127,17 @@ export function warmLostMarkup(e) {
   if (!n) return '';
   const xp = Math.round(WARM.xp * 100 * n), sc = WARM.scavenge * n;
   const held = e?.held || 0;
-  const tip = `Warm cache: Lost with the disconnect, and the XP it held for your jack out. Your next visit starts cold.\n▸ ${n} room${n === 1 ? '' : 's'}: +${xp}% XP, +${sc} Scavenge${held ? `; ${held} XP held` : ''}.`;
+  const tip = `Warm cache: Lost with the disconnect, with the XP it held for your jack out and its Scavenge on the credits you banked. Your next visit starts cold.\n▸ ${n} room${n === 1 ? '' : 's'}: +${xp}% XP, +${sc} Scavenge${held ? `; ${held} XP held` : ''}.`;
   return `<div class="rs" data-tt-kind="Visit bonus" title="${esc(tip)}"><div class="rs-undone"><s>Warm ×${n}</s>${held ? `<s>${glyph('xp')}${held}</s>` : `<s>${glyph('xp')}+${xp}%</s>`}<s>${glyph('scavenge')}+${sc}</s></div></div>`;
+}
+// What the disconnect banked (the picked *Bar and chips*): the pack as one line of bright chips under the struck Warm
+// cache, lost above and kept below. gains: the Banked rows (run.mjs bank). '' with an empty pack.
+export function keptMarkup(gains) {
+  if (!gains?.length) return '';
+  const ico = (r) => (r.kind === 'credits' ? 'credits' : r.kind === 'code' || r.kind === 'exploit' ? (MATERIALS_BY_NAME[r.label] || 'materials') : 'item');
+  const chip = (r) => `<span${r.rarity ? ` class="r-${r.rarity}"` : ''}>${glyph(ico(r))}${esc(r.kind === 'credits' ? r.qty.replace(/^\+/, '') : r.qty ? `${r.qty}` : r.label)}</span>`;
+  const tip = `Pack\nBanked\nBanked with the disconnect: ${gains.map((r) => r.text).join(', ')}.\n▸ It is in your bank now.`;
+  return `<div class="rs kept" title="${esc(tip)}"><div class="rs-undone rs-kept"><span class="k-lead">${glyph('pack')}</span>${gains.map(chip).join('')}</div></div>`;
 }
 // The death recap folded behind one row: what took you out and what you took; open it for the cycles and the hits.
 export function foldMarkup(r, by) {

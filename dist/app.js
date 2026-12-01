@@ -1,7 +1,7 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
 import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
-import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
+import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
 import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, wordAbility, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
@@ -25,13 +25,13 @@ import { THIN } from './fightmusic.mjs';
 import { createShell } from './shell.mjs';
 import { createScreenFx, screenState, screenFxCommand, SFX, boardFxOf, migrateEffects, levelOf } from './screenfx.mjs';
 import { play, runSuggestions, nextActions, currentLocation, signalNow, crewWander } from './run.mjs';
-import { tickNetwork } from './invasion.mjs';
+import { tickNetwork, awayText } from './invasion.mjs';
 import { consortiumOf, alertsOf } from './consortium.mjs';
 import { nextPayIn, boardOpen, storyAt, openContracts, ready } from './mail.mjs';
 import { hubsOf, hubFound, hubTraceOf, FACTIONS } from './factions.mjs';
 import { WARES } from './market.mjs';
 import { logComms, commsOf, unseenAlert, seeAll, markDone, pruneComms } from './comms.mjs';
-import { nextTip, markSeen, settleTips, TOUR, tourDone, skipTour, paceOf, CALM_MS } from './tips.mjs';
+import { nextTip, markSeen, settleTips, TOUR, tourDone, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
 import { createIntro } from './intro.mjs';
 import { coldOpen } from './coldopen.mjs';
 import * as SC from './scenes.mjs';
@@ -49,7 +49,9 @@ import { PICKED as SOUND_STYLE, hasSound } from './abilitysound.mjs';
 import { createAbilityFx, keyFor, tickKey, recipeOf, originOf, idOfName, winningBreak, slowAt, SLOW, levelOf as afxLevel } from './abilityfx.mjs';
 import { tierOf as masteryTier, masteryList, earnedTier } from './mastery.mjs';
 import { plan as dmgPlan, queueAfter, absorbOf, armorFloat, missFloat } from './dmgfx.mjs';
-import { warmLostMarkup, foldMarkup } from './recap.mjs';
+import { warmLostMarkup, keptMarkup, foldMarkup, reconnectTip } from './recap.mjs';
+import { WARM, warmOf, heldOf } from './visit.mjs';
+import { researchRows } from './research.mjs';
 import { createLash, shakeOf, SHAKE } from './lash.mjs';
 import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN } from './chipfx.mjs';
 import { ATTACKS, OWN_PLAN } from './virussound.mjs';
@@ -72,7 +74,7 @@ import { PREVIEW, previewMarkup } from './quest-view.mjs';
 import * as PV from './profile-view.mjs';
 import { channelOf, muted as chanMuted, say as chanSay } from './channel.mjs';
 import { setBanner, setPlan, handleOf } from './profile.mjs';
-import { achById } from './achievements.mjs';
+import { achById, rigNew, sawRig } from './achievements.mjs';
 import { casingLook, decalMarkup, districtOf, propsLook, propMarkup, stickerSpot, stickerAt, propSpot, propAt, placeSticker, placeProp } from './casing.mjs';
 import { promptLabel, cursorOf, bootOf, bootIds, BOOT_LOOKS, lookOpen } from './terminal.mjs';
 import * as HOUSE from './house.mjs';
@@ -91,7 +93,7 @@ import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
 import { humansReady } from './coop.mjs';
 import * as PG from './pager.mjs';
-import { shownCount, tableTip, tableKind } from './table.mjs';
+import { shownCount, tableTip, tableKind, bandOf } from './table.mjs';
 import * as PGV from './pager-view.mjs';
 import * as PI from './pings.mjs';
 import { watchUpdate } from './update.mjs';
@@ -99,7 +101,7 @@ import { noCarrier, NC } from './nocarrier.mjs';
 import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
 import { playRoomFx } from './roomfx.mjs';
-import { playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
+import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
 // The hover tip's state (ttHide and the tips below). Declared up here: the first render, at boot, reads it
 // (holdPopTip on a save that reloads inside a run), and a const below that is still uninitialised then.
 const tt = { el: null, at: null, timer: 0, text: null, out: 0 };
@@ -158,10 +160,14 @@ let dirty = true;
 // The tick (frame) rests when nothing needs it every frame (tickBusy): a slow timer runs it instead, and markDirty(),
 // input, a queued effect or the tab coming back wake it at once. loop: 0 running, 1 a frame asked for, 2 resting on
 // the timer, 3 resting with the tab hidden (nothing runs, as a hidden tab's frames never did).
-let loop = 0, restTimer = 0, awakeUntil = 0;
+let loop = 0, restTimer = 0, awakeUntil = 0, scrolledAt = -1e9;
 const AWAKE_MS = 1000; // after an input, the tick keeps every frame this long (the caret, the pop-ups, the page's answer)
+// A scroll asks the tick for nothing, and while the page scrolls (and this long after) an input's wake keeps no frames:
+// each frame the tick asks for steps the page's CSS animations on the main thread (style, layout, paint) under a
+// scroll the compositor runs on its own.
+const SCROLL_QUIET = 150;
 function wakeTick(input = false) {
-  if (input) awakeUntil = performance.now() + AWAKE_MS;
+  if (input) { const t = performance.now(); awakeUntil = t + AWAKE_MS; if (t - scrolledAt < SCROLL_QUIET) return; } // mid-scroll (a wheel's steps): no frame
   if (loop < 2) return;
   clearTimeout(restTimer);
   loop = 1; last = chipLast = performance.now(); // the clocks count from the wake, as a running tick's would
@@ -1137,18 +1143,26 @@ let barsBefore = null;
 // Events → one consistent signature each (see feel.mjs). Effects fire after the next render.
 // The spoils card: what a won fight gave you, in front of the dead virus.
 let fightFrom = 0; // log serial when the fight started
+let spoilsWarmed = false; // the won room grew the Warm cache
+let spoilsHeld = 0; // the won fight's held XP (the Spark: warmSpark)
+let stakeShown = null; // the fight whose stake (view.mjs stakeIn) has had its arrival
 function showSpoils(events) {
   const el = $('spoils');
   const rows = V.spoilsOf(events);
   const e = campaign.encounter;
   if (!rows.length || !e) return hideSpoils();
+  { const at = rows.findIndex((r) => r.kind === 'held'); rows.splice(at < 0 ? rows.length : at, 0, ...researchRows(e.research)); } // each part researched, its bar filling (the picked *On the card*); the Warm cache's row stays last
   const gained = events.filter((x) => x.type === 'xp').reduce((n, x) => n + x.amount, 0);
   const leveled = events.some((x) => x.type === 'level-up');
   const h = hackerOf(campaign), need = xpToNext(h.level);
   const to = need && h.level < LOADOUT.maxLevel ? Math.min(1, h.xp / need) : 1; // at the cap the bar stays full
   const xp = { level: h.level, from: leveled ? 0 : Math.max(0, (h.xp - gained) / (need || 1)), to };
   const head = { name: e.virus.name, level: e.virus.level, family: FAMILY_NAMES[e.virus.family] || '', cycles: e.cycle, damage: e.metrics.attackDamage, clean: !e.metrics.attackDamage };
+  spoilsHeld = rows.find((r) => r.kind === 'held')?.held || 0; // the Spark counts the strip's held XP up from before it
+  spoilsWarmed = !!e?.warmed; // the room grew the Warm cache (floorplan.mjs roomEnd): the Spark flies on Continue
+  { const h = rows.find((r) => r.kind === 'held'); if (h && spoilsWarmed) h.to = h.n + 1; } // the Warm cache row: the stacks before → after this room (×5→6)
   el.innerHTML = V.spoilsMarkup(head, rows, xp, ended === 'rooms' ? (FP.goesOffline(campaign) ? 'Jack out' : 'Back to the server') : ended === 'run' && campaign.run ? 'Back to the run' : 'Back to the map');
+  if (!tipSeen(campaign, 'rested')) el.querySelector('.x-li.k-rested')?.classList.add('first'); // the first kill Rested pays: its line lit teal, wick names it (tips.mjs rested)
   el.hidden = false;
   // Each line lands with a small tick; names decode from noise first.
   const motion = campaign.settings.motion !== false;
@@ -1181,10 +1195,75 @@ function leaveFight() {
   const to = ended === 'rooms' || campaign.rooms ? 'rooms' : ended === 'run' && campaign.run ? 'net' : 'map';
   // Mapped with every fight room down: the server goes offline to reboot, and you're jacked out (floorplan.mjs offlineLeft).
   const out = to === 'rooms' && FP.goesOffline(campaign);
-  const swap = () => { ended = null; go(to); if (out) setTimeout(() => { if (FP.goesOffline(campaign) && !active(campaign)) { roomsDone(FP.jackOut(campaign, `${campaign.rooms.name} goes offline to reboot.`)); } }, dialFx() ? 600 : 0); };
+  // The *Spark* (r8-warm-stack): a won room's new Warm stack lifts off the card's head and flies into the strip's ladder.
+  const head = $('spoils')?.querySelector('.sp-head')?.getBoundingClientRect();
+  const cut = module === 'combat' && canMove() && fxLevel() !== 'minimal';
+  const spark = to === 'rooms' && !out && spoilsWarmed && head?.width ? { from: head, n: warmOf(campaign), held: heldOf(campaign), add: spoilsHeld } : null;
+  const swap = () => { ended = null; go(to); if (spark && canMove()) warmSpark(spark, cut ? CUT.open + CUT.openFor - CUT.swap : 40); if (out) setTimeout(() => { if (FP.goesOffline(campaign) && !active(campaign)) { roomsDone(FP.jackOut(campaign, `${campaign.rooms.name} goes offline to reboot.`)); } }, dialFx() ? 600 : 0); };
   if (module !== 'combat' || !canMove() || fxLevel() === 'minimal') return swap();
   const at = campaign.rooms?.at;
   playCut($('app'), [$('workspace'), document.querySelector('.command-dock')], swap, () => (at && to === 'rooms' ? [...$('page-view').querySelectorAll(`[data-room="${CSS.escape(at)}"]`)].find((c) => c.getBoundingClientRect().width) : null));
+}
+// The Warm cache's XP a jack out paid (floorplan.mjs jackOut: warmPaid), as Banked's lead: the bar filling, the ladder.
+function warmPaid(events) {
+  const x = events.find((e) => e.type === 'xp' && e.warmPaid != null);
+  if (!x) return '';
+  const h = hackerOf(campaign), need = xpToNext(h.level), up = events.some((e) => e.type === 'level-up');
+  const to = need && h.level < LOADOUT.maxLevel ? Math.min(1, h.xp / need) : 1;
+  return V.warmPaidLead({ level: h.level, from: up ? 0 : Math.max(0, (h.xp - x.amount) / (need || 1)), to, up }, x.warmPaid, x.amount);
+}
+// What an achievement brought (the picked *Delivered*): each reward chip on its Log line flies to the Rig tab, which counts
+// it in (New); New plays once they're in. Without the line on screen (a phone, Comms shut): the count, no flight.
+let getsFlying = 0;
+function deliverGets(e) {
+  const tab = document.querySelector('.modules [data-module="rig"]');
+  const chips = [...document.querySelectorAll('.pings .ul-get')].slice(-e.gets.length);
+  if (!tab || !chips.length || !canMove() || !chips[0].getBoundingClientRect().width) { rigCount(); return; }
+  const t = tab.getBoundingClientRect(), base = rigNew(campaign) - chips.length;
+  getsFlying++; setTimeout(() => { getsFlying--; }, chips.length * 220 + 760);
+  chips.forEach((c, i) => setTimeout(() => {
+    const r = c.getBoundingClientRect(), f = document.createElement('div'); f.className = 'ul-fly'; f.innerHTML = c.outerHTML;
+    f.style.transform = `translate(${r.left}px, ${r.top}px)`; document.body.append(f);
+    const dx = t.left + t.width / 2 - r.left - r.width / 2, dy = t.top + t.height / 2 - r.top - r.height / 2;
+    const a = f.animate([{ transform: `translate(${r.left}px, ${r.top}px)`, opacity: 1 }, { transform: `translate(${r.left + dx * 0.4}px, ${r.top + dy * 0.4 - 30}px) scale(1.1)`, opacity: 1, offset: 0.4 }, { transform: `translate(${r.left + dx}px, ${r.top + dy}px) scale(.4)`, opacity: 0 }], { duration: 700, easing: 'ease-in-out', fill: 'both' });
+    a.finished.then(() => { f.remove(); rigCount(base + i + 1); }, () => f.remove());
+  }, i * 220));
+  setTimeout(() => feel.say('fresh'), chips.length * 220 + 600);
+}
+// The Rig tab's New count (achievements.mjs rigNew): up to n of what just landed counted in, as each arrives.
+function rigCount(n = Infinity) {
+  const tab = document.querySelector('.modules [data-module="rig"]');
+  if (!tab) return;
+  const all = rigNew(campaign), k = Math.min(all, n);
+  let c = tab.querySelector('.rig-new'); if (!c) { c = document.createElement('span'); c.className = 'count new rig-new'; tab.append(c); }
+  c.hidden = !k; c.textContent = k; c.title = `${k} new`;
+}
+// The Spark's flight: the strip shows the numbers from before the room until the rung lands (640 ms), then the rung grows
+// in, the numbers count up, the box flares once and Bonus plays. Transform and opacity only; nothing runs once it lands.
+function warmSpark(sp, wait) {
+  const box = $('page-view')?.querySelector('.fp-warm');
+  if (!box) return;
+  const pct = (n) => Math.round(WARM.xp * 100 * n), lad = box.querySelector('.fp-ladder'), rung = lad?.children[sp.n - 1];
+  const put = (sel, v) => { const e = box.querySelector(sel); if (e) e.textContent = v.toLocaleString('en-US'); };
+  const before = Math.max(0, sp.held - sp.add);
+  rung?.classList.remove('on'); put('.w-pn', pct(sp.n - 1)); put('.w-sn', WARM.scavenge * (sp.n - 1)); put('.w-hn', before);
+  setTimeout(() => {
+    if (!box.isConnected) return;
+    const to = (rung?.getBoundingClientRect().width ? rung : box).getBoundingClientRect(), a = sp.from;
+    const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = to.left + to.width / 2, y1 = to.top + to.height / 2;
+    const at = (x, y, k) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`;
+    const f = document.createElement('i'); f.className = 'x-spark'; document.body.append(f);
+    const fl = f.animate([{ transform: at(x0, y0, 0.9), opacity: 0 }, { transform: at(x0 + (x1 - x0) * 0.2, Math.min(y0, y1) - 60, 1.05), opacity: 1, offset: 0.3 }, { transform: at(x1, y1, 0.85), opacity: 1, offset: 0.9 }, { transform: at(x1, y1, 0.5), opacity: 0 }], { duration: 640, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' });
+    fl.finished.then(() => f.remove(), () => f.remove());
+    setTimeout(() => {
+      if (!box.isConnected) return;
+      if (rung) { rung.classList.add('on'); rung.animate([{ transform: 'scaleY(0)', opacity: 0.3 }, { transform: 'scaleY(1.25)', opacity: 1, offset: 0.7 }, { transform: 'scaleY(1)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
+      const count = (sel, a, b, ms, steps) => { for (let i = 1; i <= steps; i++) setTimeout(() => put(sel, Math.round(a + ((b - a) * i) / steps)), (ms * i) / steps); };
+      count('.w-pn', pct(sp.n - 1), pct(sp.n), 200, 1); count('.w-sn', WARM.scavenge * (sp.n - 1), WARM.scavenge * sp.n, 200, 1); count('.w-hn', before, sp.held, 520, 8);
+      box.classList.add('x-flare'); setTimeout(() => box.classList.remove('x-flare'), 800); // the designer's flare: the box rings as it lands
+      feel.say('bonus');
+    }, 640);
+  }, wait);
 }
 // ---------- the rooms playtest (floorplan.mjs) ----------
 // A button on the rooms page: a move on the map, or the room's verb. A fight starts paused on the Fight page.
@@ -1358,7 +1437,7 @@ function rowVoice(el, node, at, plain) {
   setTimeout(() => {
     if (el.hidden) return;
     if (item) feel.add('drop', null, null, { rarity: r });
-    else feel.add(/k-daemon/.test(k) ? 'caught' : /k-blueprint/.test(k) ? 'pack' : /k-mastery/.test(k) ? 'fresh' : plain, null); // an ability's next tier: New
+    else feel.add(/k-daemon/.test(k) ? 'caught' : /k-blueprint/.test(k) ? 'pack' : /k-mastery/.test(k) ? 'fresh' : /k-held/.test(k) ? 'bonus' : plain, null); // an ability's next tier: New; the Warm cache's held XP: Bonus
   }, Math.max(0, at - (item ? DROP[r].lead * 1000 : 0)));
 }
 // Rewards land in one place: a centred card (a toast for small things). A card already up queues the next.
@@ -1399,22 +1478,25 @@ function lossCard(e) {
   const max = maxSignal(campaign), need = Math.ceil(max * CONFIG.zone.minSignal), t0 = Date.now();
   // One clock: you can go back once both the reconnect wait and your Integrity allow it, so the later of the two. A
   // restore (the card's button) cuts the second at once.
-  const waitNow = () => { const sig = signalNow(campaign); return Math.max((e.relockMs || 0) - (Date.now() - t0), sig < need ? ((need - sig) / (CONFIG.signalRest * max)) * 60000 : 0); };
+  const waits = () => { const sig = signalNow(campaign); return [Math.max(0, (e.relockMs || 0) - (Date.now() - t0)), sig < need ? ((need - sig) / (CONFIG.signalRest * max)) * 60000 : 0]; };
+  const waitNow = () => Math.max(...waits());
+  // Its tooltip names the wait that holds you (recap.mjs reconnectTip).
+  const tipNow = () => { const [server, rest] = waits(); return reconnectTip(server, rest, need, clock); };
   const fold = foldMarkup(e.recap, e.by);
   const rows = fold ? [] : [{ kind: 'lost', label: e.by ? `Taken out by ${e.by}` : (e.reason || 'Integrity lost'), qty: '', text: 'Integrity lost' }];
   const wait = waitNow();
-  if (wait > 0) rows.push({ kind: 'time', label: 'Reconnection possible in', qty: clock(wait), text: `Reconnection possible in ${clock(wait)}` });
+  if (wait > 0) rows.push({ kind: 'time', label: 'Reconnection possible in', qty: clock(wait), text: `Reconnection possible in ${clock(wait)}`, title: tipNow() });
   // Restore: credits for Integrity now (combat.mjs topUp), while you're short of what a connect needs.
   const cost = () => topUpCost(campaign), short = () => signalNow(campaign) < need && cost() > 0 && campaign.server.credits > 0;
   const buy = short() ? `<button type="button" class="btn sp-topup" data-command="restore" title="Restore: Rebuilds your server's Integrity now, for credits. Resting rebuilds it for free.">Restore ${glyph('credits')}<b>${cost()}</b></button>` : '';
-  showGain('No carrier', e.where || '', rows, false, warmLostMarkup(e) + fold + buy);
+  showGain('No carrier', e.where || '', rows, false, warmLostMarkup(e) + keptMarkup(e.banked) + fold + buy); // lost above, kept below (the picked *Bar and chips*)
   $('gain').classList.add('loss');
   // The clock counts down while the card is up, and stops with it; a restore redraws it and the button.
   const cell = $('gain').querySelector('.sp-row.k-time .sp-qty'), btn = $('gain').querySelector('.sp-topup');
   if (!cell && !btn) return;
   const tick = setInterval(() => {
     if ($('gain').hidden || !(cell || btn).isConnected) return clearInterval(tick);
-    if (cell) cell.textContent = clock(waitNow());
+    if (cell) { cell.textContent = clock(waitNow()); const row = cell.closest('.sp-row'), tip = tipNow(); if (row.dataset.tt != null) row.dataset.tt = tip; else if (row.title !== tip) row.title = tip; } // the hover moves a title to data-tt
     if (btn) { btn.hidden = !short(); btn.querySelector('b').textContent = cost(); }
   }, 250);
 }
@@ -1622,6 +1704,7 @@ function react(events) {
       case 'drop': if (!won) { if (e.daemon) feel.add('caught', null); else feel.add('drop', null, null, { rarity: e.set ? 'set' : e.rarity || e.item?.rarity }); } if (['tuned', 'custom', 'zeroday'].includes(e.rarity) && !active(campaign) && !won && !ended) rewardCard('Found', e, [e], true); break; // a breach shows its own pack
       case 'miss': { const mf = missFloat(e); feel.add(mf.sign, e.target ? row(e.target) : '.bnow', mf.text); break; }
       case 'evaded': feel.add('evade', MINE, 'EVADED', { floatAt: BAR, home: 'bar' }); break;
+      case 'overflow-clear': feel.add('ack', null); break; // the block lifts: Connect lights (overflowMeter)
       case 'gear': feel.add(e.gains?.length ? 'pack' : 'ack', null); if (e.gains?.length) showGain('Deconstructed', e.name || '', e.gains, false); break;
       case 'code': if (!won && !hush) feel.add('pack', null); break;
       case 'service': feel.add('ack', null); break;
@@ -1631,7 +1714,7 @@ function react(events) {
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch)
-      case 'jacked-out': feel.add('hangup', null); if (e.gains?.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => showGain('Banked', name, e.gains, false)), 350); } break;
+      case 'jacked-out': { feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); if (e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, [...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
       case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
@@ -1701,7 +1784,8 @@ function react(events) {
       case 'intrusion': feel.add('hurt', null); break;
       // Mail: contracts and the Halcyon retainer.
       // Mail, the board, contracts ready, the retainer and flags go to the pager (see pagerReact).
-      case 'contract-done': feel.add('coins', null); showGain('Contract delivered', e.name || '', e.gains || [], false); break;
+      case 'contract-done': feel.add('coins', null); { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Contract delivered', e.name || '', reps.length ? [...(e.gains || []).filter((r) => r.kind !== 'rep'), ...reps] : e.gains || [], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // every faction it moved (the picked *Rows*); a tier up: New
+      case 'supply': feel.add('paid', null); { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Supply order filled', FACTIONS[e.faction]?.short || '', [{ label: `${e.n} ${e.name}`, qty: '', kind: 'found', text: `${e.n} ${e.name}` }, { label: 'Credits', qty: `+${e.credits}`, kind: 'credits', text: `${e.credits} credits` }, ...reps], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // the same card as a contract's
       // Threads (threads.mjs): found, a step on, a temporary server raised or dark, the end, the reward taken.
       case 'thread-talk': feel.add('news', null); break;
       case 'thread-start': feel.add('fresh', null); break;
@@ -1717,14 +1801,15 @@ function react(events) {
       case 'standing-down': feel.add('nope', null); break;
       case 'contract-taken': feel.add('ack', null); notice(e.message); break;
       // The rest of the sound map (docs/sound-map.md): what was silent, in its meaning's voice.
-      case 'achievement': if (e.achievements?.length) { feel.add('achievement', null, null, { points: Math.max(...e.achievements.map((id) => achById(id)?.pts || 5)) }); if (e.titles?.length) { feel.beat(delay(e) + 1600); feel.add('news', null); } } break; // a title is news once its achievement has rung
+      case 'achievement': if (e.gets?.length) setTimeout(() => deliverGets(e), 700); if (e.achievements?.length) { feel.add('achievement', null, null, { points: Math.max(...e.achievements.map((id) => achById(id)?.pts || 5)) }); if (e.titles?.length) { feel.beat(delay(e) + 1600); feel.add('news', null); } } break; // a title is news once its achievement has rung
       case 'journal': feel.add('news', null); break;
       case 'house': feel.add('fresh', null); break;
       case 'info': if (e.house && !/put away/.test(e.message)) feel.add('ack', null); else if (e.runner && 'fee' in e) feel.add('fresh', null); break; // a piece set down; a runner hired
       case 'daemon-set': feel.add('ack', null); break;
       case 'transfer-out': feel.add('ack', null); break; // the order took; what it buys comes when it lands
+      case 'back': { const rows = V.backRows(e, events.filter((x) => x.type === 'transfer-in')); if (rows.length) { showGain(`Back · ${awayText(e.away || 0)}`, '', rows, false); if (e.credits) feel.say('coins', null, 260 + 110); } break; } // back from away (the picked *Card*): Continue clears it
       case 'transfer-in': feel.add(/ credits for /.test(e.message) ? 'paid' : 'pack', null); break; // a sale's credits land, or the goods
-      case 'supply': case 'retainer': feel.add('paid', null); break;
+      case 'retainer': feel.add('paid', null); break;
       case 'ticker': feel.add('news', null); break;
       case 'table-cancel': feel.add('hangup', null, null, { voice: 'cancel-round' }); break;
       case 'site': if (e.phase === 'up') feel.add('news', null); else if (e.phase === 'won') { if (won) feel.beat(delay(e) + 1200); feel.add('pack', null); } break; // a site settles a beat after the win
@@ -1761,6 +1846,7 @@ function react(events) {
         feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; hideTip(false); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
         lossHold = true;
         noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) });
+        e.banked ||= events.find((x) => x.type === 'info' && x.gains?.length && /^Banked: /.test(x.message || ''))?.gains || null; // what the pack banked: No carrier's kept line
         break;
     }
     if (e.type === 'located') { notice(e.message); mapSel = e.location; }
@@ -1784,7 +1870,7 @@ function react(events) {
   pagerReact(events);
   shell.react(events);
   // XP earned away from a fight (a vault, a sweep, a dead drop, a decode): a quick card.
-  const carded = events.some((e) => ['takeover', 'root', 'streak', 'contract-done', 'bought', 'harvester', 'service-done'].includes(e.type));
+  const carded = events.some((e) => ['takeover', 'root', 'streak', 'contract-done', 'bought', 'harvester', 'service-done', 'jacked-out'].includes(e.type)); // a jack out's Warm cache XP leads Banked, no toast
   const xpOut = !won && !ended && !active(campaign) && !carded && events.filter((e) => e.type === 'xp');
   if (campaign.rooms) roomsSay(events); // the rooms playtest has no tty: what happens on the server goes up as a notice
   if (xpOut?.length) {
@@ -2226,10 +2312,13 @@ function openHub(f) {
   hubLines = [...(f === POST.id ? postBanner(campaign) : V.hubBanner(campaign, f)).slice(0, -1), menuLine];
   go('hub');
 }
-function closeHub() { hubOpen = false; hubWin = null; V.setOrder(null); if (module === 'hub') go('map'); else markDirty(); }
+// Closing a hub's Shop: what a new rep tier opened there is seen (factions.mjs tierNew).
+function shopSeen() { if (campaign.tierNew?.[hubSel] != null) { delete campaign.tierNew[hubSel]; save(); } }
+function closeHub() { if (hubWin === 'shop') shopSeen(); hubOpen = false; hubWin = null; V.setOrder(null); if (module === 'hub') go('map'); else markDirty(); }
 function hubEcho(text) { hubLines.push({ cls: 'you', html: V.esc(text) }); }
 // A menu pick opens its window; it isn't echoed into the session (the menu already says what it is).
 function pickHub(key) {
+  if (hubWin === 'shop' && key !== 'shop') shopSeen();
   hubWin = key || null; V.setOrder(null); feel.key('click'); markDirty();
 }
 // The market's order ticket: which ware, Sell or Buy, how many (the slider). Dragging updates the
@@ -2420,6 +2509,7 @@ function put(id, html) {
   const open = [...el.querySelectorAll('details')].map((d) => d.open); // re-renders keep what you opened
   const kept = new Map([...el.querySelectorAll('[data-keep]')].map((k) => [k.dataset.keep, k.scrollTop])); // and where you scrolled
   el.innerHTML = html;
+  if (ofShown) holdConnects(el); // the overflow holds Connect (overflowMeter)
   el.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
   for (const k of el.querySelectorAll('[data-keep]')) if (kept.get(k.dataset.keep)) k.scrollTop = kept.get(k.dataset.keep);
 }
@@ -2461,7 +2551,7 @@ function renderMeters() {
   const xpNeed = V.xpNeeded(h.level), rested = top ? 0 : Math.floor(campaign.rested || 0), rb = $('who-rest');
   rb.hidden = !rested;
   if (rested) { rb.style.left = (h.xp / xpNeed) * 100 + '%'; rb.style.width = (Math.min(rested, xpNeed - h.xp) / xpNeed) * 100 + '%'; }
-  $('whoami').title = top ? (capped.trim() || 'max') : `Level ${h.level}: ${h.xp}/${xpNeed} XP to level ${h.level + 1}.${rested ? ` Rested: kills pay double XP until the band runs out. Time logged off banks it, 5% of a level every 8 hours.\n▸ ${rested} XP rested.` : ''}`;
+  { const w = $('whoami'); if (top) w.title = capped.trim() || 'max'; else w.removeAttribute('title'); w.toggleAttribute('data-mix', !top); } // below the cap: the Chip card on hover (levelCard)
   // Integrity: your one health bar (combat.mjs serverMax), the server tower. On a run, the run's own; at home it rests
   // back, with a clock to full (to connecting, while too low for it), and the + pays for the rest now.
   const run = campaign.run, hp = run ? run.integrity : signalNow(campaign), max = run ? run.max : maxSignal(campaign);
@@ -2500,6 +2590,7 @@ function renderMeters() {
   $('stores-panel').hidden = !storesOpen;
   if (storesOpen) put('stores-panel', V.storesMarkup(campaign));
   tableMeter();
+  overflowMeter();
   const s = shown();
   // Fight and Run tabs appear only while there is a fight or a run.
   $('tab-combat').hidden = !active(campaign);
@@ -2533,6 +2624,8 @@ function renderMeters() {
     el.textContent = n;
     el.title = `${n} new`;
   }
+  if (module === 'rig') sawRig(campaign, rigTab); // the tab you're on: seen
+  if (!getsFlying) rigCount(); // the Rig's New count (achievements.mjs rigNew), held while an achievement's rewards fly in
   { const up = V.upgradeCount(campaign) > 0; if ($('up-loadout').hidden === up) $('up-loadout').hidden = !up; } // an upgrade in the stash (view.mjs isUpgrade)
   $('sound').setAttribute('aria-pressed', String(campaign.settings.sound));
   feel.ambience(!!campaign.settings.sound && !coldOn);
@@ -2547,7 +2640,7 @@ function renderMeters() {
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
   feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;
-  $('speed').title = `Speed: ${campaign.settings.speed || 'normal'}. Click for relaxed (12s) / normal (8s) / fast (5s). Rules count cycles, so balance never changes.`;
+  $('speed').title = `Speed: ${campaign.settings.speed || 'normal'}. Click for relaxed (12s) / normal (8s) / fast (5s). A fight plays the same at any speed; the world's clocks run in real time.`;
   casing();
   pagerUi();
   phoneUi();
@@ -2787,6 +2880,7 @@ function render(force = false) {
   renderCrewWin(s, side);
   if (combatLike && hasFight) {
     put('hud', V.hudMarkup(s, { party: !side, preview: aimPreview }) + (F.isPhone() ? V.crewLineMarkup(s) : '')); // a phone: the crew as thin violet lines under your bar
+    { const st = $('hud').querySelector('.stake-in'); if (st && stakeShown !== s.encounter) { stakeShown = s.encounter; if (canMove()) { st.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' }); st.classList.add('ringed'); } } } // the stake arrives with the fight: one fade-in, one ring
     art.wake(); // the virus picture's loop rests between fights (virus-art.mjs)
     phHudCards();
     flyStatuses(s);
@@ -3549,7 +3643,7 @@ document.addEventListener('mouseout', (e) => { if (pktHover && e.target.closest?
 // still, and whatever resumes it (an order, a tip closing, the Fight page coming back, the tab shown, the host's
 // snapshot) comes with an input or markDirty().
 function tickBusy(now) {
-  return dirty || now < awakeUntil || (active(campaign) && !campaign.encounter.paused) || feel.pending() > 0 || attackQueue.length > 0 || attackHeld.length > 0
+  return dirty || (now < awakeUntil && now - scrolledAt > SCROLL_QUIET) || (active(campaign) && !campaign.encounter.paused) || feel.pending() > 0 || attackQueue.length > 0 || attackHeld.length > 0
     || lu.pending() > 0 || !!scanner?.isOpen() || !!coop?.busy();
 }
 function frame(now) {
@@ -3613,7 +3707,8 @@ function frame(now) {
   loop = 2;
   restTimer = setTimeout(() => { if (loop !== 2) return; if (document.hidden) loop = 3; else frame(performance.now()); }, due);
 }
-for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup', 'input', 'wheel', 'touchstart', 'focusin', 'scroll', 'resize']) addEventListener(k, () => wakeTick(true), { capture: true, passive: true });
+for (const k of ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'keyup', 'input', 'wheel', 'touchstart', 'focusin', 'resize']) addEventListener(k, () => wakeTick(true), { capture: true, passive: true });
+addEventListener('scroll', () => { scrolledAt = performance.now(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeTick(true); });
 
 // ---------- co-op (coop-ui.mjs, docs/coop.md) ----------
@@ -3711,7 +3806,7 @@ document.addEventListener('click', (e) => {
   const st = e.target.closest('[data-stab]'); // the Settings page's tabs (Settings, and Dev with ?dev)
   if (st) { systemTab = st.dataset.stab; feel.add('channel', null); markDirty(); return; }
   const rt = e.target.closest('[data-rtab]'); // the Rig page's tabs (view.mjs RIG_TABS)
-  if (rt) { rigTab = rt.dataset.rtab; achUi.focus = null; houseUi = { held: null, hover: null }; feel.add('channel', null); markDirty(); return; }
+  if (rt) { rigTab = rt.dataset.rtab; sawRig(campaign, rigTab); achUi.focus = null; houseUi = { held: null, hover: null }; feel.add('channel', null); markDirty(); return; }
   if (module === 'rig' && rigTab === 'house' && houseClick(e)) return;
   const csec = e.target.closest('[data-cs-sec]'); // a section on Rig → Casing's rail
   if (csec) { casingSec = csec.dataset.csSec; markDirty(); return; }
@@ -4439,12 +4534,62 @@ $('profile').addEventListener('submit', (e) => {
   profileUi();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && profileOn) { profileOn = null; profileUi(); } });
+// The overflow (combat.mjs addItem; the picked *Tray*): its meter on the top bar while it holds anything, and every
+// Connect held with its count (holdConnects, as each page is drawn). Written only when the count moves; when it empties,
+// Connect lights (ringConnects) as the Ack plays ('overflow-clear').
+let ofShown = 0;
+function overflowMeter() {
+  const n = overflowHeld(campaign), el = $('meter-overflow');
+  if (n === ofShown) return;
+  const lift = ofShown && !n;
+  ofShown = n;
+  cache.clear(); // every page draws its Connect again, held or lit
+  el.hidden = !n;
+  if (lift) requestAnimationFrame(ringConnects);
+  if (!n) return;
+  $('overflow-value').textContent = n;
+  el.dataset.ttKind = V.overflowKind(campaign);
+  const tip = V.overflowTip.replace(/\n▸ .*$/, '\n▸ Click to open your stash.');
+  if (el.dataset.tt != null) el.dataset.tt = tip; else el.title = tip;
+}
+$('meter-overflow').addEventListener('click', () => { loadoutTab = 'protocols'; go('loadout'); });
+const TRAY_ICON = '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 9.5h3.2l1 2h4.6l1-2h3.2v4h-13z"/><rect x="5" y="2" width="6" height="5" rx=".8"/><path d="M8 7v2"/></svg>';
+function holdConnects(el) {
+  const tip = `Connect: ${ofShown} ${ofShown === 1 ? 'protocol waits' : 'protocols wait'} in your overflow. You can connect again once it is empty.\n▸ Make room in your stash: scrap a protocol, or Make room.`;
+  for (const b of el.querySelectorAll('button[data-command^="connect "], button[data-rooms="connect"]')) {
+    b.removeAttribute('data-command'); b.removeAttribute('data-rooms'); b.removeAttribute('disabled');
+    b.setAttribute('aria-disabled', 'true'); b.classList.add('of-held');
+    b.title = tip; b.dataset.ttKind = 'Held by your overflow';
+    b.insertAdjacentHTML('beforeend', `<span class="of-badge">${TRAY_ICON}${ofShown}</span>`);
+  }
+}
+// The block lifted: each Connect on the page comes up lit, a ring opening off it once (transform and opacity only).
+function ringConnects() {
+  if (campaign.settings.motion === false) return;
+  for (const b of document.querySelectorAll('#page-view button[data-command^="connect "], #page-view button[data-rooms="connect"]')) {
+    if (b.disabled || !b.offsetWidth) continue;
+    b.animate([{ opacity: 0.4, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    const ring = document.createElement('i'); ring.className = 'of-ring'; b.append(ring);
+    ring.animate([{ opacity: 0.9, transform: 'scale(.9)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 900, easing: 'ease-out' }).onfinish = () => ring.remove();
+  }
+}
 // INIT's table in the header (table.mjs): the count, its tooltip what the band does now. Written only when it moves.
 function tableMeter() {
   const el = $('meter-table'), n = shownCount(campaign), on = isOpen(campaign, 'table');
   if (el.hidden === on) el.hidden = !on; // a new character: from Carrier's schedule page (progression.mjs)
   if (!on || +el.dataset.n === n) return;
   el.dataset.n = n; $('table-value').textContent = `${n}%`; el.dataset.ttKind = `INIT's table · ${tableKind(campaign)}`;
+  // Into a band (the picked *Header word*): its name slides out of the count and stays while the count is in it; on a
+  // phone the meter's label says it. News once a crossing (not on load).
+  const band = bandOf(campaign), was = el.dataset.band;
+  if (band !== was) {
+    el.dataset.band = band;
+    let w = $('table-band'); if (!w) { w = document.createElement('span'); w.id = 'table-band'; w.className = 'band-word'; $('table-value').after(w); }
+    w.hidden = band === 'between'; w.textContent = band === 'between' ? '' : band === 'full' ? 'Full' : 'Clear';
+    const lbl = el.querySelector('.meter-label'); if (lbl) lbl.dataset.band = band === 'between' ? '' : `${w.textContent} band`;
+    if (was != null && band !== 'between') { feel.say('news'); if (canMove()) w.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
+  }
   if (el.dataset.tt == null) el.title = tableTip(); // the hover moves it to data-tt; the rows below change, the line doesn't
   let more = el.querySelector(':scope > template.tt-more');
   if (!more) { more = document.createElement('template'); more.className = 'tt-more'; el.append(more); }
@@ -4610,14 +4755,25 @@ if (BENCH) {
   });
   if (BENCH === 'arena') requestAnimationFrame(() => { panel.querySelector('.ar-pick')?.scrollIntoView({ block: 'nearest' }); panel.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); });
 }
-go(active(campaign) ? 'combat' : campaign.rooms ? 'rooms' : campaign.run ? 'net' : playtest === 'story' ? 'mail' : 'map');
-// No intrusion waits at the gate any more: you go to the rogue server to find fights.
-if (campaign.encounter?.phase === 'alert' && campaign.encounter.mode === 'home' && !campaign.encounter.invader) campaign.encounter = null;
-if (!campaign.roomsPlay) { const done = [...tickNetwork(campaign, Date.now()), ...tickServices(campaign, Date.now())]; if (done.length) { react(done); save(); } } // installs that finished (or Degraded mode that ran out) while you were away
-// A new game has no handle yet (the profile card's empty profile doesn't count: profile.mjs myProfile).
+// A new game has no handle yet (the profile card's empty profile doesn't count: profile.mjs myProfile). The first screen
+// (the AI note and the login, or the power-up) goes up first: the page under it builds once that has painted (about
+// 1.4 s on a phone's CPU), after the power-up's tube has opened (it animates height, which a busy main thread stalls).
 if (!playtest) { if (!campaign.profile?.handle) firstLogin(); else shell.boot(); }
-demoEnd(); // a finished demo opens on its end card
-loop = 1; requestAnimationFrame(frame);
+function openPage() {
+  go(active(campaign) ? 'combat' : campaign.rooms ? 'rooms' : campaign.run ? 'net' : playtest === 'story' ? 'mail' : 'map');
+  // No intrusion waits at the gate any more: you go to the rogue server to find fights.
+  if (campaign.encounter?.phase === 'alert' && campaign.encounter.mode === 'home' && !campaign.encounter.invader) campaign.encounter = null;
+  if (!campaign.roomsPlay) { const done = [...tickNetwork(campaign, Date.now()), ...tickServices(campaign, Date.now())]; if (done.length) { react(done); save(); } } // installs that finished (or Degraded mode that ran out) while you were away
+  demoEnd(); // a finished demo opens on its end card
+  loop = 1; requestAnimationFrame(frame);
+}
+if (introOn || shell.booting) {
+  let opened = false;
+  const open = () => { if (!opened) { opened = true; openPage(); } };
+  const tube = document.querySelector('.poweron .po-flash');
+  if (tube && getComputedStyle(tube).animationName !== 'none') { tube.addEventListener('animationend', () => setTimeout(open), { once: true }); setTimeout(open, 1500); } // the tube's 0.9 s, or at most this long
+  else requestAnimationFrame(() => setTimeout(open)); // after the first screen's paint
+} else openPage();
 window.blackbox = { get state() { return campaign; }, run, places: () => feel.placesNow() }; // places: what the place layer plays (places.mjs)
 
 // Volume sliders: heard live while you drag, saved when you let go.
@@ -4806,7 +4962,7 @@ document.addEventListener('click', (e) => {
   if (!a || e.target.closest('.inv-acts, .silk-out')) return;
   if (a.matches('.silk-tile') || V.stashUi.sel === a.querySelector('[data-silk-sel]')?.dataset.silkSel) { e.stopPropagation(); e.preventDefault(); pdShow(a, true); feel.key('click'); }
 }, true);
-addEventListener('scroll', () => pdPlace(), true);
+{ let asked = false; addEventListener('scroll', () => { if (!pd.id || asked) return; asked = true; requestAnimationFrame(() => { asked = false; pdPlace(); }); }, { capture: true, passive: true }); } // once a frame
 addEventListener('resize', () => (pd.tap ? null : pdHide()));
 
 // ---------- Loadout → Skills and talents, and the Toolkit (skills-view.mjs) ----------
@@ -4970,7 +5126,7 @@ document.addEventListener('pointerout', (e) => {
   if (!tt.at || tt.at.contains(e.relatedTarget)) return;
   if (tt.el && !tt.el.hidden) { clearTimeout(tt.out); const was = tt.at; tt.out = setTimeout(() => tt.at === was && ttHide(), 60); } else ttHide();
 });
-for (const ev of ['pointerdown', 'keydown', 'scroll', 'blur']) addEventListener(ev, ttHide, true);
+for (const ev of ['pointerdown', 'keydown', 'scroll', 'blur']) addEventListener(ev, ttHide, { capture: true, passive: true });
 // Touch has no hover: a tap on a fight's reading (a part's name cell, a tell chip, a gear chip) shows its card for a
 // few seconds. The board redraws on the tap (it targets the part), so the card finds its element again by a selector.
 let ttTap = null, ttTouch = false;
@@ -5067,3 +5223,19 @@ if (playtest === 'fx') import('./abilityfx-playtest.mjs').then(({ mountFxPlaytes
     },
   });
 });
+
+// The Level chip's card (view.mjs xpMixCard, the picked *Chip card*): this level's XP by kind and which kinds' Fresh is
+// ready, under the chip while the pointer is on it. Built on hover only.
+{
+  const who = $('whoami'); let card = null;
+  const hide = () => { card?.remove(); card = null; };
+  who?.addEventListener('pointerenter', (ev) => {
+    if (ev.pointerType === 'touch' || !who.hasAttribute('data-mix')) return;
+    hide(); const r = who.getBoundingClientRect();
+    card = document.createElement('div'); card.className = 'x-card-host'; card.innerHTML = V.xpMixCard(campaign);
+    card.style.transform = `translate(${Math.round(Math.max(8, Math.min(r.left, innerWidth - 316)))}px, ${Math.round(r.bottom + 8)}px)`;
+    document.body.append(card);
+  });
+  who?.addEventListener('pointerleave', hide);
+  who?.addEventListener('click', hide);
+}

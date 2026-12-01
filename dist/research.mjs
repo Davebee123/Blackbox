@@ -67,6 +67,7 @@ export function gainResearch(s, v, p, how) {
   if (was >= RESEARCH.max) return 0;
   const now = Math.min(RESEARCH.max, was + n);
   R[key] = now;
+  if (s.encounter) { const f = ((s.encounter.research ||= {})[key] ||= { name: p.name, from: was, to: was }); f.to = now; } // this fight's, for the won card's rows (view.mjs researchRows)
   const hit = RESEARCH.tiers.filter((t) => was < t && now >= t);
   for (const t of hit) {
     const type = t === TIER.decoded ? 'codex' : t === TIER.mastered ? 'mastered' : 'research';
@@ -75,4 +76,14 @@ export function gainResearch(s, v, p, how) {
     if (s.encounter) contractDid(s, 'decode'); // a Decode contract counts each tier
   }
   return hit.at(-1) || 0;
+}
+
+// The won fight's research, a row a part (the picked *On the card*): its bar filling from before the fight to now, toward
+// its next tier. got: the encounter's research ({ key: { name, from, to } }).
+export function researchRows(got) {
+  return Object.values(got || {}).filter((r) => r.to > r.from).map((r) => {
+    const next = RESEARCH.tiers.find((t) => t > r.to) || RESEARCH.max, what = next === TIER.decoded ? 'decoded' : next === TIER.rule ? 'its rule' : 'mastered';
+    const title = `${r.name}\nResearch\nBreak it +1, cut its move on a tick +1, answer its tell +2. At ${TIER.rule} you learn its rule and answer; at ${TIER.mastered} you master it.\n▸ ${r.to >= RESEARCH.max ? 'Mastered.' : `${r.to} of ${next}: ${next - r.to} to ${what}.`}`;
+    return { label: r.name, qty: `${r.to}/${next}`, kind: 'research', sico: 'research', from: Math.min(100, (r.from / next) * 100), pct: Math.min(100, (r.to / next) * 100), title, text: `${r.name} research ${r.to}/${next}` };
+  });
 }

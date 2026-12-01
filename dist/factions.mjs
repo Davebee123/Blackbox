@@ -73,7 +73,8 @@ export function changeRep(s, f, delta, why, { ripple = true, quiet = false } = {
   delta = s.standing[f] - was; // what actually changed: a capped or floored change ripples only as far as it went
   if (!delta) return;
   const after = repTier(s, f);
-  if (!quiet) emit(s, delta < 0 ? 'rep-down' : 'rep-up', `${why}: ${FACTIONS[f].short} ${delta > 0 ? '+' : ''}${delta} (${rep(s, f)}, ${after.name}).${after.name !== before ? ` ${delta > 0 ? 'Up' : 'Down'} to ${after.name}.` : ''}`, { faction: f, rep: rep(s, f) });
+  if (!quiet) emit(s, delta < 0 ? 'rep-down' : 'rep-up', `${why}: ${FACTIONS[f].short} ${delta > 0 ? '+' : ''}${delta} (${rep(s, f)}, ${after.name}).${after.name !== before ? ` ${delta > 0 ? 'Up' : 'Down'} to ${after.name}.` : ''}`, { faction: f, rep: rep(s, f), from: was, tier: after.i, wasTier: Math.max(0, REP_TIERS.findLastIndex((m) => was >= m)), ripple: !ripple });
+  if (delta > 0 && after.name !== before) (s.tierNew ||= {})[f] = after.i; // what it opened waits at the hub, marked New until you close its Shop (view.mjs shopMarkup)
   if (ripple) rippleRep(s, f, delta);
 }
 

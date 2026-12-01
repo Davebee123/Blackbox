@@ -6,10 +6,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fresh, fireEvent, command, selectEncounter, resolveCycle, finish, addItem, loaded, hackerOf, roomKill, uniqueFrom, guardSetChance, guardSetTable, setDeliver, maxSignal, restore, gearFx, fxHolds, gearStat, damageMultiplier, takeDamage, momentumStacks, setDrop, setDropPool, setChance, bossUniques, hooks, UNIQUES, SAVE_VERSION } from './dist/combat.mjs';
+import { fresh, fireEvent, command, selectEncounter, resolveCycle, finish, addItem, loaded, hackerOf, roomKill, uniqueFrom, guardSetChance, guardSetTable, setDeliver, maxSignal, restore, gearFx, fxHolds, gearStat, damageMultiplier, takeDamage, momentumStacks, setDrop, setDropPool, setChance, bossUniques, hooks, UNIQUES, SAVE_VERSION, oddsPct } from './dist/combat.mjs';
 import { SETS, setOf, isPiece, piecesOf, activeSets, setFx, setCard, greenOf, SET_LOOT, CLASS_SET, SET_HOOKS, setPool, setCredits, BADGE_BEAT, rebaseLevel, rebasedStats } from './dist/sets.mjs';
 import { uniqueItem, seeded, BASES, RARITIES, STATS, baseFor, shownRarity } from './dist/gear.mjs';
-import { itemTipMarkup, collectionSets, collectionMarkup, protocolSlotsCard, protocolStashCard, protocolDetailMarkup, protocolStatsCard, stashUi, rareLine } from './dist/view.mjs';
+import { itemTipMarkup, collectionSets, collectionMarkup, protocolSlotsCard, protocolStashCard, protocolDetailMarkup, protocolStatsCard, stashUi, rareLine, spoilsOf } from './dist/view.mjs';
 import { CARDS } from './dist/events.mjs';
 import { PUZZLE_KINDS } from './dist/puzzles.mjs';
 import { STORY_LENGTH, openContracts, tickMail, ready } from './dist/mail.mjs';
@@ -663,7 +663,7 @@ test('a class set: anyone wears its 2- and 3-piece and the 4-piece\'s base line;
 });
 
 test('Kestrel pieces held from save v45 keep working, as the retuned set', () => {
-  assert.equal(SAVE_VERSION, 68, 'no save bump since v45 for sets (v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a piece reads its bonuses from its unique, and its id and stats are unchanged');
+  assert.equal(SAVE_VERSION, 69, 'no save bump since v45 for sets (v69 the overflow, v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a piece reads its bonuses from its unique, and its id and stats are unchanged');
   const s = at(12);
   const items = wear(s, KESTREL);
   (s.pity ||= {})['set:bouncer'] = 3;
@@ -723,7 +723,10 @@ test('every piece has a source that rolls; a source rolls the pieces you lack fi
     // A vault's next chance names the vault; on a run the piece goes in your pack.
     const v = onRun(at(26)); SET_LOOT.vault.chance = 0;
     setDrop(v, { kind: 'vault', floor: 4 }, 26, "SRV's vault", { pack: true });
-    assert.ok(v.logs.some((l) => /No Cold Storage piece from SRV's vault this time\. The next vault has a \d+% chance\./.test(l.message)));
+    const miss = v.logs.findLast((l) => /No Cold Storage piece from SRV's vault this time\. The next vault has a [\d.]+% chance\./.test(l.message));
+    assert.ok(miss);
+    assert.ok(miss.held.now > 0 && miss.held.now > miss.held.was, `a small chance and its growth show (${miss.held.was}% → ${miss.held.now}%), never 0%`);
+    assert.deepEqual([oddsPct(0.0042), oddsPct(0.0091), oddsPct(0.034), oddsPct(0.25)], [0.42, 0.91, 3.4, 25], 'two figures under 1%, a tenth under 10%');
     SET_LOOT.vault.chance = 2;
     setDrop(v, { kind: 'vault', floor: 4 }, 26, "SRV's vault", { pack: true });
     assert.equal(packPieces(v).length, 1);
@@ -801,7 +804,7 @@ test('a tier set drop comes up three times as often for your own class, pieces y
 });
 
 test('tier pieces held from the floor 3 to 6 version keep their item level and stats, and work as the set', () => {
-  assert.equal(SAVE_VERSION, 68, 'no save bump since v45 for sets (v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a held piece keeps its stats and reads its bonuses from its unique and its set');
+  assert.equal(SAVE_VERSION, 69, 'no save bump since v45 for sets (v69 the overflow, v68 one smooth curve, v67 the disconnect keeps the visit, v66 no away invasions, v65 one Integrity bar, v64 recoveries on found servers, v63 graphics settings, v62 runners, v61 one shop shape, v60 payloads cut, v59 journals, v58 one rep scale, v46 is the subclass pick, v47 components, v48 Indemnity, v49 crafting, v50 specials, v51 the scanner, v52 rivals, v54 the curve lifts every item alike, v55 fills them, v56 refills them on the tiers, v57 the talent tiers): a held piece keeps its stats and reads its bonuses from its unique and its set');
   // A Wrecking Crew found before, at its old levels and bases.
   const OLD = { crowbar: ['exploit-chain', 15, { damage: [15, 19] }], 'det-cord': ['loader', 20, { damage: 9, signal: 40, payload: 4 }], 'hard-hat': ['ghost-shell', 26, { signal: 70, regen: 15, restore: 30 }], 'blast-map': ['implant', 32, { damage: 6, signal: 30 }] };
   const s = as('breaker', 'demolitionist', 32);
@@ -904,4 +907,12 @@ test('rebasing: a set piece beside a newer piece of its set runs at that version
   assert.ok(n(lifted) > n(alone), `${n(alone)} alone, ${n(lifted)} rebased`);
   command(s, 'unload ' + high.id);
   assert.equal(gearStat(s, 'damage'), own, 'alone again: back to its own level');
+});
+
+test('the spoils name when a set\'s XP pays: Long Haul every kill, the LOWLIGHT Kit the kill after a delivery', () => {
+  const rows = spoilsOf([{ id: 1, type: 'set-xp', message: 'Long Haul: +12 XP.', amount: 12, every: true }, { id: 2, type: 'set-xp', message: 'LOWLIGHT Kit (2): +9 XP.', amount: 9 }, { id: 3, type: 'xp', amount: 121, kill: true, message: '+121 XP.' }]);
+  const led = rows.find((r) => r.kind === 'xp').ledger; // the XP row's ledger names each, in the set's colour
+  assert.equal(led.find((l) => l.label === 'Long Haul').sub, 'every kill');
+  assert.equal(led.find((l) => l.label === 'LOWLIGHT Kit').sub, 'after a delivery');
+  assert.deepEqual(led.map((l) => [l.k, l.n]), [['base', 100], ['set', 12], ['set', 9]]);
 });

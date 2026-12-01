@@ -128,13 +128,13 @@ export function tickNetwork(s, now = Date.now()) {
 // Rested (RESTED in data.mjs): safe time away banks a share of the level you're on, up to the cap. Back from half an
 // hour or more, one line says what it banked; the retainer's pay joins it (mail.mjs tickMail, s.backId).
 export const BACK_MS = 30 * 60000;
-const awayText = (ms) => { const t = Math.round(ms / 60000), h = Math.round(ms / 3600000); return t < 60 ? `${t} min` : h < 48 ? `${h} h` : `${Math.floor(h / 24)} d ${h % 24} h`; };
+export const awayText = (ms) => { const t = Math.round(ms / 60000), h = Math.round(ms / 3600000); return t < 60 ? `${t} min` : h < 48 ? `${h} h` : `${Math.floor(h / 24)} d ${h % 24} h`; };
 function rest(s, ms) {
   if (ms <= 0) return;
   const L = hackerLevel(s), cap = restedCap(L), was = s.rested || 0;
   if (was < cap) s.rested = Math.min(cap, was + restedGain(L, ms));
   const got = Math.floor(s.rested || 0) - Math.floor(was);
-  if (ms >= BACK_MS && got > 0) s.backId = emit(s, 'back', `Back after ${awayText(ms)}: Rested +${got} XP.`, { away: ms, rested: got }).id;
+  if (ms >= BACK_MS && got > 0) s.backId = emit(s, 'back', `Back after ${awayText(ms)}: ${got} Rested XP waits to double what your kills earn.`, { away: ms, rested: got }).id;
 }
 // The away clock is gone (SAVE_VERSION). Keyed on the fields it leaves (net.awayNext, an invader's away helper), so it's safe to
 // run twice; a save left with an invader at HOME keeps it, and it chips only on logged-on time.
@@ -163,7 +163,7 @@ function stepInvasion(s, dt) {
   if (holding(s, 'invader', inv.id)) return; // you're on it
   // Left alone long enough, it leaves, unpaid (LEAVE_MS).
   inv.homeFor = (inv.homeFor || 0) + dt;
-  if (inv.homeFor >= LEAVE_MS) { endInvasion(s, `${inv.name} left HOME. Its bounty went with it.`, { lost: true }); return unsabotage(s); }
+  if (inv.homeFor >= LEAVE_MS) { endInvasion(s, `${inv.name} left HOME. Its bounty went with it.`, { lost: true }); breakStreak(s, `${inv.name} left HOME`); return unsabotage(s); } // a leave ends the streak (GAME_RULES.md Streak)
   // The bounty grows while it sits at HOME.
   const base = inv.bounty ?? kindOf(inv).bounty;
   inv.grown = Math.min(base * BOUNTY.cap, (inv.grown || 0) + base * BOUNTY.grow * (dt / 60000));

@@ -119,6 +119,19 @@ export function leavesAt(s, h, t = clockOf(s)) {
   for (const q of queuesOf(seed)) { const x = turnAt(q, t); if (x.h === h) return x.until; }
   return null;
 }
+// A runner on the net now: { left, stay, back } in logged-on ms: when they move on, how long their slot's stay is, and
+// when their turn comes round again (the runner card's Leaves row). null for a hire or one not on the net.
+export function stayOf(s, h, t = clockOf(s)) {
+  const seed = runnerSeed(s);
+  if (!seed || hired(s, h)) return null;
+  for (const q of queuesOf(seed)) {
+    const j = q.handles.indexOf(h); if (j < 0) continue;
+    const k = Math.floor((t + q.at) / q.stay), n = q.handles.length;
+    if (k % n !== j) return null;
+    return { left: (k + 1) * q.stay - q.at - t, stay: q.stay, back: (k + n) * q.stay - q.at - t };
+  }
+  return null;
+}
 export const runnerOf = (s, h) => castOf(s).find((x) => x.handle === h) || null;
 // Anyone from the pool, on the net now or not (a rival, a feud's runner): the same person on this network's seed.
 export const personFor = (s, h) => personOf(runnerSeed(s) || 1, h);

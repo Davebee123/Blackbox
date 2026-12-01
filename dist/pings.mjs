@@ -40,6 +40,7 @@ const sentence = (t) => { const x = t.trim(); return x ? x[0].toUpperCase() + x.
 export function lineOf(s, c) {
   const b = (t) => `<b>${esc(t)}</b>`;
   if (c.kind === 'mail' && c.label === 'Mail') return `Letter from ${b(String(c.from).split(' · ')[0])}.`;
+  if (c.label === 'Achievement' && c.gets?.length) return `${esc(c.text)} <span class="ul-gets">${c.gets.map((g) => `<span class="ul-get">${glyph(g.icon)}${esc(g.label)}</span>`).join('')}</span>`; // what it brought (the picked *Delivered*: they fly to Rig, app.js)
   if (c.kind === 'ready') return `Contract ready: ${b(shortOf(s, c))}.`;
   if (c.kind === 'offer') return `Offer on the board: ${b(shortOf(s, c))}.`;
   if (c.label === 'Invasion' && c.from === 'HOME' && /^Invasion: /.test(c.text)) return marks(esc(first(c.text.replace(/ \(level \d+\)/, ''))));

@@ -230,6 +230,11 @@ test('Phase 4: a hot strain every 4 hours (the same for everyone), first decodes
   assert.ok(STRAINS[hotStrain(a, T)], 'a strain open at your level runs hot');
   assert.equal(hotStrain(a, T), hotStrain(b, T + 1000), 'everyone sees the same one');
   assert.equal(HOT.everyMs, 4 * 3600000);
+  const c = at(12), end = Math.ceil(T / HOT.everyMs) * HOT.everyMs;
+  tickServices(c, end - 2 * 60000);
+  assert.match(c.logs.findLast((e) => e.type === 'hot-strain').message, /lead for the next 2 minutes\.$/, 'one picked near its window\'s end says so');
+  const d = at(12); tickServices(d, end - (3 * 60 + 40) * 60000);
+  assert.match(d.logs.findLast((e) => e.type === 'hot-strain').message, /for the next 3 hours 40 minutes\.$/);
   assert.equal(DECODE_XP, 1, 'a first decode pays one kill (it was two, and paid half the XP of levels 1–5)');
   const { xpToNext } = await import('./dist/data.mjs');
   const r = at(10); r.firewall = { pin: 60, plus: 0, frag: 0, defragUntil: 0 };

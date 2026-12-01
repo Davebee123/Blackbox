@@ -5346,6 +5346,32 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .scrap-all b { font: 600 12px var(--mono); }
 .sa-white { width: 8px; height: 8px; background: var(--r-stock); display: inline-block; }
 .sa-noup { font-style: normal; color: var(--dim); }
+/* The overflow (view.mjs overflowTray; the picked *Tray*): amber, as loot. Its tray over the stash, the top bar's meter,
+   Connect held with its count, a spoils row's OVERFLOW tag, the Banked card's row. Static; the lift is one WAAPI ring. */
+.of-tray { margin: 0 0 12px; padding: 8px 8px 6px; border: 1px dashed rgba(241, 185, 47, 0.55); border-radius: 3px; background: rgba(241, 185, 47, 0.04); }
+.of-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.of-name { display: inline-flex; align-items: center; gap: 8px; font: 600 12px var(--mono); letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); }
+.of-name .glyph { width: 15px; height: 15px; }
+.of-n { color: var(--text); letter-spacing: 0; }
+.of-more { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); letter-spacing: 0; }
+.of-more .glyph { width: 12px; height: 12px; }
+.of-head .of-room { margin-left: auto; border-color: rgba(241, 185, 47, 0.6); color: var(--amber); }
+.of-tile .silk-pick { cursor: help; }
+.of-tile.of-pack { opacity: 0.7; border-style: dashed; }
+.of-cells { display: inline-flex; gap: 2px; vertical-align: middle; }
+.of-cells i { width: 5px; height: 10px; border: 1px solid rgba(241, 185, 47, 0.4); }
+.of-cells i.on { background: var(--amber); border-color: var(--amber); }
+.of-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 0 5px; border: 1px solid rgba(241, 185, 47, 0.55); border-radius: 2px; font: 600 9px/14px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--amber); white-space: nowrap; }
+.of-tag .glyph { width: 11px; height: 11px; }
+.sp-row.k-of .sp-ico { color: var(--amber); }
+.sp-row.k-of .sp-qty { display: inline-flex; align-items: center; gap: 6px; color: var(--amber); }
+.meter-overflow { cursor: pointer; background: none; border: 1px solid transparent; border-radius: 4px; font: inherit; color: var(--amber); }
+.meter-overflow:hover { border-color: var(--amber-soft); }
+.meter-overflow strong, .meter-overflow .bar-ico { color: var(--amber); }
+.btn.of-held { opacity: 1; color: var(--dim); border-color: var(--line-strong); background: transparent; box-shadow: none; cursor: help; display: inline-flex; align-items: center; gap: 8px; }
+.of-badge { display: inline-flex; align-items: center; gap: 3px; color: var(--amber); font: 600 12px var(--mono); }
+.of-badge .glyph { width: 14px; height: 14px; }
+.of-ring { position: absolute; inset: -6px; border: 1px solid var(--amber); border-radius: 4px; pointer-events: none; }
 /* Adware (families.mjs): an Ad's red +N ▸ POP in the Popup's column; the Ad Spawner's beats, muted once capped or over. */
 .intent.adpop { border: 1px solid var(--hot); color: var(--hot); background: var(--hot-soft); }
 .intent.adpop b { color: var(--hot); font-weight: 700; }
@@ -5432,7 +5458,7 @@ input, textarea, [contenteditable], .mbody, .ch-lines, .page-error pre { -webkit
 .k-odds .cxg-bar { position: relative; display: block; width: 72px; height: 6px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-tag); overflow: hidden; }
 .k-odds .cxg-bar b { position: absolute; inset: 0 auto 0 0; display: block; background: var(--odd, var(--amber)); }
 .k-odds .cxg-bar b.was { opacity: 0.45; }
-.k-odds .cxg-bar b.gn { transform-origin: 0 50%; animation: sp-gain 600ms cubic-bezier(.3, .7, .2, 1) both; animation-delay: calc(var(--i, 1) * 110ms + 570ms); }
+.k-odds .cxg-bar b.gn { min-width: 2px; transform-origin: 0 50%; animation: sp-gain 600ms cubic-bezier(.3, .7, .2, 1) both; animation-delay: calc(var(--i, 1) * 110ms + 570ms); }
 .k-odds em { font: 600 12px var(--mono); font-style: normal; color: var(--odd, var(--amber)); min-width: 4ch; text-align: right; }
 @keyframes sp-gain { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* A boss's fall (the picked *Blackout*): its four breakers take its things dark in held steps, one each: its parts, its
