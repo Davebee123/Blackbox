@@ -60,7 +60,20 @@ test('a setting the device can\'t use stays off it; every switch and button has 
   assert.doesNotMatch(desk, /data-toggle="haptics"/, 'no Vibrate on a desktop');
   assert.match(phone, /data-toggle="haptics"/, 'Vibrate on a phone');
   for (const r of [/data-run="casing /, /data-run="window /]) { assert.match(desk, r); assert.doesNotMatch(phone, r); }
-  for (const name of ['Sound', 'Tips']) assert.match(desk, new RegExp(`<label class="set-check[^"]*" title="${name}: `), name);
+  assert.match(desk, /<label class="set-check[^"]*" title="Tips: /, 'Tips');
+  for (const name of ['Master', 'Music', 'Radio']) assert.match(desk, new RegExp(`<div class="vol-row" title="${name}: [^"]+" data-tt-kind="Setting"><label class="set-check vol-sw`), name); // a switch's tip on its slider's row
   for (const name of ['Replay tips', 'Reboot screen', 'Reset game']) assert.match(desk, new RegExp(`title="${name}: [^"]+"[^>]*>${name}<`), name);
   assert.match(desk, /title="Reset game: Wipes your save/);
+});
+
+test('one Sound card: a slider a bus, Master first, each switch on its slider\'s row; Radio its own slider', () => {
+  const s = fresh(), html = systemMarkup(s), card = html.match(/<section class="card vol-card">[\s\S]*?<\/section>/)[0];
+  assert.deepEqual([...card.matchAll(/data-volume="(\w+)"/g)].map((m) => m[1]), ['master', 'music', 'radio', 'ambience', 'places', 'sfx']);
+  for (const [sw, bus] of [['data-toggle="sound"', 'master'], ['data-run="music off"', 'music'], ['data-run="radio off"', 'radio']]) assert.match(card, new RegExp(`${sw}[^]*?data-volume="${bus}"`), bus);
+  const options = html.match(/<section class="card settings-card"><h2>Options[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(options, /data-toggle="sound"|data-run="music |data-run="radio /, 'the switches moved off Options');
+  const snd = readFileSync(new URL('./dist/sound.mjs', import.meta.url), 'utf8'), st = readFileSync(new URL('./dist/soundtrack.mjs', import.meta.url), 'utf8'), app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
+  assert.match(snd, /outputOf\(ctx\)\.gain\.value = OUT_GAIN \* vol\.master \/ 0\.8/, 'the Master on the one output');
+  assert.match(st, /transmission\(ctx, rad,/, 'the chatter on the Radio bus');
+  assert.match(app, /volume: \(\) => V\.volumesOf\(campaign\)\.radio/, "Tune's station on the Radio slider");
 });

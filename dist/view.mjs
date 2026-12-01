@@ -3070,12 +3070,15 @@ function memPips(j) {
 }
 // Volume sliders: music, ambience (radio, rain, the street, the room tone), places (each floor's and hub's loop, a
 // virus family's idle in a fight: places.mjs), effects.
-export const volumesOf = (s) => ({ music: 0.8, ambience: 0.8, places: 0.8, sfx: 0.8, ...(s.settings?.volume || {}) });
+export const volumesOf = (s) => ({ master: 0.8, music: 0.8, radio: 0.8, ambience: 0.8, places: 0.8, sfx: 0.8, ...(s.settings?.volume || {}) });
 function volumeCard(s) {
   const v = volumesOf(s);
-  const row = (id, label, title) => `<label class="vol-row" title="${esc(title)}"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label>`;
-  return `<section class="card vol-card"><h2>Sound</h2>${s.settings.sound ? '' : '<p class="svc-line">Sound is off.</p>'}
-    ${row('music', 'Music', 'The soundtrack')}${row('ambience', 'Ambience', 'Radio chatter, rain, thunder, the street and the room tone')}${row('places', 'Places', 'Each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight. 0 turns them off')}${row('sfx', 'Effects', 'Hits, keys, alerts and everything else the game plays')}</section>`;
+  const on = !!s.settings.sound;
+  // Each bus's row: its switch (Sound, Music, Radio), its name, its slider.
+  const sw = (attr, name, checked, disabled) => `<label class="set-check vol-sw${disabled ? ' off' : ''}"><input type="checkbox" ${attr} ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} aria-label="${name}"></label>`;
+  const row = (id, label, tip, swh = '') => `<div class="vol-row"${tipAttrs(tip, 'Setting')}>${swh || '<span></span>'}<label class="vol-slide"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label></div>`;
+  return `<section class="card vol-card"><h2>Sound</h2>
+    ${row('master', 'Master', 'Master: everything the game plays. Its switch turns all sound on or off.', sw('data-toggle="sound"', 'Sound', on, false))}${row('music', 'Music', 'Music: the soundtrack and the fight themes.', sw(`data-run="music ${s.settings.music === false ? 'on' : 'off'}"`, 'Music', s.settings.music !== false, !on))}${row('radio', 'Radio', 'Radio: stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station. Its switch turns off the stray transmissions.', sw(`data-run="radio ${s.settings.radio === false ? 'on' : 'off'}"`, 'Radio', s.settings.radio !== false, !on))}${row('ambience', 'Ambience', 'Ambience: rain, thunder, the street and the window\'s sounds, and the room tone.')}${row('places', 'Places', 'Places: each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight.\n▸ 0 turns them off.')}${row('sfx', 'Effects', 'Effects: hits, keys, alerts and everything else the game plays.')}</section>`;
 }
 
 function paceCard(s) {
@@ -3155,9 +3158,6 @@ function optionsCard(s, phone = false) {
     ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: how long a fight\'s cycle lasts.\n▸ Rules count cycles, so the balance never changes.', kind: 'Setting' })}
     ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: the screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
     <div class="set-checks">
-      ${checkRow('data-toggle="sound"', 'Sound', !!s.settings.sound, { tip: 'Sound: every sound in the game, the music and radio too.', kind: 'Setting' })}
-      ${checkRow(`data-run="music ${s.settings.music === false ? 'on' : 'off'}"`, 'Music', s.settings.music !== false, { tip: 'Music: a track for home, runs and fights.', kind: 'Setting', disabled: !s.settings.sound })}
-      ${checkRow(`data-run="radio ${s.settings.radio === false ? 'on' : 'off'}"`, 'Radio', s.settings.radio !== false, { tip: 'Radio: stray transmissions in the static.', kind: 'Setting', disabled: !s.settings.sound })}
       ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: the phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
       ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false, { tip: 'Tips: wick\'s tips the first time you meet something new.', kind: 'Setting' })}
       ${checkRow(`data-run="channel ${s.settings.channel === false ? 'on' : 'off'}"`, '#net', s.settings.channel !== false, { tip: '#net: the channel\'s latest line over the prompt.', kind: 'Setting' })}
