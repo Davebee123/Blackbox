@@ -680,9 +680,10 @@ function hudMarkup(s) {
   const v = visitOf(s);
   const pack = v ? ''
     : packed.length ? `<span class="fp-stat fp-packstat" title="${esc(`Pack: ${packed.join(', ')}.\nBanks when you jack out. Lost if your Integrity hits 0.`)}"><span class="lbl">Pack</span><b>${packed.length}</b></span>` : '';
-  // An invader at HOME chips this run's Integrity while you're out (invasion.mjs tickNetwork): a quiet mark, its rule in the tooltip.
+  // An invader at HOME chips this run's Integrity while you're out (invasion.mjs tickNetwork): a quiet mark, its rule in the tooltip
+  // (its clock in whole minutes: a text that changes every second redraws the mark and closes its tooltip).
   const inv = R.at && R.world && s.run && s.invasion?.state !== 'travel' ? s.invasion : null;
-  const drain = inv ? `<span class="fp-stat fp-drain" title="${esc(`${inv.name}: Invader at HOME.\nWhile it sits at HOME it chips this run's Integrity, ${chipRate()}% of your max a minute, never below 1. Only you can stop it, from HOME.\n▸ It leaves in ${fmtLeft(leavesIn(inv))}.`)}">${glyph('kill')}<span class="lbl">HOME</span><b>−${chipRate()}%/min</b></span>` : '';
+  const drain = inv ? `<span class="fp-stat fp-drain" title="${esc(`${inv.name}: Invader at HOME.\nWhile it sits at HOME it chips this run's Integrity, ${chipRate()}% of your max a minute, never below 1. Only you can stop it, from HOME.\n▸ It leaves in ${Math.max(1, Math.ceil(leavesIn(inv) / 60000))} min.`)}">${glyph('kill')}<span class="lbl">HOME</span><b>−${chipRate()}%/min</b></span>` : '';
   // Contracts on this server, and how far along each is. The tip draws them as the map's tracker does, a row each.
   const jobs = net(s, 'jobs') || [], tracked = jobs.length ? trackedJobs(s).filter((t) => jobs.some((j) => j.id === t.id)) : [];
   const job = jobs.length ? `<span class="fp-stat fp-jobs${jobs.some((j) => j.ready) ? ' ready' : ''}" title="${esc(`Contract${jobs.length > 1 ? 's' : ''}: On this server.`)}"><template class="tt-more">${contractTipRows(tracked)}</template>${ic('contract')}<span class="lbl">Contract${jobs.length > 1 ? 's' : ''}</span><b>${jobs.length > 1 ? jobs.length : esc(jobs[0].ready ? 'ready' : jobs[0].text.split('.')[0].slice(0, 28))}</b></span>` : '';
