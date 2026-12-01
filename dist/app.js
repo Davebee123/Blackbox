@@ -4538,14 +4538,25 @@ if (BENCH) {
   });
   if (BENCH === 'arena') requestAnimationFrame(() => { panel.querySelector('.ar-pick')?.scrollIntoView({ block: 'nearest' }); panel.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); });
 }
-go(active(campaign) ? 'combat' : campaign.rooms ? 'rooms' : campaign.run ? 'net' : playtest === 'story' ? 'mail' : 'map');
-// No intrusion waits at the gate any more: you go to the rogue server to find fights.
-if (campaign.encounter?.phase === 'alert' && campaign.encounter.mode === 'home' && !campaign.encounter.invader) campaign.encounter = null;
-if (!campaign.roomsPlay) { const done = [...tickNetwork(campaign, Date.now()), ...tickServices(campaign, Date.now())]; if (done.length) { react(done); save(); } } // installs that finished (or Degraded mode that ran out) while you were away
-// A new game has no handle yet (the profile card's empty profile doesn't count: profile.mjs myProfile).
+// A new game has no handle yet (the profile card's empty profile doesn't count: profile.mjs myProfile). The first screen
+// (the AI note and the login, or the power-up) goes up first: the page under it builds once that has painted (about
+// 1.4 s on a phone's CPU), after the power-up's tube has opened (it animates height, which a busy main thread stalls).
 if (!playtest) { if (!campaign.profile?.handle) firstLogin(); else shell.boot(); }
-demoEnd(); // a finished demo opens on its end card
-loop = 1; requestAnimationFrame(frame);
+function openPage() {
+  go(active(campaign) ? 'combat' : campaign.rooms ? 'rooms' : campaign.run ? 'net' : playtest === 'story' ? 'mail' : 'map');
+  // No intrusion waits at the gate any more: you go to the rogue server to find fights.
+  if (campaign.encounter?.phase === 'alert' && campaign.encounter.mode === 'home' && !campaign.encounter.invader) campaign.encounter = null;
+  if (!campaign.roomsPlay) { const done = [...tickNetwork(campaign, Date.now()), ...tickServices(campaign, Date.now())]; if (done.length) { react(done); save(); } } // installs that finished (or Degraded mode that ran out) while you were away
+  demoEnd(); // a finished demo opens on its end card
+  loop = 1; requestAnimationFrame(frame);
+}
+if (introOn || shell.booting) {
+  let opened = false;
+  const open = () => { if (!opened) { opened = true; openPage(); } };
+  const tube = document.querySelector('.poweron .po-flash');
+  if (tube && getComputedStyle(tube).animationName !== 'none') { tube.addEventListener('animationend', () => setTimeout(open), { once: true }); setTimeout(open, 1500); } // the tube's 0.9 s, or at most this long
+  else requestAnimationFrame(() => setTimeout(open)); // after the first screen's paint
+} else openPage();
 window.blackbox = { get state() { return campaign; }, run, places: () => feel.placesNow() }; // places: what the place layer plays (places.mjs)
 
 // Volume sliders: heard live while you drag, saved when you let go.

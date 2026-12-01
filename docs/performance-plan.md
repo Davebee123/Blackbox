@@ -20,8 +20,8 @@ Phone, main thread busy (frames a second), the first audit (2026-11-15) against 
 
 Desktop (1920 × 1080 at 2×, after batch 9): idle pages 37% (the window's city, a canvas), a boss fight 68% (15).
 After the feel-pass fixes (2026-11-30) the Map idles at 37% (23) with the window copied on in pieces.
-A cold load reaches the first screen in about 2.7 s on a phone's CPU (no network), plain files or bundled; bundled
-it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334 and 9 MB.
+A cold load reached the first screen in about 2.7 s on a phone's CPU (no network), plain files or bundled (bundled, 0.7–1.2 s since Next 12);
+bundled it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334 and 9 MB.
 
 **Why, biggest first:**
 
@@ -47,7 +47,7 @@ it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334
 
 | # | What | Helps | Look |
 |---|---|---|---|
-| 12 | **The start.** About 2.7 s on a phone's CPU before the power-on shows, one block of 1.3 s evaluating the bundle; the app's start builds what isn't on screen (`invasion.mjs` 169 ms, `profile.mjs` 143, `collection-log.mjs` 114, `codex.mjs` 93). The Horizon drawn before the script runs (HTML and CSS); pages built and modules loaded on first open. | phones most | none |
+| 12 | **The start.** The first build of the page (`app.js` go, about 1.4 s on a phone's CPU) ran before the first screen went up, under it. Now the AI note and login, or the power-up, go up first; the page builds once that has painted, after the tube's 0.9 s (it animates height). Bundled, cold, no network, the first screen, main → branch, ms: phone first launch 1997, 1974 → 1168, 1048; phone returning 2754, 1998 → 1057, 698; desk first launch 808, 562 → 407, 409; desk returning 553, 600 → 308, 292. The power-up's prompt comes about 1 s sooner; its outline holds about 0.2 s longer from its own start (the warm-up shares the build's time). Still open: about 0.9 s compiling the 3.1 MB script and its modules' top level before any of it; the Horizon drawn in HTML and CSS would show before that. | phones most | landed |
 | 13 | **Scrolling.** The audit's phone scroll never scrolled: a synthesized touch scroll drags in headless Chromium (the Map's numbers were its pan, Settings' a slider's drag); `SCROLL_SRC=mouse` scrolls by wheel. What it found: an input's wake kept the tick asking for every frame mid-scroll (`app.js` wakeTick), and each of those frames steps the page's CSS animations on the main thread. Now a scroll asks the tick for nothing, and an input mid-scroll (150 ms) only extends its wake; the datasheet's placement is once a frame, the scroll listeners passive. Main → branch, main thread ms/s: phone Loadout 454, 477 → 338, 343 (the tick 59 → 11 a second); phone Settings 491, 375, 423, 399 → 427, 414, 443, 394; phone Map pan 828, 868 → 775, 733; desk Loadout 371, 576, 597, 548 → 345, 619, 575, 505; desk Settings 370, 599 → 364, 578. Left: the Map's pan (its viewBox each frame; the ring's pulse a layout) and the animations' style pass a scrolled frame. | both | landed |
 | 14 | **The strike layer** (`virus-art.mjs` `art-out`) stays a full-screen canvas (3840 × 2160 on a desktop, about 33 MB) between strikes: emptied to 0 × 0 a second after its last use (freed every frame it was empty, it was sized again mid-strike: script up 35 ms/s). A playing fight (`?playtest=random&level=20`, keys and targets sent every 300 ms), main → branch, frames a second (canvas ms/s): phone 14.7, 13.7 → 17.6, 15.4 (65, 56 → 44, 51); desk 9.0, 9.3 → 10.6, 11.6, main thread 594, 636 → 668, 624 ms/s. Still open: the desktop's virus picture, 11 ms a draw in a boss fight. | desktops most | landed |
 | 15 | **A queued effect** (`feel.mjs` play) costs 3.4–3.8 ms on a phone, six or seven a second in a fight: profile which. | both | landed |
