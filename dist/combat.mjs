@@ -204,6 +204,8 @@ export const CANTRIP_IDS = ['spike', 'sigint'];
 // Key 1 under your class's own name (SPIKE in data.mjs): a command as you'd see it ("bash pulse" for "spike pulse").
 export const spikeWord = (s) => spikeOf(classOf(s)).word;
 export const spikeName = (s) => spikeOf(classOf(s)).name;
+// The ability a typed word names: key 1's class word (bash, …) is the spike (app.js's taps and outlines compare by it).
+export const wordAbility = (s, w) => (w === spikeWord(s) ? 'spike' : w);
 export const said = (s, text) => (text ? shownTargets(s, String(text).replace(/^spike(?= |$)/, spikeWord(s))) : text);
 // A command as you see it: a packed part (packParts) by its shown name, never its id.
 export const shownKey = (p) => (p.packedAs ? p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : p.id);

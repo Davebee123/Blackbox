@@ -3132,7 +3132,7 @@ A page stays while it's true, an hour at most; the same news again replaces the 
 On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (a
 slider a bus: Master, Music, Radio, Ambience, Places, Effects; Sound's switch on Master's row, Music's and Radio's on
 theirs. Master moves everything at once; Radio carries the stray chatter, LANTERN's broadcasts and Tune's station),
-**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on phones that have it, tips,
+**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on phones that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
 #net) and **Graphics**. Nothing plays before your first
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).

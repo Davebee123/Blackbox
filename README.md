@@ -280,7 +280,7 @@ comment saying what it does.
 | `dist/nocarrier.mjs`, `dist/nocarrier.css` | Losing a fight: static and NO CARRIER, then the reboot and the No carrier card. |
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
-| `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion and sound, its look put up in one batch a frame. |
+| `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion, sound and buzz (one vibration at a time, by rank: `buzzer`), its look put up in one batch a frame (a turn's render, the frame after). |
 | `dist/daemonfx.mjs` | Daemons in violet on the board: a face on each chip and number, a badge by your bar, a streak to what one hits. |
 | `dist/callouts.mjs` | A research tier on the row (the breaking part's name holds and its tag punches in), and a fight's opening read (the playhead's sweep). |
 | `dist/cues.mjs`, `dist/voicekit.mjs` | The picked voices (docs/sound-map.md): one sound per meaning, drops by rarity, the payout, an achievement, the tell's heartbeat, the floor lift and the step, Enter, the Horizon, the loss's static, Reboot and card. `sound.mjs` plays them through the chain on B13's buses at their fitted trims. |

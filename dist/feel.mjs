@@ -147,6 +147,26 @@ const QUIET_VOICES = new Set(['cycle', 'channel']);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// A phone holds one vibration: each call replaces the last. So the signs that buzz together pick one: the highest
+// rank's pattern, and nothing lower replaces it while it plays. The cycle tick buzzes only when nothing else does.
+const BUZZ_RANK = { act: 7, bosswin: 6, lose: 6, win: 5, levelup: 5, break: 4, crit: 3, hurtcrit: 3, hurt: 2, hit: 1, cycle: -1 };
+const buzzLength = (p) => [].concat(p).reduce((a, b) => a + b, 0);
+export function buzzer(vibrate, clock = () => performance.now(), defer = queueMicrotask) {
+  let held = null, pending = null;
+  const commit = () => {
+    const p = pending; pending = null;
+    if (held && clock() < held.until && p.rank < held.rank) return;
+    vibrate(p.pattern);
+    held = { rank: p.rank, until: clock() + buzzLength(p.pattern) };
+  };
+  return (kind, pattern) => {
+    const rank = BUZZ_RANK[kind] ?? 0;
+    if (pending) { if (rank > pending.rank) pending = { rank, pattern }; return; }
+    pending = { rank, pattern };
+    defer(commit);
+  };
+}
+
 export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   let queue = [];
   let muting = false;
@@ -164,9 +184,10 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (!QUIET_VOICES.has(name)) places.duck(); // the place beds dip under every game sound but the faint ones
   }
 
-  function buzz(pattern) {
+  const buzzOne = buzzer((pattern) => { try { navigator.vibrate(pattern); } catch { /* not allowed yet */ } });
+  function buzz(pattern, kind) {
     if (!settings().haptics || !pattern || !navigator.vibrate) return;
-    try { navigator.vibrate(pattern); } catch { /* not allowed yet */ }
+    buzzOne(kind, pattern);
   }
 
   // src (dmgfx.mjs): { kind, icon, label }: the number gets its kind's icon and colour, and says its source.
@@ -274,7 +295,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (shown) shown.push(it);
     else showSoon([it]);
     // mute: its ability's own sound plays in its voice's place (the flash and the buzz stay).
-    if (!detail?.silent) { if (!mute) voice(detail?.voice || sign.voice, detail || sign.opts); buzz(sign.buzz); } // detail.voice: another voice under this look
+    if (!detail?.silent) { if (!mute) voice(detail?.voice || sign.voice, detail || sign.opts); buzz(sign.buzz, kind); } // detail.voice: another voice under this look
   }
 
   return {

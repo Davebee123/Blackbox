@@ -3,7 +3,7 @@ import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, 
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
-import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, BAR_KEYS } from './combat.mjs';
+import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, wordAbility, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
@@ -2086,7 +2086,7 @@ function armedSkill(text) {
   const s = shown();
   if (s !== campaign || !active(s)) return null;
   const [w, k, more] = text.trim().split(/\s+/);
-  const id = w === spikeWord(s) ? 'spike' : w, a = ABILITIES[id];
+  const id = wordAbility(s, w), a = ABILITIES[id];
   if (!a || more !== undefined || ['command', 'schedule'].includes(a.target) || !Object.values(keyMap(s)).includes(id)) return null;
   if (k !== undefined && !(['part', 'attack'].includes(a.target) && suggestions(s, `${w} `).includes(`${w} ${k}`))) return null;
   return id;
@@ -3689,7 +3689,7 @@ document.addEventListener('click', (e) => {
   const ability = e.target.closest('[data-ability]');
   if (ability) { // tap a skill to pick it, tap it again to fire it (no keyboard needed)
     const cur = $('command-input').value.trim(), id = ability.dataset.ability;
-    if (cur.split(' ')[0] === id && !['command', 'schedule'].includes(ABILITIES[id]?.target)) { $('command-input').value = ''; return run(cur); }
+    if (wordAbility(campaign, cur.split(' ')[0]) === id && !['command', 'schedule'].includes(ABILITIES[id]?.target)) { $('command-input').value = ''; return run(cur); }
     prepare(id); return phPicked();
   }
   const target = e.target.closest('[data-target]');
@@ -3697,9 +3697,9 @@ document.addEventListener('click', (e) => {
     const input = $('command-input');
     const [word] = input.value.trim().split(' ');
     // A skill picked: the click fires it at the part. Else the part is picked, for the next skill.
-    if (active(campaign) && ['part', 'attack'].includes(ABILITIES[word]?.target)) { selected = target.dataset.target; input.value = ''; run(`${word} ${partKey(campaign, part(campaign, selected))}`); phPicked(); focusPrompt(); markDirty(); return; }
+    if (active(campaign) && ['part', 'attack'].includes(ABILITIES[wordAbility(campaign, word)]?.target)) { selected = target.dataset.target; input.value = ''; run(`${word} ${partKey(campaign, part(campaign, selected))}`); phPicked(); focusPrompt(); markDirty(); return; }
     selected = selected === target.dataset.target ? null : target.dataset.target;
-    if (selected && ABILITIES[word] && ABILITIES[word].target !== 'none') input.value = `${word} ${partKey(campaign, part(campaign, selected))}`;
+    if (selected && ABILITIES[wordAbility(campaign, word)] && ABILITIES[wordAbility(campaign, word)].target !== 'none') input.value = `${word} ${partKey(campaign, part(campaign, selected))}`;
     focusPrompt();
     markDirty();
     return;
@@ -4019,7 +4019,7 @@ function phHudCards() {
 // The key you've picked (the prompt holds it until a second tap fires it): outlined amber on a phone's tray, which
 // has no You row.
 function phPicked() {
-  const id = F.isPhone() ? $('command-input').value.trim().split(' ')[0] : '';
+  const id = F.isPhone() ? wordAbility(campaign, $('command-input').value.trim().split(' ')[0]) : '';
   for (const k of $('tray').querySelectorAll(':scope > .ability[data-ability]')) k.classList.toggle('ph-picked', !!id && k.dataset.ability === id);
 }
 // The log's latest line over the tray, its side's edge teal or red; a tap opens the whole log in a sheet.
