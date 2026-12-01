@@ -179,7 +179,11 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     if (!out?.isConnected) { out = document.createElement('canvas'); out.id = 'art-out'; out.setAttribute('aria-hidden', 'true'); document.body.appendChild(out); octx = out.getContext('2d'); }
     return octx;
   };
-  const clearOut = () => { flung.length = 0; if (outDirty && out) { octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, out.width, out.height); } outDirty = false; };
+  // Between strikes it holds no pixels (a full-screen canvas is about 33 MB on a 4K desktop): a second after its last
+  // use it is emptied to 0 × 0 (a strike's own gaps keep it), sized again by the next strike.
+  let outUsed = 0;
+  const freeOut = () => { if (out && out.width) { out.width = 0; out.height = 0; } };
+  const clearOut = () => { flung.length = 0; freeOut(); outDirty = false; };
 
   // ---------- building: primitives with normals ----------
   const add = (x, y, z, nx, ny, nz, region, a = 0) => { const l = Math.hypot(nx, ny, nz) || 1; points.push({ x, y, z, nx: nx / l, ny: ny / l, nz: nz / l, region, a }); };
@@ -841,7 +845,8 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
         c.ch = ch;
       }
       o.shadowBlur = 0; o.globalAlpha = 1;
-    }
+      outUsed = now;
+    } else if (now - outUsed > 1000) freeOut();
 
     // Shards: characters thrown off a broken part, falling away.
     if (motion && shards.length) {

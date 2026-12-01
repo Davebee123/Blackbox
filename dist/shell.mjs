@@ -189,9 +189,11 @@ export function createShell({ getState, isOn, canMove, tick, sound, tear }) {
     const c = $('caret');
     if (!input || !c) return;
     const at = input.selectionStart ?? input.value.length;
-    // scrollLeft is a layout read: skipped while the line sits unfocused and unchanged (nothing can scroll it then).
+    // scrollLeft is a layout read: read once the line, its caret, its focus or its width changes, skipped while none has
+    // (nothing else scrolls it).
+    if (caret.on !== input && typeof ResizeObserver === 'function') { caret.on = input; new ResizeObserver(() => { caret.va = null; }).observe(input); }
     const va = input.value + '|' + at, focused = document.activeElement === input;
-    if (!focused && !caret.focused && va === caret.va) return;
+    if (va === caret.va && focused === caret.focused) return;
     caret.va = va; caret.focused = focused;
     const key = va + '|' + input.scrollLeft;
     if (key === caretKey) return;
