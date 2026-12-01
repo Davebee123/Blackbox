@@ -598,9 +598,11 @@ export function playMapped(s) {
   const m = moment(9000);
   const dark = document.createElement('div'); dark.className = 'tsx-dark'; dark.style.opacity = '0'; m.layer.append(dark);
   const ch = probe(m), cw = ch.w, lh = ch.lh;
-  const pane = M.pane, W = Math.max(...TREE.map((l) => l.length)) * cw, H = TREE.length * lh;
-  const bodies = Object.fromEntries(ORDER.filter((id) => id && M.G[id]).map((id) => [id, M.G[id].querySelector('.fp-body')]));
-  const rects = Object.fromEntries(Object.entries(bodies).map(([id, b]) => [id, b.getBoundingClientRect()]));
+  const W = Math.max(...TREE.map((l) => l.length)) * cw, H = TREE.length * lh;
+  const pane = M.pane, inPane = (r) => r.left >= pane.left - 2 && r.right <= pane.right + 2 && r.top >= pane.top - 2 && r.bottom <= pane.bottom + 2; // a stamp never reaches the chrome
+  const all = Object.fromEntries(ORDER.filter((id) => id && M.G[id]).map((id) => [id, M.G[id].querySelector('.fp-body')]));
+  const rects = Object.fromEntries(Object.entries(all).map(([id, b]) => [id, b.getBoundingClientRect()]).filter(([, r]) => inPane(r)));
+  const bodies = Object.fromEntries(Object.keys(rects).map((id) => [id, all[id]]));
   const right = Math.max(...Object.values(rects).map((r) => r.right), pane.left);
   const over = innerWidth <= 700 || pane.right - right < W + 40; // a phone, or no room beside the map: over it
   const x0 = over ? Math.round(pane.left + (pane.width - W) / 2) : Math.round(right + 48), y0 = Math.round(pane.top + Math.max(16, (pane.height - H) / 2));
