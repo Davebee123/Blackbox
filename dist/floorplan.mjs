@@ -52,7 +52,7 @@
 import { openUp, isOpen } from './progression.mjs';
 import { warmUp, warmOf } from './visit.mjs';
 import { CREW } from './crew.mjs';
-import { hooks, emit, warn, active, selectEncounter, encounterVirus, command, maxSignal, hackerOf, hackerLevel, classOf, addItem, stashItem, gainXp, gainCode, xpFor, deedXpFor, rollDrop, fxPct, puzzleUnique } from './combat.mjs';
+import { hooks, emit, warn, active, selectEncounter, encounterVirus, command, maxSignal, hackerOf, hackerLevel, classOf, addItem, takeItem, overflowHeld, stashItem, gainXp, gainCode, xpFor, deedXpFor, rollDrop, fxPct, puzzleUnique } from './combat.mjs';
 import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf, floorFor } from './data.mjs';
 import { botTiers } from './talents.mjs';
 import { clearXp } from './sets.mjs';
@@ -1003,6 +1003,7 @@ export function connect(s) {
   if (!R) return [];
   settle(s);
   if (R.at) { deny(s, `You are already on ${R.name}.`); return out(s, first); }
+  if (overflowHeld(s)) { deny(s, `Your overflow holds ${overflowHeld(s)}. Make room in your stash to connect.`); return out(s, first); } // combat.mjs addItem
   if (now < R.reconnectAt) { deny(s, `${R.name} won't take you back for ${fmtLeft(R.reconnectAt - now)}.`); return out(s, first); }
   if (offlineLeft(R, now)) { deny(s, `${R.name} is offline, rebooting. Back in ${fmtLeft(offlineLeft(R, now))}.`); return out(s, first); }
   const sig = signalNow(s, now);
@@ -1088,7 +1089,7 @@ function disconnected(s, why) {
     if (R.at) goHome(s, R);
     return;
   }
-  for (const id of R.pack) { const it = stashItem(s, id); if (it) { lost.push(itemLabel(it)); for (const r of Object.values(s.gear?.rigs || {})) if (Array.isArray(r)) for (let i = 0; i < r.length; i++) if (r[i] === id) r[i] = null; s.stash = s.stash.filter((x) => x.id !== id); } }
+  for (const id of R.pack) { const it = takeItem(s, id); if (it) lost.push(itemLabel(it)); } // from the stash or the overflow
   R.pack = [];
   keysBack(s);
   R.last = { result: 'lost', why, lost, xp: xpTotal(s) - (R.visit?.xp0 ?? xpTotal(s)), visit: R.visit?.n, ...recap };

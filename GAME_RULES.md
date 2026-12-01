@@ -1652,10 +1652,20 @@ stat the fill, its rarity the colour; uniques flicker now and then; `protocol-gl
 15). `load <id>` puts an item in its slot (a full slot swaps), `unload <id|slot#>`; loadouts change at home only. Each
 class loads its own. One of each unique and each Zero-day a loadout. **An item loads from 3 levels under its own**
 (`CONFIG.gearReq`, `reqLevel`): below that its datasheet says *Requires Level N* in red and Load is off. One already
-loaded stays on. The stash holds 40; a drop into a full stash pushes out your oldest white that no class runs
-(deconstructed), or is deconstructed itself when there's none. The stash's header has **Scrap all whites** (every
+loaded stays on. The stash holds 40. The stash's header has **Scrap all whites** (every
 white no class runs) and **Scrap all not ▲** (sparing uniques, Zero-days, what a class runs and anything above your
 level), each an icon and a count with a two-click confirm (`deconstruct <id> <id>…`).
+
+**The overflow** (`combat.mjs addItem`, `OVERFLOW_CAP`): no drop is ever scrapped on the way in. A drop that finds the
+stash full (or others already waiting) waits in the **overflow**, oldest first: a tray of 10 over the stash; past 10 it
+stays in your pack. Every source goes through it: kills, bosses, set pieces, the pack a jack out banks, vault files,
+contracts and streaks, events, earned pieces, market transfers, the darknet, Residents, the archive. While it holds
+anything, **Connect is off** for every server, SPRAWL-00 too (the run you're on, jacking out and home stay open). Each
+freed stash slot pulls the oldest waiting drop in. **Make room** (`makeroom`, the tray's two-click button) scraps the
+oldest whites no class runs, as many as wait. Its marks: the tray, an amber tray meter on the top bar, Connect held
+with the count (lit again with the Ack when it empties), an OVERFLOW tag on a spoils row whose drop waits or will when
+the pack banks, and an **Overflow n/10** row ending the Banked card. Buying and faction assembly still refuse on a
+full stash.
 
 ### An item: a base, affixes and a rule
 
@@ -2002,7 +2012,7 @@ five slot kinds, so a general set's 2-piece can go beside it.
   Fine Print, Contiguous and Crypter from floor 5's, Domain Admin, Hidden Process and Watertight from floor 6's,
   Catchment and Smash and Grab from floor 7's, Bedrock and the tier sets from floor 8's. Their own source rows (SET_LOOT) wait on the
   planner's clock (docs/floor-items.md).
-- **The LOWLIGHT Badge** comes with wick's last letter at level 22 (Mail), with wick's Old Toolkit rebuilt at your level. The Toolkit can't be deconstructed, and a full stash still takes it.
+- **The LOWLIGHT Badge** comes with wick's last letter at level 22 (Mail), with wick's Old Toolkit rebuilt at your level. The Toolkit can't be deconstructed; a full stash keeps it waiting in the overflow.
 - **The tooltip** reads in WoW's grammar under the piece's effect: its green line (set green once on, grey until then),
   the set's name and count (*Kestrel Clearance (2/3)*), its pieces (??? until found) and each bonus as *(2) Set: …*;
   what the set is for stays off the card (the *For* column above).
@@ -2088,7 +2098,7 @@ level**; every 3 more parts **re-tune** it to your level. The parts are yours wh
 ### Collection log
 
 A new unique, strain trophy, set piece or faction piece adds a *New in collection* row to the reward card, and counts
-even if a full stash breaks it down.
+the moment it drops, in the overflow too.
 
 The **collection log** is the Codex's second tab, **Collection n/N** (`collection.mjs` keeps it, `collection-log.mjs`
 builds it, `collection-view.mjs` draws it: the *Ledger*). Its index: Families, Strains, Guards & ICE, Bosses, Floors and

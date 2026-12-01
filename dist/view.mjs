@@ -67,7 +67,7 @@ import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
 import { chipRate, leavesIn, LEAVE_MS, fighting, fmtLeft, bountyOf, tellOf, quirkLine, labelOf, sendersOf, senderGrade, sendsAt, streakOf, streakMult, STREAK, daemonChance, SCOUTED, KINDS as INV_KINDS, scoutedLine, sendTop } from './invasion.mjs';
-import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
+import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, OVERFLOW_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
 import { heldOf as heldWarm, ladderHtml, WARM } from './visit.mjs';
@@ -75,7 +75,7 @@ const WARM_MAX = WARM.max;
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
 import { fxCooldownOf, hotStrain, HOT, freshCap, freshReady, XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, classTrial, trialCarry, scrapYield, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
-import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
+import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance, overflowHeld, makeRoomPick } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
@@ -1651,7 +1651,7 @@ export function protocolSlotsCard(s) {
 export const protocolStatsCard = (s) => `<section class="card silk-statcard"><h2>Stats</h2>${setBonusCard(s)}${statSheet(s, 'hacker')}</section>`;
 export function protocolStashCard(s) {
   const p = protocolsParts(s);
-  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${overflowTray(s, p.busy)}${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
 }
 // The stash's bulk scraps, each an icon and a count with the page's two-click confirm (data-confirm, app.js): every white
 // no class runs, and every protocol that isn't ▲ (no unique or Zero-day, nothing a class runs, nothing above your level).
@@ -1669,7 +1669,27 @@ function scrapAllButtons(s, p) {
   const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(list.length ? `${tip}\n▸ ${list.length} ${list.length === 1 ? 'protocol' : 'protocols'}.` : tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${list.length ? scrapYieldChips(list) : ''}${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
   return `<span class="scrap-alls">${btn(whites, '<i class="sa-white" aria-hidden="true"></i>', 'Scrap all whites\nDeconstructs every white in the stash that no class runs.', 'Scrap all whites')}${btn(notUp, '<i class="sa-noup" aria-hidden="true">△</i>', 'Scrap all not ▲\nDeconstructs every protocol that isn’t an upgrade.\nSpares uniques, Zero-days, what a class runs, and anything above your level.', 'Scrap all not upgrades')}</span>`;
 }
-export const protocolGearMarkup = (s) => protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
+// The overflow (combat.mjs addItem; the picked *Tray*): drops that found the stash full, over it, with their cells and
+// Make room (two clicks: the oldest whites no class runs, as many as wait). Past OVERFLOW_CAP they're held in your pack.
+const ofCells = (n) => `<span class="of-cells" aria-hidden="true">${Array.from({ length: OVERFLOW_CAP }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+export const overflowKind = (s) => { const n = overflowHeld(s), held = Math.max(0, n - OVERFLOW_CAP); return `${Math.min(n, OVERFLOW_CAP)} of ${OVERFLOW_CAP}${held ? ` · ${held} held in your pack` : ''}`; };
+export const overflowTip = 'Overflow: Drops that find your stash full wait here, oldest first. You can connect again once it is empty.\n▸ Make room in your stash: scrap a protocol, or Make room.';
+export function overflowTray(s, busy = active(s) || !!s.run) {
+  const o = s.overflow || [];
+  if (!o.length) return '';
+  const n = Math.min(o.length, OVERFLOW_CAP), held = o.length - n, pick = makeRoomPick(s), k = pick.length;
+  const roomTip = k ? `Make room: Scraps the ${k === 1 ? 'oldest white' : `${k} oldest whites`} no class runs: ${pick.map(itemLabel).join(', ')}.\n▸ Click twice.` : 'Make room: Every white is loaded. Deconstruct something else to make room.';
+  const room = `<button type="button" class="inv-btn scrap-all of-room" data-command="makeroom" data-confirm="Scrap ${k}?" ${busy || !k ? 'disabled' : ''} data-tt-kind="${k} ${k === 1 ? 'white' : 'whites'}" title="${esc(roomTip)}" aria-label="Make room: scrap ${k}">${k ? scrapYieldChips(pick) : ''}${glyph('scrap')}<i class="sa-white" aria-hidden="true"></i><b>${k}</b></button>`;
+  const tile = (it, i) => {
+    const top = Object.entries(it.stats || {}).filter(([key]) => STATS[key]).sort(([a, x], [b, y]) => Math.abs(y) / STATS[b].base - Math.abs(x) / STATS[a].base).slice(0, 3);
+    const tip = `${itemLabel(it)}: ${statLine(it.stats)}.\n▸ ${i < OVERFLOW_CAP ? 'It moves into your stash when a slot frees.' : 'Held in your pack: it moves in after the tray.'}`;
+    return `<li class="silk-tile ${rarityClass(it)} of-tile${i < OVERFLOW_CAP ? '' : ' of-pack'}" title="${esc(tip)}" data-tt-kind="${esc(`${it.unique && setOf(it.unique) ? 'Set piece' : RARITIES[shownRarity(it)]?.name || 'Protocol'} · ${i < OVERFLOW_CAP ? 'in your overflow' : 'held in your pack'}`)}"><span class="silk-pick">${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${esc(itemLabel(it))}</b><span class="silk-sts">${top.map(([key, v]) => `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(key)}<b>${v < 0 ? '−' : '+'}${fmtStat(key, Math.abs(v))}</b></span>`).join('')}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></span></li>`;
+  };
+  return `<div class="of-tray"><div class="of-head"><span class="of-name" title="${esc(overflowTip)}" data-tt-kind="${esc(overflowKind(s))}">${glyph('tray')}<span>Overflow</span><span class="of-n">${n}/${OVERFLOW_CAP}</span>${ofCells(n)}${held ? `<span class="of-more">+${held}${glyph('pack')}</span>` : ''}</span>${room}</div><ul class="silk-tiles">${o.map(tile).join('')}</ul></div>`;
+}
+// The Banked card's last row while the overflow holds anything (app.js): its cells and count.
+export const overflowRows = (s) => (overflowHeld(s) ? [{ label: 'Overflow', qty: `${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}`, qtyHtml: `${ofCells(Math.min(overflowHeld(s), OVERFLOW_CAP))}${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}`, kind: 'of', sub: `Stash ${(s.stash || []).length}/${STASH_CAP}${overflowHeld(s) > OVERFLOW_CAP ? ` · ${overflowHeld(s) - OVERFLOW_CAP} held in your pack` : ''}`, title: overflowTip, text: `Overflow ${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}` }] : []);
+export const protocolGearMarkup = (s) =>protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
 export const protocolsMarkup = (s) => `<div class="page-grid gear-page"><div style="display:grid;gap:12px;align-content:start">${protocolGearMarkup(s)}</div></div>`;
 
 // ---------- costs ----------
@@ -3326,7 +3346,7 @@ export function spoilsOf(events) {
     } else if (e.type === 'drop') {
       const what = e.item ? itemLabel(e.item) : 'Drop';
       const kind = e.item ? 'item' : what === 'Daemon' ? 'daemon' : 'item';
-      add(what, '', kind, { pack: !!e.pack, rarity: e.item ? shownRarity(e.item) : undefined, sub: e.item ? statLine(e.item.stats) : '' });
+      add(what, '', kind, { pack: !!e.pack, rarity: e.item ? shownRarity(e.item) : undefined, sub: e.item ? statLine(e.item.stats) : '', ...(e.over ? { over: true } : {}) }); // over: it waits in the overflow (combat.mjs addItem)
     } else if (e.type === 'lead') {
       // Say where the trace leads: the server that sent this family, an unknown server, or a hub.
       const m = e.message.match(/(\w+) lead \+(\d+)% \((\d+)%\)/), h = e.message.match(/Unknown (\w+) server past ([^:]+): (\d+)%/), f = e.message.match(/(\S+(?: \S+)?) hub trace (\d+)%/);
@@ -3403,10 +3423,13 @@ const SPOIL_ICON = {
   fast: '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
   research: '<circle cx="8" cy="8" r="2"/><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/>', // a part researched (research.mjs researchRows): the eye
   score: '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M5 8.2l2 2 4-4.4"/>', // a puzzle room's board, how it went
+  of: GLYPHS.tray, // the overflow (overflowRows)
 };
+// A drop's OVERFLOW tag on the spoils card: it waits (combat.mjs addItem), or will when the pack banks.
+const OVER_TAG = 'Overflow: Your stash is full. This waits in your overflow, and Connect waits with it.\n▸ Make room at home to keep it.';
 const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
 const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
-const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
+const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.over ? `<span class="of-tag" data-tt-kind="Stash ${STASH_CAP}/${STASH_CAP}" title="${esc(OVER_TAG)}">${glyph('tray')}overflow</span>` : r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${r.qtyHtml ?? esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {

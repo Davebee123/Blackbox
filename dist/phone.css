@@ -30,6 +30,9 @@
 [data-form='phone'] .topbar .meter-table .meter-label { width: 52px; white-space: normal; line-height: 1.15; }
 [data-form='phone'] .topbar .meter-table .bar-ico { display: none; }
 [data-form='phone'] .topbar .meter-stores .meter-label { display: none; }
+[data-form='phone'] .topbar .meter-overflow .meter-label { display: none; } /* the tray and its count; a tap gives the card */
+[data-form='phone'] .topbar .meter-overflow:not([hidden]) + .meter .ph-narrow { display: block; } /* room for it: Credits its coin, as on a 320 px phone */
+[data-form='phone'] .topbar .meter-overflow:not([hidden]) + .meter .ph-narrow + .meter-label { display: none; }
 [data-form='phone'] .topbar .ph-ico { width: 18px; height: 18px; margin: 0; color: var(--amber); }
 [data-form='phone'] .topbar .ph-narrow { display: none; }
 @media (max-width: 359px) { /* a 320 px phone: Credits its coin too */

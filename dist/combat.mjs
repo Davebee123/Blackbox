@@ -49,7 +49,7 @@ import { LEG, legendFired } from './legends.mjs';
 import { spawnHidden, huntKill, hiddenNode, hiddenLead, HIDDEN, installRelay, useItem, syncFlags, traceNear, leadOf, firstRank } from './hidden.mjs';
 import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, graphOf, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
 import { orphanXpMult, intelXpMult, trashItemMult, clearOddsMult } from './table.mjs';
-import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
+import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, OVERFLOW_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
 
 import ITEMS from './content/items.mjs';
 import EARN from './content/earned.mjs';
@@ -105,6 +105,7 @@ export function fresh() {
     daemonLv: {}, // daemon id → its level (invasions drop them: daemons.mjs)
     // Protocols: one shared stash; each class loads its own (gear.rigs[class] = protocol ids).
     stash: [],
+    overflow: [], // drops waiting for stash room, oldest first (addItem); Connect is off while it holds any
     gear: { rigs: {} },
     // The server runs services (id → version), one install at a time.
     services: {},
@@ -615,24 +616,66 @@ export function syncServer(s) {
   s.server.max = max;
   s.server.integrity = full ? max : Math.min(s.server.integrity, max);
 }
-// A new protocol into the stash. A full stash breaks it down for components instead.
+// A new protocol into the stash. Nothing is ever scrapped on the way in: a drop that finds the stash full (or others
+// already waiting) joins the overflow, oldest first (GAME_RULES.md "Stash"). Its first OVERFLOW_CAP are the tray; the
+// rest stay held in your pack. Each freed stash slot pulls the oldest in (drainOverflow); while it holds anything,
+// Connect is off (run.mjs connect). over: the drop's spoils row wears OVERFLOW (it waits, or will when the pack banks).
 export function addItem(s, item, why = 'Loot: ') {
   s.stash ||= [];
   if (item.unique && !(s.collection ||= {})[item.unique]) { s.collection[item.unique] = hooks.now?.() ?? Date.now(); emit(s, 'collected', `Collection: ${item.name}.`, { unique: item.unique, go: logGo(homeOfUnique(item.unique)) }); }
-  // A full stash pushes out its oldest white that no class runs; with none, the new drop is deconstructed.
-  const old = s.stash.length >= STASH_CAP && !keptItem(item) ? s.stash.find((x) => x.rarity === 'stock' && !keptItem(x) && !loadedOn(s, x.id)) : null;
-  if (old) {
-    s.stash = s.stash.filter((x) => x !== old);
-    emit(s, 'info', `Your stash is full (${STASH_CAP}), so your oldest white, ${itemLabel(old)}, was deconstructed for ${deconstruct(s, old)}.`);
-  } else if (s.stash.length >= STASH_CAP && !keptItem(item)) {
-    const got = deconstruct(s, item);
-    emit(s, 'info', `Your stash is full (${STASH_CAP}), so ${itemLabel(item)} was deconstructed for ${got}.`);
-    return null;
-  }
+  drainOverflow(s, true);
+  const o = overflowOf(s), full = o.length > 0 || s.stash.length >= STASH_CAP;
   const it = { ...item, id: 'g' + (s.nextItem = (s.nextItem || 0) + 1) };
-  s.stash.push(it);
-  emit(s, 'drop', `${why}${itemLabel(it)}${it.unique || it.zeroDay ? ` (${it.unique && setOf(it.unique) ? setOf(it.unique).name : 'Zero-day'})` : ''}: ${statLine(it.stats)}.`, { item: it, rarity: it.rarity, ...(it.unique && setOf(it.unique) ? { set: setOf(it.unique).id } : {}) }); // set: a set piece (bot.mjs counts them)
+  (full ? o : s.stash).push(it);
+  const over = full || !!packOver(s).over;
+  const where = !full ? '' : o.length > OVERFLOW_CAP ? ' Your overflow is full: it stays in your pack.' : ` Your stash is full: it waits in your overflow (${o.length}/${OVERFLOW_CAP}).`;
+  emit(s, 'drop', `${why}${itemLabel(it)}${it.unique || it.zeroDay ? ` (${it.unique && setOf(it.unique) ? setOf(it.unique).name : 'Zero-day'})` : ''}: ${statLine(it.stats)}.${where}`, { item: it, rarity: it.rarity, ...(it.unique && setOf(it.unique) ? { set: setOf(it.unique).id } : {}), ...(over ? { over: true } : {}) }); // set: a set piece (bot.mjs counts them)
   return it;
+}
+// The overflow: drops waiting for stash room, oldest first. overflowHeld: how many (Connect is off while it's any).
+export const overflowOf = (s) => (Array.isArray(s.overflow) ? s.overflow : (s.overflow = []));
+export const overflowHeld = (s) => (Array.isArray(s.overflow) ? s.overflow.length : 0);
+// A drop into a run's pack: { over: true } when banking it won't fit the stash (its spoils row's OVERFLOW tag).
+export const packOver = (s) => (overflowHeld(s) || (s.stash || []).length + (s.run?.pack || []).filter((f) => f.kind === 'gear').length > STASH_CAP ? { over: true } : {});
+// Each free stash slot takes the oldest waiting drop. quiet: no line (addItem's own call, before its drop).
+export function drainOverflow(s, quiet = false) {
+  const o = s.overflow;
+  if (!o?.length) return 0;
+  s.stash ||= [];
+  const moved = [];
+  while (o.length && s.stash.length < STASH_CAP) { const it = o.shift(); s.stash.push(it); moved.push(itemLabel(it)); }
+  if (moved.length && !quiet) {
+    if (o.length) emit(s, 'info', `Into your stash: ${moved.join(', ')}. Overflow ${o.length}/${OVERFLOW_CAP}.`, { overflow: o.length });
+    else emit(s, 'overflow-clear', `Into your stash: ${moved.join(', ')}. Your overflow is empty: Connect is open.`);
+  }
+  return moved.length;
+}
+// Take an item out of wherever it waits at home (the stash or the overflow), unslotting it: a run's pack takes it.
+export function takeItem(s, id) {
+  const it = (s.stash || []).find((x) => x.id === id) || (s.overflow || []).find((x) => x.id === id);
+  if (!it) return null;
+  unslot(s, id);
+  s.stash = (s.stash || []).filter((x) => x.id !== id);
+  if (s.overflow) s.overflow = s.overflow.filter((x) => x.id !== id);
+  return it;
+}
+// Make room: the oldest whites no class runs, as many as the overflow holds (or as there are). makeRoomPick: which.
+export const makeRoomPick = (s) => (s.stash || []).filter((x) => x.rarity === 'stock' && !keptItem(x) && !loadedOn(s, x.id)).slice(0, overflowHeld(s));
+function makeRoom(s) {
+  if (!overflowHeld(s)) return warn(s, 'Your overflow is empty.');
+  const its = makeRoomPick(s);
+  if (!its.length) return warn(s, 'No white to scrap: every white is loaded. Deconstruct something else to make room.');
+  const rows = [];
+  for (const it of its) { s.stash = s.stash.filter((x) => x.id !== it.id); deconstruct(s, it, rows); }
+  const gains = Object.values(rows.reduce((m, r) => { const n = parseInt(r.qty, 10) || 0, was = m[r.label]; m[r.label] = was ? { ...was, qty: `+${(parseInt(was.qty, 10) || 0) + n}` } : { ...r }; return m; }, {}));
+  const done = emit(s, 'gear', `Make room: ${its.length} ${its.length === 1 ? 'white' : 'whites'} deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} ${its.length === 1 ? 'white' : 'whites'}` });
+  drainOverflow(s);
+  return done;
+}
+// The overflow on an older save: an empty one. Keyed on the field, safe to run twice.
+export function overflowRestore(s) {
+  if (!Array.isArray(s.overflow)) s.overflow = [];
+  drainOverflow(s, true);
 }
 // Break an item down: components, code (the family it dropped from) and Exploits. Returns a summary.
 // out (optional): rows for the gain card (app.js), { label, qty, kind, text }.
@@ -872,7 +915,7 @@ export function setDrop(s, ctx, level, who, { pack = false, path = null, why = `
     const set = setOf(it.unique);
     if (pack && s.run) {
       s.run.pack.push({ path: path || `#set-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it });
-      emit(s, 'drop', `${who} dropped ${itemLabel(it)}, a ${set?.name || 'set'} piece: ${statLine(it.stats)}. In your pack until you jack out.`, { item: it, pack: true, rarity: it.rarity, set: set?.id || null, setFrom: ctx.kind });
+      emit(s, 'drop', `${who} dropped ${itemLabel(it)}, a ${set?.name || 'set'} piece: ${statLine(it.stats)}. In your pack until you jack out.`, { item: it, pack: true, ...packOver(s), rarity: it.rarity, set: set?.id || null, setFrom: ctx.kind });
       return it;
     }
     return addItem(s, it, why);
@@ -910,7 +953,7 @@ function nativeDrop(s, e, pack = false) {
   noteKill(s, e); // what you learn about the network by fighting on it (network.mjs intelOf)
   const it = nativeRoll(s, fightNet(s, e), e.virus.level, e.virus.elite || e.virus.boss ? 3 : 1, e.virus.level);
   if (!it) return;
-  if (pack && s.run) { s.run.pack.push({ path: `${e.room}/#native-${e.seed}-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(it)}, native to ${it.home?.name || 'another network'}. In your pack until you jack out.`, { item: it, pack: true, rarity: it.rarity }); }
+  if (pack && s.run) { s.run.pack.push({ path: `${e.room}/#native-${e.seed}-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(it)}, native to ${it.home?.name || 'another network'}. In your pack until you jack out.`, { item: it, pack: true, ...packOver(s), rarity: it.rarity }); }
   else addItem(s, it, `Native to ${it.home?.name || 'another network'}: `);
 }
 // A puzzle board won on a floor with uniques of its own (source kind 'puzzle', floorplan.mjs finishPuzzle): a board
@@ -1007,7 +1050,7 @@ export function jackpotRoll(s, floor, level, how = {}) {
 function jackpotDrop(s, v, floor, { elite = false, pack = false, path = '' } = {}) {
   const it = jackpotRoll(s, floor, v.level, { elite, boss: !!v.boss });
   if (!it) return;
-  if (pack && s.run) { s.run.pack.push({ path: `${path}/jackpot`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${v.name} dropped ${itemLabel(it)}. In your pack until you jack out.`, { item: it, pack: true, rarity: it.rarity, tier: it.tier }); }
+  if (pack && s.run) { s.run.pack.push({ path: `${path}/jackpot`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${v.name} dropped ${itemLabel(it)}. In your pack until you jack out.`, { item: it, pack: true, ...packOver(s), rarity: it.rarity, tier: it.tier }); }
   else addItem(s, it, it.tier === 'jackpot' ? 'Hall of Fame: ' : 'Head start: ');
 }
 export const strainTrophies = (strain, level) => Object.values(UNIQUES).filter((u) => !u.set && (u.sources || []).some((src) => src.kind === 'strain' && (src.id === strain || (!src.id && u.level <= level + 2))));
@@ -2382,8 +2425,11 @@ function protocolCommand(s, text) {
     const rows = [];
     for (const it of its) { unslot(s, it.id); s.stash = s.stash.filter((x) => x.id !== it.id); deconstruct(s, it, rows); }
     const gains = Object.values(rows.reduce((m, r) => { const n = parseInt(r.qty, 10) || 0, was = m[r.label]; m[r.label] = was ? { ...was, qty: `+${(parseInt(was.qty, 10) || 0) + n}` } : { ...r }; return m; }, {}));
-    return emit(s, 'gear', `${its.length} protocols deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} protocols` });
+    const done = emit(s, 'gear', `${its.length} protocols deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} protocols` });
+    drainOverflow(s); // each freed slot pulls the oldest waiting drop in
+    return done;
   }
+  if (word === 'makeroom') return makeRoom(s);
   if (word === 'scrap' || word === 'deconstruct') {
     const it = stashItem(s, arg);
     if (!it) return warn(s, arg ? `No item ${arg} in your stash.` : 'deconstruct <item>.');
@@ -2391,7 +2437,9 @@ function protocolCommand(s, text) {
     unslot(s, it.id);
     s.stash = s.stash.filter((x) => x.id !== it.id);
     const gains = [];
-    return emit(s, 'gear', `${itemLabel(it)} deconstructed: ${deconstruct(s, it, gains)}.`, { item: it.id, gains, name: itemLabel(it) });
+    const done = emit(s, 'gear', `${itemLabel(it)} deconstructed: ${deconstruct(s, it, gains)}.`, { item: it.id, gains, name: itemLabel(it) });
+    drainOverflow(s);
+    return done;
   }
 }
 
@@ -2579,7 +2627,7 @@ export function roomKill(s, e, { wild = false, sprawl = false, guard = false, bo
   // A Honeytoken on the server (sockets.mjs): its kills roll for loot once more.
   for (let i = (programsOn(loc).includes('honeytoken') ? 2 : 1) + (heldLoc(loc) && fxPct(s, 'held-roll') ? 1 : 0) + (guard ? rootRoll(loc) : 0), n = 0; n < i; n++) { // Tenure (3): a held server's kills roll once more; Root 3 its elites and guard posts once more again (root.mjs)
     const item = rollDrop(s, { kind: guard ? 'guard' : 'home', id: e.key, layer: layerOf(loc?.depth || 1), floor: loc?.depth || null, family: loc?.family || family, elite: !!v.elite, boss: v.boss || null, rare }, lvl);
-    if (item) { s.run.pack.push({ path: `${tag}/drop${n || ''}`, name: 'protocol.bin', kind: 'gear', size: '32k', item }); emit(s, 'drop', `${v.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true }); }
+    if (item) { s.run.pack.push({ path: `${tag}/drop${n || ''}`, name: 'protocol.bin', kind: 'gear', size: '32k', item }); emit(s, 'drop', `${v.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true, ...packOver(s) }); }
   }
   killSets(s, { v, key: e.key, guard, rare, floor: loc?.depth || 1, layer: layerOf(loc?.depth || 1), pack: true, path: tag }); // set pieces (sets.mjs)
   nativeDrop(s, e, true);
@@ -2683,7 +2731,7 @@ export function finish(s, result) {
       const item = s.run && rollDrop(s, { kind: 'guard', id: e.key, layer: layerOf(loc?.depth || 1), family: loc?.family, boss: e.virus.boss || null }, e.virus.level);
       if (item) {
         s.run.pack.push({ path: `${e.room}/#drop-${e.seed}-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item });
-        emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true });
+        emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true, ...packOver(s) });
       }
       if (s.run) killSets(s, { v: e.virus, key: e.key, guard: true, floor: loc?.depth || 1, layer: layerOf(loc?.depth || 1), pack: true, path: `${e.room}/#${e.seed}-${s.serial}` }); // set pieces (sets.mjs)
       if (s.run) nativeDrop(s, e, true); // network.mjs: its own dice, into your pack
@@ -2937,7 +2985,7 @@ export function command(s, input, now = hooks.now?.() ?? Date.now()) {
     engage(s);
   } else if (/^(compile|relay craft|filter craft)( |$)/.test(text)) {
     warn(s, 'Nothing is crafted any more: protocols, filters and relays are found or bought.');
-  } else if (/^(gear|protocols|load|unload|scrap|deconstruct)( |$)/.test(text)) {
+  } else if (/^(gear|protocols|load|unload|scrap|deconstruct|makeroom)( |$)/.test(text)) {
     protocolCommand(s, text);
   } else if (/^(services|install|uninstall)( |$)/.test(text) || text === 'cancel install' || text === 'buyout install') {
     serviceCommand(s);
@@ -5700,6 +5748,7 @@ export function restore(raw) {
     tiersRestore(s); // the talent tiers: old ranks and picks become tier picks where the talent survives (talents.mjs); keyed on the old fields
     repRestore(s); // one rep scale: nothing under 1 (factions.mjs); keyed on the value
     hardenRestore(s); // harden.sh is gone: scripts you held come back as credits (firewall.mjs)
+    overflowRestore(s); // the overflow (addItem): an older save starts with an empty one; keyed on the field
     healthRestore(s); // one Integrity bar, and no crashes; keyed on s.signal, s.degraded, s.occupation
     snapRestore(s); // a disconnect keeps the visit: a run's snap goes (visit.mjs); keyed on the field
     awayRestore(s); // nothing invades while you're logged off: the away clock's fields go (invasion.mjs); keyed on the fields

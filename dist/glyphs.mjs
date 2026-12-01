@@ -91,6 +91,8 @@ const P = {
   materials: '<path d="M8 1.5 14 4.8v6.4L8 14.5 2 11.2V4.8z"/><path d="M5 3.2l6 3.3v2.8"/>',
   // The Pack (floorplan-view.mjs): a backpack, its handle arc, a rounded body and a pocket.
   pack: '<path d="M6 4V3a2 2 0 0 1 4 0v1"/><rect x="3" y="4" width="10" height="10.5" rx="2.5"/><path d="M5.5 9.5h5v3h-5z"/>',
+  // The overflow (combat.mjs addItem): a tray with a protocol waiting over it.
+  tray: '<path d="M1.5 9.5h3.2l1 2h4.6l1-2h3.2v4h-13z"/><rect x="5" y="2" width="6" height="5" rx=".8"/><path d="M8 7v2"/>',
   item: '<path d="M3.5 1.5h6l3 3v10h-9z"/><path d="M9.5 1.5v3h3M5.5 8.5h5M5.5 11h3.5"/>',
   // ---------- daemons ----------
   sweeper: '<path d="M11 1.5 7 8.5M3.5 9.5l5 2.5-1.5 2.5c-2-.3-4-1.5-5-3.5z"/>',

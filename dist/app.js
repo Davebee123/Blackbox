@@ -1,7 +1,7 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
 import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
-import { selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
+import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
 import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
@@ -1637,6 +1637,7 @@ function react(events) {
       case 'drop': if (!won) { if (e.daemon) feel.add('caught', null); else feel.add('drop', null, null, { rarity: e.set ? 'set' : e.rarity || e.item?.rarity }); } if (['tuned', 'custom', 'zeroday'].includes(e.rarity) && !active(campaign) && !won && !ended) rewardCard('Found', e, [e], true); break; // a breach shows its own pack
       case 'miss': { const mf = missFloat(e); feel.add(mf.sign, e.target ? row(e.target) : '.bnow', mf.text); break; }
       case 'evaded': feel.add('evade', MINE, 'EVADED', { floatAt: BAR, home: 'bar' }); break;
+      case 'overflow-clear': feel.add('ack', null); break; // the block lifts: Connect lights (overflowMeter)
       case 'gear': feel.add(e.gains?.length ? 'pack' : 'ack', null); if (e.gains?.length) showGain('Deconstructed', e.name || '', e.gains, false); break;
       case 'code': if (!won && !hush) feel.add('pack', null); break;
       case 'service': feel.add('ack', null); break;
@@ -1646,7 +1647,7 @@ function react(events) {
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch)
-      case 'jacked-out': { feel.add('hangup', null); const lead = warmPaid(events); if (e.gains?.length || lead) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, e.gains || [], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
+      case 'jacked-out': { feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); if (e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, [...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
       case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
@@ -2435,6 +2436,7 @@ function put(id, html) {
   const open = [...el.querySelectorAll('details')].map((d) => d.open); // re-renders keep what you opened
   const kept = new Map([...el.querySelectorAll('[data-keep]')].map((k) => [k.dataset.keep, k.scrollTop])); // and where you scrolled
   el.innerHTML = html;
+  if (ofShown) holdConnects(el); // the overflow holds Connect (overflowMeter)
   el.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
   for (const k of el.querySelectorAll('[data-keep]')) if (kept.get(k.dataset.keep)) k.scrollTop = kept.get(k.dataset.keep);
 }
@@ -2515,6 +2517,7 @@ function renderMeters() {
   $('stores-panel').hidden = !storesOpen;
   if (storesOpen) put('stores-panel', V.storesMarkup(campaign));
   tableMeter();
+  overflowMeter();
   const s = shown();
   // Fight and Run tabs appear only while there is a fight or a run.
   $('tab-combat').hidden = !active(campaign);
@@ -4453,6 +4456,46 @@ $('profile').addEventListener('submit', (e) => {
   profileUi();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && profileOn) { profileOn = null; profileUi(); } });
+// The overflow (combat.mjs addItem; the picked *Tray*): its meter on the top bar while it holds anything, and every
+// Connect held with its count (holdConnects, as each page is drawn). Written only when the count moves; when it empties,
+// Connect lights (ringConnects) as the Ack plays ('overflow-clear').
+let ofShown = 0;
+function overflowMeter() {
+  const n = overflowHeld(campaign), el = $('meter-overflow');
+  if (n === ofShown) return;
+  const lift = ofShown && !n;
+  ofShown = n;
+  cache.clear(); // every page draws its Connect again, held or lit
+  el.hidden = !n;
+  if (lift) requestAnimationFrame(ringConnects);
+  if (!n) return;
+  $('overflow-value').textContent = n;
+  el.dataset.ttKind = V.overflowKind(campaign);
+  const tip = V.overflowTip.replace(/\n▸ .*$/, '\n▸ Click to open your stash.');
+  if (el.dataset.tt != null) el.dataset.tt = tip; else el.title = tip;
+}
+$('meter-overflow').addEventListener('click', () => { loadoutTab = 'protocols'; go('loadout'); });
+const TRAY_ICON = '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 9.5h3.2l1 2h4.6l1-2h3.2v4h-13z"/><rect x="5" y="2" width="6" height="5" rx=".8"/><path d="M8 7v2"/></svg>';
+function holdConnects(el) {
+  const tip = `Connect: ${ofShown} ${ofShown === 1 ? 'protocol waits' : 'protocols wait'} in your overflow. You can connect again once it is empty.\n▸ Make room in your stash: scrap a protocol, or Make room.`;
+  for (const b of el.querySelectorAll('button[data-command^="connect "], button[data-rooms="connect"]')) {
+    b.removeAttribute('data-command'); b.removeAttribute('data-rooms'); b.removeAttribute('disabled');
+    b.setAttribute('aria-disabled', 'true'); b.classList.add('of-held');
+    b.title = tip; b.dataset.ttKind = 'Held by your overflow';
+    b.insertAdjacentHTML('beforeend', `<span class="of-badge">${TRAY_ICON}${ofShown}</span>`);
+  }
+}
+// The block lifted: each Connect on the page comes up lit, a ring opening off it once (transform and opacity only).
+function ringConnects() {
+  if (campaign.settings.motion === false) return;
+  for (const b of document.querySelectorAll('#page-view button[data-command^="connect "], #page-view button[data-rooms="connect"]')) {
+    if (b.disabled || !b.offsetWidth) continue;
+    b.animate([{ opacity: 0.4, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    const ring = document.createElement('i'); ring.className = 'of-ring'; b.append(ring);
+    ring.animate([{ opacity: 0.9, transform: 'scale(.9)' }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 900, easing: 'ease-out' }).onfinish = () => ring.remove();
+  }
+}
 // INIT's table in the header (table.mjs): the count, its tooltip what the band does now. Written only when it moves.
 function tableMeter() {
   const el = $('meter-table'), n = shownCount(campaign), on = isOpen(campaign, 'table');
