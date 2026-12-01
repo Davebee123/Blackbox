@@ -1031,7 +1031,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   the credits a jack out banks; the extra XP is **held** and paid when you jack out.
   Every connect starts cold; a disconnect loses the stacks, the held XP and the Scavenge on what it banks. The strip's dashed **Warm** box beside Jack out: a ladder of ten bars, lit as
   rooms are won, the XP and Scavenge it adds, then the held XP. A won room's stack flies from the spoils card into the
-  ladder on Continue (the *Spark*). The spoils card ends on a **Warm cache ×N** row with what this fight held (dashed);
+  ladder on Continue (the *Spark*). The spoils card ends on a **Warm cache** row, its stacks before → after the room (×5→6), with what this fight held (dashed);
   a fight on a visit shows the held XP and the Pack beside **Your Integrity**. A Warm cache Deadman's Switch kept shows
   as its ladder under the server's node and on its Connect.
 - **Before you act:** Mapped's XP sits beside **Rooms n/N** (its item and credits in the tooltip); a shut vault's card

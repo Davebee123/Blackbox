@@ -37,6 +37,8 @@ test('the Mapped lump and its credits lead the spoils card as their own rows, ou
   const rows = spoilsOf([{ id: 1, type: 'xp', amount: 84, kill: true, message: '+84 XP.' }, { id: 2, type: 'xp', amount: 4345, message: '+4345 XP · MOTHWELL-SPUR-43 Mapped.', warmHeld: 3910, warm: 9 }, { id: 3, type: 'info', message: 'Mapped: +65 credits.', credits: 65 }]);
   assert.deepEqual(rows.slice(0, 3).map((r) => [r.label, r.qty]), [['MOTHWELL-SPUR-43 Mapped', '+4345 XP'], ['Credits', '+65'], ['XP', '+84']]);
   assert.equal(rows.at(-1).held, 3910); assert.equal(rows.at(-1).n, 9);
+  const to = { ...rows.at(-1), to: 10 }; // the room grew the cache: before → after (app.js showSpoils)
+  assert.match(spoilsMarkup({ name: 'X', level: 1, family: 'Worm', cycles: 1, damage: 0, clean: true }, [to], null), /Warm cache <em>×<i>9→<\/i>10<\/em>/);
 });
 
 test('the stake in a fight: held XP and the Pack beside Your Integrity on a visit, nothing off one', () => {

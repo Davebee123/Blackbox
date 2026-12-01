@@ -180,3 +180,4 @@
 .ul-get .glyph { width: 11px; height: 11px; }
 .ul-fly { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; }
 .ltab-n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 6px; border-radius: 8px; background: var(--you); color: var(--bg); font: 600 10px/16px var(--mono); text-align: center; vertical-align: middle; }
+.sp-row.k-held .sp-t em i { font-style: normal; color: var(--dim); }

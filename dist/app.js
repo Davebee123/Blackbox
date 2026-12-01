@@ -1097,6 +1097,7 @@ function showSpoils(events) {
   const head = { name: e.virus.name, level: e.virus.level, family: FAMILY_NAMES[e.virus.family] || '', cycles: e.cycle, damage: e.metrics.attackDamage, clean: !e.metrics.attackDamage };
   spoilsHeld = rows.find((r) => r.kind === 'held')?.held || 0; // the Spark counts the strip's held XP up from before it
   spoilsWarmed = !!e?.warmed; // the room grew the Warm cache (floorplan.mjs roomEnd): the Spark flies on Continue
+  { const h = rows.find((r) => r.kind === 'held'); if (h && spoilsWarmed) h.to = h.n + 1; } // the Warm cache row: the stacks before → after this room (×5→6)
   el.innerHTML = V.spoilsMarkup(head, rows, xp, ended === 'rooms' ? (FP.goesOffline(campaign) ? 'Jack out' : 'Back to the server') : ended === 'run' && campaign.run ? 'Back to the run' : 'Back to the map');
   if (!tipSeen(campaign, 'rested')) el.querySelector('.x-li.k-rested')?.classList.add('first'); // the first kill Rested pays: its line lit teal, wick names it (tips.mjs rested)
   el.hidden = false;
