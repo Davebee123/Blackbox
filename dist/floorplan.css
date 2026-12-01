@@ -95,6 +95,13 @@
 /* The floor's material under the map (ground.mjs): its characters in the floor's colour, only while its palette is up. */
 .fp-ground-tile text { fill: var(--amber); font: 500 11px "IBM Plex Mono", monospace; letter-spacing: 0.8px; }
 html:not([data-sfx-floor]) .fp-ground { display: none; }
+/* The floor's light carried round your room (*Carried*, ground.mjs poolSvg): on a step it fades up where you arrive. */
+.fp-pool-in { animation: fp-pool-in 0.42s ease-out both; }
+.fp-pool-out { animation: fp-pool-out 0.36s ease-in both; }
+@keyframes fp-pool-in { from { opacity: 0; } }
+@keyframes fp-pool-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fp-pool-in { animation: none; } .fp-pool-out { display: none; } }
+html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-svg.zoomed { cursor: grab; touch-action: none; }
 .fp-zoom { position: absolute; right: var(--s5); top: var(--s5); z-index: 4; min-width: 30px; }
 /* The contract tracker (view.mjs serverTracker) in the map's top-left corner, as on the network map; this server's lit. */

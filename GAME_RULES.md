@@ -3304,7 +3304,8 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
 - **Winning:** the place stays up behind the spoils card, which arrives the floor's way: flickering on (the Sprawl),
   flipping in (Backhaul), surfacing (Coldline) or typed in (Bedrock).
 - **The rooms map** has the floor's material under it, faint and clear of every room and link: window dots, sleepers,
-  racks, swell, grating, the plane's dots, sediment, stone grain.
+  racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
+  material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
 
 Motion off: the place stands still, no entrance, a steady light. Home and Floor colour off: the picture as before.
 
