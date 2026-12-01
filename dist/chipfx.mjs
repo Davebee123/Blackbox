@@ -752,7 +752,7 @@ export function createChipFx() {
       for (const [k, rec] of kept) if (now - rec.seen > 3000) { rec.box.remove(); if (rec.el) ro?.unobserve(rec.el); kept.delete(k); }
     },
     // Every frame: dt ms (0 while paused), p the cycle's progress, left its ms to go, k the screen effects' strength (0 is off).
-    // Each chip's size comes from measure() above (read here only before its first measure), then the themes write.
+    // Each chip's size comes from measure() above (a new chip starts the frame after its first), then the themes write.
     // Effects off: the boxes are hidden (opacity 0) and the themes rest.
     tick({ dt, p, left, k, plusOne = true }) {
       const run = [];
@@ -763,7 +763,8 @@ export function createChipFx() {
         const [lv, op] = k ? chipLevel(col, left, plusOne) : [0, 0];
         if (rec.op !== op * k) rec.box.style.opacity = rec.op = op * k;
         if (!k || !(lv || Object.keys(rec.st).length) || !THEMES[rec.th]) continue;
-        run.push([rec, el, lv, col === 0 ? p : 0, rec.el === el && rec.sz ? rec.sz : measure(el, rec.th)]);
+        const sz = rec.el === el && rec.sz ? rec.sz : ro && rec.el === el ? null : measure(el, rec.th);
+        if (sz) run.push([rec, el, lv, col === 0 ? p : 0, sz]); // a new chip waits a frame for its first measure
       }
       for (const [rec, el, lv, pp, g] of run) THEMES[rec.th](el, rec.box, rec.st, dt, lv, pp, g);
     },
