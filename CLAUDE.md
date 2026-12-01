@@ -183,7 +183,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     *Their line*; LANTERN's cancel round *Numbers*; the window's districts (*Yard*, *Cooling*, *Water*, *Up top*; the
     Sprawl keeps its street), movers (*Rails*, *Horn*, *Vent*), wind *Gusts* and fog *B* (a hush and a far foghorn).
   - music (docs/sound-map.md Music): into a fight and out the *Carry* (the theme swells in under the run track, bar 1 on
-    the board; on the win the drums stop, the last chord hangs over the spoils and the track comes back from where it
+    the board, a boss's after its opening strip; on the win the drums stop, the last chord hangs over the spoils and the track comes back from where it
     was); a boss's acts *A step up* (the strip cuts the groove, each act from bar 1 a semitone higher); a theme's *Form*
     (32 bars: A, A revoiced, B reordered at half time, a break, a turn); floors 1–4's bosses their *Own theme* (RELAY,
     DEMAND, FRAMES, COUNCIL); the borrowers their own (MIRAINET, TIMEBOMB, POPUPZ, FAKEAV); a floor's run the *Room*

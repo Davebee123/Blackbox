@@ -3160,7 +3160,7 @@ test, the wire, fight reports and the log (`logs` opens it).
   cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights
   have their own theme (dark, gritty industrial synthwave, synthesized live), and floors 1 to 4's bosses theirs, built
   on the boss's motif and developed act by act. The boot takes the track down as the theme swells in, its bar 1
-  landing with the board. A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
+  landing with the board (a boss's after act 1's opening strip, which it holds through). A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
   reordered, half time when hot, a break and a turn) with fills from its own drums, so it never comes back whole. A
   boss's act break cuts the groove under the strip; each act starts on bar 1, a semitone higher. On the win the drums
   stop, the last chord hangs over the spoils, and the track comes back under it from where it was. The losing hit

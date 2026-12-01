@@ -1413,6 +1413,7 @@ function bossEntrance(boot, held) {
     Object.assign(ACT_BREAK, { gap: ENTRANCE.gap, hold: ENTRANCE.hold, fade: ENTRANCE.fade });
     actHold = Date.now() + ENTRANCE.hold + ENTRANCE.fade;
     actBreak.play({ n: 1, of: info.of, name: named, emote: null, part: null, at: null, refill: false }, v.name);
+    feel.actBreak(ENTRANCE.hold + ENTRANCE.fade, { open: true, tail: ENTRANCE.fade / 1000 }); // the theme holds through it, then bar 1
     setTimeout(() => Object.assign(ACT_BREAK, keep), ENTRANCE.hold + ENTRANCE.fade + 300);
   }, ENTRANCE.strip + lock);
 }
@@ -1606,7 +1607,7 @@ function react(events) {
       // A boss changes phase (combat.mjs bossPhases): across its ♛'s act tick, the act break (actbreak.mjs), once the hit
       // has played; the clock holds for it. Its enrage, or a phase of a boss with no act ticks: the flash.
       // A boss's act 1 named as the fight opens (combat.mjs act-open): the same strip, no tick to burst.
-      case 'act-open': if (openRead) { entranceAct = e; break; } feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); }); break;
+      case 'act-open': if (openRead) { entranceAct = e; break; } feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); feel.actBreak(actBreakMs(e.act), { open: true }); }); break;
       case 'phase': if (e.act && !e.enrage) { feel.add(() => { actHold = Date.now() + actBreakMs(e.act); actBreak.play(e.act, campaign.encounter?.virus?.name); feel.actBreak(actBreakMs(e.act)); }); feel.add('act', null); } else { flash(e.enrage ? 'ENRAGED' : e.message.split('.')[0]); feel.add('hurt', null); } break;
       case 'scan': art.hit(e.target); flash(e.message.split('.')[0].toUpperCase()); feel.add('opening', row(e.target), 'WEAK'); break;
       case 'proc': feel.add('opening', null); break;
@@ -2470,7 +2471,7 @@ function renderMeters() {
   // A floor boss plays its own theme; under a quarter of your bar it thins (Thin); a run's track plays through its floor (Room).
   const me = fighting ? campaign.run || campaign.server : null;
   const band = radioPlace(campaign, fighting);
-  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, boss: fighting ? campaign.encounter.virus.boss || null : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0, low: !!me?.max && me.integrity < THIN.under * me.max, room: campaign.run ? runFloor(campaign) : null, radioAt: band.at, near: band.near, hub: hubShown() ? hubSel : null });
+  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, boss: fighting ? campaign.encounter.virus.boss || null : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0, low: !!me?.max && me.integrity < THIN.under * me.max, room: campaign.run ? runFloor(campaign) : null, radioAt: band.at, near: band.near, hub: hubShown() ? hubSel : null, entrance: fighting && !!campaign.encounter.virus?.boss && !!actInfo(campaign.encounter.virus) && canMove() });
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
   feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;

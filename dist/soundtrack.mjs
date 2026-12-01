@@ -278,7 +278,7 @@ export function halcyonCarrier(ctx, dest, t0 = ctx.currentTime + 0.02) {
 // The music's level while Tune is open (about -10 dB), under the station.
 export const TUNE_DUCK = 0.3;
 export function createSoundtrack(getCtx) {
-  let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, radioAt: null, near: 0, hub: null };
+  let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, radioAt: null, near: 0, hub: null, entrance: false };
   let ctx = null, out = null, mus = null, playing = null, theme = null, radioTimer = null;
   let piece = null; // a hub's own piece (hubmusic.mjs), while its hub shows
   let over = null, overTimer = null, fightAt = -1; // over: a fight's end ({ kind, until }) the music is holding for; fightAt: when the boot began
@@ -409,7 +409,7 @@ export function createSoundtrack(getCtx) {
         const carry = fightAt >= 0 && ctx.currentTime - fightAt < 0.5; // the boot is now: Carry; otherwise picked up mid-fight
         if (carry) carryOut(playing); else fadeOut(playing);
         playing = null;
-        theme = playTheme(ctx, mus, id, { level: THEME_LEVEL, fadeIn: THEME_FADE, heat: want.heat, floor: want.floor || null, carry });
+        theme = playTheme(ctx, mus, id, { level: THEME_LEVEL, fadeIn: THEME_FADE, heat: want.heat, floor: want.floor || null, carry, entrance: carry && !!want.entrance });
       }
       theme?.setHeat(want.heat);
       theme?.low(want.low);
@@ -664,7 +664,7 @@ export function createSoundtrack(getCtx) {
     // A fight's end ('win' or 'loss'), and a boss's act break (the strip, ms long: actbreak.mjs actBreakMs).
     fightOver,
     fightEnd,
-    actBreak(ms) { theme?.actBreak(ms); },
+    actBreak(ms, o) { theme?.actBreak(ms, o); },
     volumes(v = {}) { for (const k of ['music', 'ambience', 'radio']) if (v[k] != null) vol[k] = v[k]; applyVol(); },
     test() { if (setup()) transmission(ctx, rad, { level: 0.08 }); },
     // LANTERN's courier broadcast (events.mjs): a numbers transmission, a little louder.
