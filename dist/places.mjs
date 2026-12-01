@@ -9,8 +9,9 @@
 //             and its break one-shot with a part breaking (with the break). Chip damage (a fragment gnawing, an
 //             echo, a hit that bounces back, any hit under CHIP of your bar) only has the hurt.
 // The files are in dist/sfx/floors, hubs, families and bodies (Ogg Vorbis, synthesized; see sfx/CREDITS.md). They load
-// the first time they're wanted, never at start-up, and each is decoded once. Loops play from Web Audio buffers,
-// so they repeat without a gap; a change of place crossfades over FADE seconds. Nothing plays before audio is
+// the first time they're wanted, never at start-up, and each is decoded once. A loop never plays round and round: it
+// plays as long overlapping grains from anywhere in it (Shuffle: GRAIN), the same sounds never in the same order, each
+// cut on the bed's own beat where it has one (pulseOf). A change of place crossfades over FADE seconds. Nothing plays before audio is
 // unlocked by a click or a key (the power-on screen does that), with Sound off, or with the Places slider at 0.
 import { CONFIG, GUARDS } from './data.mjs';
 import { active, findLocation } from './combat.mjs';
@@ -57,6 +58,20 @@ export const loopOf = (url) => LOOP_SECONDS[String(url).split('/')[0]] || null;
 export const CHIP = 0.05; // a hit under this share of your bar is chip damage: no attack one-shot
 // While a game sound plays, the beds dip so they never mask it: the bed to DUCK.bed, a family idle to DUCK.family.
 export const DUCK = { bed: 0.6, family: 0.35, back: 0.9 };
+// The beds with a beat (a step, a club through the wall, a press): its period and onsets (s into the loop), found with
+// pulseIn once, offline, so a phone never runs it.
+export const PULSES = {
+  'floors/floor-1-sprawl-r2-a.ogg': { P: 0.4802, onsets: [0.401, 0.882, 1.358, 1.84, 2.322, 3.75, 4.238, 4.719, 5.201, 5.677, 6.159, 6.641, 7.111, 7.599, 8.081, 9.038, 9.52, 10.002, 10.484, 10.96, 11.442, 12.405, 12.881, 13.357, 13.839, 14.321, 14.669, 15.145, 15.761, 16.242, 16.718, 17.2, 17.682, 18.164, 18.64, 19.122, 19.598] },
+  'hubs/hub-glassjaw.ogg': { P: 0.9994, onsets: [0.998, 1.997, 2.995, 4, 4.998, 5.997, 6.995, 8.998, 9.996, 11, 11.999, 12.997, 13.996] },
+  'families/ransomware-b-press-idle.ogg': { P: 0.294, onsets: [0.035, 0.337, 0.633, 0.923, 1.207, 1.509, 1.811, 2.101, 2.386, 2.67, 2.966, 3.262, 3.547, 3.831, 4.127, 4.423, 4.725, 5.027, 5.323, 5.613] },
+  'families/worm-a-insect-idle.ogg': { P: 0.291, onsets: [0.29, 0.569, 0.848, 1.167, 1.544, 1.834, 2.119, 2.438, 2.734, 3.17, 3.454, 3.733, 4.029, 4.661, 4.946, 5.254] },
+  'bodies/ice-b-idle.ogg': { P: 1.1455, onsets: [1.115, 2.264, 3.402] },
+};
+// Shuffle (the designer's pick): grains of min to max seconds, each from anywhere in the loop (never the loop carrying on,
+// nor a spot heard in the last two), crossfaded over fade seconds on equal-power curves; scheduled ahead seconds ahead.
+export const GRAIN = { min: 5, max: 9, fade: 1.5, ahead: 2, every: 250 };
+// dB a bed moves to keep its measured level once shuffled (the rest measured within 0.3 LU of the loop).
+export const BED_TRIM = { 'bodies/trojan-b-idle.ogg': 0.42 };
 
 // ---------- what plays where ----------
 // The floor a server stands on: SPRAWL-00 is floor 1's entry; a located server's slot names its floor; a server
@@ -140,7 +155,7 @@ export function createPlaces(getCtx, { clip = null, base = new URL('./sfx/', imp
       cache.set(url, Promise.resolve().then(() => fetchFn(new URL(url, base).href))
         .then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((b) => (b ? ctx.decodeAudioData(b) : null))
-        .then((buf) => (/-(attack|break)\.ogg$/.test(url) ? buf : seal(buf, loopOf(url))))
+        .then((buf) => { if (/-(attack|break)\.ogg$/.test(url)) return buf; return seal(buf, loopOf(url)); })
         .catch(() => null));
     }
     return cache.get(url);
@@ -152,22 +167,37 @@ export function createPlaces(getCtx, { clip = null, base = new URL('./sfx/', imp
   function fadeOut(l) {
     if (!l) return;
     l.gone = true;
-    if (!l.src) return; // still loading: it never starts
+    if (!l.gain) return; // still loading: it never starts
     ramp(l.gain.gain, 0, FADE);
-    const { src, gain, duck } = l;
-    setTimeout(() => { try { src.stop(); } catch { /* already */ } src.disconnect(); gain.disconnect(); duck.disconnect(); }, FADE * 1000 + 100);
+    const { gain, duck, live } = l;
+    setTimeout(() => { clearInterval(l.timer); for (const v of live) { try { v.stop(); } catch { /* already */ } } gain.disconnect(); duck.disconnect(); }, FADE * 1000 + 100);
   }
   function start(which, url) {
-    const l = { url, src: null, gain: null, duck: null, gone: false };
+    const l = { url, gain: null, duck: null, live: new Set(), timer: null, gone: false };
     load(url).then((buf) => {
       if (l.gone || !buf || layers[which] !== l || !setup()) return;
-      const src = ctx.createBufferSource(), gain = ctx.createGain(), duck = ctx.createGain();
-      src.buffer = buf; src.loop = true;
-      src.loopStart = LOOP_PAD; src.loopEnd = Math.min(buf.duration, LOOP_PAD + (loopOf(url) || buf.duration - 2 * LOOP_PAD));
-      gain.gain.value = 0; src.connect(gain).connect(duck).connect(out);
-      src.start(ctx.currentTime, src.loopStart);
-      Object.assign(l, { src, gain, duck });
-      ramp(gain.gain, level(which, url), FADE);
+      const gain = ctx.createGain(), duck = ctx.createGain(), L = loopOf(url) || buf.duration - 2 * LOOP_PAD;
+      gain.gain.value = 0; gain.connect(duck).connect(out);
+      Object.assign(l, { gain, duck });
+      ramp(gain.gain, level(which, url) * 10 ** ((BED_TRIM[url] || 0) / 20), FADE);
+      const next = grains(L, PULSES[url] || null, Math.random), t0 = ctx.currentTime + 0.05;
+      let g = next(), base = t0;
+      const voice = (v, at) => {
+        const src = ctx.createBufferSource(), vg = ctx.createGain(), end = at + v.dur;
+        src.buffer = buf; src.loop = true; src.loopStart = LOOP_PAD; src.loopEnd = Math.min(buf.duration, LOOP_PAD + L);
+        vg.gain.value = 0; vg.gain.setValueCurveAtTime(CURVE_IN, at, v.fade); vg.gain.setValueCurveAtTime(CURVE_OUT, end - v.fade, v.fade);
+        src.connect(vg).connect(gain);
+        src.start(at, LOOP_PAD + (v.off % L)); src.stop(end + 0.02);
+        l.live.add(src); src.onended = () => { l.live.delete(src); vg.disconnect(); };
+      };
+      const run = () => {
+        if (l.gone || (typeof document !== 'undefined' && document.hidden)) return; // nothing new while hidden
+        const now = ctx.currentTime;
+        if (base + g.at < now) base = now + 0.05 - g.at; // back from hidden: the next grain fades in now
+        while (base + g.at < now + GRAIN.ahead) { voice(g, base + g.at); g = next(); }
+      };
+      run();
+      l.timer = setInterval(run, GRAIN.every);
     });
     return l;
   }
@@ -225,4 +255,81 @@ export function seal(buf, secs) {
     for (let i = 0; i < k; i++) { const w = i / k; d[pad + i] = d[pad + i] * w + d[pad + n + i] * (1 - w); }
   }
   return buf;
+}
+
+// ---------- Shuffle ----------
+const CURVE_IN = Float32Array.from({ length: 64 }, (_, i) => Math.sin(((i / 63) * Math.PI) / 2));
+const CURVE_OUT = Float32Array.from({ length: 64 }, (_, i) => Math.cos(((i / 63) * Math.PI) / 2));
+// The grains of a loop L seconds long: next() is { at (s from the start), off (s into the loop), dur, fade }, each
+// starting fade seconds before the last ends. With a pulse ({ P, onsets }), each grain lands one of the bed's own onsets
+// on the output's next beat, so a beat keeps time.
+export function grains(L, pulse, rnd = Math.random) {
+  let gT = 0, prevEnd = null, anchor = null;
+  const recent = [], near = (x, y) => Math.min(Math.abs(x - y), L - Math.abs(x - y));
+  return () => {
+    const dur = GRAIN.min + rnd() * (GRAIN.max - GRAIN.min), cont = prevEnd == null ? -99 : prevEnd % L;
+    let off = 0;
+    for (let tries = 0; tries < 30; tries++) {
+      if (pulse && anchor != null) { const tg = anchor + Math.ceil((gT + 0.3 - anchor) / pulse.P) * pulse.P, s = pulse.onsets[Math.floor(rnd() * pulse.onsets.length)]; off = ((s - (tg - gT)) % L + L) % L; }
+      else off = rnd() * L;
+      if (near(off, cont) > 2.5 && recent.every((r) => near(off, r) > 2)) break; // not the loop carrying on, nor a recent grain again
+    }
+    if (pulse && anchor == null) { const s = pulse.onsets.find((x) => x >= off) ?? pulse.onsets[0] + L; anchor = gT + (s - off); }
+    recent.push(off); if (recent.length > 2) recent.shift();
+    const v = { at: gT, off, dur, fade: GRAIN.fade };
+    prevEnd = off + dur - GRAIN.fade; gT += dur - GRAIN.fade;
+    return v;
+  };
+}
+// A bed's beat, if it has one: its transients (a rise of 7 dB over its running median), and the grid most of them sit
+// on. { P (s), onsets (s into the loop) } or null. PULSES holds what it found in each bed, decoded in Chromium.
+const HOP = 256;
+export function pulseIn(buf, secs) {
+  const sr = buf.sampleRate, from = Math.round(LOOP_PAD * sr), n = Math.round((secs || buf.duration - 2 * LOOP_PAD) * sr);
+  const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c).subarray(from, from + n));
+  if (!chans[0] || chans[0].length < sr) return null;
+  return pulseOf(findEvents(chans, sr), sr);
+}
+function energy(chans, sr) { // log energy per hop of a gently high-passed mono mix: transients stand out of a low drone
+  const n = chans[0].length, hops = Math.floor(n / HOP), e = new Float32Array(hops), a = Math.exp((-2 * Math.PI * 250) / sr);
+  let px = 0, py = 0, acc = 0;
+  for (let i = 0, h = 0; i < n; i++) {
+    let x = 0; for (const c of chans) x += c[i]; x /= chans.length;
+    const y = a * (py + x - px); px = x; py = y; acc += y * y;
+    if ((i + 1) % HOP === 0) { e[h++] = 10 * Math.log10(acc / HOP + 1e-12); acc = 0; }
+  }
+  return e;
+}
+function runningMedian(e, half) {
+  const out = new Float32Array(e.length), win = [];
+  for (let i = 0; i < e.length; i += 4) {
+    const lo = Math.max(0, i - half), hi = Math.min(e.length, i + half + 1);
+    win.length = 0; for (let j = lo; j < hi; j += 4) win.push(e[j]);
+    win.sort((x, y) => x - y); out.fill(win[win.length >> 1], i, Math.min(e.length, i + 4));
+  }
+  return out;
+}
+export function findEvents(view, sr, { rise = 7, back = 2.5, minLen = 0.08, maxLen = 2.4, gap = 0.12 } = {}) {
+  const len = view[0].length, e = energy(view, sr), base = runningMedian(e, Math.round((0.9 * sr) / HOP)), events = [];
+  for (let h = 1; h < e.length; h++) {
+    if (e[h] - base[h] < rise || e[h] <= e[h - 1]) continue;
+    if (events.length && h * HOP < events.at(-1).b + gap * sr) continue;
+    let start = h; while (start > 0 && e[start - 1] - base[start - 1] > back && h - start < 8) start--;
+    let end = h;
+    while (end < e.length && (e[end] - base[end] > back || (end - start) * HOP < minLen * sr) && (end - start) * HOP < maxLen * sr) end++;
+    events.push({ a: Math.max(0, start * HOP - Math.round(0.006 * sr)), b: Math.min(len, end * HOP + Math.round(0.08 * sr)), on: h * HOP });
+    h = end;
+  }
+  return events;
+}
+// The grid most events sit on, if most do: an event is on it when another sits one beat before or after it.
+export function pulseOf(events, sr) {
+  const on = events.map((e) => e.on / sr), H = new Float32Array(221);
+  for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { const d = on[j] - on[i]; if (d > 0.15 && d < 2.2) H[Math.round(d * 100)]++; }
+  let best = 0, bi = 0; for (let i = 15; i < 220; i++) { const v = H[i - 1] + H[i] + H[i + 1]; if (v > best) { best = v; bi = i; } }
+  if (!bi) return null;
+  const P0 = bi / 100, ds = [];
+  const onGrid = on.map((t) => on.some((u) => { const d = Math.abs(u - t); if (Math.abs(d - P0) < 0.03) { ds.push(d); return true; } return false; }));
+  if (onGrid.filter(Boolean).length < 0.6 * on.length) return null;
+  return { P: ds.reduce((x, y) => x + y, 0) / ds.length, onsets: on.filter((_, i) => onGrid[i]) };
 }

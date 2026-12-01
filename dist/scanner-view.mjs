@@ -311,7 +311,7 @@ export function postTerminalMarkup(s, lines, win, at = Date.now()) {
 
 // ---------- the controller ----------
 // opts: state() the save, changed() after the save changes (save and redraw), busy() true in a fight, sound() and
-// volume() the Sound setting and the Effects volume, played() after Play back, found(loc) when the clue pins Nine Days
+// volume() the Sound setting and the Radio volume, played() after Play back, found(loc) when the clue pins Nine Days
 // Deaf on a server.
 // Tune is built once and painted in place (the status line when it changes, the pad's SVG every frame at up to 30 fps);
 // app.js mounts it in the Tune window after every redraw. The attempt lives here: closing Tune drops it, with no loss.
@@ -522,7 +522,7 @@ export function createScanner({ state, changed = () => {}, busy = () => false, s
 }
 
 // ---------- sound ----------
-// Plays only while Tune is open, at Sound and the Effects volume (master 0.33 at the default 80%). The beds: static that
+// Plays only while Tune is open, at Sound and the Radio volume (master 0.33 at the default 80%). The beds: static that
 // thins as your light nears, the station under it (numbers pips pitched from its digits, a pirate's bass riff, SOS),
 // and a lock tone that climbs with the lock and sags when you slip. The moments: a two-tone when found; a rush and a
 // high pair on sync; a note per symbol position (A major pentatonic), plucked on a catch and held for a long one; a

@@ -44,4 +44,23 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | Cryptogram, log sweep: right, wrong | a pip; the backspace | |
 | The window | districts A, movers A, wind A, fog B (windowsound.mjs) | |
 
-Left to the music session: the loss music (A Cut) and Low Integrity (B Thin).
+The map's system fixes, built: Tune holds the chatter and ducks the music; Tune's station plays on the game's context
+through the limiter, on the Radio slider; one Sound card (Master on the output, a switch on its slider's row, Radio its
+own slider); the street and rain follow the window showing.
+
+## Music
+
+| Moment | Take | Where |
+|---|---|---|
+| Into a fight and out | B Carry: the theme swells in under the track; on the win the drums stop, the chord hangs, the track comes back | soundtrack.mjs, fightmusic.mjs |
+| A boss's act break | B A step up: the groove cuts under the strip, each act a semitone higher from bar 1 | fightmusic.mjs |
+| A theme over a long fight | B Form: 32 bars, 28% heard before | fightmusic.mjs createForm |
+| Floors 1–4's bosses | B Own theme (RELAY, DEMAND, FRAMES, COUNCIL) | fightmusic.mjs BOSS_THEMES |
+| Botnet, Logic Bomb, Adware, Scareware | Their own: MIRAINET, TIMEBOMB, POPUPZ, FAKEAV | fightmusic.mjs |
+| Walking a floor's rooms | A Room | soundtrack.mjs ROOMS |
+| A floor's, hub's or virus's bed | A Shuffle | places.mjs grains |
+| The radio | R2 The world | soundtrack.mjs RADIO_AT |
+| Halcyon's first transmission | H1 Carrier, arriving at −28 | soundtrack.mjs halcyonCarrier |
+| The losing hit | A Cut: the music cuts in 60 ms, silent through the static | soundtrack.mjs fightEnd |
+| Under a quarter of your bar | B Thin: the theme's top closes to 1.4 kHz, −1.5 dB | fightmusic.mjs THIN |
+| A hub | Halcyon B Actuary, GLASSJAW B Sealed bid, Kestrel B Rent roll, LANTERN A Every name, NULL CHOIR A Next floor, its bed under it | hubmusic.mjs |
