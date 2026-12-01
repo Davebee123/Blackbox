@@ -3244,7 +3244,7 @@ straight in and out.
 
 With the immersive shell on a desktop-sized window, the screen sits in a dark monitor (BLACKBOX · MODEL 7) whose bottom
 bezel has two knobs (sound, speed) and lamps that show real state: **PWR**, **GATE** (an invader
-at the gate), **WALL** (an invasion on its way, or at HOME), **NET** (teal on a run; amber while a world event is up), **INST** (a
+at the gate), **HOME** (an invasion on its way, dim; at HOME, red), **NET** (teal on a run; amber while a world event is up), **INST** (a
 market transfer on its way), **DMN** (a daemon slotted; bright when one fires). Settings → Casing turns it off;
 phones never show it.
 

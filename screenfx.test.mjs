@@ -170,7 +170,7 @@ test('the casing\'s lamps show real state', () => {
   assert.deepEqual([L.gate.cls, L.gate.blink], ['on', 'fast']);
   assert.match(L.gate.title, /^GATE: CRYPTJACK waiting/);
   L = lampsOf(s, { now, until: {} });
-  assert.deepEqual([L.wall.cls, L.wall.blink], ['hot', 'fast']);
+  assert.deepEqual([L.home.cls, L.home.blink], ['hot', 'fast']);
   assert.deepEqual([L.inst.cls, L.inst.blink], ['on', 'busy']);
   assert.equal(L.net.cls, 'on', 'an event up');
   assert.equal(L.dmn.cls, 'low dmn', 'slotted, not firing');

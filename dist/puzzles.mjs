@@ -39,7 +39,7 @@ export const PUZZLES = {
   routing: { name: 'Packet routing', title: 'Get it through', rule: 'Click turns a tile clockwise, right-click turns it back. Join the source to the sink.', deep: 99 },
   deadlock: { name: 'Deadlock', title: 'Let them all finish', rule: 'Give a process a free lock. One holding all it needs finishes and returns its locks.', deep: 99 },
   cryptogram: { name: 'Cryptogram', title: "Read wick's note", rule: 'Each letter stands for another, the same in every note. A wrong letter costs a strike.', deep: 99 },
-  terminal: { name: 'Log sweep', title: 'Name it', rule: 'Click a line to light every line that shares its value. A second wrong answer loses.', from: 2, deep: 3 },
+  terminal: { name: 'Log sweep', kick: 'Terminal · log sweep', title: 'Name it', rule: 'Click a line to light every line that shares its value. A second wrong answer loses.', from: 2, deep: 3 },
 };
 export const isPuzzle = (kind) => PUZZLE_KINDS.includes(kind);
 const mix = (seed, salt) => ((((seed >>> 0) ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0) || 1);

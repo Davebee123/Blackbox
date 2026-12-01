@@ -123,7 +123,7 @@ test('the transmission: Incoming with the sender\'s mark, only a new quest\'s op
   const r = QV.previewOf(s, 'restore-point', 'reward');
   assert.match(QV.questReward(r.m, r.items), /qa-sign"[^>]*><span>signed<\/span><b>restore job 4471<\/b><code>[0-9A-F]{4}·[0-9A-F]{4}<\/code>/);
   const n = QV.previewOf(s, 'night-operator', 'offer');
-  assert.match(QV.questPanel(n.said, n.m, n.ctx), /class="q-mark q-f" style="--fc:#8fd46b" title="Kestrel Underwriting"/, 'a faction\'s mark in its own colour');
+  assert.match(QV.questPanel(n.said, n.m, n.ctx), /class="q-mark q-f" style="--fc:#7fa05a" title="Kestrel Underwriting"/, 'a faction\'s mark in its own colour');
 });
 
 test('live: a one-off talk from its start to its reward (the dialogue over the map, its page in Mail, set aside, the last lines, the receipt, done)', () => {

@@ -147,6 +147,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     strip, the HUD as one line (*C*: your bar left, the virus's right with its ◆, its window at the end; the rest in
     the bars' cards; it slides out beside the board in its half, covering no chip),
     two rows of four keys with the menu key at the row's end; on its side, the same shell with a wider board.
+  - hub colours (December 2026): Kestrel *moss* `#7fa05a`, NULL CHOIR *plum* `#b56b8f`, so the market's price-up green and
+    price-down pink stay the market's; the casing lamp for invasions on HOME is **HOME** (red at HOME); the Terminal
+    room's board heads *Terminal · log sweep*.
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;
