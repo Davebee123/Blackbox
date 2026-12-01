@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CUES, TOLL, RESOLVE } from './dist/cues.mjs';
 import { spoilsOf, wonBatch } from './dist/view.mjs';
+import { BOSSES } from './dist/data.mjs';
+import { actsOf } from './dist/acts.mjs';
 
 test('the Toll and Resolve are cues, Resolve with four breakers', () => {
   assert.equal(typeof CUES['boss-toll'], 'function');
@@ -34,4 +36,13 @@ test('the entrance, the blackout and the card in the dark are wired', () => {
   assert.match(app, /!e\.held\); \/\/ what a kill held back/, 'no toast for it');
   const css = readFileSync(new URL('./dist/style.css', import.meta.url), 'utf8');
   for (const k of ['bd-1', 'bd-2', 'bd-3', 'bd-4', 'bd-card']) assert.match(css, new RegExp(`body\\.${k}`), k);
+});
+
+test('every boss in acts has an act 1 name for its entrance strip', () => {
+  for (const [id, b] of Object.entries(BOSSES)) {
+    if (b.raid || !(b.phases || []).length) continue;
+    const fams = b.family ? [b.family] : ['worm', 'ransomware', 'ghostroot'];
+    const name = fams.map((f) => actsOf({ boss: id, family: f })?.name).find(Boolean) || b.act1 || b.signature?.name;
+    assert.ok(name, id);
+  }
 });

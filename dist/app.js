@@ -1403,7 +1403,7 @@ let entranceAct = null; // the opening's act-open, played here instead (react)
 function bossEntrance(boot, held) {
   const v = campaign.encounter?.virus, lock = held ? BOOT_LOCK : 0;
   feel.say('boss-toll', {}, lock);
-  const info = actInfo(v), named = entranceAct?.act?.name || actsOf(v)?.name || BOSSES[v?.boss]?.signature?.name || null;
+  const info = actInfo(v), named = entranceAct?.act?.name || actsOf(v)?.name || BOSSES[v?.boss]?.act1 || BOSSES[v?.boss]?.signature?.name || null; // act1: a boss's act 1 name where its rule has no other
   entranceAct = null;
   if (!info || !boot) return;
   setTimeout(() => {

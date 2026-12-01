@@ -692,7 +692,7 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
 - **The entrance** (the *Act 1*). A boss comes in on the boot with the *Toll* in the channel's place (the boot's cut, the
   picture decoding to the hit's pieces, and as it lands a slam, low brass, a long boom and the boss's chord; −12.5
   LUFS), then act 1 gets the strip with the Tritone drone as the board comes up: *ACT 1 / 3 · TELNET SWEEP* (its act's
-  name, else its signature's), held 2.6 s.
+  name, else its `act1`, else its signature's: DEADBOLT's *Mutex*, ECHOLALIA's *Echo*), held 2.6 s.
 - **The fall** (the *Blackout*). The winning break plays *Resolve* in the break's and the blackout clip's place (the
   hit taken apart in the slow motion, the chord's tritone resolving to the fifth, then four breakers; −12.5 LUFS). Each
   breaker takes one of the boss's things dark in held steps: its parts, its picture, its bar, then the fight's clock;
