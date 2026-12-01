@@ -101,6 +101,7 @@ import { noCarrier, NC } from './nocarrier.mjs';
 import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
 import { playRoomFx } from './roomfx.mjs';
+import { liftHold, playLift, stopWorld } from './worldfx.mjs';
 import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
 // The hover tip's state (ttHide and the tips below). Declared up here: the first render, at boot, reads it
 // (holdPopTip on a save that reloads inside a run), and a const below that is still uninitialised then.
@@ -173,6 +174,7 @@ function wakeTick(input = false) {
   loop = 1; last = chipLast = performance.now(); // the clocks count from the wake, as a running tick's would
   requestAnimationFrame(frame);
 }
+let liftRide = null; // a floor change waiting for its floor to be drawn: { held, from, to } (worldfx.mjs playLift)
 function markDirty() { dirty = true; wakeTick(); return true; }
 let archView = null; // archetype shown on the Loadout page (defaults to the equipped one)
 let tk = null; // the Toolkit while it's open: { arch, pick: { id, from } } (skills-view.mjs toolkitMarkup)
@@ -2921,6 +2923,7 @@ function render(force = false) {
   tourCheck();
   placeTip();
   pingFades();
+  if (liftRide) { const r = liftRide; liftRide = null; playLift($('app'), r.held, r.from, r.to, { phone: F.isPhone() }); } // the floor lift's ride, on the floor just drawn
   dirty = false;
 }
 
@@ -3722,7 +3725,7 @@ document.addEventListener('click', (e) => {
   const mv = e.target.closest('[data-mapview]');
   if (mv) { mapView = mv.dataset.mapview; mapSel = 'server'; feel.add('channel', null); markDirty(); return; }
   const fb = e.target.closest('button[data-floor]'); // a floor button (never <html>, which carries the screen effects' data-sfx-floor)
-  if (fb) { const from = mapFloor; mapFloor = Number(fb.dataset.floor) || 1; mapSel = null; mapPop = false; mapList = false; mapZoom.k = 1; mapView = 'mine'; if (module !== 'map') go('map'); feel.add('channel', null, null, from !== mapFloor ? { voice: 'lift', from, to: mapFloor } : undefined); markDirty(); return; }
+  if (fb) { const from = mapFloor; liftRide = module === 'map' && canMove() && Number(fb.dataset.floor) !== from ? { held: liftHold($('app')), from, to: Number(fb.dataset.floor) || 1 } : null; mapFloor = Number(fb.dataset.floor) || 1; mapSel = null; mapPop = false; mapList = false; mapZoom.k = 1; mapView = 'mine'; if (module !== 'map') go('map'); feel.add('channel', null, null, from !== mapFloor ? { voice: 'lift', from, to: mapFloor } : undefined); markDirty(); return; }
   if (e.target.closest('[data-leads]')) { leadsOpen = !leadsOpen; markDirty(); return; }
   const lt = e.target.closest('[data-ltab]');
   if (lt) { loadoutTab = lt.dataset.ltab; feel.add('channel', null); markDirty(); return; }

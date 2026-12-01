@@ -1268,7 +1268,8 @@ from your network's seed, with its own level band, shape and size.
 - **The map** shows one floor at a time, home drawn above it with a line to its entry. A server is its kind's glyph
   (its rule on hover), a bar under it filling as you clear it, a ring round one you haven't been into; its name with
   its level and its specials' glyphs beside it, shown on hover (**Aa** shows them always). **The floor panel** runs down
-  the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`).
+  the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`). Changing floors is a ride: the
+  map leaves the way you go, the lit row rides the shaft to the floor you picked, and the Plumb answers from it.
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
 

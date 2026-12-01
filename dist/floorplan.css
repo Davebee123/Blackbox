@@ -250,9 +250,9 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .fp-travel-lit { fill: none; stroke: var(--hot); stroke-width: 2; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--hot)); }
 .fp-travel-head { fill: #ffb4a0; filter: drop-shadow(0 0 4px var(--hot)); }
 /* the server's own traffic (traffic.mjs): faint gray packets on traces you aren't on; a Mailhub's are envelopes */
-.fp-pkt { fill: var(--gray); pointer-events: none; }
-.fp-pkt.heavy { fill: #8d8778; }
-.fp-pkt.mail { fill: #15110a; stroke: var(--gray); stroke-width: 0.9; stroke-linejoin: round; }
+.fp-pkt { fill: var(--dim); pointer-events: none; } /* the floor's small-print tint (*Pale rose*: one floor, one palette) */
+.fp-pkt.heavy { fill: var(--muted); }
+.fp-pkt.mail { fill: var(--bg); stroke: var(--dim); stroke-width: 0.9; stroke-linejoin: round; }
 .fp-pkt-run { pointer-events: none; }
 .fp-pkt-jit { animation: fp-jit 0.24s steps(1, end) infinite; } /* a hop's packet jitters off the curve */
 @keyframes fp-jit { 0% { transform: translate(1px, 1px); } 17% { transform: translate(-2px, -2px); } 33% { transform: translate(1.5px, 1.5px); } 50% { transform: translate(-1px, -1px); } 67% { transform: translate(2px, 2px); } 83% { transform: translate(-1.5px, -1.5px); } }
@@ -349,8 +349,8 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .fp-map.pz-on .fp-zoom { visibility: hidden; }
 .pz-panel { position: absolute; inset: var(--s4); z-index: 7; display: grid; place-items: center; pointer-events: none; container-type: size; }
 .pz-card { position: relative; pointer-events: auto; width: min(760px, 100%); max-height: 100%; overflow: auto; display: grid; gap: var(--s4); padding: var(--s5) var(--s6) var(--s6);
-  background: linear-gradient(180deg, rgba(22, 15, 6, 0.97), rgba(11, 7, 3, 0.97)); border: 1px solid var(--line-strong);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(241, 185, 47, 0.1), inset 0 2px 0 var(--amber); }
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 97%, transparent), color-mix(in srgb, var(--bg) 97%, transparent)); border: 1px solid var(--line-strong);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 60px rgba(0, 0, 0, 0.7), 0 0 40px color-mix(in srgb, var(--amber) 10%, transparent), inset 0 2px 0 var(--amber); }
 /* its corner marks sit on the edge, not past it, so the card never scrolls by a pixel */
 .pz-card > .sp-corner.tl, .pz-card > .sp-corner.tr { top: 0; } .pz-card > .sp-corner.bl, .pz-card > .sp-corner.br { bottom: 0; }
 .pz-card > .sp-corner.tl, .pz-card > .sp-corner.bl { left: 0; } .pz-card > .sp-corner.tr, .pz-card > .sp-corner.br { right: 0; }
@@ -376,14 +376,14 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .pz-safe.low .pz-bar span { background: var(--hot); } .pz-safe.low b { color: var(--hot); }
 .pz-pips { display: inline-flex; gap: 3px; }
 .pz-pips i { width: 10px; height: 10px; border: 1px solid var(--line-strong); border-radius: 1px; background: var(--inset); }
-.pz-pips i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 6px rgba(241, 185, 47, 0.45); }
+.pz-pips i.on { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 6px color-mix(in srgb, var(--amber) 45%, transparent); }
 .pz-pips.hot i.on { background: var(--hot); border-color: var(--hot); box-shadow: 0 0 6px rgba(255, 91, 61, 0.5); }
 .pz-ctrls { display: inline-flex; gap: var(--s3); margin-left: auto; }
 .pz-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-btn); overflow: hidden; }
 .pz-seg .btn { border: 0; border-radius: 0; min-width: 58px; color: var(--muted); }
-.pz-seg .btn.on { background: var(--amber); color: #140d02; font-weight: 600; }
+.pz-seg .btn.on { background: var(--amber); color: color-mix(in srgb, var(--amber) 4%, var(--bg)); font-weight: 600; }
 .pz-well { position: relative; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card);
-  background: radial-gradient(circle at 1px 1px, rgba(241, 185, 47, 0.09) 0.8px, transparent 0) 0 0 / 14px 14px, #0a0703; }
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--amber) 9%, transparent) 0.8px, transparent 0) 0 0 / 14px 14px, color-mix(in srgb, var(--amber) 1%, var(--bg)); }
 .pz-well::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55)); }
 .pz-svg { display: block; width: 100%; height: auto; max-height: min(540px, calc(100cqh - 250px)); margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; overflow: visible; }
 .pz-q.tall { display: none; }
@@ -391,15 +391,15 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .pz-svg text { font-family: var(--mono); pointer-events: none; }
 .pz-hit { fill: transparent; }
 .pz-n { transform-box: fill-box; transform-origin: center; }
-.pz-n .pz-chip { fill: url(#fp-g-node); stroke: #5a4420; stroke-width: 1.4; transition: stroke 0.15s, filter 0.15s; }
+.pz-n .pz-chip { fill: url(#fp-g-node); stroke: color-mix(in srgb, var(--amber) 35%, var(--bg)); stroke-width: 1.4; transition: stroke 0.15s, filter 0.15s; }
 .pz-n .pz-hair { fill: none; stroke: var(--amber-soft); stroke-width: 0.6; opacity: 0.3; pointer-events: none; }
 .pz-n[data-rooms] { cursor: pointer; }
 .pz-n[data-rooms]:hover .pz-chip, .pz-n[data-rooms]:focus-visible .pz-chip { stroke: var(--amber); filter: brightness(1.5); }
 .pz-n:focus { outline: none; }
 .pz-n:focus-visible .pz-hair { stroke: var(--bright); opacity: 0.95; stroke-width: 1.2; }
-.pz-bed { stroke: #050302; stroke-width: 8; stroke-linecap: round; }
+.pz-bed { stroke: var(--bg); stroke-width: 8; stroke-linecap: round; }
 .pz-bed.hot { stroke: #2a0c06; }
-.pz-trace { stroke: rgba(241, 185, 47, 0.3); stroke-width: 1.6; }
+.pz-trace { stroke: color-mix(in srgb, var(--amber) 30%, transparent); stroke-width: 1.6; }
 .pz-trace.hot { stroke: var(--hot); opacity: 0.75; }
 .pz-trace.cut { stroke: rgba(134, 182, 198, 0.22); stroke-dasharray: 2 5; }
 /* Quarantine */
@@ -413,7 +413,7 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .pz-q .s-wall .pz-chip { fill: #0c181c; stroke: var(--steel); stroke-width: 1.8; }
 .pz-q .s-wall .pz-hair { stroke: var(--steel); }
 .pz-brick { fill: none; stroke: var(--steel); stroke-width: 1.8; stroke-linecap: round; filter: url(#fp-glow); pointer-events: none; }
-.pz-q .s-dead .pz-chip { fill: none; stroke: #2a2010; stroke-dasharray: 3 3; }
+.pz-q .s-dead .pz-chip { fill: none; stroke: color-mix(in srgb, var(--amber) 15%, var(--bg)); stroke-dasharray: 3 3; }
 .pz-next .pz-nl { fill: none; stroke: var(--hot); stroke-width: 2.2; stroke-dasharray: 6 5; pointer-events: none; --flow-t: 0.432s; }
 /* The puzzles' flowing dashes (flowfx.mjs pieces): still unless motion is on, as the dash-offset animations they replace. */
 .pz-svg .pz-flow.flow-run { animation: none; }
@@ -421,14 +421,14 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .pz-next text { font-size: 12px; font-weight: 700; fill: var(--hot); }
 /* The chase */
 .pz-frame { fill: none; stroke: var(--amber-deep); stroke-width: 3; }
-.pz-room .pz-chip { fill: #0d0904; stroke: #2a2010; stroke-width: 1; }
+.pz-room .pz-chip { fill: color-mix(in srgb, var(--amber) 2%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 15%, var(--bg)); stroke-width: 1; }
 .pz-room.reach .pz-chip { fill: url(#fp-g-node); stroke: var(--amber-soft); stroke-width: 1.4; }
 .pz-room.reach.danger .pz-chip { fill: url(#fp-g-hot); stroke: rgba(255, 91, 61, 0.75); }
 .pz-room.reach.danger:hover .pz-chip { stroke: var(--hot); }
 .pz-wall { stroke: var(--amber); stroke-width: 5; stroke-linecap: square; }
-.pz-wallglow { stroke: rgba(241, 185, 47, 0.22); stroke-width: 14; stroke-linecap: round; }
-.pz-doorway { fill: rgba(241, 185, 47, 0.06); stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 4 4; pointer-events: none; }
-.pz-gap { stroke: #0a0703; stroke-width: 9; }
+.pz-wallglow { stroke: color-mix(in srgb, var(--amber) 22%, transparent); stroke-width: 14; stroke-linecap: round; }
+.pz-doorway { fill: color-mix(in srgb, var(--amber) 6%, transparent); stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 4 4; pointer-events: none; }
+.pz-gap { stroke: color-mix(in srgb, var(--amber) 1%, var(--bg)); stroke-width: 9; }
 .pz-door { stroke: var(--amber); stroke-width: 2.2; stroke-dasharray: 4 4; }
 .pz-doorword { font-size: 11px; font-weight: 700; letter-spacing: 2px; fill: var(--amber); }
 .pz-you { pointer-events: none; }
@@ -446,24 +446,24 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .pz-keys { font: 11px var(--mono); color: var(--dim); display: flex; gap: var(--s2); align-items: center; }
 .pz-keys kbd { font: 11px var(--mono); border: 1px solid var(--line-strong); color: var(--muted); border-radius: 2px; padding: 0 5px; }
 /* The cascade */
-.pz-c .v1 .pz-chip { stroke: #6a5224; }
-.pz-c .v2 .pz-chip { stroke: var(--amber-soft); fill: #20160a; }
+.pz-c .v1 .pz-chip { stroke: color-mix(in srgb, var(--amber) 43%, var(--bg)); }
+.pz-c .v2 .pz-chip { stroke: var(--amber-soft); fill: color-mix(in srgb, var(--amber) 9%, var(--bg)); }
 .pz-c .v3 .pz-chip { stroke: var(--hot); fill: url(#fp-g-hot); stroke-width: 1.8; }
 .pz-c .v3 .pz-hair { stroke: var(--hot); }
 .pz-num { font-size: 19px; font-weight: 700; fill: var(--bright); }
 .pz-c .v3 .pz-num { fill: #ffd2c8; }
-.pz-pip { fill: #2a2011; pointer-events: none; }
+.pz-pip { fill: color-mix(in srgb, var(--amber) 15%, var(--bg)); pointer-events: none; }
 .pz-pip.on { fill: var(--amber); }
 .pz-c .v3 .pz-pip.on { fill: var(--hot); }
-.pz-slot { fill: #120d07; stroke: #2a2010; }
+.pz-slot { fill: color-mix(in srgb, var(--amber) 4%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 15%, var(--bg)); }
 /* The ping sweep */
-.pz-cell .pz-chip { fill: #0c0905; stroke: #241b0e; stroke-width: 1; }
-.pz-cell[data-rooms]:hover .pz-chip { stroke: var(--amber); filter: none; fill: #1a1309; }
-.pz-static { fill: none; stroke: #5a4a2c; stroke-width: 1.4; stroke-dasharray: 2 2; pointer-events: none; }
+.pz-cell .pz-chip { fill: color-mix(in srgb, var(--amber) 2%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 12%, var(--bg)); stroke-width: 1; }
+.pz-cell[data-rooms]:hover .pz-chip { stroke: var(--amber); filter: none; fill: color-mix(in srgb, var(--amber) 7%, var(--bg)); }
+.pz-static { fill: none; stroke: color-mix(in srgb, var(--amber) 38%, var(--bg)); stroke-width: 1.4; stroke-dasharray: 2 2; pointer-events: none; }
 .pz-ring { fill: rgba(255, 216, 92, 0.06); stroke: rgba(255, 216, 92, 0.16); stroke-width: 1; pointer-events: none; }
 .pz-ring.last { fill: rgba(255, 216, 92, 0.1); stroke: rgba(255, 216, 92, 0.32); }
 .pz-ping { pointer-events: none; transform-box: fill-box; transform-origin: center; }
-.pz-ping rect { fill: #1d1606; stroke: var(--next); stroke-width: 1.5; }
+.pz-ping rect { fill: color-mix(in srgb, var(--amber) 9%, var(--bg)); stroke: var(--next); stroke-width: 1.5; }
 .pz-ping text { font-size: 21px; font-weight: 700; fill: var(--next); }
 .pz-dug, .pz-cache { pointer-events: none; transform-box: fill-box; transform-origin: center; }
 .pz-dug rect { fill: #140806; stroke: rgba(255, 91, 61, 0.6); stroke-width: 1.2; }
@@ -486,7 +486,7 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .pz-result b { font: 700 13px var(--mono); letter-spacing: 2px; text-transform: uppercase; }
 .pz-result span { font: 12px var(--mono); color: var(--muted); }
 .pz-result .btn { margin-left: auto; }
-.pz-result.win { border-color: var(--amber); background: var(--amber-wash); } .pz-result.win b { color: var(--amber); text-shadow: 0 0 12px rgba(241, 185, 47, 0.4); }
+.pz-result.win { border-color: var(--amber); background: var(--amber-wash); } .pz-result.win b { color: var(--amber); text-shadow: 0 0 12px color-mix(in srgb, var(--amber) 40%, transparent); }
 .pz-result.lose { border-color: var(--hot); background: var(--hot-soft); } .pz-result.lose b { color: var(--hot); }
 .fp-virus.pz { border-left-color: var(--amber); } .fp-virus.pz .fp-ic { color: var(--amber); }
 .fp-tag.done text { fill: var(--gray); } .fp-tag.done rect { stroke: var(--gray); }
@@ -536,28 +536,28 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 
 /* ---- Packet routing: lit wire amber and flowing, the sink gold once it's joined ---- */
 .rt-svg .pz-bed { stroke-linecap: butt; }
-.rt-wire { stroke: rgba(241, 185, 47, 0.32); stroke-width: 2.4; }
-.rt-via { fill: #0a0703; stroke: rgba(241, 185, 47, 0.35); stroke-width: 1.2; }
+.rt-wire { stroke: color-mix(in srgb, var(--amber) 32%, transparent); stroke-width: 2.4; }
+.rt-via { fill: color-mix(in srgb, var(--amber) 1%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 35%, transparent); stroke-width: 1.2; }
 .rt-tile.on .rt-wire, .rt-wire.lead.on { stroke: var(--amber); stroke-width: 3; }
-.rt-halo { stroke: rgba(241, 185, 47, 0.22); stroke-width: 9; pointer-events: none; }
+.rt-halo { stroke: color-mix(in srgb, var(--amber) 22%, transparent); stroke-width: 9; pointer-events: none; }
 .rt-svg.won .rt-halo, .rt-halo.gold { stroke: rgba(255, 216, 92, 0.24); }
-.rt-tile.on .rt-via { stroke: var(--amber); fill: #2a1d06; }
+.rt-tile.on .rt-via { stroke: var(--amber); fill: color-mix(in srgb, var(--amber) 13%, var(--bg)); }
 .rt-tile.on .pz-chip { stroke: var(--amber-deep); }
 .rt-wire.lead.gold, .rt-svg.won .rt-tile.on .rt-wire { stroke: var(--next); }
 .rt-flow { stroke: var(--bright); stroke-width: 2; stroke-dasharray: 2 12; stroke-linecap: round; opacity: 0.7; pointer-events: none; --flow-t: 0.9s; }
-.rt-empty .pz-chip { fill: none; stroke: #2a2010; stroke-dasharray: 3 3; }
+.rt-empty .pz-chip { fill: none; stroke: color-mix(in srgb, var(--amber) 15%, var(--bg)); stroke-dasharray: 3 3; }
 .rt-end .pz-chip { stroke-width: 1.8; }
 .rt-end text { font: 600 10px var(--mono); letter-spacing: 1px; }
-.rt-end.src .pz-chip { fill: #2a1d06; stroke: var(--amber); } .rt-end.src text { fill: var(--amber); }
-.rt-end.snk .pz-chip { fill: #1a1405; stroke: rgba(255, 216, 92, 0.55); stroke-dasharray: 4 3; } .rt-end.snk text { fill: rgba(255, 216, 92, 0.7); }
-.rt-end.snk.won .pz-chip { fill: #3a2e08; stroke: var(--next); stroke-dasharray: none; } .rt-end.snk.won text { fill: var(--next); }
+.rt-end.src .pz-chip { fill: color-mix(in srgb, var(--amber) 13%, var(--bg)); stroke: var(--amber); } .rt-end.src text { fill: var(--amber); }
+.rt-end.snk .pz-chip { fill: color-mix(in srgb, var(--amber) 8%, var(--bg)); stroke: rgba(255, 216, 92, 0.55); stroke-dasharray: 4 3; } .rt-end.snk text { fill: rgba(255, 216, 92, 0.7); }
+.rt-end.snk.won .pz-chip { fill: color-mix(in srgb, var(--amber) 22%, var(--bg)); stroke: var(--next); stroke-dasharray: none; } .rt-end.snk.won text { fill: var(--next); }
 .rt-ghost { fill: none; stroke: var(--next); stroke-width: 2; stroke-dasharray: 3 6; opacity: 0.6; pointer-events: none; }
 /* ---- Deadlock: held locks steel, wanted ones dashed, a give you can make amber; a give that finishes, gold ---- */
 .dl-svg.tall { display: none; }
-.dl-ring { fill: none; stroke: rgba(241, 185, 47, 0.28); stroke-width: 1.6; stroke-dasharray: 6 8; --flow-t: 1.2s; }
+.dl-ring { fill: none; stroke: color-mix(in srgb, var(--amber) 28%, transparent); stroke-width: 1.6; stroke-dasharray: 6 8; --flow-t: 1.2s; }
 .dl-name { font: 600 12px var(--mono); fill: var(--bright); letter-spacing: 0.5px; }
 .dl-count { font: 600 11px var(--mono); fill: var(--muted); }
-.dl-proc.done .pz-chip { fill: #1c1406; stroke: var(--amber-deep); }
+.dl-proc.done .pz-chip { fill: color-mix(in srgb, var(--amber) 8%, var(--bg)); stroke: var(--amber-deep); }
 .dl-proc.done .dl-name { fill: var(--muted); }
 .dl-exit { font: 600 12px var(--mono); fill: var(--amber); letter-spacing: 1px; }
 .dl-proc.stuck .pz-chip { stroke: rgba(255, 91, 61, 0.6); fill: url(#fp-g-hot); }
@@ -571,7 +571,7 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .dl-lock.want .sh { stroke: #4a3c22; stroke-dasharray: 2 2; } .dl-lock.want .bd { fill: none; stroke: #4a3c22; stroke-dasharray: 3 2; } .dl-lock.want text { fill: var(--dim); }
 .dl-lock.want.can { cursor: pointer; }
 .dl-lock.want.can .sh, .dl-lock.want.can .bd { stroke: var(--amber-soft); } .dl-lock.want.can text { fill: var(--amber); }
-.dl-lock.can:hover .bd, .dl-lock.can:focus-visible .bd { stroke: var(--amber); stroke-dasharray: none; fill: #2a1d06; }
+.dl-lock.can:hover .bd, .dl-lock.can:focus-visible .bd { stroke: var(--amber); stroke-dasharray: none; fill: color-mix(in srgb, var(--amber) 13%, var(--bg)); }
 .dl-lock.can:hover .sh, .dl-lock.can:focus-visible .sh { stroke: var(--amber); stroke-dasharray: none; }
 .dl-lock.can[data-fin]:hover .bd, .dl-lock.can[data-fin]:hover .sh, .dl-lock.can[data-fin]:focus-visible .bd { stroke: var(--next); }
 .dl-lock.can[data-fin]:hover text { fill: var(--next); }
@@ -588,16 +588,18 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 .cg-note { display: flex; flex-wrap: wrap; gap: var(--s5) 18px; align-items: flex-end; margin: 0; }
 .cg-w { display: inline-flex; gap: 2px; }
 .cg-c { display: inline-grid; grid-template-rows: 22px 14px; justify-items: center; width: 22px; padding: 0; border: 0; border-radius: 2px; background: none; color: var(--bright); cursor: pointer; }
-.cg-c b { align-self: end; width: 100%; font: 600 18px/22px var(--mono); text-align: center; border-bottom: 1px solid rgba(241, 185, 47, 0.3); }
+.cg-c b { align-self: end; width: 100%; font: 600 18px/22px var(--mono); text-align: center; border-bottom: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); }
 .cg-c i { font: 500 10px/14px var(--mono); font-style: normal; color: var(--dim); }
 .cg-c.car b { color: var(--amber-soft); border-bottom-color: transparent; }
-.cg-c.sol b { color: var(--amber); text-shadow: 0 0 10px rgba(241, 185, 47, 0.45); border-bottom-color: transparent; }
+.cg-c.sol b { color: var(--amber); text-shadow: 0 0 10px color-mix(in srgb, var(--amber) 45%, transparent); border-bottom-color: transparent; }
 .cg-c.car, .cg-c.sol { cursor: default; }
 .cg-c.open:hover { background: var(--amber-wash); }
-.cg-c.sel { background: rgba(241, 185, 47, 0.16); box-shadow: inset 0 0 0 1px var(--amber); }
+.cg-c.sel { background: color-mix(in srgb, var(--amber) 16%, transparent); box-shadow: inset 0 0 0 1px var(--amber); }
 .cg-c.sel b { border-bottom-color: var(--amber); } .cg-c.sel i { color: var(--amber); }
 .cg-c.miss { animation: cg-miss 0.9s ease-out both; }
 @keyframes cg-miss { 0%, 40% { box-shadow: inset 0 0 0 1px var(--hot); background: var(--hot-soft); transform: translateX(-2px); } 20% { transform: translateX(2px); } 100% { transform: none; } }
+.pz-svg .pz-chip:not([fill='none']) { fill: color-mix(in srgb, var(--amber) 7%, var(--panel)); } /* the board's tiles in the floor's tokens (the map's chip gradient is amber-brown) */
+.pz-svg .rt-empty .pz-chip, .pz-svg .pz-q .s-dead .pz-chip { fill: none; }
 .cg-p { font: 600 18px/22px var(--mono); color: var(--muted); align-self: start; padding-bottom: 14px; }
 .cg-sig { font: 500 14px var(--mono); color: var(--dim); align-self: center; margin-left: var(--s4); }
 .cg-keys { display: grid; grid-template-columns: repeat(13, 1fr); gap: var(--s2); }
@@ -624,7 +626,7 @@ html:not([data-sfx-floor]) .fp-ground { display: none; }
 /* ---- Threads (threads-view.mjs): quests found in rooms. Amber is a thread's colour; teal is only ever you. ---- */
 /* the mark over a room: a filled amber badge, ! where one starts, ? where the step you're on sends you */
 .fp-quest { pointer-events: auto; cursor: help; }
-.fp-quest .bg { fill: var(--amber); stroke: #2a1b04; stroke-width: 1.2; filter: drop-shadow(0 0 4px rgba(241, 185, 47, 0.75)); }
+.fp-quest .bg { fill: var(--amber); stroke: #2a1b04; stroke-width: 1.2; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--amber) 75%, transparent)); }
 .fp-quest text { font: 700 13px var(--mono); fill: #1a1002; }
 .fp-quest.m-goal .bg { fill: #1a1103; stroke: var(--amber); stroke-width: 1.6; }
 .fp-quest.m-goal text { fill: var(--amber); }

@@ -4468,6 +4468,11 @@ body.no-motion .recap { animation: none; }
 .fl-btn:hover:not(:disabled) { border-color: var(--line-strong); }
 .fl-btn.on { border-color: var(--amber); background: rgba(40, 30, 10, 0.92); }
 .fl-btn.on .fl-n { background: var(--amber); color: #120f0a; border-color: var(--amber); }
+/* The ride (worldfx.mjs playLift): the lit row's frame rides the shaft; the row it reaches lights when it gets there. */
+.fl-car { position: absolute; left: 0; top: 0; width: 100%; border: 1px solid var(--amber); border-radius: 3px; pointer-events: none; z-index: 2; }
+.floor-lift.riding .fl-btn.on { border-color: var(--line); background: rgba(12, 10, 6, 0.88); }
+.floor-lift.riding .fl-btn.on .fl-n { background: var(--inset); color: var(--amber); border-color: var(--line-strong); }
+.map-svg.wfx-held { position: absolute; pointer-events: none; z-index: 1; }
 .fl-btn.held { box-shadow: inset 2px 0 0 var(--hc); } /* its holder's colour (floors.mjs) */
 .fl-btn.next { opacity: 0.6; cursor: default; }
 .fl-btn.next .fl-name { color: var(--muted); }
