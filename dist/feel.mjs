@@ -335,8 +335,8 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     familyShot(family, kind) { if (settings().sound) places.shot(family, kind); },
     // What the place layer is playing, and the files it has asked for (the debug hook).
     placesNow() { return { ...places.playing(), loaded: places.loaded() }; },
-    // Volume sliders: { music, ambience, places, sfx }, each 0–1.
-    volumes(v) { sound.volumes({ sfx: v.sfx, ambience: v.ambience }); track.volumes({ music: v.music, ambience: v.ambience }); places.volumes({ places: v.places }); },
+    // Volume sliders: { master, music, radio, ambience, places, sfx }, each 0–1 (0.8 the mixed level).
+    volumes(v) { sound.volumes({ sfx: v.sfx, ambience: v.ambience, master: v.master }); track.volumes({ music: v.music, ambience: v.ambience, radio: v.radio }); places.volumes({ places: v.places }); },
     flush() {
       const batch = queue, now = [];
       queue = [];

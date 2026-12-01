@@ -1012,17 +1012,19 @@ export function openContext(AC = globalThis.AudioContext) {
 // Whether a one-shot may go to a context in this state, ms since the last click or key, with the tab hidden or not.
 export const canPlay = (state, sinceGesture, hidden) => state === 'running' || (state === 'suspended' && sinceGesture < 1000 && !hidden);
 
+const OUT_GAIN = 0.9; // the output's own level (mixout.mjs) at the Master's mixed level
 // One sound system per page (the feel layer and the prompt share it).
 let shared = null;
 export function createSound() {
   if (shared) return shared;
   let ctx = null, ch = null, stopHum = null, wantHum = false, hum = null, gestureAt = -Infinity;
   const lastVoice = new Map();
-  const vol = { sfx: 0.8, ambience: 0.8 };
+  const vol = { sfx: 0.8, ambience: 0.8, master: 0.8 };
   // Sliders: effects scale the whole game-sound chain (its own 0.55 headroom stays), ambience the room tone.
   const applyVol = () => {
     if (ch) ch.master.gain.value = 0.55 * vol.sfx / 0.8;
     if (hum) hum.gain.value = vol.ambience / 0.8;
+    if (ctx) outputOf(ctx).gain.value = OUT_GAIN * vol.master / 0.8; // the Master: every bus at once, on the one output (the music, the places and Tune's radio share this context)
   };
   // The context and the chain, without starting them: before the first key a context can be made and fed, not heard.
   function open() {
@@ -1097,7 +1099,7 @@ export function createSound() {
       } catch { /* no audio */ }
     },
     // Volume sliders (0–1; 0.8 is the level the game was mixed at).
-    volumes(v = {}) { if (v.sfx != null) vol.sfx = v.sfx; if (v.ambience != null) vol.ambience = v.ambience; applyVol(); },
+    volumes(v = {}) { for (const k of ['sfx', 'ambience', 'master']) if (v[k] != null) vol[k] = v[k]; applyVol(); },
     // An output at the effects volume for a scene with its own mix (the cold open): { ctx, out }, or null.
     out() {
       if (!ready()) return null;

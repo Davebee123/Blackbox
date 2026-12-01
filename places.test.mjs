@@ -216,7 +216,7 @@ test('the System page has a Places slider beside the others, 80 by default', asy
   const s = fresh();
   assert.equal(volumesOf(s).places, 0.8);
   const html = systemMarkup(s);
-  assert.deepEqual([...html.matchAll(/data-volume="(\w+)"/g)].map((m) => m[1]), ['music', 'ambience', 'places', 'sfx']);
+  assert.deepEqual([...html.matchAll(/data-volume="(\w+)"/g)].map((m) => m[1]), ['master', 'music', 'radio', 'ambience', 'places', 'sfx']);
   s.settings.volume = { places: 0 };
   assert.equal(volumesOf(s).places, 0);
   assert.equal(volumesOf(s).music, 0.8, 'the others keep their defaults');

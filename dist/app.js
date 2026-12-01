@@ -133,7 +133,7 @@ GX.migrateGraphics(campaign); GX.applyAuto(campaign, F.isPhone()); // the Graphi
 if (DEV) Object.defineProperty(window, '__bb', { get: () => campaign }); // dev only: the live state, for tests
 // The scanner (scanner.mjs): its own clock, saved as it changes; the radio sits in the Listening Post's Tune window
 // (render mounts it).
-const scanner = createScanner({ state: () => campaign, changed: () => { save(); markDirty(); }, busy: () => active(campaign), sound: () => !!campaign.settings.sound, volume: () => V.volumesOf(campaign).sfx, played: () => { if (hubSel === POST.id && hubShown()) { hubWin = 'tune'; markDirty(); } }, found: (loc) => { feel.numbers(); notice(`A numbers broadcast cuts through the radio chatter. It's coming from a LANTERN repeater on ${loc.name}.`); } });
+const scanner = createScanner({ state: () => campaign, changed: () => { save(); markDirty(); }, busy: () => active(campaign), sound: () => !!campaign.settings.sound, volume: () => V.volumesOf(campaign).radio, played: () => { if (hubSel === POST.id && hubShown()) { hubWin = 'tune'; markDirty(); } }, found: (loc) => { feel.numbers(); notice(`A numbers broadcast cuts through the radio chatter. It's coming from a LANTERN repeater on ${loc.name}.`); } });
 if (DEV && scanner) window.__scan = scanner; // dev only: the needle and the strip, for tests
 let module = playtest === 'story' ? 'mail' : playtest === 'rooms' ? 'rooms' : 'map';
 let selected = null;
@@ -4555,8 +4555,8 @@ document.addEventListener('change', (e) => {
   const r = e.target.closest?.('[data-volume]');
   if (!r) return;
   campaign.settings.volume = { ...V.volumesOf(campaign), [r.dataset.volume]: Number(r.value) / 100 };
-  if (r.dataset.volume === 'sfx' && campaign.settings.sound) feel.preview('good');
-  if (r.dataset.volume === 'ambience' && campaign.settings.sound) feel.radioTest();
+  if (['sfx', 'master'].includes(r.dataset.volume) && campaign.settings.sound) feel.preview('good');
+  if (r.dataset.volume === 'radio' && campaign.settings.sound) feel.radioTest();
   save(); markDirty();
 });
 

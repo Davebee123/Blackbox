@@ -280,10 +280,12 @@ export function createSoundtrack(getCtx) {
   let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, radioAt: null, near: 0 };
   let ctx = null, out = null, mus = null, playing = null, theme = null, radioTimer = null;
   let over = null, overTimer = null, fightAt = -1; // over: a fight's end ({ kind, until }) the music is holding for; fightAt: when the boot began
-  const vol = { music: 0.8, ambience: 0.8 }; // sliders; 0.8 is the level it was mixed at
+  const vol = { music: 0.8, ambience: 0.8, radio: 0.8 }; // sliders; 0.8 is the level it was mixed at
+  let rad = null; // the radio's bus: the chatter and LANTERN's broadcasts, on the Radio slider
   // While Tune is open (want.duck) the music sits TUNE_DUCK under and the chatter holds (radio()).
   const applyVol = () => {
     if (out) out.gain.value = vol.ambience / 0.8;
+    if (rad) rad.gain.value = vol.radio / 0.8;
     if (mus) { const v = (vol.music / 0.8) * (want.duck ? TUNE_DUCK : 1); if (ctx) mus.gain.setTargetAtTime(v, ctx.currentTime, 0.15); else mus.gain.value = v; }
   };
   const missing = new Set();
@@ -297,7 +299,7 @@ export function createSoundtrack(getCtx) {
     ctx = getCtx();
     if (!ctx) return false;
     // Two buses: music, and everything else here (radio, rain, thunder, the street).
-    if (!out) { out = ctx.createGain(); out.connect(outputOf(ctx)); mus = ctx.createGain(); mus.connect(outputOf(ctx)); applyVol(); }
+    if (!out) { out = ctx.createGain(); out.connect(outputOf(ctx)); mus = ctx.createGain(); mus.connect(outputOf(ctx)); rad = ctx.createGain(); rad.connect(outputOf(ctx)); applyVol(); }
     return true;
   }
   // A track: one file, kept once it has played, so a mood that comes back resumes it where it left off. A file in
@@ -456,7 +458,7 @@ export function createSoundtrack(getCtx) {
       radioTimer = setTimeout(() => {
         radioTimer = null;
         if (!want.on || !want.radio) return;
-        if (ctx?.state === 'running' && !(typeof document !== 'undefined' && document.hidden)) playRadio(ctx, out, weighted(plan.kinds), { level: plan.level, near: want.near || 0 });
+        if (ctx?.state === 'running' && !(typeof document !== 'undefined' && document.hidden)) playRadio(ctx, rad, weighted(plan.kinds), { level: plan.level, near: want.near || 0 });
         if (plan.then) { afterBoss = false; radioAt = plan.then; plan = RADIO_AT[plan.then]; }
         if (plan.every) next(plan, plan.every);
       }, between(lo, hi) * (plan.closer && !first ? 1 - plan.closer * (want.near || 0) : 1) * 1000);
@@ -654,9 +656,9 @@ export function createSoundtrack(getCtx) {
     fightOver,
     fightEnd,
     actBreak(ms) { theme?.actBreak(ms); },
-    volumes(v = {}) { if (v.music != null) vol.music = v.music; if (v.ambience != null) vol.ambience = v.ambience; applyVol(); },
-    test() { if (setup()) transmission(ctx, out, { level: 0.08 }); },
+    volumes(v = {}) { for (const k of ['music', 'ambience', 'radio']) if (v[k] != null) vol[k] = v[k]; applyVol(); },
+    test() { if (setup()) transmission(ctx, rad, { level: 0.08 }); },
     // LANTERN's courier broadcast (events.mjs): a numbers transmission, a little louder.
-    numbers() { if (want.on && setup()) transmission(ctx, out, { level: 0.09, kind: 'numbers' }); },
+    numbers() { if (want.on && setup()) transmission(ctx, rad, { level: 0.09, kind: 'numbers' }); },
   };
 }

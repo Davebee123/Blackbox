@@ -44,6 +44,10 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | Cryptogram, log sweep: right, wrong | a pip; the backspace | |
 | The window | districts A, movers A, wind A, fog B (windowsound.mjs) | |
 
+The map's system fixes, built: Tune holds the chatter and ducks the music; Tune's station plays on the game's context
+through the limiter, on the Radio slider; one Sound card (Master on the output, a switch on its slider's row, Radio its
+own slider); the street and rain follow the window showing.
+
 ## Music
 
 | Moment | Take | Where |

@@ -1982,7 +1982,9 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template
 .tag-strain { border-color: var(--amber); color: var(--amber); }
 
 /* ---------- volume sliders (System page) ---------- */
-.vol-card .vol-row { display: grid; grid-template-columns: 90px 1fr 36px; align-items: center; gap: 12px; padding: 4px 0; cursor: pointer; }
+.vol-card .vol-row { display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 10px; padding: 4px 0; }
+.vol-slide { display: grid; grid-template-columns: 80px 1fr 36px; align-items: center; gap: 12px; cursor: pointer; }
+.vol-card .vol-sw { min-height: 0; }
 .vol-name { color: var(--muted); font-size: 13px; }
 .vol-val { font: 600 12px var(--mono); color: var(--bright); text-align: right; }
 .vol-row input[type='range'] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--line-strong); border-radius: 2px; outline: none; accent-color: var(--amber); }
