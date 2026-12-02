@@ -524,6 +524,7 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .suggestions button[aria-selected='true'] { border-color: var(--amber); color: var(--bright); }
 .notice { position: absolute; bottom: calc(100% + 4px); right: 0; max-width: 60%; padding: 6px 10px; background: var(--panel-2); border: 1px solid var(--amber); border-radius: 4px; font-size: 13px; z-index: 6; }
 .notice.bad { border-color: var(--hot); color: var(--bright); }
+.save-warn { position: fixed; top: 64px; left: 50%; right: auto; bottom: auto; transform: translateX(-50%); max-width: min(92vw, 640px); display: flex; gap: 10px; align-items: center; z-index: 90; }
 
 .tray { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } /* one row: Spike · 7 to 9 skills · SIGINT · next unlock */
 .tray:has(> :nth-child(11 of .ability)) .ability { grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; padding: 0 6px 3px; } /* eleven keys or more (an eighth slot at 22, a ninth at 30): a size down */
@@ -4486,6 +4487,7 @@ body.no-motion .recap { animation: none; }
 .fl-btn.next .fl-name { color: var(--muted); }
 .fl-btn.dark { opacity: 0.32; cursor: default; padding-top: 2px; padding-bottom: 2px; }
 .fl-btn.dark .fl-n { color: var(--muted); border-color: var(--line); height: 16px; }
+.fl-btn.later .fl-name { font: 600 10px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .fl-btn .fl-you { position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--you); box-shadow: 0 0 6px var(--you); }
 @media (max-width: 900px) {
   .floor-lift { position: static; width: auto; margin: 6px 8px 0; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
@@ -5091,6 +5093,7 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .cls-root.locked { border-style: dashed; opacity: 0.5; }
 .cls-abil { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 14px 8px; }
 .cls-card.reg .cls-sub .cls-abil { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+.cls-abil .cls-later { grid-column: 1 / -1; justify-self: start; }
 .cls-abil.core { grid-template-columns: repeat(2, 72px); justify-content: center; gap: 14px 24px; }
 .cls-ab { position: relative; display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--amber); font: inherit; cursor: help; }
 button.cls-ab { cursor: pointer; }
