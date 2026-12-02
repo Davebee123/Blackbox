@@ -20,5 +20,5 @@ export function sceneMarkup(s) {
   return `<section class="pz-card q-card sc-card${now.step ? '' : ' sc-first'}" id="sc-card" role="dialog" aria-label="${esc(who)}" style="--n:${k}">
     <header class="pz-head qa-head"><p class="pz-kick">Incoming · <span class="pz-at">encrypted · ${esc(fill(def.from || '', now.args))}</span></p><h1><span>${esc(who)}</span></h1><button type="button" class="btn small pz-x" data-scene-skip title="Later (Esc)" aria-label="Later">×</button></header>
     <div class="q-talk">${portraitMarkup(who, def.icon || 'npc')}<div class="qa-lines sc-log">${lines}</div></div>
-    <div class="th-choices sc-choices">${choices}</div><p class="sc-foot"><span>${n ? `1${n > 1 ? `–${n}` : ''} to answer` : ''}</span><span>Esc · later</span></p></section>`;
+    <div class="th-choices sc-choices">${choices}</div><p class="sc-foot"><span>${n ? `1${n > 1 ? `–${n}` : ''} to answer` : ''}</span><span>Esc · close</span></p></section>`;
 }
