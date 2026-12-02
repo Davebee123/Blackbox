@@ -20,6 +20,10 @@ Phone, main thread busy (frames a second), the first audit (2026-11-15) against 
 
 Desktop (1920 × 1080 at 2×, after batch 9): idle pages 37% (the window's city, a canvas), a boss fight 68% (15).
 After the feel-pass fixes (2026-11-30) the Map idles at 37% (23) with the window copied on in pieces.
+Build 6 (2026-12-02: the command line, Settings, the Rig, runners, the window's Lean back, puzzles, losing, letters, First
+light), main against the branch, idle: phone rooms map 17% → 13%, Map 8% → 7%, Settings 6% → 4%; desktop rooms map
+48–50% both, Map 37–38%, Settings 42% both (within run-to-run noise). Nothing new runs while idle; the Lean back paints
+the window once and holds it still.
 A cold load reached the first screen in about 2.7 s on a phone's CPU (no network), plain files or bundled (bundled, 0.7–1.2 s since Next 12);
 bundled it is 109 requests and 6.3 MB (a 3.1 MB script, a 0.6 MB stylesheet) against 334 and 9 MB.
 
