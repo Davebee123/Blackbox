@@ -308,3 +308,12 @@ test("the map's floor list marks what lies past floor 2 as the full game", () =>
     assert.equal((l.match(/Full game/g) || []).length, 1, 'marked once');
   });
 });
+
+test('Settings opens on the Save strip: Export, Import and Feedback first on the page, Reset at its end', () => {
+  const html = systemMarkup(mk()), grid = html.slice(html.indexOf('settings-page'));
+  assert.match(grid, /^settings-page">\s*<section class="card save-card save-strip"><div class="save-bar"><h2>Save/, 'the first thing on the page');
+  const bar = /<div class="save-bar">[\s\S]*?<\/div>/.exec(grid)[0];
+  for (const k of ['export', 'import', 'feedback']) assert.match(bar, new RegExp(`data-backup="${k}"`), k);
+  assert.match(bar, /save-reset" data-run="reset game"/);
+  assert.equal((html.match(/save-card/g) || []).length, 1, 'once');
+});

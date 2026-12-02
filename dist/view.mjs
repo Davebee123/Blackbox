@@ -3299,21 +3299,21 @@ function optionsCard(s, phone = false) {
     <div class="row"><button type="button" class="btn" data-run="tips replay"${tipAttrs('Replay tips: Every tip you have seen shows again, the next time you meet its thing.', 'Setting')}>Replay tips</button></div></section>`;
 }
 // The save: a file out and back in (backup.mjs), Feedback (a report and the Discord), the demo's telemetry, a new game.
+// A strip across the top of the page, so Export, Import and Feedback show on any screen.
 // importing: a save read from a file, waiting for yes ({ who: { handle, level, cls } }).
 function saveCard(s, importing) {
   const ask = importing ? `<p class="svc-line">Replace this game with <b>${esc(importing.who.handle)}</b> · Lv ${importing.who.level} ${esc(importing.who.cls)}?</p>
     <div class="row"><button type="button" class="btn primary" data-backup="load">Load it</button><button type="button" class="btn" data-backup="cancel">Cancel</button></div>` : '';
   const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: PLAY_DATA_TIP, kind: 'Setting' })}</div>` : '';
-  return `<section class="card save-card"><h2>Save <small class="save-ver">${esc(version())}</small></h2>
-    <div class="row"><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button></div>
-    ${ask}${tm}<div class="row"><button type="button" class="btn" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div></section>`;
+  return `<section class="card save-card save-strip"><div class="save-bar"><h2>Save <small class="save-ver">${esc(version())}</small></h2><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button><button type="button" class="btn save-reset" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div>
+    ${ask}${tm}</section>`;
 }
 export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', phone = false, importing = null } = {}) {
   if (tab !== 'dev' || !dev) tab = 'settings';
   const head = systemTabs(tab, dev);
   if (tab === 'dev') return head + devMarkup(s, coop);
-  return `${head}<div class="page-grid settings-page"><div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s, phone)}</div>
-    <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}${saveCard(s, importing)}</div></div>`;
+  return `${head}<div class="page-grid settings-page">${saveCard(s, importing)}<div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s, phone)}</div>
+    <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}</div></div>`;
 }
 
 // What a won fight gave you, as rows for the card over the virus picture.
