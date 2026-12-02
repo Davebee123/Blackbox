@@ -93,6 +93,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
   let W = 0, H = 0, dpr = 1, mon = null, strips = [], views = [], paint = [], desk = 0, sky = null, clouds = null, drift = 0, band = 0, city = null, glass = null, wet = null, deskImg = null, signs = [];
   let on = false, last = 0, raf = 0, override = null, hourForce = null, hour = hourOf(new Date()), nextHourCheck = 60;
   let wx = { ...WEATHER[weatherAt(Date.now())] }, name = weatherAt(Date.now());
+  let soft = false, rise = 0; // soft (Flashing off): a bolt fades in and out once, no double flicker
   let beacons = [], drops = [], beads = [], flash = 0, nextBolt = 4, car = null, nextCar = 6, lamps = [], nextLamp = 12;
   // the district shown, its near layer (drawn over its movers; null when it has none) and its movers
   let district = 'sprawl', front = null, movers = [], frameMs = 0, frames = 0;
@@ -1040,12 +1041,13 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
       if (b.y > H - Math.max(34, desk)) Object.assign(b, newBead());
     }
     // lightning
-    flash = Math.max(0, flash - dt * 3.2);
+    if (rise > 0) { flash = Math.min(rise, flash + dt * 1.6); if (flash >= rise) rise = 0; } else flash = Math.max(0, flash - dt * (soft ? 0.9 : 3.2));
     if (wx.storm > 0.5) {
       nextBolt -= dt;
       if (nextBolt <= 0) {
-        flash = 0.7 + Math.random() * 0.3;
-        if (Math.random() < 0.5) setTimeout(() => { flash = Math.max(flash, 0.6); }, 120 + Math.random() * 120); // the double flicker
+        if (soft) rise = 0.35 + Math.random() * 0.1; // Flashing off: up and down once, gently
+        else flash = 0.7 + Math.random() * 0.3;
+        if (!soft && Math.random() < 0.5) setTimeout(() => { flash = Math.max(flash, 0.6); }, 120 + Math.random() * 120); // the double flicker
         onThunder(0.6 + Math.random() * 2.8);
         nextBolt = 8 + Math.random() * 22;
       }
@@ -1207,6 +1209,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     remeasure() { if (on) build(); },
     // Force a weather (weather <name>), or null to follow the clock again.
     force(w) { override = WEATHER[w] ? w : null; },
+    flashing(on) { soft = !on; }, // Settings → Flashing
     // Show another hour (`?tod=night|dawn|day|dusk`), or null to follow the clock.
     hour(h) { hourForce = HOURS[h] ? h : null; if (on && W) build(); },
     // Look out on another district (casing.mjs districtOf: an open one, else the Sprawl). Drawn again only on a change.

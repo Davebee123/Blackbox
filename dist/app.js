@@ -94,7 +94,7 @@ import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
 import { humansReady } from './coop.mjs';
 import * as PG from './pager.mjs';
-import { shownCount, tableTip, tableKind, bandOf } from './table.mjs';
+import { shownCount, tableTip, tableKind, bandOf, countOf, tableRows, TABLE } from './table.mjs';
 import * as PGV from './pager-view.mjs';
 import * as PI from './pings.mjs';
 import { watchUpdate } from './update.mjs';
@@ -728,13 +728,13 @@ const outside = (() => {
     loading = true;
     import('./window.mjs').then(({ createWindow }) => {
       w = createWindow({ canMove: () => canMove(), onThunder: (d) => { if (outsideSeen) feel.thunder(d); }, onWeather: (_, x) => { outsideRain = x.rain; if (outsideSeen) feel.rain(outsideRain); feel.weather({ fog: x.fog, wind: x.wind }); }, onMover: (kind, o) => feel.mover(kind, o), onShown: (v) => { outsideSeen = v; markDirty(); } });
-      for (const m of ['district', 'hour', 'force', 'set', 'remeasure']) if (wait.has(m)) w[m](...wait.get(m));
+      for (const m of ['district', 'hour', 'force', 'set', 'remeasure', 'flashing']) if (wait.has(m)) w[m](...wait.get(m));
       wait.clear();
     });
   };
   const call = (m) => (...a) => { if (w) return w[m](...a); wait.set(m, a); load(); };
   load();
-  return { district: call('district'), hour: call('hour'), force: call('force'), set: call('set'), remeasure: call('remeasure') };
+  return { district: call('district'), hour: call('hour'), force: call('force'), set: call('set'), remeasure: call('remeasure'), flashing: call('flashing') };
 })();
 if (params.get('tod')) outside.hour(params.get('tod'));
 let outsideRain = 0, outsideShown = false, outsideSeen = false, lastVols = ''; // outsideSeen: some of the city shows (window.mjs onShown), so its sounds play
@@ -1413,6 +1413,19 @@ function warmSpark(sp, wait) {
     }, 640);
   }, wait);
 }
+// A program's cue (routines.mjs CUES), the ways Settings' Cues keys allow: its voice, the screen's edge glinting in its
+// colour (red for a tell or low Integrity, amber for a drop), a buzz.
+const CUE_OUT = { tell: ['tell', { phase: 'announce', kind: 'charge' }, [6, 30, 6], 'var(--hot)'], low: ['low-cue', {}, [20, 40, 20], 'var(--hot)'], drop: ['drop', { rarity: 'custom' }, 12, 'var(--amber)'] };
+function cueOut(c) {
+  const [voice, opts, buzz, color] = CUE_OUT[c] || [], on = V.cuesOf(campaign);
+  if (!voice) return;
+  if (on.sound) feel.say(voice, opts);
+  if (on.buzz && campaign.settings.haptics) feel.buzz('cue', buzz);
+  if (on.flash) {
+    const g = document.querySelector('.cue-glint') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'cue-glint' }));
+    g.style.setProperty('--c', color); g.classList.remove('go'); void g.offsetWidth; g.classList.add('go');
+  }
+}
 // ---------- the rooms playtest (floorplan.mjs) ----------
 // A button on the rooms page: a move on the map, or the room's verb. A fight starts paused on the Fight page.
 function roomsClick(verb, arg) {
@@ -1821,7 +1834,7 @@ function react(events) {
     feel.beat(delay(e));
     if (p && fxLevel() !== 'minimal') feel.add('strike', row(e.source), p.attack?.name ? p.attack.name.toUpperCase() : null, { floatAt: `${row(e.source)} > .bcell:nth-child(2)` });
   }
-  for (const c of cuesOf(campaign, events)) feel.add('cue' + c, null); // routines.mjs: while your program plays, when to look back
+  for (const c of cuesOf(campaign, events)) cueOut(c); // routines.mjs: while your program plays, when to look back
   const famCue = familyCues(campaign, events); // a virus family's attack and break one-shots, layered on the hurt and the break
   const roomFx = events.filter((e) => e.fx); // a room's verb (roomfx.mjs): its sound and its motion on the map, in place of the pickup
   for (const e of events) {
@@ -2235,11 +2248,12 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   if (text === 'map names hover' || text === 'map names on') { campaign.settings.mapNames = text.endsWith('hover') ? 'hover' : 'on'; save(); markDirty(); return notice(text.endsWith('hover') ? 'Map names show on hover.' : 'Map names always show.'); }
   // ui scale <auto|80–200%> (uiscale.mjs): the screen drawn larger or smaller; no argument steps to the next that fits.
   if (/^ui scale( |$)/.test(text)) {
-    const arg = text.slice(9).trim(), set = arg ? UI.parseScale(arg) : UI.nextScale(campaign.settings.uiScale ?? 1, UI.ROOM.avail);
-    if (set == null) return notice('ui scale auto, or a percent from 80 to 200.', true);
+    const arg = text.slice(9).trim(), set = arg ? UI.parseScale(arg) : UI.nextScale(campaign.settings.uiScale ?? 1);
+    if (set == null) return notice('ui scale auto, or a percent from 80 to 160.', true);
     campaign.settings.uiScale = set; uiScale(); save(); markDirty();
     return notice(`${UI.scaleLabel(set, UI.ROOM.avail)}.`);
   }
+  if (text === 'flashing on' || text === 'flashing off') { campaign.settings.flashing = text === 'flashing on'; save(); markDirty(); return notice(`Flashing ${text.slice(9)}.`); }
   if (text === 'window on' || text === 'window off') { campaign.settings.window = text === 'window on'; save(); markDirty(); return notice(`Window ${text.slice(7)}.`); }
   if (text.startsWith('weather')) { const w = text.split(' ')[1]; outside.force(w === 'auto' ? null : w); return notice(`Weather: ${w && w !== 'auto' ? w : 'follows the clock'}.`); }
   if (text === 'reset game' || text === 'new game') return resetGame();
@@ -2951,7 +2965,7 @@ function renderMeters() {
   { const up = V.upgradeCount(campaign) > 0; if ($('up-loadout').hidden === up) $('up-loadout').hidden = !up; } // an upgrade in the stash (view.mjs isUpgrade)
   $('sound').setAttribute('aria-pressed', String(campaign.settings.sound));
   feel.ambience(!!campaign.settings.sound && !coldOn);
-  const vols = V.volumesOf(campaign);
+  const vols = V.heardVolumes(campaign); // a bus muted on its key plays at 0
   if (JSON.stringify(vols) !== lastVols) { lastVols = JSON.stringify(vols); feel.volumes(vols); }
   // A fight plays its family's theme (fightmusic.mjs), building as the virus breaks: heat is how much of it is gone.
   const fighting = active(campaign), vi = fighting ? virusIntegrity(campaign) : null;
@@ -2970,6 +2984,7 @@ function renderMeters() {
   channelUi();
   profileUi();
   document.body.classList.toggle('no-motion', !campaign.settings.motion);
+  document.body.classList.toggle('no-flash', campaign.settings.flashing === false); // Flashing off (pages.css)
   document.body.classList.toggle('grain-on', campaign.settings.grain === true); // either way by choice; unset, by the layout (style.css)
   document.body.classList.toggle('grain-off', campaign.settings.grain === false);
   document.body.classList.toggle('no-ambient', !gfx().ambient); // the Graphics settings (graphics.mjs): the maps, the backdrop and the CRT hold still
@@ -3529,6 +3544,7 @@ function casing() {
   outside.district(districtOf(campaign)); // the district you picked (casing.mjs), drawn again only when it changes
   feel.district(districtOf(campaign)); // and heard: its bed over the street (windowsound.mjs)
   outside.set(win);
+  outside.flashing(campaign.settings.flashing !== false);
   if (moved && win) outside.remeasure();
   const heard = win && outsideSeen; // the street and the rain play only while some of the city shows
   if (heard !== outsideShown || moved) { outsideShown = heard; feel.rain(heard ? outsideRain : 0); }
@@ -4196,6 +4212,24 @@ document.addEventListener('click', (e) => {
   }
   const snd = e.target.closest('[data-sound]');
   if (snd) { feel.preview(snd.dataset.sound); return; }
+  // Settings' Sound card: a bus's mute key (Master is Sound, Music and Radio their switches; the rest in settings.mute).
+  const mk = e.target.closest('[data-mute]');
+  if (mk) {
+    const id = mk.dataset.mute, st = campaign.settings;
+    if (id === 'master') st.sound = !st.sound;
+    else if (id === 'music') st.music = st.music === false;
+    else if (id === 'radio') st.radio = st.radio === false;
+    else st.mute = { ...(st.mute || {}), [id]: !st.mute?.[id] };
+    feel.key('click'); save(); markDirty(); return;
+  }
+  // Cues: Sound, Flash and Buzz (view.mjs cuesOf); the program's cues run while any is on.
+  const ck = e.target.closest('[data-cue-key]');
+  if (ck) {
+    const c = V.cuesOf(campaign), k = ck.dataset.cueKey;
+    campaign.settings.cues = { ...c, [k]: !c[k] };
+    command(campaign, `program cues ${Object.values(campaign.settings.cues).some(Boolean) ? 'on' : 'off'}`);
+    feel.key('click'); save(); markDirty(); return;
+  }
   const tog = e.target.closest('[data-toggle]');
   if (tog) { $(tog.dataset.toggle).click(); return; }
   const bk = e.target.closest('[data-backup]');
@@ -5050,18 +5084,38 @@ function ringConnects() {
   }
 }
 // INIT's table in the header (table.mjs): the count, its tooltip what the band does now. Written only when it moves.
+// The *Tag*: a FULL or CLEAR tag after the count, the whole number rolling when it changes, and one Log line keeping a
+// running tally of the orphans you've broken this session (an orphan frees 0.08, under what the count shows).
+let tableWas = null, orphansBroken = 0;
+// The tally's one line in the Log (comms.mjs's list, as logComms adds one): replaced in place, so it pings again.
+function orphanTally() {
+  const list = commsOf(campaign), at = list.findIndex((c) => c.label === 'Orphans' && c.from === 'Process table');
+  if (at >= 0) list.splice(at, 1);
+  list.unshift({ id: (campaign.commsSeq = (campaign.commsSeq || 0) + 1), t: Date.now(), seen: true, kind: 'net', label: 'Orphans', from: 'Process table', text: `${orphansBroken} ${orphansBroken === 1 ? 'orphan' : 'orphans'} broken · table −${(orphansBroken * TABLE.orphan).toFixed(2)}`, go: null, beep: false });
+}
 function tableMeter() {
   const el = $('meter-table'), n = shownCount(campaign), on = isOpen(campaign, 'table');
   if (el.hidden === on) el.hidden = !on; // a new character: from Carrier's schedule page (progression.mjs)
+  const c = countOf(campaign), d = tableWas == null ? 0 : tableWas - c;
+  tableWas = c;
+  if (on && d > 0.05) { // what dropped: whole slots (a Mapped server, a contract) and orphans' 0.08 each
+    const k = Math.round((d - Math.floor(d + 0.01)) / TABLE.orphan);
+    if (k > 0) { orphansBroken += k; orphanTally(); markDirty(); }
+  }
   if (!on || +el.dataset.n === n) return;
-  el.dataset.n = n; $('table-value').textContent = `${n}%`; el.dataset.ttKind = `INIT's table · ${tableKind(campaign)}`;
-  // Into a band (the picked *Header word*): its name slides out of the count and stays while the count is in it; on a
-  // phone the meter's label says it. News once a crossing (not on load).
+  const rolled = el.dataset.n != null;
+  el.dataset.n = n; el.dataset.ttKind = `INIT's table · ${tableKind(campaign)}`;
+  const v = $('table-value');
+  if (rolled && canMove()) { v.innerHTML = `<span class="tbl-roll">${n}%</span>`; } else v.textContent = `${n}%`;
+  // Into a band: its tag after the count (FULL red, CLEAR amber), the band's effects in its tooltip; on a phone the
+  // meter's label says it. News once a crossing (not on load).
   const band = bandOf(campaign), was = el.dataset.band;
   if (band !== was) {
     el.dataset.band = band;
-    let w = $('table-band'); if (!w) { w = document.createElement('span'); w.id = 'table-band'; w.className = 'band-word'; $('table-value').after(w); }
+    let w = $('table-band'); if (!w) { w = document.createElement('span'); w.id = 'table-band'; $('table-value').after(w); }
+    w.className = `meter-note band-word ${band}`;
     w.hidden = band === 'between'; w.textContent = band === 'between' ? '' : band === 'full' ? 'Full' : 'Clear';
+    w.title = band === 'between' ? '' : `${w.textContent} band: ${tableRows(campaign).map(([, a, b]) => `${a} ${b}`).join(', ')}.`;
     const lbl = el.querySelector('.meter-label'); if (lbl) lbl.dataset.band = band === 'between' ? '' : `${w.textContent} band`;
     if (was != null && band !== 'between') { feel.say('news'); if (canMove()) w.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
   }
@@ -5259,7 +5313,7 @@ window.blackbox = { get state() { return campaign; }, run, places: () => feel.pl
 document.addEventListener('input', (e) => {
   const r = e.target.closest?.('[data-volume]');
   if (!r) return;
-  const v = { ...V.volumesOf(campaign), [r.dataset.volume]: Number(r.value) / 100 };
+  const v = { ...V.heardVolumes(campaign), [r.dataset.volume]: Number(r.value) / 100 };
   feel.volumes(v);
   const label = document.querySelector(`[data-volume-val="${r.dataset.volume}"]`);
   if (label) label.textContent = r.value;

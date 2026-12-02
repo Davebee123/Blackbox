@@ -41,6 +41,7 @@ export function lineOf(s, c) {
   const b = (t) => `<b>${esc(t)}</b>`;
   if (c.kind === 'mail' && c.label === 'Mail') return `Letter from ${b(String(c.from).split(' · ')[0])}.`;
   if (c.label === 'Achievement' && c.gets?.length) return `${esc(c.text)} <span class="ul-gets">${c.gets.map((g) => `<span class="ul-get">${glyph(g.icon)}${esc(g.label)}</span>`).join('')}</span>`; // what it brought (the picked *Delivered*: they fly to Rig, app.js)
+  if (c.label === 'Orphans' && c.from === 'Process table') return esc(c.text).replace(/(−[\d.]+)$/, '<b>$1</b>'); // the *Tag*'s tally (app.js orphanTally)
   if (c.kind === 'ready') return `Contract ready: ${b(shortOf(s, c))}.`;
   if (c.kind === 'offer') return `Offer on the board: ${b(shortOf(s, c))}.`;
   if (c.label === 'Invasion' && c.from === 'HOME' && /^Invasion: /.test(c.text)) return marks(esc(first(c.text.replace(/ \(level \d+\)/, ''))));
@@ -70,7 +71,7 @@ export function pingsMarkup(s, now = Date.now(), opts = {}) {
   const n = list.length;
   const row = (c, i) => {
     const stay = sticks(c), t = threat(c), act = actOf(s, c) || (c.go ? { go: c.go } : null), step = PINGS.steps[Math.min(n - 1 - i, PINGS.steps.length - 1)], at = whereOf(s, c);
-    return `<li class="ping${t ? ' threat' : ''}${stay ? ' stays' : ''}${c.seen ? '' : ' unseen'}" style="--o:${step}" data-at="${c.t}"${stay ? '' : ` data-t="${c.t}"`}><button type="button" class="pi-in" data-ping="${c.id}" title="${esc(tipOf(s, c))}" data-tt-kind="${esc(kindOf(c))}"${act ? '' : ' aria-disabled="true"'}><span class="pi-ico">${glyphOf(c)}</span><span class="pi-t">${lineOf(s, c)}</span></button>${at ? `<button type="button" class="pi-eye" data-go="${esc(at)}" title="Show on map" aria-label="Show on map">${glyph('eye')}</button>` : ''}</li>`;
+    return `<li class="ping${t ? ' threat' : ''}${stay ? ' stays' : ''}${c.seen ? '' : ' unseen'}" style="--o:${step}" data-at="${c.t}"${stay ? '' : ` data-t="${c.t}"`}><button type="button" class="pi-in" data-ping="${c.id}" title="${esc(tipOf(s, c))}" data-tt-kind="${esc(kindOf(c))}"${act ? '' : ' aria-disabled="true"'}><span class="pi-ico">${c.label === 'Orphans' && c.from === 'Process table' ? '<span class="pi-o">◌</span>' : glyphOf(c)}</span><span class="pi-t">${lineOf(s, c)}</span></button>${at ? `<button type="button" class="pi-eye" data-go="${esc(at)}" title="Show on map" aria-label="Show on map">${glyph('eye')}</button>` : ''}</li>`;
   };
   return `<ol class="pings" aria-label="Pings">${list.map(row).join('')}${upd}</ol>`;
 }

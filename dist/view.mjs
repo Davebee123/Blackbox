@@ -3218,14 +3218,30 @@ function memPips(j) {
 // Volume sliders: music, ambience (radio, rain, the street, the room tone), places (each floor's and hub's loop, a
 // virus family's idle in a fight: places.mjs), effects.
 export const volumesOf = (s) => ({ master: 0.8, music: 0.8, radio: 0.8, ambience: 0.8, places: 0.8, sfx: 0.8, ...(s.settings?.volume || {}) });
+// What plays: each bus at its slider, 0 while its mute key is off (Ambience, Places and Effects keep theirs in
+// settings.mute; Master, Music and Radio are the Sound, Music and Radio switches).
+export const heardVolumes = (s) => { const v = volumesOf(s), m = s.settings?.mute || {}; for (const k of ['ambience', 'places', 'sfx']) if (m[k]) v[k] = 0; return v; };
+// A bus's mute key (the *One card*): a speaker, struck through when off.
+const SPK = '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path class="w" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/><path class="x" d="M11 6l4 4M15 6l-4 4"/></svg>';
+export const muteOn = (s, id) => (id === 'master' ? !!s.settings.sound : id === 'music' ? s.settings.music !== false : id === 'radio' ? s.settings.radio !== false : !s.settings.mute?.[id]);
+// The Sound card (the *One card*): Master on top over a hairline, then each bus, a mute key on each row.
 function volumeCard(s) {
-  const v = volumesOf(s);
-  const on = !!s.settings.sound;
-  // Each bus's row: its switch (Sound, Music, Radio), its name, its slider.
-  const sw = (attr, name, checked, disabled) => `<label class="set-check vol-sw${disabled ? ' off' : ''}"><input type="checkbox" ${attr} ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''} aria-label="${name}"></label>`;
-  const row = (id, label, tip, swh = '') => `<div class="vol-row"${tipAttrs(tip, 'Setting')}>${swh || '<span></span>'}<label class="vol-slide"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label></div>`;
-  return `<section class="card vol-card"><h2>Sound</h2>
-    ${row('master', 'Master', 'Master: everything the game plays. Its switch turns all sound on or off.', sw('data-toggle="sound"', 'Sound', on, false))}${row('music', 'Music', 'Music: the soundtrack and the fight themes.', sw(`data-run="music ${s.settings.music === false ? 'on' : 'off'}"`, 'Music', s.settings.music !== false, !on))}${row('radio', 'Radio', 'Radio: stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station. Its switch turns off the stray transmissions.', sw(`data-run="radio ${s.settings.radio === false ? 'on' : 'off'}"`, 'Radio', s.settings.radio !== false, !on))}${row('ambience', 'Ambience', 'Ambience: rain, thunder, the street and the window\'s sounds, and the room tone.')}${row('places', 'Places', 'Places: each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight.\n▸ 0 turns them off.')}${row('sfx', 'Effects', 'Effects: hits, keys, alerts and everything else the game plays.')}</section>`;
+  const v = volumesOf(s), master = !!s.settings.sound;
+  const key = (id, name) => `<button type="button" class="vol-mute" data-mute="${id}" aria-pressed="${muteOn(s, id)}" aria-label="${name} ${muteOn(s, id) ? 'on' : 'off'}"${tipAttrs(`${name}: on or off.`, 'Setting')}>${SPK}</button>`;
+  const row = (id, label, tip) => `<div class="vol-row${id === 'master' ? ' master' : ''}${muteOn(s, id) ? '' : ' off'}"${tipAttrs(tip, 'Setting')}>${key(id, label)}<label class="vol-slide"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label></div>`;
+  return `<section class="card vol-card${master ? '' : ' muted'}"><h2>Sound</h2>
+    ${row('master', 'Master', 'Master: everything the game plays.')}${row('music', 'Music', 'Music: the soundtrack and the fight themes.')}${row('radio', 'Radio', 'Radio: stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station.')}${row('ambience', 'Ambience', 'Ambience: rain, thunder, the street and the window\'s sounds, and the room tone.')}${row('places', 'Places', 'Places: each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight.')}${row('sfx', 'Effects', 'Effects: hits, keys, alerts and everything else the game plays.')}</section>`;
+}
+// Cues (routines.mjs CUES): while your program plays, the ways a cue reaches you. Each key is one.
+export const cuesOf = (s) => ({ sound: true, flash: true, buzz: true, ...(s.settings?.cues || {}) });
+const CUE_GLYPH = {
+  sound: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg>',
+  flash: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 5h12M5 2v12" opacity=".5"/></svg>',
+  buzz: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="2.5" width="6" height="11" rx="1.2"/><path d="M2.5 5.5v5M13.5 5.5v5"/></svg>',
+};
+function cueKeys(s) {
+  const c = cuesOf(s), tips = { sound: 'Sound: a cue plays its voice.', flash: 'Flash: a cue glints the screen\'s edge, red for a tell or low Integrity, amber for a drop.', buzz: 'Buzz: a cue vibrates the phone.\n▸ Android phones only.' };
+  return `<div class="set-cues"${tipAttrs('Cues: while your program plays, a tell landing, Integrity under its line or a rare drop asks you to look back.\n▸ Each key is one way it reaches you.', 'Setting')}><span class="set-name">Cues</span><span class="keys">${['sound', 'flash', 'buzz'].map((k) => `<button type="button" class="set-key" data-cue-key="${k}" aria-pressed="${c[k]}"${tipAttrs(tips[k], 'Cue')}>${CUE_GLYPH[k]}${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>`;
 }
 
 function paceCard(s) {
@@ -3289,6 +3305,7 @@ function graphicsCard(s, phone) {
     <h3 class="gx-sub">Screen</h3>
     <div class="set-checks">
       ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: Everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
+      ${checkRow(`data-run="flashing ${s.settings.flashing === false ? 'on' : 'off'}"`, 'Flashing', s.settings.flashing !== false, { tip: 'Flashing: NO CARRIER\'s strobe, the window\'s lightning and a big hit\'s tear.\n▸ Off, each fades in and out once. Motion is untouched.', kind: 'Setting' })}
       ${checkRow('data-run="shell toggle"', 'CRT effects', !plain, { tip: 'CRT effects: The CRT screen, the boot sequence, the status line and the glitches when you\'re hit.', kind: 'Setting' })}
       ${phone ? '' : checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: The monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
       ${phone ? '' : checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: The city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
@@ -3298,12 +3315,15 @@ function graphicsCard(s, phone) {
     <div class="row"><button type="button" class="btn" data-run="shell boot" ${plain ? 'disabled' : ''}${tipAttrs('Reboot screen: Plays the boot sequence again.', 'Screen')}>Reboot screen</button></div></section>`;
 }
 function optionsCard(s, phone = false) {
-  const avail = UI.ROOM.avail, fits = UI.STEPS.filter((z) => z <= UI.maxScale(avail)), set = s.settings.uiScale ?? 1;
-  const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...fits.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
+  const avail = UI.ROOM.avail, set = s.settings.uiScale ?? 1, top = UI.maxScale(avail);
+  const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...UI.STEPS.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
   const cur = set === 'auto' ? 'auto' : Math.round(UI.scaleFor(set, avail) * 100);
+  const fit = scales.reduce((n, [v], i) => (v === 'auto' || v / 100 <= top + 1e-9 ? i : n), 0); // past it, the layout narrows to grow
+  const scale = slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: The screen drawn larger or smaller. Auto sizes it to your screen.\n▸ Past the dashes the screen takes a narrower layout to grow, as it would in a smaller window.', kind: 'Setting' })
+    .replace('<label class="set-slide"', `<label class="set-slide set-scale" style="--fit:calc(7px + ${(fit / (scales.length - 1)).toFixed(3)} * (100% - 14px))"`);
   return `<section class="card settings-card"><h2>Options</h2>
     ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: How long a fight\'s cycle lasts.\nA fight\'s rules count cycles, so it plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
-    ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: The screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
+    ${scale}${cueKeys(s)}
     <div class="set-checks">
       ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: The phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
       ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false, { tip: 'Tips: wick\'s tips the first time you meet something new.', kind: 'Setting' })}

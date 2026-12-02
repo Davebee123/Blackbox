@@ -75,3 +75,48 @@
 .sl-b .off::before { content: '▼ '; color: var(--hot); }
 body.replying .net-line, body.replying .ping-dock { opacity: 0; transition: opacity 0.2s; }
 .input-wrap .caret { z-index: 2; }
+
+/* ---------- Settings: the *One card* (view.mjs volumeCard, cueKeys) ---------- */
+.vol-card .vol-row { grid-template-columns: 22px 1fr; }
+.vol-card .vol-row.master { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.vol-card .vol-row.master .vol-name { color: var(--bright); }
+.vol-card .vol-row.off input, .vol-card .vol-row.off .vol-val, .vol-card .vol-row.off .vol-name { opacity: 0.4; }
+.vol-card.muted .vol-row:not(.master) { opacity: 0.4; }
+.vol-mute { display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; background: none; border: 1px solid var(--line); border-radius: var(--r-btn, 3px); color: var(--amber); cursor: pointer; }
+.vol-mute .glyph { width: 13px; height: 13px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.vol-mute .x { display: none; }
+.vol-mute[aria-pressed='false'] { color: var(--dim); }
+.vol-mute[aria-pressed='false'] .x { display: inline; }
+.vol-mute[aria-pressed='false'] .w { display: none; }
+.vol-mute:hover { border-color: var(--line-strong); }
+/* the scale's rail past what fits: dashed, where the screen takes a narrower layout to grow */
+.set-scale .set-rail::after { content: ''; position: absolute; left: var(--fit); right: 7px; top: 5px; height: 4px; background: repeating-linear-gradient(90deg, var(--inset, #0b0804) 0 3px, transparent 3px 6px); pointer-events: none; }
+.set-cues { display: grid; grid-template-columns: 120px 1fr 92px; align-items: center; gap: 12px; padding: 3px 0; }
+.set-cues .keys { display: flex; gap: 6px; }
+.set-key { display: inline-flex; align-items: center; gap: 6px; height: var(--h-chip, 24px); min-height: 0; padding: 0 8px; background: transparent; border: 1px solid var(--line); border-radius: var(--r-btn, 3px); color: var(--dim); font: 12px var(--sans); cursor: pointer; }
+.set-key .glyph { width: 13px; height: 13px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.set-key[aria-pressed='true'] { color: var(--bright); border-color: var(--line-strong); background: var(--amber-wash); }
+.set-key[aria-pressed='true'] .glyph { color: var(--amber); }
+@media (max-width: 520px) { .set-cues { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } .set-cues .keys { flex-wrap: wrap; gap: 4px; } .set-key { padding: 0 6px; } }
+/* a cue's Flash: the screen's edge glints once, in the cue's colour (opacity only, never over the UI's hit area) */
+.cue-glint { position: fixed; z-index: 2147482000; pointer-events: none; opacity: 0; inset: 0; box-shadow: inset 0 0 0 2px var(--c), inset 0 0 36px -8px var(--c); }
+.cue-glint.go { animation: cue-glint 0.55s ease-out; }
+@keyframes cue-glint { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+body.cased .cue-glint { inset: var(--top, 0) var(--side, 0) calc(var(--chin, 0) + var(--desk, 0)); border-radius: 18px; }
+/* Flashing off: NO CARRIER fades in and holds, its word steady, no flare as it clears; a big hit's tear fades once */
+body.no-flash .nocarrier { animation: nc-soft 0.32s ease both; }
+body.no-flash .nc-msg b { animation: none; }
+body.no-flash .nocarrier.nc-out::after { display: none; }
+body.no-flash #fx-back.tear .fx-tear { animation: tear-soft 0.4s ease 1; }
+body.no-flash #fx-back.tear .fx-tex, body.no-flash #fx-back.tear .fx-static { animation: none; }
+@keyframes nc-soft { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tear-soft { 0% { opacity: 0; } 40% { opacity: 0.6; } 100% { opacity: 0; } }
+
+/* ---------- INIT's table: the *Tag* (app.js tableMeter) ---------- */
+#meter-table .band-word.meter-note { margin-left: 4px; align-self: center; padding: 0 4px; font-size: 9px; line-height: 12px; border-color: currentColor; background: none; }
+#meter-table .band-word.full { color: var(--hot); }
+#meter-table .band-word.clear { color: var(--amber); }
+#table-value .tbl-roll { display: inline-block; animation: tbl-roll 0.45s ease-out; }
+@keyframes tbl-roll { 0% { transform: translateY(70%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.ping .pi-ico .pi-o { font: 600 13px/17px var(--mono); }
+.ping .pi-t b { font-variant-numeric: tabular-nums; }

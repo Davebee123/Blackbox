@@ -2784,7 +2784,7 @@ Each band grows from its edge to its end:
 | XP | Orphan kills +25% | Break-ins and Intel +25% |
 | Gear | Trash rolls a white or blue up to 1.5× as often | Blue and yellow odds up to ×1.4 on elites, ★ rare spawns and vaults |
 
-The header shows it as *Process table N%*, the band's name beside the count while it's in one (*79% CLEAR*; a phone's label says *Clear band*), sliding out with News on the crossing; its tooltip draws the bar from 70% to 95% with the count's tick, the band's effects as rows, and what fills and empties it.
+The header shows it as *Process table N%*, the whole number rolling when it changes, and a tag after the count while it's in a band (FULL red, CLEAR amber, the band's effects in its tooltip; a phone's label says *Clear band*), sliding out with News on the crossing; one Log line keeps a running tally of the orphans you've broken this session (*3 orphans broken · table −0.24*), replaced in place; its tooltip draws the bar from 70% to 95% with the count's tick, the band's effects as rows, and what fills and empties it.
 
 ## The scanner
 
@@ -3221,10 +3221,12 @@ A page stays while it's true, an hour at most; the same news again replaces the 
 
 ### Settings
 
-On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (a
-slider a bus: Master, Music, Radio, Ambience, Places, Effects; Sound's switch on Master's row, Music's and Radio's on
-theirs. Master moves everything at once; Radio carries the stray chatter, LANTERN's broadcasts and Tune's station),
-**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on touch screens that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
+On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (one
+card, a slider a bus: Master over a hairline, then Music, Radio, Ambience, Places, Effects, each with a mute key, a
+speaker struck through when off; Master's is Sound. Master moves everything at once; Radio carries the stray chatter,
+LANTERN's broadcasts and Tune's station), **Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale;
+**Cues**, the ways a program's cue reaches you while it plays: Sound, Flash (the screen's edge glints once, red for a
+tell or low Integrity, amber for a drop), Buzz; the cues run while any key is on; vibration on touch screens that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
 #net) and **Graphics**. Nothing plays before your first
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).
@@ -3282,8 +3284,11 @@ test, the wire, fight reports and the log (`logs` opens it).
   | Effects a cycle early | on | on | off (Now only) |
   | Tether glow pulses | on | off (steady) | off |
   | Brews (an armed key plays its skill's brew; off, it just lights) | on | off | off |
-- **UI scale** (Settings, `ui scale <auto|80–200>`, 100% by default) draws the whole screen larger or smaller;
-  it grows only while the screen stays 1700px wide in its own pixels. **Auto** sizes it to 1800px.
+- **UI scale** (Settings, `ui scale <auto|80–160>`, 100% by default) draws the whole screen larger or smaller. Past
+  where the screen stays 1700px wide in its own pixels (the slider's dashes) it takes a narrower layout to grow, as in
+  a smaller window: the top bar can run to two rows. **Auto** sizes it to 1800px, no further than fits.
+- **Flashing** (beside Motion): off, NO CARRIER fades in and holds its word steady, the window's lightning rises and
+  falls once, and a big hit's tear fades once. Motion is untouched.
 - **On a phone** (up to 600 px wide, or 500 px tall on a touch screen) the top bar is one strip (the pager's lamp and
   its count, Integrity, the process table, credits, Materials as a crate; under 360 px credits as a coin; none in a fight) and the pages are a tab bar at the bottom: Map (a fight, run
   or breach in its place while there is one, a red dot while you're away), Mail, Loadout, Server, **More** (your Net

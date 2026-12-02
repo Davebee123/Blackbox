@@ -271,6 +271,11 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     the caret, each with what it is); Enter the *Exec* (a teal read along the line, over the Latch); help the *Key card*;
     ↑ recall the *Dim* (a cooling command greys, its cooldown after it); a set swap the *Pips* (the set's pips, the
     leaving one hollow, the lost bonus struck through);
+  - Settings: the *One card* (Master over a hairline and a mute key on each bus's row; Cues as Sound, Flash and Buzz keys,
+    Flash glinting the screen's edge; Flashing beside Motion; the UI scale to 160%, a narrower layout drawn larger past
+    the dashes);
+  - INIT's table in the header: the *Tag* (a FULL or CLEAR tag after the count, the number rolling when it changes, one
+    Log line keeping a running tally of orphans broken);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

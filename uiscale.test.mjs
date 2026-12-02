@@ -1,23 +1,19 @@
 // UI scale (dist/uiscale.mjs): the screen drawn larger on big displays (the designer: at 2560 the text stays a fixed
-// pixel size). It never leaves the layout narrower than its widest breakpoint, so a 1920 screen can't scale up.
+// pixel size). Past what fits, the screen takes a narrower layout to grow (the One card, build 6).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { scaleFor, maxScale, parseScale, scaleLabel, nextScale, MIN_WIDTH } from './dist/uiscale.mjs';
 
-test('the scale holds within the room: none up at 1920, about 140% at 2560, always down to 80%', () => {
-  assert.equal(maxScale(1780), 1.04); // 1920 cased: a hair
-  assert.equal(maxScale(1400), 1); // a small window never grows
-  assert.equal(maxScale(2380), 1.4); // 2560 cased with the window
-  assert.equal(scaleFor(2, 2380), 1.4);
-  assert.equal(scaleFor(1.25, 2380), 1.25);
+test('an explicit scale goes from 80% to 160% whatever the room; past what fits the layout narrows to grow', () => {
+  assert.equal(maxScale(1780), 1.04); // 1920 cased: the widest layout fits a hair over 100%
+  assert.equal(maxScale(1400), 1);
+  assert.equal(maxScale(2380), 1.4);
+  assert.equal(scaleFor(2, 2380), 1.6);
+  assert.equal(scaleFor(1.25, 1400), 1.25, 'past what fits: a narrower layout drawn larger');
   assert.equal(scaleFor(0.8, 1400), 0.8);
   assert.equal(scaleFor(0.5, 1400), 0.8);
   assert.equal(scaleFor(undefined, 2380), 1);
-  for (const avail of [900, 1400, 1780, 2380, 3700]) for (const set of ['auto', 0.8, 1, 1.25, 2]) {
-    const z = scaleFor(set, avail);
-    assert.ok(avail / z >= MIN_WIDTH - 1 || z <= 1, `${set} at ${avail}: the screen is ${avail / z} wide`);
-  }
 });
 
 test('auto sizes the screen to its home width, never under 100%', () => {
@@ -27,20 +23,19 @@ test('auto sizes the screen to its home width, never under 100%', () => {
   assert.equal(scaleFor('auto', 1200), 1);
 });
 
-test('the command reads auto, a percent or a fraction; the button steps through what fits, then back to auto', () => {
+test('the command reads auto, a percent or a fraction; with none it steps through the scales, then back to auto', () => {
   assert.equal(parseScale('auto'), 'auto');
   assert.equal(parseScale('125'), 1.25);
   assert.equal(parseScale('125%'), 1.25);
   assert.equal(parseScale('1.4'), 1.4);
   assert.equal(parseScale('300'), null);
+  assert.equal(parseScale('200'), null, 'no further than 160%');
   assert.equal(parseScale('big'), null);
-  assert.equal(nextScale(1, 2380), 1.1);
-  assert.equal(nextScale(1.4, 2380), 'auto');
-  assert.equal(nextScale('auto', 2380), 0.8);
-  assert.equal(nextScale(1, 1780), 'auto'); // no room to grow at 1920
+  assert.equal(nextScale(1), 1.1);
+  assert.equal(nextScale(1.6), 'auto');
+  assert.equal(nextScale('auto'), 0.8);
   assert.equal(scaleLabel('auto', 2380), 'UI scale: Auto (132%)');
   assert.equal(scaleLabel(1.25, 2380), 'UI scale: 125%');
-  assert.equal(scaleLabel(1.6, 2380), 'UI scale: 160% (140% fits)');
 });
 
 test('the page: the screen zooms by --ui and its height divides by it; pop-ups outside it zoom and place in its px', () => {
