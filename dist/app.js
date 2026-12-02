@@ -1191,6 +1191,23 @@ function applyHeld() {
   if (num) num.innerHTML = `${now}<small>/${max}</small>`;
   actBreak.rehold(); // (an act's end holds the boss's figure)
 }
+// The Trail (a part's bar, hit): the chunk the hit took holds white, then drains into the bar's new end; bigger for a
+// bigger share of the part (a crit 1.3 times, a break a little more). An overlay scaled by transform; the bar's own
+// value is written at once. A burn's tick is dimmer.
+export const trailOf = (lost, crit = false, broke = false) => Math.min(1, Math.pow(Math.min(1, lost / 0.6), 0.7) * (crit ? 1.3 : 1) + (broke ? 0.15 : 0));
+function partTrail(e, was) {
+  const p = part(campaign, e.target), max = p?.max || 1, now = Math.max(0, e.hp);
+  if (!(was > now) || !canMove() || fxLevel() === 'minimal') return;
+  const bar = document.querySelector(`#board .bpart[data-target="${CSS.escape(e.target)}"] .part-bar`), r = bar?.getBoundingClientRect();
+  if (!r?.width) return;
+  const c = Math.min(1, now / max), u = Math.min(1, was / max) - c, f = trailOf(u, !!e.crit, now <= 0), y = Math.round(f * 2);
+  const t = document.createElement('i');
+  t.className = 'part-trail' + (e.src === 'burn' || e.left != null ? ' tick' : '');
+  Object.assign(t.style, { left: `${r.left + r.width * c}px`, top: `${r.top - y}px`, width: `${Math.max(2, r.width * u)}px`, height: `${r.height + y * 2}px` });
+  document.body.appendChild(t);
+  const hold = 90 + 260 * f, drain = 320 + 360 * f;
+  try { t.animate([{ transform: 'scaleX(1)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: hold / (hold + drain) }, { transform: 'scaleX(0)', opacity: 0.5 }], { duration: hold + drain, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => t.remove(); } catch { t.remove(); }
+}
 // Hold the bars of every part this batch damages at their HP before it, then step each one at its hit's beat.
 // What takes your Integrity, each with its number on your bar (react): a hit, a Scramble, encryption eating you.
 const HURTS_ME = new Set(['server-hit', 'scrambled', 'encrypted']);
@@ -1214,6 +1231,7 @@ function stepBars(events, delayOf, mineAt = delayOf) { // mineAt: when a hit's n
   for (const e of hits) if (!seen.has(e.target)) { seen.add(e.target); if (!held.has(e.target)) held.set(e.target, e.hp + (e.amount || 0)); }
   const last = new Map(hits.map((e) => [e.target, e]));
   for (const e of hits) setTimeout(() => requestAnimationFrame(() => {
+    partTrail(e, held.has(e.target) ? held.get(e.target) : e.hp + (e.amount || 0)); // read before the bar's write
     held.set(e.target, e.hp);
     if (last.get(e.target) === e) held.delete(e.target); // its last hit this batch: the bar is the real one again
     applyHeld();

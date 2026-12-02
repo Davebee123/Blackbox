@@ -125,6 +125,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     its contact sound go up with its number; 35% of your bar or more prints 2.3, shakes 1.5 times as far, holds 1.5 s; a
     soak stops the lash at a teal ring); a damage number the *Slam* (popped by the part's share, 45% or more dropped onto
     the part; the breaking hit at least 2.1; BROKEN off the part's name; the ◆ jelly); contact timing stays as it was;
+    a part's bar, hit, the *Trail* (round 11: its lost chunk holds white, then drains into the bar's new end, by the
+    hit's size; an overlay scaled by transform, the bar's value at once);
   - keys in a fight (round 10): a press the *Recoil* (the key sinks, its order kicks it past 1.04 with a teal outline
     rising off it; 8 and 12 ms buzzes; a cooling key's firm nope and 4 px shake); a cooldown the *Charge* (the shade
     drains with the playhead; back, the key pops after the numbers with the Glint 3 dB down); aiming the *Flinch* (the

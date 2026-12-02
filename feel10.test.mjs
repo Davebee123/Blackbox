@@ -152,3 +152,15 @@ test('a phone\'s Weighted hit: the flash by the share, the whole row from a thir
   assert.match(css, /@keyframes ph-rise-h2 \{ 0%, 14% \{/, 'held about 160 ms on the biggest');
   assert.match(src('feel.mjs'), /f\.style\.setProperty\('--pop', \(1\.3 \+ 0\.8 \* k\)\.toFixed\(2\)\)/);
 });
+
+test('the Trail: a part\'s lost chunk holds white and drains into the bar\'s new end, by the hit\'s size', () => {
+  const app = src('app.js');
+  const trailOf = (lost, crit = false, broke = false) => Math.min(1, Math.pow(Math.min(1, lost / 0.6), 0.7) * (crit ? 1.3 : 1) + (broke ? 0.15 : 0));
+  assert.match(app, /export const trailOf = \(lost, crit = false, broke = false\) => Math\.min\(1, Math\.pow\(Math\.min\(1, lost \/ 0\.6\), 0\.7\) \* \(crit \? 1\.3 : 1\) \+ \(broke \? 0\.15 : 0\)\);/);
+  assert.ok(trailOf(0.03) < 0.15 && trailOf(0.6) === 1, 'a 3 and a 300 read differently');
+  assert.ok(trailOf(0.2, true) > trailOf(0.2) && trailOf(0.2, false, true) > trailOf(0.2));
+  assert.match(app, /const hold = 90 \+ 260 \* f, drain = 320 \+ 360 \* f;/);
+  assert.match(app, /\{ transform: 'scaleX\(0\)', opacity: 0\.5 \}/, 'drained by transform, never width');
+  assert.match(app, /partTrail\(e, held\.has\(e\.target\)/, 'on the hit\'s beat, from the bar\'s own step');
+  assert.match(src('style.css'), /\.part-trail \{[^}]*transform-origin: left center;/);
+});
