@@ -1042,3 +1042,16 @@ test('the level-up names Programs at 5 (with a way to the tab) and Hold at 8', a
   assert.ok(levelGains('breaker', 8).includes('Hold in your program'));
   assert.equal(gainItem('your program', { arch: 'breaker', level: 5 }).kind, 'program');
 });
+
+test('a part only the Sync Window hurts (the Logger) is yours, routine or none: the program holds on it, never lapsing', () => {
+  const s = fight({ level: 30, research: 60, opts: { strain: 'keylogger', family: undefined } });
+  const log = livingParts(s).find((p) => p.syncOnly);
+  assert.ok(log, 'a Logger');
+  const x = () => R.exceptionsOf(s).find((y) => y.part === log.id);
+  assert.ok(x()?.sync, 'with no routine of yours, still yours');
+  for (const p of livingParts(s)) if (p !== log) p.integrity = 0;
+  for (let i = 0; i < R.ROUTINES.lapse + 1; i++) cycle(s);
+  assert.ok(!R.lapsed(s, x()), 'never lapses');
+  assert.equal(R.decide(s).hold, true, 'the program holds');
+  assert.match(boardMarkup(s), /Only a command fired in the Sync Window hurts this part/);
+});

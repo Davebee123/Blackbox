@@ -1660,7 +1660,7 @@ its own from 10; Loadout → **Program** edits it.
   tier). A part you haven't decoded, a charge you haven't mastered, or a lever no handler covers is yours to play: its
   row is edged amber, *EXCEPTION · no available handler*, and a cue sounds once a fight. The program plays the rest.
   Unanswered for **2 cycles**, it **lapses**: still marked, the rotation plays it. A part to break last with nothing else
-  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A boss, a lair boss, a Resident
+  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, and never lapses: the program can't sync. A boss, a lair boss, a Resident
   or a crew boss is wholly yours: the program holds, and the cue sounds again every 5 held cycles.
 - **Attention fights:** with the program on, an elite, the hunter, a feud or a bounty waits at its start for your first
   move (any order starts it; a cue). From then the program plays any cycle you leave.

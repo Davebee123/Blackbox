@@ -565,7 +565,7 @@ const READS = new Set([...BEATS, 'dearcopy', 'bent']);
 const coversBeat = (w, p) => BEATS.has(w.id) || (w.id === 'dearcopy' && !!p?.mimic) || (w.id === 'bent' && !!p?.reflect);
 const named = (s, pred) => liveHandlers(s, playBody(s)).some((h) => { const w = parseWhen(h.when); return !!w && pred(w); });
 const names = (s, w, ref) => w.kind === 'part' && sameRef(s, ref, w.ref);
-export const EXCEPTION = { label: 'EXCEPTION', phrase: 'no available handler', tip: 'Your program has no handler for this part yet. Play it yourself, or research it in fights.', lever: 'Your program has no handler for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', unread: 'Your program has no handler for this part\'s rule. Play it yourself, or research its rule in fights to open its preset.', lapse: `Nobody played it for ${ROUTINES.lapse} cycles, so the rotation plays it now.`, fight: 'Your program leaves this fight to you: a boss is always yours to play.', wait: 'The fight waits for your first move. After it, your program plays any cycle you leave.' };
+export const EXCEPTION = { label: 'EXCEPTION', phrase: 'no available handler', tip: 'Your program has no handler for this part yet. Play it yourself, or research it in fights.', lever: 'Your program has no handler for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', unread: 'Your program has no handler for this part\'s rule. Play it yourself, or research its rule in fights to open its preset.', lapse: `Nobody played it for ${ROUTINES.lapse} cycles, so the rotation plays it now.`, sync: 'Only a command fired in the Sync Window hurts this part, and your program fires when the timer runs out. Play it yourself.', fight: 'Your program leaves this fight to you: a boss is always yours to play.', wait: 'The fight waits for your first move. After it, your program plays any cycle you leave.' };
 // A lever's tip: its preset once you've researched its rule, else research it (no preset exists before).
 export const leverTip = (s, x) => (s.encounter && researchAt(s, refOf(s.encounter.virus, part(s, x.part) || { id: x.part })) >= TIER.rule ? EXCEPTION.lever : EXCEPTION.unread);
 // What the program doesn't cover on the board now: [{ key, kind, part, name }], before the parts you've acted on.
@@ -577,7 +577,10 @@ export function uncovered(s) {
   if (!active(s)) return [];
   const v = e.virus, out = new Map();
   if (v.boss || v.raid) return [{ key: 'fight', kind: 'fight', part: null, name: v.name }];
-  if (!confirmed(s, playBody(s))) return []; // a routine you never made or confirmed: the rotation plays it all
+  // A part only the Sync Window hurts (the Logger): the program fires when the timer runs out, never synced, so it's
+  // yours, routine or none, and never lapses to the rotation.
+  for (const p of livingParts(s)) if (p.syncOnly) out.set(p.id, { key: `part:${p.id}`, kind: 'part', part: p.id, name: p.name, sync: true });
+  if (!confirmed(s, playBody(s))) return [...out.values()]; // a routine you never made or confirmed: the rotation plays the rest
   for (const p of livingParts(s)) {
     if (isFrag(p)) continue;
     const ref = refOf(v, p), n = researchOfRef(s, ref);
@@ -586,6 +589,7 @@ export function uncovered(s) {
       if (!lone(s, p) && !named(s, (w) => names(s, w, ref) || (leverOf(p) === 'beat' && coversBeat(w, p)))) out.set(p.id, { key: `part:${p.id}`, kind: 'lever', part: p.id, name: p.name, lever: leverOf(p) });
       continue;
     }
+    if (p.syncOnly) continue;
     const need = ruled(p) ? TIER.rule : TIER.decoded;
     // A Packer standing (combat.mjs packed): a rolled part's rule reads as ???, so no research covers it.
     if ((n < need || packed(s, v, p)) && !named(s, (w) => names(s, w, ref))) out.set(p.id, { key: `part:${p.id}`, kind: 'part', part: p.id, name: p.name });
@@ -610,7 +614,7 @@ const progE = (e) => (e.program ||= { thrown: {}, played: {}, cued: false });
 export const exceptionsOf = (s) => (live(s) && active(s) ? uncovered(s).filter((x) => !x.part || !progE(s.encounter).played[x.part]) : []);
 // An exception nobody answered for ROUTINES.lapse cycles: still marked, but the rotation plays its part (looking away is
 // never fatal). A whole fight (a boss) never lapses.
-export const lapsed = (s, x) => !!x.part && active(s) && progE(s.encounter).thrown[x.key] !== undefined && s.encounter.cycle - progE(s.encounter).thrown[x.key] >= ROUTINES.lapse;
+export const lapsed = (s, x) => !!x.part && !x.sync && active(s) && progE(s.encounter).thrown[x.key] !== undefined && s.encounter.cycle - progE(s.encounter).thrown[x.key] >= ROUTINES.lapse;
 export const wholeFight = (s) => exceptionsOf(s).some((x) => x.kind === 'fight');
 export const yoursNow = (s) => new Set(exceptionsOf(s).map((x) => x.part).filter(Boolean));
 // Say each new exception once (the log line, in the exception colour); the first one in a fight carries the cue.

@@ -122,6 +122,7 @@ December 2, 2026, from the designer (the programs audit, round 12).
 17. **Attention fights wait for you:** an elite, the hunter, a feud or a bounty waits at its start for your first move.
 18. **A hidden tab plays on** while the program plays the fight; a fight that's wholly yours pauses.
 19. **A strain borrows its lineage's routine** until it has its own.
+20. **A sync-only part is yours:** the program never syncs, so the Logger is always an exception and never lapses.
 
 ## Looked away, before and after (December 2026)
 

@@ -206,7 +206,7 @@ export function progOnPart(s, p) {
   const [id] = d.text.split(' ');
   return `<div class="intent prog ghost-on" title="${esc(`Your program's next move: ${said(s, d.text)}.`)}">⟳ ${esc(skillName(s, id))}</div>`;
 }
-const excTip = (x, s) => `${x.kind === 'tell' ? `${EXCEPTION.tip} Its ${x.tell} is on the board.` : x.kind === 'lever' ? leverTip(s, x) : EXCEPTION.tip}${lapsed(s, x) ? ` ${EXCEPTION.lapse}` : ''}`;
+const excTip = (x, s) => `${x.sync ? EXCEPTION.sync : x.kind === 'tell' ? `${EXCEPTION.tip} Its ${x.tell} is on the board.` : x.kind === 'lever' ? leverTip(s, x) : EXCEPTION.tip}${lapsed(s, x) ? ` ${EXCEPTION.lapse}` : ''}`;
 // On a part's tag line (beside FALLBACK, SHIELDS …): the full label, when that part is yours to play.
 export function progTag(s, p) {
   if (!live(s) || !active(s)) return '';
