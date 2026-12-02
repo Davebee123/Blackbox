@@ -791,10 +791,19 @@ let outsideRain = 0, outsideShown = false, outsideSeen = false, lastVols = ''; /
 const intro = createIntro({ key: (k) => feel.key(k), sound: (v) => { feel.add(v, null); feel.flush(); if (v === 'pager') feel.halcyon(); }, reducedMotion: () => !canMove() }); // under the pager, Halcyon's line opens (Carrier)
 let introOn = false, coldOn = false;
 // The game's own room tone, music and places hold off while the cold open plays its mix.
+// On a desktop with the casing, *Lights down*: the room goes dark over the bezel before the cold open (it is someone
+// else's machine, off the monitor) and comes back up before the login.
 function playColdOpen() {
   coldOn = true;
   feel.ambience(false); feel.soundtrack({ on: false }); feel.places({ on: false });
-  return coldOpen({ audio: () => feel.scene() }).then(() => { coldOn = false; markDirty(); });
+  const lights = document.body.classList.contains('cased') && canMove();
+  const veil = lights ? document.body.appendChild(Object.assign(document.createElement('div'), { className: 'co-veil' })) : null;
+  const run = () => coldOpen({ audio: () => feel.scene() });
+  const go = veil ? new Promise((ok) => { veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(() => { const p = run(); document.querySelector('.coldopen')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 300, easing: 'ease-in-out', fill: 'backwards' }); ok(p); }, 700); }) : run();
+  return go.then(() => {
+    coldOn = false; markDirty();
+    if (veil) veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => veil.remove(), () => veil.remove());
+  });
 }
 // A black cover under the first launch's screens, so the map never shows through their fades between them.
 function coverUp() {
@@ -802,6 +811,35 @@ function coverUp() {
   el.className = 'first-cover';
   document.body.append(el);
   return () => el.remove();
+}
+// First light (the *Badge*): from Start to the first map. The class's square flies into the top bar and becomes the
+// Level chip, then the map comes up under it, SPRAWL-00 rings, and wick's transmission follows. Desktop only: a phone has
+// no Level chip on its map, so its map comes up and the transmission follows.
+let firstLight = null, flPlaying = false; // flPlaying: no tip opens until wick's transmission is up
+function playFirstLight(uncover, then0) {
+  const fl = firstLight; firstLight = null;
+  flPlaying = true;
+  const then = () => { flPlaying = false; then0(); };
+  const later = (ms, f) => setTimeout(f, ms);
+  const chip = $('whoami');
+  if (!fl || !canMove() || !chip?.offsetParent) { fl?.el.remove(); uncover(); then(); return; }
+  const to = chip.getBoundingClientRect(), k = to.height / fl.r.height;
+  chip.style.opacity = '0';
+  feel.say('firstlight', { part: 'fly', dur: 0.68 }, 150);
+  fl.el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${to.left - fl.r.left}px, ${to.top - fl.r.top}px) scale(${k})`, opacity: 1, offset: 0.92 }, { transform: `translate(${to.left - fl.r.left}px, ${to.top - fl.r.top}px) scale(${k})`, opacity: 0 }], { duration: 680, delay: 150, easing: 'cubic-bezier(.6,0,.25,1)', fill: 'forwards' }).finished.then(() => fl.el.remove(), () => fl.el.remove());
+  later(760, () => { chip.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'forwards' }).finished.then(() => { chip.style.opacity = ''; }); });
+  feel.say('firstlight', { part: 'seat' }, 770);
+  const cover = document.querySelector('.first-cover');
+  later(820, () => { if (cover) cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished.then(uncover, uncover); else uncover(); });
+  later(1650, () => { // SPRAWL-00 answers
+    const n = [...document.querySelectorAll(`.mnode[data-select="${CONFIG.zone.id}"]`)].find((x) => x.getBoundingClientRect().width > 0);
+    if (!n) return;
+    const r = n.getBoundingClientRect(), ring = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'fl-ring' }));
+    ring.style.cssText = `left:${r.left + r.width / 2 - 20}px;top:${r.top + r.height / 2 - 20}px`;
+    ring.animate([{ opacity: 0.95, transform: 'scale(0.4)' }, { opacity: 0, transform: 'scale(3)' }], { duration: 900, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove(), () => ring.remove());
+    feel.say('firstlight', { part: 'ping' });
+  });
+  later(2700, then);
 }
 // The login is saved as it's done (campaign.picking): a reload before Start resumes at the class pick (resume).
 function firstLogin(resume = false) {
@@ -820,10 +858,8 @@ function firstLogin(resume = false) {
     save();
     markDirty();
     cache.clear();
-    SC.queueScene(campaign, 'welcome'); // wick's transmission, up as the map first opens (scenes.mjs)
     go('map', true);
-    uncover();
-    feel.add('pager', pingTarget());
+    afterDraw.push(() => playFirstLight(uncover, () => { SC.queueScene(campaign, 'welcome'); markDirty(); feel.add('pager', pingTarget()); })); markDirty(); // wick's transmission once the map is up (scenes.mjs)
     save();
   });
 }
@@ -859,8 +895,12 @@ function pickClass() {
       unrun();
       removeEventListener('keydown', keys, true);
       command(campaign, `archetype ${pick}`);
-      feel.add('fresh', null);
-      el.remove();
+      // First light (the *Badge*): the commit in the class's own rhythm; on a desktop its square lifts out of the pick
+      // to fly into the top bar's Level chip as the pick fades (firstLogin plays the rest).
+      feel.say('firstlight', { part: 'commit', cls: pick });
+      const sq = el.querySelector(`[data-pick-class="${pick}"] .pk-sq`);
+      if (sq && canMove() && !F.isPhone()) { const r = sq.getBoundingClientRect(), cs = getComputedStyle(sq.parentElement); sq.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:90;transform-origin:0 0;border:${cs.border};background:${cs.backgroundColor};pointer-events:none`; sq.classList.add('fl-fly'); document.body.append(sq); firstLight = { el: sq, r }; }
+      if (canMove()) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove()); else el.remove();
       done();
     };
     const keys = (e) => {
@@ -3813,7 +3853,7 @@ function onScreen(sel) { return !!shownEl(sel); }
 const calm = { module: null, shown: false, until: 0 };
 let toldFight = null;
 function checkTips(now) {
-  if (tip || ending || introOn || lu.showing() || shell.booting || connecting() || snapHold() || playtest || now < tipWait) return; // (snapHold: the Snap's yank, then its card)
+  if (tip || ending || introOn || flPlaying || lu.showing() || shell.booting || connecting() || snapHold() || playtest || now < tipWait) return; // (snapHold: the Snap's yank, then its card)
   if (!$('scene').hidden || gainOpen() || !$('jr-find').hidden || !$('fin-find').hidden || !$('th-offer').hidden) return; // a card first: a transmission, No carrier, a journal, the finish, an offer
   tipWait = now + 400;
   if (calm.module !== module) { calm.module = module; calm.shown = false; }

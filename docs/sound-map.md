@@ -32,6 +32,8 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | A floor change on the map | B Plumb | −25 (floor 2) to −30 (floor 8) |
 | A step into a room | C Line, the floor's material | −36 |
 | Enter | Latch | −31 |
+| A completion taken (Tab, →) | a key's top without its bottom (the tick) | under a key |
+| Start on the class pick (First light) | B Badge: the commit in the class's rhythm over the weight; the flight to the Level chip, its seat, SPRAWL-00's ping | commit −10, flight and seat −6 |
 | A relay's ping, its readout on the map | P1 Readout: a sonar out, its answer a fourth lower, the family's line printing | −32 |
 | The Core unsealing, after the Dial | C1 Readout: the reads, then a dark release, no clicks | −24 |
 | A server traced, on the map (its readout) | C Tone: glass climbing as it reads, low FM pips on A major as the node and its ?s land | −29 |

@@ -12,14 +12,18 @@ black box stands on it, its outline draws itself round while the game loads its 
 leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). A key
 while it's coming on lands the picture at once; the prompt waits for the outline, never more than 6 s. A new game first plays the cold open (about
 55 s; any key or tap skips it; it plays with Motion off too): KESSLER's clearing house over fifty years, its process table
-filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. Then a bare terminal:
+filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. It is someone else's machine, so
+it plays off the monitor: on a desktop the room goes dark over the bezel first and comes back up before the login. Then a bare terminal:
 `blackbox login:` asks for a handle (2–16 letters, numbers, dots, dashes or underscores); the password, Halcyon's,
 types itself. An encrypted transmission from Halcyon Mutual's Office of Loss Prevention says the terminal
 was set up for you and that wick of LOWLIGHT will write. Then you pick a class (Classes and loadout): its drawer lists
 what level 1 starts with (the basic hit and the first core skill), and on a phone Start stays at the screen's foot. With
 `?practice` a **Practice** offer follows, skippable: a training virus on its own state (tutorial.mjs, four lessons: type
 the command, or pick a key and click a part; Continue after each), never the save. It is off until the designer keeps it
-(`PRACTICE.offer`). Then wick's first transmission comes in over the map (Transmissions).
+(`PRACTICE.offer`). Start lands in your class's own rhythm over a boom (the Breaker cuts dead, the Bastion rings on, the
+Infiltrator's spreads out late, the Operator's comes in three beats); on a desktop its square flies into the top bar and
+becomes the Level chip, the map comes up under it and SPRAWL-00 rings. Then wick's first transmission comes in over the
+map (Transmissions).
 
 ### The loop
 

@@ -232,3 +232,7 @@ html:not(.leaning) .lean-name { transition: opacity 0.3s ease; }
 .mrow-face { margin: 0; font: 500 1.6px/1.6px var(--mono); white-space: pre; color: var(--amber-soft); opacity: 0.8; }
 .mrow-face .qf-r { display: block; }
 .mrow-face i { font-style: normal; }
+.co-veil { position: fixed; inset: 0; z-index: 69; background: #000; opacity: 0; pointer-events: none; } /* the cold open's *Lights down* (app.js playColdOpen) */
+
+/* ---------- First light: the *Badge* (app.js playFirstLight) ---------- */
+.fl-ring { position: fixed; z-index: 66; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--amber); pointer-events: none; }

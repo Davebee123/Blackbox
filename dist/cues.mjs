@@ -548,6 +548,66 @@ const TRAILER = {
     weight(K, o, t + 0.12, { f0: 100, f1: 30, d: 1.0, peak: 0.7, body: 0.5, drop: 0.35, rumble: 0.18, rd: 0.8 });
   } },
 };
+// ---------- First light: B Badge ----------
+// From > start --as <class> to the first map: the commit in the class's own rhythm over the weight (the Breaker cuts
+// dead, the Bastion rings on, the Infiltrator's spreads out late, the Operator's comes in three beats), the square's
+// flight to the top bar (a swell ending as it lands) and its seat in the Level chip.
+const flGrains = (K, dest, t, n, span, { names = ['glitch', 'scratch'], lo = 0.6, hi = 1.8, gain = 0.4, pan = 0.5, lp } = {}) => { for (let i = 0; i < n; i++) { const u = i / n; K.S(K.pan(dest, (Math.random() * 2 - 1) * pan), t + span * u * u, names[i % names.length], { gain: gain * (1 - 0.6 * u), rate: lo + Math.random() * (hi - lo), off: Math.random() * 0.5, dur: 0.012 + Math.random() * 0.03, fade: 0.002, lp }); } };
+const COMMIT = {
+  breaker(K, o, fx, d, t) {
+    K.S(d, t, 'relay', { gain: 0.7, rate: 0.55 });
+    slam(K, d, t + 0.012, { rate: 0.42, gain: 0.7, edge: 0.4 });
+    K.surge(d, t + 0.012, { f0: 120, f1: 32, d: 0.32, peak: 0.42, drive: 6, bright: 2600 });
+    const g = o.dryGate.gain; g.setValueAtTime(1, t + 0.34); g.linearRampToValueAtTime(0.0001, t + 0.37); // cut dead: its echoes carry
+  },
+  bastion(K, o, fx, d, t) {
+    K.S(d, t, 'relay', { gain: 0.6, rate: 0.7 });
+    K.S(d, t + 0.006, 'metal-h', { gain: 0.45, rate: 0.6 });
+    K.modes(o.room, t + 0.006, [[392, 1, 1.8], [941, 0.55, 1.2], [1530, 0.3, 0.8], [2210, 0.18, 0.5]], { peak: 0.16 }); // steel ringing on
+    K.surge(d, t, { f0: 98, f1: 40, d: 0.5, peak: 0.3, drive: 4, bright: 1800 });
+  },
+  infiltrator(K, o, fx, d, t) {
+    K.S(d, t, 'key', { gain: 0.6, rate: 0.8 });
+    K.crack(d, t + 0.004, { peak: 0.3, f: 6500, d: 0.01 });
+    K.S(d, t + 0.006, 'glass-l', { gain: 0.45, rate: 0.62 });
+    flGrains(K, fx, t + 0.12, 14, 0.6, { names: ['glass-h', 'glitch'], lo: 0.6, hi: 1.5, gain: 0.26, pan: 0.85 }); // spreading out late
+    K.S(K.pan(o.room, -0.3), t + 0.25, 'shimmer', { gain: 0.14, rate: 0.9, hp: 1200, dur: 0.9 });
+  },
+  operator(K, o, fx, d, t) {
+    for (let i = 0; i < 3; i++) { K.S(d, t + i * 0.09, 'relay', { gain: 0.55, rate: 0.7 + 0.1 * i }); K.kick(d, t + i * 0.09, { f0: 110 + 18 * i, f1: 48, d: 0.1, peak: 0.32, click: 0.1 }); } // three beats
+    K.S(d, t + 0.18, 'plate-h', { gain: 0.35, rate: 0.7, lp: 3000 });
+  },
+};
+const FIRSTLIGHT = {
+  commit: { space: (cls) => ({ level: -10 + ({ operator: -1.2, infiltrator: 0.6 }[cls] || 0) }), fn(K, o, t, { cls = 'breaker' }) {
+    const fx = deep(K, o, { time: 0.13, fb: 0.48, wet: 0.45, lp: 2000, far: 0.4 }), gate = K.g(1);
+    gate.connect(o.dry); gate.connect(fx);
+    (COMMIT[cls] || COMMIT.breaker)(K, { dry: gate, room: o.room, dryGate: gate }, fx, K.drive(K.g(0.8, gate), 2, 1.1), t);
+    weight(K, o, t + 0.01, { f0: 96, f1: 28, d: cls === 'breaker' ? 1.0 : 1.3, peak: 0.85, body: 0.55, drop: 0.45, rumble: 0.2, rd: 1 });
+  } },
+  fly: { space: () => ({ level: -6, room: 0.3 }), fn(K, o, t, { dur = 0.55 }) {
+    K.S(o.room, 0, 'shimmer', { reverse: true, end: t + dur, dur, gain: 0.4, rate: 0.85, lp: 5000 });
+    K.flight(o.dry, t, t + dur, { f0: 90, f1: 420, q: 0.7, peak: 0.2, color: 'brown', type: 'lowpass' });
+  } },
+  ping: { space: () => ({ level: 2, room: 0.3, hall: 0.9 }), fn(K, o, t) { // SPRAWL-00 answers: the Sounding's ping
+    const f0 = 440 * Math.pow(2, (86 - 1.5 - 69) / 12), delay = 0.125, dark = K.f('lowpass', 6300, 0.7, o.dry), gain = 1.4;
+    K.S(o.dry, t, 'click', { gain: 0.16 * gain, rate: 0.85 });
+    K.S(o.dry, t + 0.01, 'glassui', { gain: 0.18 * gain, rate: 1.45 });
+    K.tone(o.dry, t + 0.01, { f0, f1: f0 * 0.99, glide: 0.2, a: 0.003, peak: 0.12 * gain, d: 0.28 });
+    K.tone(dark, t + 0.01 + delay, { f0: f0 * 0.985, a: 0.004, peak: 0.047 * gain, d: 0.26 });
+    K.tone(dark, t + 0.01 + delay * 2, { f0: f0 * 0.98, a: 0.006, peak: 0.018 * gain, d: 0.24 });
+  } },
+  seat: { space: () => ({ level: -6, room: 0.3, hall: 0.9 }), fn(K, o, t, _, ctx) {
+    K.S(o.dry, t, 'relay', { gain: 0.5, rate: 1.0 });
+    K.S(o.dry, t + 0.005, 'glassui', { gain: 0.5, rate: 1.0 });
+    pad(ctx, K, o.dry, t, [110, 164.8, 220], { a: 0.08, hold: 0.2, r: 1.5, peak: 0.06, lp0: 500, lp1: 2600, type: 'triangle' });
+    K.boom(o.dry, t, { f0: 80, f1: 42, glide: 0.25, d: 0.9, peak: 0.42, body: 0.3 });
+  } },
+};
+function firstlight(P, t, { part = 'commit', cls = 'breaker', dur = 0.55 } = {}) {
+  const v = FIRSTLIGHT[part];
+  if (v) P.take(v.fn, t, { cls, dur }, v.space(cls));
+}
 function horizon(P, t, { part = 'tube', i = 0 } = {}) {
   const v = TRAILER[part];
   if (v) P.take(v.fn, t, { i }, { room: 0.24, hall: 0.85, ...v.space, level: v.space.level + (part === 'edge' ? i * 0.5 : 0) });
@@ -870,7 +930,7 @@ export const CUES = {
   'boss-fall'(P, t) { P.take(resolve, t, {}, { room: 0.24, hall: 0.85, level: RESOLVE.level }, 8); },
   'sweep-lock'(P, t) { P.take(sweepLock, t, {}, { room: 0.06, hall: 0.05, level: -5 }); },
   'sweep-tick'(P, t) { P.take(sweepTick, t, {}, { room: 0.04, hall: 0, level: -5 }); },
-  latch, lift, step, horizon,
+  latch, lift, step, horizon, firstlight,
   // Text into space (worldfx.mjs, textspace.mjs): opts are each moment's beats (s from now).
   'ts-entry': tone('entry'), 'ts-trace': tone('trace'), 'ts-drawn': tone('drawn'), 'ts-mapped': tone('mapped'), 'ts-hidden': hiddenRoom,
   'ts-ping': world('ping'), 'ts-ring': world('ring'), 'ts-unseal': world('unseal'), 'hub-label': world('label'), arrive,

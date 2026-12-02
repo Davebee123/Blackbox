@@ -290,6 +290,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     ping line, Connect sweeps, New plays);
   - wick's letter: the *Transmission* (dated, his bust beside his lines on the amber rule, signed with his key; the
     retainer as icons; his face on his rows, LOWLIGHT once);
+  - the cold open's frame: *Lights down* (the room goes dark over the bezel before it, and comes back up before the login);
+  - First light: the *Badge* (Start in the class's own rhythm over a boom; the class's square flies into the top bar and
+    becomes the Level chip, then the map comes up, SPRAWL-00 rings, then wick);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

@@ -73,3 +73,13 @@ test('the Transmission: wick\'s letter is dated, his bust beside his lines, sign
   assert.match(html, /mread-wick[\s\S]*<time>30 nov · \d\d:\d\d<\/time>[\s\S]*q-face[\s\S]*ml-sig/);
   assert.match(html, /<small>Signed<\/small> <b>wick<\/b> <span>[0-9A-F]{4}·[0-9A-F]{4}<\/span>/);
 });
+
+test('First light and Lights down: the commit in each class\'s rhythm, the flight and the seat are cues; the veil is in the page', async () => {
+  const { CUES } = await import('./dist/cues.mjs');
+  const { readFileSync } = await import('node:fs');
+  assert.equal(typeof CUES.firstlight, 'function');
+  const app = readFileSync('dist/app.js', 'utf8');
+  assert.match(app, /feel\.say\('firstlight', \{ part: 'commit', cls: pick \}\)/);
+  assert.match(app, /className: 'co-veil'/);
+  assert.doesNotMatch(app, /flash\(e\.mode === 'run' \|\| e\.mode === 'rooms' \? 'DISCONNECTED'/, 'the hold has no word');
+});
