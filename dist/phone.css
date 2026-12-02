@@ -361,3 +361,8 @@
 [data-form='phone'] .tip.wick .tip-body { grid-template-columns: minmax(0, 1fr); margin-bottom: 8px; }
 [data-form='phone'] .tip.wick .tip-from { flex-direction: row; gap: 8px; align-items: baseline; }
 [data-form='phone'] .tip { padding: 10px 12px 8px; }
+/* The Snap on a phone: the held fight keeps the fight shell's look while the shell under it is already the map's. */
+[data-form='phone'] body .snap-clip.ph-fight .topbar { display: none; }
+[data-form='phone'] body .snap-clip.ph-fight { padding-bottom: var(--safe-b); overflow: hidden; }
+[data-form='phone'] body .snap-clip.ph-fight .ph-tabs:not(.ph-in-sheet) { display: none; }
+[data-form='phone'] body .snap-clip.ph-fight :is(#sidebar, #crewwin, .statusline) { display: none !important; }

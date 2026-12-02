@@ -93,6 +93,10 @@ factor (`length.drawn`). Adds (fragments, Packages, Droppers), breaches and crew
 and your program hold. A teal **↑ out** chip on your row marks the cycle you leave. `jack out` again, or **Stay**, calls
 it off. You leave with your pack, the virus stays, and the reconnect wait counts it as a disconnect. The auto jack-out
 rail starts the same count. Not on a breach, or while a hunter has your trace.
+When the count runs out the fight is torn up and off toward you as the map lurches up into place, HOME ringing teal
+(the *Snap*: a relay over a whoosh, a plate as the map lands, the Latch). Then the **Jacked out** card: the Warm cache's
+XP bar, what banked as amber chips, a red row for the virus that holds the room, and Reconnect with its clock. wick
+waits until it closes. Motion or Screen effects off: the sound and the card at once.
 Leaving the fight screen pauses a live fight.
 
 ### The interrupt

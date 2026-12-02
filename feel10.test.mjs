@@ -164,3 +164,18 @@ test('the Trail: a part\'s lost chunk holds white and drains into the bar\'s new
   assert.match(app, /partTrail\(e, held\.has\(e\.target\)/, 'on the hit\'s beat, from the bar\'s own step');
   assert.match(src('style.css'), /\.part-trail \{[^}]*transform-origin: left center;/);
 });
+
+test('the Snap: a mid-fight jack out tears the fight up and off as the map lurches in, then the Jacked out card', async () => {
+  const app = src('app.js');
+  assert.match(app, /export const SNAP = \{ out: 160, land: 160, settle: 340, card: 460, ring: 460 \};/);
+  assert.match(app, /transform: 'translateY\(-18%\) scale\(1\.14\)', opacity: 0/, 'up 18%, to 1.14, gone in 160 ms');
+  assert.match(app, /transform: 'translateY\(-4px\) scale\(1\.004\)'/, 'the map overshoots 4 px and settles');
+  assert.match(app, /case 'jacked-out': \{ if \(events\.some\(\(x\) => x\.type === 'fled'\)\) \{ snapOut\(e, events\); break; \}/);
+  assert.match(app, /if \(!dialFx\(\) \|\| !fightEl \|\| fightEl\.hidden \|\| module !== 'combat'\) \{ go\('map', true\); sound\(\); return card\(0\); \}/, 'Motion or Screen effects off: the sound and the card at once');
+  assert.match(app, /snapHold\(\) \|\| playtest/, 'wick waits for the card');
+  assert.match(app, /showGain\('Jacked out', name, rows, false, lead \+ keptMarkup\(e\.gains, 'jack out'\)\)/);
+  assert.match(src('sound.mjs'), /'yank-snap': \{ room: 0\.1, play\(ctx, out, t, o, S\) \{\n    S\('relay', 0,[^\n]*\n    S\('whoosh', 0,[^\n]*\n    S\('plate-l', 0\.15,/, 'the relay over a whoosh, the plate at 150 ms');
+  assert.match(app, /feel\.say\('latch', null, SNAP\.land\)/, 'the Latch at 160 ms');
+  const { keptMarkup } = await import('./dist/recap.mjs');
+  assert.match(keptMarkup([{ kind: 'credits', qty: '+140', text: '140 credits' }], 'jack out'), /Banked with the jack out/);
+});
