@@ -4085,7 +4085,9 @@ const WORLD = [
 // ---------- fights ----------
 const FIGHTS = () => `${kick('fights')}<h2>Every virus is made of parts.</h2>
   <p>Each part has its own attacks and abilities. Some parts are armored, and armor has to come off before a part takes damage. Tells are special attacks a part warns you about before they land. Break every part to win.</p>
-  ${clip('fight-full', 'A Breaker breaking SPLINTER')}`;
+  ${clip('fight-full', 'A Demolitionist breaking a Commanded Splinter')}
+  <p>Bosses fight in three acts. Each act brings every part back at full, with one new rule on top.</p>
+  ${clip('boss-acts', 'The Resident going into its second act')}`;
 
 // ---------- classes ----------
 // Every skill's name, longest first, so a talent's rule can light the skills it names.
@@ -4123,8 +4125,8 @@ for (const k of ['breaker', 'bastion', 'infiltrator', 'operator']) {
 // ---------- program ----------
 const PROGRAM = () => `${kick('program')}<h2>Write the fight once.</h2>
   <p>When the cycle timer runs out, your program moves for you. You write it one virus at a time, as a stack of handlers. Each handler is a condition, a skill and a target, and the first one that fits fires.</p>
-  ${clip('routine-zoom', 'Writing a routine for Ransomware')}
-  <p>Research a virus to unlock more conditions to write with. Benchmark a routine against 50 builds of its virus to see how it holds up.</p>`;
+  ${clip('routine-zoom', 'Writing a program for Ransomware')}
+  <p>Start from a preset, or drag chips into handlers. Research a virus to unlock more conditions to write with. Benchmark a routine against 50 builds of its virus to see how it holds up.</p>`;
 
 // ---------- network ----------
 const SHAPES = {
@@ -4147,7 +4149,7 @@ const NETWORK = () => `${kick('network')}<h2>Eight floors down.</h2>
   <p>Servers you haven't found show on your map as a question mark. Fights near them trace them in.</p>
   ${clip('netmap-full', 'The network map')}
   <p>Each server is a map of rooms. Clear the rooms, take the vault, and win the Core to make the server yours.</p>
-  ${clip('rooms-full', 'Walking a server')}`;
+  ${clip('rooms-full', 'Walking a server: caches, a fight room')}`;
 
 // ---------- items ----------
 const STATG = { Damage: 'damage', Crit: 'crit', 'Crit Damage': 'crit', Accuracy: 'accuracy', Echo: 'echo', Payload: 'payload', Signal: 'signal', Regen: 'regen', Block: 'reduction', Evasion: 'evasion', Sanitize: 'sanitize', Restore: 'heal', Leech: 'leech', 'Clock Speed': 'clock', Stealth: 'stealth', Sync: 'sync', Scavenge: 'scavenge', RAM: 'ram' };
@@ -4179,8 +4181,8 @@ const CODEX = () => `${kick('codex')}<h2>What you know</h2>
 
 // ---------- home ----------
 const HOME = () => `${kick('home')}<h2>Your server</h2>
-  <p>Home is your own server. The servers you connect to send viruses at it, even while you're offline. Your firewall stops what it can, and the rest you fight yourself.</p>
-  ${clip('server-full', 'The Server screen')}
+  <p>Home is your own server, and its Integrity is your health bar. The servers you connect to send invasions at it, one at a time, while you play. An invasion at HOME chips your Integrity until you intercept it and win the fight.</p>
+  ${clip('home-invasion', 'Intercepting an invasion at HOME')}
 `;
 
 // ---------- daemons ----------
