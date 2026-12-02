@@ -2547,6 +2547,7 @@ function engage(s) {
   barsTells(s); // act bars: the tells every act deals again (acts.mjs)
   // A boss whose act 1 has a name (BOSSES acts name: the Resident's Backlash): the act break's strip names it as the fight opens.
   { const v = s.encounter.virus, A = actsOf(v), a = A?.name && actInfo(v); if (a) emit(s, 'act-open', `ACT 1: ${A.name.toUpperCase()}. ${A.say || ''}`.trim(), { boss: v.boss, act: { ...a, name: A.name, emote: A.emote || null } }); }
+  hooks.programBoot?.(s); // routines.mjs: an elite, the hunter, a feud or a bounty waits for your first move while your program is on
 }
 
 // Fast kills: beat your own usual pace (cycles per 100 Integrity of virus, kept per class) by a
@@ -3742,7 +3743,8 @@ export function soonestAttacker(s, except = null) {
 
 // The codex: what a virus component does stays ??? until you've researched it (research.mjs: a break, a cut or a tell
 // answered; its name always shows, so you can target it). Keyed by strain or family, and the part.
-export const codexKey = (v, p) => `${v.strain || v.family}:${p.id}`;
+// A Botnet's numbered Zombies are one part to research and to name (routines.mjs), as a copy is.
+export const codexKey = (v, p) => `${v.strain || v.family}:${p.zombie ? 'zombie' : p.id}`;
 export const knowsPart = (s, v, p) => knowsAt(s, v, p, TIER.decoded);
 function breakPart(s, p) {
   const e = s.encounter;

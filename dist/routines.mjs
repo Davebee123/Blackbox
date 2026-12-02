@@ -46,7 +46,7 @@
 // routines, migrate). A fight's exceptions live on e.program.
 import { startLeave, hooks, emit, warn, gearStat, selectEncounter, command as runCommand, resolveCycle, active, alive, part, livingParts, intents, toIntent, said, classOf, subOf, hackerLevel, barKeys, cooldownOf, codexKey, defender, maxSignal, timersHidden, armorTakes, frontOf, buffed, frozenNow, packed, mirrorOn, bendOf } from './combat.mjs';
 import { copyOf, dearCopy, beatOn, beatBlind } from './tells.mjs';
-import { ABILITIES, MUTATIONS, FAMILIES, ROOM_FAMILIES, GUARDS, STRAINS, BOSSES, ARCHETYPES, SUBS, TELL, TELLS, TELL_SETS } from './data.mjs';
+import { CONFIG, ABILITIES, MUTATIONS, FAMILIES, ROOM_FAMILIES, GUARDS, STRAINS, BOSSES, ARCHETYPES, SUBS, TELL, TELLS, TELL_SETS } from './data.mjs';
 import { researchAt, TIER } from './research.mjs';
 import { decoded as geneDecoded } from './genome.mjs';
 import { kitPlanner, kitPlannerAt, soonest } from './planner.mjs';
@@ -70,6 +70,9 @@ export const ROUTINES = {
   gearRam: 3, // the most RAM your gear adds (the RAM stat, gear.mjs)
   bench: 50, benchCycles: 80, // the benchmark: fights against a virus's builds at your level, and the cycles before one counts as lost
   cueLow: 0.3, // the Integrity cue's line (a share of your max)
+  lapse: 2, // cycles an exception waits for you before the rotation plays its part (the amber row and the cue stay)
+  recue: 5, // a held fight's cue again every this many held cycles
+  jackOutDefault: 30, // the auto jack-out line a save starts with
   armorRam: 0, // what Break ◆ first costs a routine: free, since it's on by default (a cost would cut every routine's RAM, and push the last handler of a full one out)
 };
 export const LOCKED = `Routines unlock at level ${ROUTINES.unlockLevel}.`;
@@ -158,7 +161,8 @@ export const metBodies = (s) => allBodies().filter((b) => metBody(s, b));
 // A body's parts as specs (a boss's extra parts share their family's research, so they count as its).
 // A strain's third parts (genes.mjs: a part a gene brings, rolled on the virus) are its lineage's (a family lists its own).
 const thirdSpecs = (body) => Object.values(GENES).map((g) => g.parts?.[body] || g.parts?.[STRAINS[body]?.lineage]).filter(Boolean);
-const bodySpecs = (body) => [...(bodyDef(body)?.parts || []), ...Object.values(BOSSES).filter((b) => (b.strain || b.family) === body).flatMap((b) => b.extra || []), ...thirdSpecs(body)];
+const ZOMBIE = { id: 'zombie', name: 'Zombie', zombie: true }; // a C&C's Zombies, one part however many (combat.mjs codexKey)
+const bodySpecs = (body) => { const own = [...(bodyDef(body)?.parts || []), ...Object.values(BOSSES).filter((b) => (b.strain || b.family) === body).flatMap((b) => b.extra || []), ...thirdSpecs(body)]; return own.some((x) => x.cnc) ? [...own, ZOMBIE] : own; };
 export const bodyRefs = (body) => [...new Set(bodySpecs(body).map((x) => `${body}:${x.id}`))];
 // Decoded: any of its parts researched to its name and health.
 export const bodyDecoded = (s, body) => bodyRefs(body).some((ref) => researchAt(s, ref) >= TIER.decoded);
@@ -177,6 +181,14 @@ export const refOf = (v, p) => (p.copy ? codexKey(v, p).replace(/\d+$/, '') : co
 const researchOfRef = (s, ref) => researchAt(s, ref);
 // The fight's virus: the body its parts' Codex keys name.
 export const fightBody = (s) => (s.encounter?.virus ? s.encounter.virus.strain || s.encounter.virus.family : null);
+// The routine that plays the fight: its virus's, or for a strain with none of its own (no handler, never confirmed), its
+// lineage's. A lineage's handler that names a part names the strain's part of the same id (sameRef).
+const setUp = (s, body) => !!programOf(s).routines[body]?.confirmed || !!programOf(s).routines[body]?.handlers?.length;
+export function playBody(s, body = fightBody(s)) {
+  const from = STRAINS[body]?.lineage;
+  return from && !setUp(s, body) && setUp(s, from) ? from : body;
+}
+const sameRef = (s, ref, named) => ref === named || (!!s.encounter?.virus?.strain && named === `${STRAINS[s.encounter.virus.strain]?.lineage}:${ref.split(':')[1]}`);
 
 // A WHEN id: a global one, mut:<mutation>, or <ref>:<condition> (ref is body:part).
 export function parseWhen(id) {
@@ -220,7 +232,7 @@ export function programsOf(s) {
   const P = (s.programs ||= {});
   if (P.on === undefined) P.on = true;
   P.rails ||= {};
-  if (P.rails.jackOut === undefined) P.rails.jackOut = 0;
+  if (!P.rails.defaults) { if (!P.rails.jackOut) P.rails.jackOut = ROUTINES.jackOutDefault; P.rails.defaults = 2; } // auto jack-out on by default (a save from before had it off, the old default)
   if (P.rails.danger === undefined) P.rails.danger = true;
   if (P.rails.cues === undefined) P.rails.cues = true;
   P.by ||= {};
@@ -286,14 +298,20 @@ export const takesPart = (id) => id !== HOLD.id && (id === ROTATE.id || !['none'
 // Each handler with what it costs and whether it runs: in budget (top to bottom), its WHEN researched, its skill on your bar.
 export function handlerRows(s, body = currentBody(s)) {
   const budget = ramFor(s, body) - armorRam(s, body), bar = new Set(doSkills(s).map((x) => x.id));
-  let used = 0;
+  let used = 0, shut = false;
   return routineOf(s, body).handlers.map((h, i) => {
     const ram = handlerRam(s, h), fits = used + ram <= budget;
     if (fits) used += ram;
-    const open = whenOpen(s, h.when), onBar = bar.has(h.do);
-    return { h, i, ram, fits, open, onBar, runs: fits && open && onBar };
+    const open = whenOpen(s, h.when), onBar = bar.has(h.do), runs = fits && open && onBar, reached = !shut;
+    if (runs && always(s, h)) shut = true;
+    return { h, i, ram, fits, open, onBar, runs, reached };
   });
 }
+// A handler that fires every cycle (every cycle, a skill that never cools or Rotation or Hold, a target that always
+// finds a part): nothing under it, the rotation's else included, is ever reached.
+const always = (s, h) => h.when === 'always' && (h.do === ROTATE.id || h.do === HOLD.id || !(cooldownOf(s, h.do) > 1)) && (!takesPart(h.do) || ['soonest', 'lowest', 'nobeat'].includes(h.target));
+// Whether the rotation's else is ever reached.
+export const elseReached = (s, body = currentBody(s)) => !handlerRows(s, body).some((r) => r.runs && always(s, r.h));
 export const ramUsed = (s, body = currentBody(s)) => armorRam(s, body) + handlerRows(s, body).filter((r) => r.fits).reduce((n, r) => n + r.ram, 0);
 const liveHandlers = (s, body) => handlerRows(s, body).filter((r) => r.runs).map((r) => r.h);
 
@@ -310,7 +328,7 @@ export const LEVERS = {
 };
 export function leverOf(p) {
   if (!p) return null;
-  for (const g of Object.values(GENES)) if (g.lever && g.carried?.(p)) return g.lever;
+  for (const g of Object.values(GENES)) if (LEVERS[g.lever] && g.carried?.(p)) return g.lever; // a lever that asks no order of kills (the Recycle Bin's recover) is a ruled part
   return null;
 }
 
@@ -395,7 +413,7 @@ export const presetNow = (s, body) => (routineOf(s, body).handlers.length ? pres
 
 // ---------- reading the board (only what it shows) ----------
 const isFrag = (p) => p.kind === 'fragment';
-const partsFor = (s, ref) => livingParts(s).filter((p) => !isFrag(p) && refOf(s.encounter.virus, p) === ref);
+const partsFor = (s, ref) => livingParts(s).filter((p) => !isFrag(p) && sameRef(s, refOf(s.encounter.virus, p), ref));
 const shown = (s) => intents(s, 4);
 // A beat the board shows (the Mimic's, the Decoy's bend), up to `upto` columns out: the parts it's on.
 const beatParts = (s, upto) => [...new Set(shown(s).filter((i) => (i.tell === 'mimic' || i.effect === 'mirror') && !i.hidden && i.col <= upto).map((i) => part(s, i.source)))].filter(alive);
@@ -536,15 +554,20 @@ function without(s, ids, fn) {
 
 // ---------- exceptions ----------
 // Parts whose rule changes a decision (a third part, a guard's rule): the program covers one only at its rule tier.
-const RULED = ['ward', 'wardsToo', 'lock', 'twin', 'reflect', 'mimic', 'command', 'deadman', 'fuse', 'hotspot', 'idle', 'front', 'backlog', 'buffer', 'rearm', 'syncOnly', 'phase', 'echo', 'tax', 'pkg', 'obfuscate', 'limit', 'spare', 'scrape', 'packer', 'badblock', 'damper', 'frozen', 'mech'];
+const RULED = ['ward', 'wardsToo', 'lock', 'twin', 'reflect', 'mimic', 'command', 'deadman', 'fuse', 'hotspot', 'idle', 'front', 'backlog', 'buffer', 'rearm', 'syncOnly', 'phase', 'echo', 'tax', 'pkg', 'obfuscate', 'limit', 'spare', 'scrape', 'packer', 'badblock', 'damper', 'frozen', 'mech', 'bin'];
 export const ruled = (p) => RULED.some((k) => p[k]);
 const BEATS = new Set(['beat1', 'beat2']);
+// A part to break last with no other part left (fragments aside): breaking it now is the answer, so the rotation has it.
+const lone = (s, p) => leverOf(p) === 'last' && !livingParts(s).some((x) => x !== p && !isFrag(x));
 // A beat chip, or a beat's own chip (its rule's: the Mimic's dear copy, the Decoy's bent onto a lever): what covers its part's
 // lever, and what makes the Rotation it fires read the beat.
 const READS = new Set([...BEATS, 'dearcopy', 'bent']);
 const coversBeat = (w, p) => BEATS.has(w.id) || (w.id === 'dearcopy' && !!p?.mimic) || (w.id === 'bent' && !!p?.reflect);
-const named = (s, pred) => liveHandlers(s, fightBody(s)).some((h) => { const w = parseWhen(h.when); return !!w && pred(w); });
-export const EXCEPTION = { label: 'EXCEPTION', phrase: 'no available handler', tip: 'Your program has no handler for this part yet. Play it yourself, or research it in the Codex.', lever: 'Your program has no handler for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', fight: 'Your program leaves this fight to you: a boss is always yours to play.' };
+const named = (s, pred) => liveHandlers(s, playBody(s)).some((h) => { const w = parseWhen(h.when); return !!w && pred(w); });
+const names = (s, w, ref) => w.kind === 'part' && sameRef(s, ref, w.ref);
+export const EXCEPTION = { label: 'EXCEPTION', phrase: 'no available handler', tip: 'Your program has no handler for this part yet. Play it yourself, or research it in fights.', lever: 'Your program has no handler for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', unread: 'Your program has no handler for this part\'s rule. Play it yourself, or research its rule in fights to open its preset.', lapse: `Nobody played it for ${ROUTINES.lapse} cycles, so the rotation plays it now.`, sync: 'Only a command fired in the Sync Window hurts this part, and your program fires when the timer runs out. Play it yourself.', fight: 'Your program leaves this fight to you: a boss is always yours to play.', wait: 'The fight waits for your first move. After it, your program plays any cycle you leave.' };
+// A lever's tip: its preset once you've researched its rule, else research it (no preset exists before).
+export const leverTip = (s, x) => (s.encounter && researchAt(s, refOf(s.encounter.virus, part(s, x.part) || { id: x.part })) >= TIER.rule ? EXCEPTION.lever : EXCEPTION.unread);
 // What the program doesn't cover on the board now: [{ key, kind, part, name }], before the parts you've acted on.
 // A boss, a lair's native, the Resident or a crew boss: the whole fight (kind 'fight'). Else each part your research
 // doesn't cover and no handler names (a plain part: decoded; a part with a rule: its rule tier), or that has a tell on
@@ -554,18 +577,22 @@ export function uncovered(s) {
   if (!active(s)) return [];
   const v = e.virus, out = new Map();
   if (v.boss || v.raid) return [{ key: 'fight', kind: 'fight', part: null, name: v.name }];
-  if (!confirmed(s, fightBody(s))) return []; // a routine you never made or confirmed: the rotation plays it all
+  // A part only the Sync Window hurts (the Logger): the program fires when the timer runs out, never synced, so it's
+  // yours, routine or none, and never lapses to the rotation.
+  for (const p of livingParts(s)) if (p.syncOnly) out.set(p.id, { key: `part:${p.id}`, kind: 'part', part: p.id, name: p.name, sync: true });
+  if (!confirmed(s, playBody(s))) return [...out.values()]; // a routine you never made or confirmed: the rotation plays the rest
   for (const p of livingParts(s)) {
     if (isFrag(p)) continue;
     const ref = refOf(v, p), n = researchOfRef(s, ref);
     // A lever (a beat, a part to break first or last): only a handler that names it covers it, a beat chip for a beat.
     if (leverOf(p)) {
-      if (!named(s, (w) => (w.kind === 'part' && w.ref === ref) || (leverOf(p) === 'beat' && coversBeat(w, p)))) out.set(p.id, { key: `part:${p.id}`, kind: 'lever', part: p.id, name: p.name, lever: leverOf(p) });
+      if (!lone(s, p) && !named(s, (w) => names(s, w, ref) || (leverOf(p) === 'beat' && coversBeat(w, p)))) out.set(p.id, { key: `part:${p.id}`, kind: 'lever', part: p.id, name: p.name, lever: leverOf(p) });
       continue;
     }
+    if (p.syncOnly) continue;
     const need = ruled(p) ? TIER.rule : TIER.decoded;
     // A Packer standing (combat.mjs packed): a rolled part's rule reads as ???, so no research covers it.
-    if ((n < need || packed(s, v, p)) && !named(s, (w) => w.kind === 'part' && w.ref === ref)) out.set(p.id, { key: `part:${p.id}`, kind: 'part', part: p.id, name: p.name });
+    if ((n < need || packed(s, v, p)) && !named(s, (w) => names(s, w, ref))) out.set(p.id, { key: `part:${p.id}`, kind: 'part', part: p.id, name: p.name });
   }
   for (const i of shown(s).filter((x) => x.tell)) {
     const p = part(s, i.source);
@@ -575,7 +602,7 @@ export function uncovered(s) {
     // a cast is a lever (strip before it, save SIGINT for it), answered only by a handler: a tell chip on its part, or
     // any tell live. A beat: a beat chip, or a handler that names its part.
     // A seal is covered by its part's seal dear too, a cast by dearer (SIGINT on the dearer one).
-    if ((i.tell === 'charge' && researchOfRef(s, ref) >= TIER.mastered) || named(s, (w) => (isBeat(i) ? coversBeat(w, p) || (w.kind === 'part' && w.ref === ref) : w.id === 'anytell' || (i.tell === 'cast' && w.id === 'dearer') || (w.kind === 'part' && w.ref === ref && ['tell', 'pretell', ...(i.tell === 'seal' ? ['sealdear'] : [])].includes(w.cond))))) continue;
+    if ((i.tell === 'charge' && researchOfRef(s, ref) >= TIER.mastered) || named(s, (w) => (isBeat(i) ? coversBeat(w, p) || names(s, w, ref) : w.id === 'anytell' || (i.tell === 'cast' && w.id === 'dearer') || (names(s, w, ref) && ['tell', 'pretell', ...(i.tell === 'seal' ? ['sealdear'] : [])].includes(w.cond))))) continue;
     out.set(p.id, { key: `part:${p.id}`, kind: 'tell', part: p.id, name: p.name, tell: i.name });
   }
   return [...out.values()];
@@ -585,6 +612,9 @@ export const confirmed = (s, body) => !!programOf(s).routines[body]?.confirmed;
 const progE = (e) => (e.program ||= { thrown: {}, played: {}, cued: false });
 // The exceptions now: uncovered, less the parts you've acted on (the program takes those back). None while it's off.
 export const exceptionsOf = (s) => (live(s) && active(s) ? uncovered(s).filter((x) => !x.part || !progE(s.encounter).played[x.part]) : []);
+// An exception nobody answered for ROUTINES.lapse cycles: still marked, but the rotation plays its part (looking away is
+// never fatal). A whole fight (a boss) never lapses.
+export const lapsed = (s, x) => !!x.part && !x.sync && active(s) && progE(s.encounter).thrown[x.key] !== undefined && s.encounter.cycle - progE(s.encounter).thrown[x.key] >= ROUTINES.lapse;
 export const wholeFight = (s) => exceptionsOf(s).some((x) => x.kind === 'fight');
 export const yoursNow = (s) => new Set(exceptionsOf(s).map((x) => x.part).filter(Boolean));
 // Say each new exception once (the log line, in the exception colour); the first one in a fight carries the cue.
@@ -593,7 +623,7 @@ export function noteExceptions(s) {
   const P = progE(s.encounter), xs = exceptionsOf(s).filter((x) => !P.thrown[x.key]);
   if (!xs.length) return false;
   for (const x of xs) P.thrown[x.key] = s.encounter.cycle;
-  const what = (x) => (x.kind === 'fight' ? `the whole fight (${x.name})` : x.kind === 'tell' ? `the ${x.name} (${x.tell})` : x.kind === 'lever' ? `the ${x.name} (${LEVERS[x.lever].label})` : `the ${x.name}`);
+  const what = (x) => (x.kind === 'fight' ? `the whole fight (${x.name})` : x.kind === 'tell' ? `the ${x.name} (${x.tell})` : x.kind === 'lever' ? `the ${x.name} (${LEVERS[x.lever]?.label || x.lever})` : `the ${x.name}`);
   const names = xs.map(what), list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   emit(s, 'exception', `${EXCEPTION.label} · ${EXCEPTION.phrase}: ${list}.`, { target: xs.find((x) => x.part)?.part || null, exception: xs.map((x) => x.key), kind: xs[0].kind, cue: !P.cued });
   P.cued = true;
@@ -613,10 +643,10 @@ export const live = (s) => !!hooks.program && (!s?.who || !!s?.seat) && unlocked
 // { hold } when nothing is left for it (only parts that are yours, or a boss: the whole fight). null when it's off.
 export function decide(s) {
   if (!live(s) || !active(s)) return null;
-  const xs = exceptionsOf(s), mine = new Set(xs.map((x) => x.part).filter(Boolean));
+  const xs = exceptionsOf(s), mine = new Set(xs.filter((x) => !lapsed(s, x)).map((x) => x.part).filter(Boolean));
   if (xs.some((x) => x.kind === 'fight')) return { hold: true, whole: true, exceptions: xs, part: null };
-  if (livingParts(s).every((p) => mine.has(p.id))) return { hold: true, exceptions: xs, part: xs[0]?.part || null };
-  const body = fightBody(s);
+  if (livingParts(s).every((p) => mine.has(p.id))) return { hold: true, exceptions: xs, part: xs.find((x) => mine.has(x.part))?.part || null };
+  const body = playBody(s);
   return without(s, mine, () => {
     let aim = null;
     for (const r of handlerRows(s, body)) {
@@ -645,10 +675,13 @@ export function preview(s) {
 const cache = { e: null, key: '', out: null };
 // The engine's hook (combat.mjs playerPhase): the move, or a hold with its line.
 function programHook(s) {
+  if (live(s) && active(s)) noteExceptions(s);
   const d = decide(s);
   if (!d) return null;
   if (!d.hold) return d;
-  noteExceptions(s);
+  const P = progE(s.encounter);
+  P.held = (P.held || 0) + 1;
+  if (P.held % ROUTINES.recue === 0) emit(s, 'exception', `${EXCEPTION.label} · still yours: ${d.whole ? 'the whole fight' : `the ${part(s, d.part)?.name || 'part'}`}.`, { target: d.part, exception: [], kind: d.whole ? 'fight' : 'part', cue: true, again: true }); // the cue again every ROUTINES.recue held cycles
   return { hold: true, part: d.part, type: 'hold', message: d.whole ? '⟳ Nothing fired: this fight is yours to play.' : `⟳ Nothing fired: ${EXCEPTION.phrase} for what is left.` };
 }
 
@@ -660,7 +693,10 @@ export function railCheck(s) {
   const max = run.max || maxSignal(s), pct = max ? (run.integrity / max) * 100 : 100;
   const was = run.railAt;
   run.railAt = pct;
-  if (was === undefined || was < r.jackOut || pct >= r.jackOut || run.integrity <= 0) return false; // only a crossing (a run you start under it never trips)
+  // In a fight, the hits the board shows landing while a jack-out runs (CONFIG.jackOut.cycles) count too: it trips before
+  // they'd take you under the line, so it leaves in time.
+  const fore = active(s) && s.encounter.mode === 'run' && !s.encounter.leaving && pct >= r.jackOut && was !== undefined && was >= r.jackOut && max ? ((run.integrity - forecast(s)) / max) * 100 : pct;
+  if (was === undefined || was < r.jackOut || fore >= r.jackOut || run.integrity <= 0) return false; // only a crossing (a run you start under it never trips)
   if (active(s) && s.encounter.mode === 'run') {
     return startLeave(s, `AUTO JACK OUT: Integrity under ${r.jackOut}%.`);
   }
@@ -669,6 +705,8 @@ export function railCheck(s) {
   hooks.jackOut?.(s);
   return true;
 }
+// The damage the board shows landing on you before a jack-out could finish, less your shield.
+export const forecast = (s) => Math.max(0, intents(s, CONFIG.jackOut.cycles).filter((i) => !i.hidden && !i.tell && i.col < CONFIG.jackOut.cycles && (i.effect === 'damage' || i.hit)).reduce((n, i) => n + (i.effect === 'damage' ? i.amount || 0 : i.hit || 0), 0) - (s.encounter.shield || 0));
 // Stop before danger: what a walk won't step into on its own (an elite, a boss, the Resident, a vault guard, still up).
 export function dangerous(s, room) {
   return !!room && ROUTINES.danger.includes(room.kind) && isUp(s, room);
@@ -712,13 +750,13 @@ export function programCommand(s, text) {
   if (verb === 'cues') { if (!['on', 'off'].includes(args[0])) return warn(s, 'program cues on or off.'); P.rails.cues = args[0] === 'on'; return emit(s, 'info', `Cues ${args[0]}.`); }
   if (verb === 'bench') {
     if (!benchable(body)) return warn(s, `${name} can't be benchmarked.`);
-    if (active(s)) return warn(s, 'Finish the current fight first.');
+    if (active(s)) return warn(s, BENCH_BUSY);
     const b = R.bench = benchmark(s, body);
     return emit(s, 'bench', `Benchmark, ${name} ×${b.n}: won ${b.wins}, ${b.cycles} cycles to kill, ${b.lost}% Integrity lost${b.asked ? `, ${b.asked} left a part to you` : ''}.`, { body, ...b });
   }
   if (verb === 'danger') { if (!['on', 'off'].includes(args[0])) return warn(s, 'program danger on or off.'); P.rails.danger = args[0] === 'on'; return emit(s, 'info', `Stop before danger ${args[0]}.`); }
   if (verb === 'add') {
-    const h = { when: args[0] || 'always', do: args[1] || 'spike', target: args[2] || (parseWhen(args[0])?.kind === 'part' ? 'that' : 'soonest') };
+    const h = { when: args[0] || 'always', do: args[1] || ROTATE.id, target: args[2] || (parseWhen(args[0])?.kind === 'part' ? 'that' : 'soonest') };
     const bad = checkWhen(h.when) || checkDo(h.do) || checkTarget(h.target) || fits([...H, h]);
     if (bad) return warn(s, bad);
     H.push(h); edited();
@@ -790,37 +828,58 @@ export function palette(s, body = focusBody(s)) {
 // Your program alone against a virus's builds at your level (seeds 1 to n: its parts, mutations and part counts as a
 // fight would roll them), on a copy of your save, no rails: the fights the balance harness runs. Wins, the average
 // cycles a win takes, the Integrity lost (a loss: all of it; a fight past benchCycles is a loss), and how many fights left
-// a part to you (asked: the rotation plays it here, as the fight would leave it to you). The result keeps the routine it measured (sig): edit it and the
-// result shows as stale.
+// a part to you (asked: held for you, as looked away, until it lapses). The result keeps the routine it measured (sig):
+// edit it and the result shows as stale.
 const BENCH_HOOKS = ['stepped', 'runWon', 'flee', 'jackOut', 'crewEngage', 'crewTurns', 'crewMates', 'crewAll', 'crewAllies', 'crewGuests']; // stepped: the browser's cycles play out in beats; a bench run plays them at once
+export const BENCH_BUSY = 'Finish the current fight first: the benchmark runs between fights.';
 export const benchable = (body) => ['family', 'strain', 'guard'].includes(groupOf(body)) && !ROOM_FAMILIES[body];
 export const benchSig = (s, body) => JSON.stringify([routineOf(s, body).handlers, armorFirst(s, body), hackerLevel(s), ramFor(s, body)]);
-export function benchmark(s, body, n = ROUTINES.bench) {
+// One fight at a time (benchRun(...).step()), so the page can run it in slices with a bar filling (app.js); benchmark()
+// runs them all at once. A routine you made plays as it would with you away: a part left to you is held until it
+// lapses (ROUTINES.lapse), then the rotation plays it.
+export function benchRun(s, body, n = ROUTINES.bench) {
   const level = hackerLevel(s), g = groupOf(body), base = JSON.parse(JSON.stringify({ ...s, logs: [], reports: [], encounter: null, run: null, breach: null, crew: null }));
   const P = programsOf(base);
   P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
-  const runs = [], keep = BENCH_HOOKS.map((k) => hooks[k]);
-  BENCH_HOOKS.forEach((k) => { hooks[k] = null; }); // a bench run has no folders, no trace, no crew and no exit
-  try { for (let seed = 1; seed <= n; seed++) {
-    const c = structuredClone(base);
-    c.rng = (seed * 2654435761) >>> 0;
-    c.run = { loc: 'bench', cwd: '/', integrity: maxSignal(c), max: maxSignal(c), pack: [], visited: ['/'] };
-    if (g === 'guard') selectEncounter(c, body, seed, { mode: 'run', room: '/bench', level, quiet: true });
-    else selectEncounter(c, 'random', seed, { mode: 'run', room: '/bench', level, zone: true, quiet: true, ...(g === 'strain' ? { strain: body } : { family: body }) });
-    if (!c.encounter) continue;
-    runCommand(c, 'engage');
-    const R = routineOf(c, body), own = !!R.confirmed;
-    let asked = false;
-    for (let k = 0; k < ROUTINES.benchCycles && active(c); k++) {
-      if (own) { R.confirmed = true; asked ||= uncovered(c).length > 0; R.confirmed = false; } // a part left to you: the rotation plays it here
-      resolveCycle(c);
-    }
-    const r = c.reports.at(-1), win = r?.result === 'victory' && !active(c);
-    runs.push({ asked, win, cycles: r?.cycles || ROUTINES.benchCycles, lost: win ? Math.max(0, Math.round(((c.run.max - c.run.integrity) / c.run.max) * 100)) : 100 });
-  } } finally { BENCH_HOOKS.forEach((k, i) => { hooks[k] = keep[i]; }); }
-  const won = runs.filter((r) => r.win), avg = (xs) => (xs.length ? Math.round((xs.reduce((a, x) => a + x, 0) / xs.length) * 10) / 10 : 0);
-  return { n: runs.length, wins: won.length, asked: runs.filter((r) => r.asked).length, cycles: avg(won.map((r) => r.cycles)), lost: Math.round(avg(runs.map((r) => r.lost))), sig: benchSig(s, body) };
+  const runs = [];
+  let seed = 0;
+  const step = () => {
+    if (seed >= n) return false;
+    seed++;
+    const keep = BENCH_HOOKS.map((k) => hooks[k]);
+    BENCH_HOOKS.forEach((k) => { hooks[k] = null; }); // a bench run has no folders, no trace, no crew and no exit
+    try {
+      const c = structuredClone(base);
+      c.rng = (seed * 2654435761) >>> 0;
+      c.run = { loc: 'bench', cwd: '/', integrity: maxSignal(c), max: maxSignal(c), pack: [], visited: ['/'] };
+      if (g === 'guard') selectEncounter(c, body, seed, { mode: 'run', room: '/bench', level, quiet: true });
+      else selectEncounter(c, 'random', seed, { mode: 'run', room: '/bench', level, zone: true, quiet: true, ...(g === 'strain' ? { strain: body } : { family: body }) });
+      if (!c.encounter) return true;
+      runCommand(c, 'engage');
+      c.encounter.paused = false; // an attention fight's wait: the bench presses on
+      let asked = false;
+      for (let k = 0; k < ROUTINES.benchCycles && active(c); k++) {
+        asked ||= uncovered(c).length > 0;
+        resolveCycle(c);
+      }
+      const r = c.reports.at(-1), win = r?.result === 'victory' && !active(c);
+      runs.push({ asked, win, cycles: r?.cycles || ROUTINES.benchCycles, lost: win ? Math.max(0, Math.round(((c.run.max - c.run.integrity) / c.run.max) * 100)) : 100 });
+    } finally { BENCH_HOOKS.forEach((k, i) => { hooks[k] = keep[i]; }); }
+    return seed < n;
+  };
+  const result = () => {
+    const won = runs.filter((r) => r.win), avg = (xs) => (xs.length ? Math.round((xs.reduce((a, x) => a + x, 0) / xs.length) * 10) / 10 : 0);
+    return { n: runs.length, wins: won.length, asked: runs.filter((r) => r.asked).length, cycles: avg(won.map((r) => r.cycles)), lost: Math.round(avg(runs.map((r) => r.lost))), sig: benchSig(s, body) };
+  };
+  return { step, result, done: () => seed >= n, at: () => seed, n };
 }
+export function benchmark(s, body, n = ROUTINES.bench) {
+  const b = benchRun(s, body, n);
+  while (b.step());
+  return b.result();
+}
+// The page's bench while it runs in slices: { body, at, n } (routines-view.mjs draws its bar).
+export const benching = { body: null, at: 0, n: 0 };
 export const benchOf = (s, body) => { const b = routineOf(s, body).bench; return b ? { ...b, stale: b.sig !== benchSig(s, body) } : null; };
 
 // ---------- cues ----------
@@ -857,7 +916,23 @@ export function cuesOf(s, events) {
   return P.on && P.rails.cues && live(s) ? [...out] : [];
 }
 
+// An attention fight (docs/routines.md 2): an elite, the hunter, a feud or a bounty. With your program on, it waits at
+// its start for your first move (any order resumes it); from then the program plays any cycle you leave.
+export function attentionOf(s) {
+  const e = s.encounter, v = e?.virus;
+  if (!v || v.boss || v.raid) return null;
+  return v.elite ? 'an elite' : e.rooms?.as === 'hunter' ? 'the hunter' : e.attention ? `a ${e.attention}` : null;
+}
+function programBoot(s) {
+  if (s.who || !live(s) || !active(s) || s.encounter.paused) return;
+  const why = attentionOf(s);
+  if (!why) return;
+  s.encounter.paused = true;
+  progE(s.encounter).waits = true;
+  emit(s, 'rail', `${s.encounter.virus.name} is ${why}: it waits for your first move.`, { rail: 'wait' });
+}
 export function installPrograms() {
+  hooks.programBoot = programBoot;
   hooks.program = programHook;
   hooks.programCycle = (s) => { if (s.who) return; noteExceptions(s); railCheck(s); };
   hooks.programActed = acted;

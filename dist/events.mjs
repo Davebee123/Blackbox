@@ -601,6 +601,8 @@ export function eventCommand(s, text) {
   ev.fought = true; // a hunt you fought and let go got away (chains)
   s.gate = gate && gate !== s.encounter ? gate : null;
   s.encounter.event = ev.id;
+  const attention = { feud: 'feud', bounty: 'bounty', returning: 'bounty', hunt: 'hunt' }[ev.card];
+  if (attention) s.encounter.attention = attention; // an attention fight: with your program on, it waits for your first move (routines.mjs attentionOf)
   emit(s, 'jack-in', ev.card === 'call' ? `Defending ${placeName(s, ev.loc)}: ${foe.name} at its wall.` : `Intercepting ${foe.name}.`, { location: ev.loc });
   command(s, 'engage');
 }

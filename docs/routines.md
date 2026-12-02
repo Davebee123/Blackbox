@@ -2,7 +2,7 @@
 
 **Status.** The plan for programs that play your moves when you look away. Built: R1, programs from level 5 with a
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
-benchmark and sound cues (GAME_RULES.md *Routines*). Left: R3 (rarer chips, share codes, the run queue), and from R2
+benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19). Left: R3 (rarer chips, share codes, the run queue), and from R2
 the uniques and set bonuses that add RAM, the browser notification and cue voices of their own.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
@@ -86,8 +86,8 @@ Parked, by the designer's call (October 20, 2026). Revisit with real multiplayer
 1. **R1:** built.
 2. **R2:** built: RAM from Codex mastery (capped at 6, +1 for all parts) and the RAM stat (of the Heap, at most 3), the
    benchmark (50 builds at your level, no picked build yet), cues for a tell landing, Signal under 30% and a rare drop,
-   on voices the game already has. Parked: the browser notification (a hidden tab pauses the fight, so there's
-   nothing to report), the director-event cue, RAM on uniques and sets.
+   on voices the game already has. Parked: the browser notification (now that a hidden tab plays on, it has something
+   to report), the director-event cue, RAM on uniques and sets.
 3. **R3:** the rarer chips (Predict, Chain, Hold, Watch) as loot and Codex rewards, share codes, the run queue, and the
    bigger variety bonus.
 4. **Later:** per-virus leaderboards and a weekly featured strain.
@@ -112,3 +112,39 @@ October 21, 2026, from the designer's playtest.
 11. **Auto jack-out stays** (the emergency escape mid-fight).
 12. **Exceptions, streamlined:** a colour that isn't red, labelled *EXCEPTION · no available handler*, handing over only the part (the program plays the rest), with no key to hand back and one cue a fight.
 13. **Only a routine you made or confirmed throws.** A virus you haven't set up is the rotation's, start to finish.
+
+December 2, 2026, from the designer (the programs audit, round 12).
+
+14. **An exception lapses.** Unanswered for 2 cycles, the rotation plays its part; the amber row and the cue stay. A lone
+    part to break last is the rotation's. Looking away never stalls a fight.
+15. **A held fight calls you back** every 5 held cycles (it was once a fight, 12).
+16. **Auto jack-out is on at 30% by default,** and trips on the hits the board shows landing within its 2 cycles.
+17. **Attention fights wait for you:** an elite, the hunter, a feud or a bounty waits at its start for your first move.
+18. **A hidden tab plays on** while the program plays the fight; a fight that's wholly yours pauses.
+19. **A strain borrows its lineage's routine** until it has its own.
+20. **A sync-only part is yours:** the program never syncs, so the Logger is always an exception and never lapses.
+
+## Looked away, before and after (December 2026)
+
+Every subclass at Lv 15 (floor 3) and 30 (floor 5), every family open, 4 seeds a case, crits and misses on; no input
+after the first press (an elite's wait pressed once). *Hand* is *any tell → Rotation → that*, each lever's preset,
+SIGINT the dearer and Guard when low, fitted to RAM. Cells: won · died · still running at 120 cycles · Integrity lost.
+
+| Fights | Setup | Before | After |
+|---|---|---|---|
+| Lv 15 | Rotation | 93% · ☠7% · 0% · −50% | the same |
+| Lv 15 | Best preset | 59% · ☠17% · 24% · −54% | 95% · ☠5% · 0% · −50% |
+| Lv 15 | Hand | 76% · ☠7% · 18% · −43% | 93% · ☠7% · 0% · −50% |
+| Lv 15 elite | Rotation | 76% · ☠24% · 0% · −64% | the same (now it waits for you first) |
+| Lv 15 elite | Best preset | 42% · ☠38% · 20% · −66% | 81% · ☠19% · 0% · −62% |
+| Lv 15 elite | Hand | 69% · ☠27% · 4% · −64% | 74% · ☠26% · 0% · −65% |
+| Lv 30 | Rotation | 93% · ☠6% · 0% · −42% | the same |
+| Lv 30 | Best preset | 50% · ☠31% · 19% · −54% | 93% · ☠7% · 0% · −40% |
+| Lv 30 | Hand | 85% · ☠6% · 9% · −38% | 94% · ☠6% · 0% · −43% |
+| Lv 30 elite | Rotation | 82% · ☠17% · 0% · −53% | the same (now it waits for you first) |
+| Lv 30 elite | Best preset | 45% · ☠27% · 29% · −48% | 83% · ☠17% · 0% · −49% |
+| Lv 30 elite | Hand | 75% · ☠18% · 7% · −49% | 83% · ☠17% · 0% · −51% |
+
+A run (a server on the level's floor, rails at their defaults, a clicker walking to the nearest fight, up to 10; 24
+runs each): before, 89 of 96 ended in NO CARRIER; after, none did: 80 jacked out with the pack and 16 stopped at an
+elite waiting for you.
