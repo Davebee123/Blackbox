@@ -89,7 +89,7 @@ import * as F from './form.mjs';
 import * as PH from './phone-shell.mjs';
 import { openSheet, closeSheet, sheetKey, sheetBody } from './sheet.mjs';
 import { PARTS } from './parts.mjs';
-import { installPrograms, noteExceptions, cuesOf } from './routines.mjs';
+import { installPrograms, noteExceptions, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName } from './routines.mjs';
 import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
 import { humansReady } from './coop.mjs';
@@ -2115,6 +2115,7 @@ function run(raw, acked = false) { // acked: an order whose acknowledgement fram
   if (/^coop( |$)/.test(text)) return coop ? coop.command(text) : notice('Co-op is a developer prototype for now. Open the game with ?dev.', true);
   if (coop?.live() && /^(reset game|new game|bench( |$))/.test(text)) return notice('Leave the co-op session first (coop leave).', true);
   if (/^bench( |$)/.test(text)) return benchRun(text); // the test bench (bench.mjs)
+  { const m = text.match(/^program(?: (\S+))? bench$/); if (m && (!m[1] || isBody(m[1]))) return benchSliced(m[1] || focusBody(campaign)); } // routines.mjs: in slices, with its bar
   // A server you found but never connected: typing connect asks first, on its map card.
   const join = text.match(/^connect (\S+)$/);
   const found = join && campaign.locations?.find((l) => (l.id === join[1] || l.name.toLowerCase() === join[1]) && l.fresh && l.detached);
@@ -4214,7 +4215,49 @@ $('speed').addEventListener('click', () => {
   save(); markDirty();
 });
 
+// The benchmark (routines.mjs benchRun) in slices of about 30 ms, its bar filling between them, so the page never freezes.
+function benchSliced(body) {
+  if (benching.body) return;
+  if (!benchable(body)) return notice(`${bodyName(body)} can't be benchmarked.`, true);
+  if (active(campaign)) return notice(BENCH_BUSY, true);
+  const b = programBench(campaign, body);
+  Object.assign(benching, { body, at: 0, n: b.n });
+  markDirty();
+  const slice = () => {
+    const end = performance.now() + 30;
+    while (performance.now() < end && b.step());
+    benching.at = b.at();
+    if (!b.done()) { markDirty(); setTimeout(slice, 0); return; }
+    const r = routineFor(campaign, body).bench = b.result();
+    Object.assign(benching, { body: null, at: 0, n: 0 });
+    notice(`Benchmark, ${bodyName(body)} ×${r.n}: won ${r.wins}, ${r.cycles} cycles to kill, ${r.lost}% Integrity lost${r.asked ? `, ${r.asked} left a part to you` : ''}.`);
+    save(); markDirty();
+  };
+  setTimeout(slice, 0);
+}
+// A hidden tab: your program's fight plays on (docs/routines.md: you can look away), on a timer a hidden tab still runs
+// (about once a second, the clock catching up each time). A fight that's yours (a boss) pauses, as any fight did.
+const awayPlays = () => !realSave && programLive(campaign) && active(campaign) && !wholeFight(campaign);
+let awayTimer = 0, awayLast = 0;
+function awayStep() {
+  awayTimer = 0;
+  if (!document.hidden || !active(campaign) || campaign.encounter.paused) return;
+  if (!awayPlays()) { command(campaign, 'pause'); campaign.encounter.autoPaused = true; save(); return; }
+  const now = performance.now(), events = [];
+  let left = Math.min(60000, now - awayLast);
+  awayLast = now;
+  for (let k = 0; k < 40 && active(campaign) && !campaign.encounter.paused; k++) {
+    for (let j = 0; j < 50 && active(campaign) && campaign.encounter.steps; j++) events.push(...stepCycle(campaign)); // a cycle's beats, at once
+    if (left <= 0 || !active(campaign)) break;
+    const d = Math.min(left, Math.max(1, cycleLength(campaign) - (campaign.encounter.elapsedMs || 0)));
+    left -= d;
+    events.push(...advance(campaign, d));
+  }
+  if (events.length) { react(events); save(); markDirty(); }
+  if (active(campaign) && !campaign.encounter.paused) awayTimer = setTimeout(awayStep, 1000);
+}
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden && awayPlays() && !campaign.encounter.paused && !coop?.live()) { clearTimeout(awayTimer); awayLast = performance.now(); awayTimer = setTimeout(awayStep, 1000); return; }
   if (document.hidden && active(campaign) && !campaign.encounter.paused && !coop?.live()) { // (a shared fight runs on)
     command(campaign, 'pause');
     campaign.encounter.autoPaused = true; // coming back to the Fight tab (or any order) resumes it

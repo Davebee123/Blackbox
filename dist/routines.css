@@ -109,7 +109,8 @@ body.rt-drag-when .rt-slot:not(.rt-s-when), body.rt-drag-do .rt-slot:not(.rt-s-d
 .rt-row { display: flex; flex-wrap: wrap; gap: var(--s3); }
 .rt-parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); max-height: 420px; overflow-y: auto; }
 .rt-prow { display: grid; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); }
-.rt-pname { display: flex; align-items: center; gap: 5px; font: 600 12px var(--sans); color: var(--bright); cursor: help; }
+.rt-pname { display: flex; align-items: center; gap: 5px; font: 600 12px var(--sans); color: var(--bright); cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+.rt-pname:hover, .rt-pname:focus-visible { color: var(--amber); }
 .rt-pname .glyph { width: 12px; height: 12px; color: var(--amber); }
 .rt-pchips { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .rt-empty { color: var(--gray); font: 12px var(--mono); display: flex; gap: 6px; align-items: center; cursor: help; }
@@ -181,3 +182,11 @@ body.rt-drag-when .rt-slot:not(.rt-s-when), body.rt-drag-do .rt-slot:not(.rt-s-d
 .rt-bs.lost b { color: var(--hot); }
 .rt-bs.asked, .rt-bs.asked b { color: var(--exception); }
 .rt-bench.stale .rt-bs { opacity: 0.45; }
+/* The benchmark running in slices: its bar fills (scaled, never resized). */
+.rt-bench-bar { display: inline-block; width: 120px; height: 6px; border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.rt-bench-bar > i { display: block; height: 100%; background: var(--amber-soft); transform-origin: left; transition: transform 0.2s linear; }
+/* A locked chip's tier in its tooltip: the tier's icon and name, the Codex's research bar, n/tier. */
+.rt-tier { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.rt-tier .glyph { width: 13px; height: 13px; color: var(--amber); }
+.rt-tier .cxr-bar { width: 80px; }
+.rt-tier small { color: var(--muted); font: 600 11px var(--mono); }

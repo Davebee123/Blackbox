@@ -2,7 +2,7 @@
 
 **Status.** The plan for programs that play your moves when you look away. Built: R1, programs from level 5 with a
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
-benchmark and sound cues (GAME_RULES.md *Routines*). Left: R3 (rarer chips, share codes, the run queue), and from R2
+benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19). Left: R3 (rarer chips, share codes, the run queue), and from R2
 the uniques and set bonuses that add RAM, the browser notification and cue voices of their own.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
@@ -86,8 +86,8 @@ Parked, by the designer's call (October 20, 2026). Revisit with real multiplayer
 1. **R1:** built.
 2. **R2:** built: RAM from Codex mastery (capped at 6, +1 for all parts) and the RAM stat (of the Heap, at most 3), the
    benchmark (50 builds at your level, no picked build yet), cues for a tell landing, Signal under 30% and a rare drop,
-   on voices the game already has. Parked: the browser notification (a hidden tab pauses the fight, so there's
-   nothing to report), the director-event cue, RAM on uniques and sets.
+   on voices the game already has. Parked: the browser notification (now that a hidden tab plays on, it has something
+   to report), the director-event cue, RAM on uniques and sets.
 3. **R3:** the rarer chips (Predict, Chain, Hold, Watch) as loot and Codex rewards, share codes, the run queue, and the
    bigger variety bonus.
 4. **Later:** per-virus leaderboards and a weekly featured strain.
@@ -112,3 +112,13 @@ October 21, 2026, from the designer's playtest.
 11. **Auto jack-out stays** (the emergency escape mid-fight).
 12. **Exceptions, streamlined:** a colour that isn't red, labelled *EXCEPTION · no available handler*, handing over only the part (the program plays the rest), with no key to hand back and one cue a fight.
 13. **Only a routine you made or confirmed throws.** A virus you haven't set up is the rotation's, start to finish.
+
+December 2, 2026, from the designer (the programs audit, round 12).
+
+14. **An exception lapses.** Unanswered for 2 cycles, the rotation plays its part; the amber row and the cue stay. A lone
+    part to break last is the rotation's. Looking away never stalls a fight.
+15. **A held fight calls you back** every 5 held cycles (it was once a fight, 12).
+16. **Auto jack-out is on at 30% by default,** and trips on the hits the board shows landing within its 2 cycles.
+17. **Attention fights wait for you:** an elite, the hunter, a feud or a bounty waits at its start for your first move.
+18. **A hidden tab plays on** while the program plays the fight; a fight that's wholly yours pauses.
+19. **A strain borrows its lineage's routine** until it has its own.

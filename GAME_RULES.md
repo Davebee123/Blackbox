@@ -1469,7 +1469,7 @@ a favoured card once it has come up twice, its rich code once it leans your way;
 ### The level-up
 
 It lists what the level brings: skills (*new ability*; the key each went on is in its tooltip), your subclass, SIGINT, a talent or capstone point,
-a protocol slot, new protocol bases, a floor's band, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
+a protocol slot, new protocol bases, a floor's band, your **Program** at level 5 (a button to the tab) and its Hold chip at 8, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
 level 6), your max Integrity (when it grows, or when nothing else comes) and the next level that brings something. The Subclass row names both subclasses; SIGINT's says *interrupt*, its tooltip's kind line its cooldown and key. Several levels at once are one level-up. It is a **firmware update**: a compact
 panel under the top bar, an amber *Firmware update · <class>.rom* strip, the level in big teal dot-font digits beside
 *v9 → v10*, then `[ OK ]` per unlock as the flash finishes. It powers on to its sound, the lift: the strip flickers on
@@ -1627,8 +1627,8 @@ From class level 5, when the timer runs out and you typed nothing, your **progra
 (`routines.mjs`; docs/routines.md). Below 5 the timer repeats your last hit. Each class keeps a program, each subclass
 its own from 10; Loadout → **Program** edits it.
 
-- **A routine a virus:** one for each virus you've met (a family, strain, guard or the Exfil). A virus with none plays
-  the **rotation**: your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading
+- **A routine a virus:** one for each virus you've met (a family, strain, guard or the Exfil). A strain with none of its
+  own plays its lineage's (a handler naming a lineage part names the strain's). A virus with none plays the **rotation**: your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading
   no tell and no part's rule. Answering those is what handlers are for.
 - **Handlers:** an ordered stack checked top to bottom each cycle; the first that fits fires. A handler is three chips:
   **WHEN** (a condition), **DO** (a skill on your bar, **Rotation**, or from level 8 **Hold**) and **TARGET** (that
@@ -1646,22 +1646,32 @@ its own from 10; Loadout → **Program** edits it.
 - **RAM:** each routine has its own: class level (4 at level 1 to 10 at 50), Codex mastery of that virus (+1 for
   every 3 of its parts mastered, at most 6, +1 more with all of them), and gear's RAM stat (at most 3). A tag for each
   sits by the meter. A handler costs its WHEN chip's RAM (1 plain, 2 a rule chip, 3 a mastered chip; +1 for a
-  long-cooldown skill). Handlers past the RAM sit out.
-- **Benchmark** (`program <virus> bench`; not the Exfil): the routine alone against 50 builds of its virus at your
-  level, on a copy of your save, no rails: win rate, cycles a win takes, Integrity lost (a loss: all of it; past 80
-  cycles: a loss; a part left to you stays unplayed). The result stays on the routine, dimmed once you change it.
+  long-cooldown skill). Handlers past the RAM sit out; a handler under one that fires every cycle is never reached (both
+  dimmed). **+ Handler** adds *every cycle → Rotation → soonest*.
+- **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
+  virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
+  then lapses): win rate, cycles a win takes, Integrity lost (a loss: all of it; past 80 cycles: a loss). It runs in
+  slices with a bar. The result stays on the routine, dimmed once you change it.
 - **Break ◆ first** (on by default, `program <virus> armor off`): before a hit armor would take, the program fires your
   best ready armor-breaker at that part instead, or aims at a part with no ◆ if the target allows.
 - **What it can't do:** fire a skill with a cooldown of 6 or more (or once a fight) unless a handler names it; sync;
   read a tell.
-- **Exceptions:** only for a virus whose routine you've made yours. A part you haven't decoded, a charge you haven't
-  mastered, or a lever no handler covers is yours to play: its row is edged amber, *EXCEPTION · no available handler*,
-  and a cue sounds once a fight. The program plays the rest. A boss, a lair boss, a Resident or a crew boss is wholly
-  yours.
+- **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
+  tier). A part you haven't decoded, a charge you haven't mastered, or a lever no handler covers is yours to play: its
+  row is edged amber, *EXCEPTION · no available handler*, and a cue sounds once a fight. The program plays the rest.
+  Unanswered for **2 cycles**, it **lapses**: still marked, the rotation plays it. A part to break last with nothing else
+  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A boss, a lair boss, a Resident
+  or a crew boss is wholly yours: the program holds, and the cue sounds again every 5 held cycles.
+- **Attention fights:** with the program on, an elite, the hunter, a feud or a bounty waits at its start for your first
+  move (any order starts it; a cue). From then the program plays any cycle you leave.
+- **A hidden tab** doesn't pause a fight the program plays (it runs on about once a second); a fight that's wholly yours
+  pauses, as before.
 - **On the board** its next move sits ghosted in *You*'s Now cell (*⟳ crack encryptor*); anything you type overrides it.
   A program's fight pays what yours does.
-- **Rails:** **auto jack-out** (off, or at 10–50% Integrity; `program jackout 30`) and **Stop before danger** (on: a walk
-  of more than one room stops next door to an elite, a boss, the Resident or a vault guard).
+- **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
+  with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
+  time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a
+  vault guard).
 - **Cues** (on: `program cues off`): while your program plays (the last move was its), a tell landing on you, your
   Integrity crossing under 30% and a drop of yellow rarity or better each play their own sound. The elite ahead and a
   run's end have theirs already (the rails, the loss).

@@ -219,7 +219,7 @@ test('an exception hands over only its part: the program plays the rest and neve
   assert.deepEqual(R.exceptionsOf(s).map((x) => x.part), ['encryptor']);
   const html = boardMarkup(s);
   assert.match(html, /m-exc[^>]*data-target="encryptor"/, 'its row is marked');
-  assert.match(html, /rt-exc-tag" title="Your program has no handler for this part yet\. Play it yourself, or research it in the Codex\."><strong>EXCEPTION<\/strong><span> · no available handler<\/span>/, 'the full label on its tag line, with the tooltip');
+  assert.match(html, /rt-exc-tag" title="Your program has no handler for this part yet\. Play it yourself, or research it in fights\."><strong>EXCEPTION<\/strong><span> · no available handler<\/span>/, 'the full label on its tag line, with the tooltip');
   assert.match(html, /intent prog exc-mark" title="EXCEPTION · no available handler\. Your program has no handler for this part yet\.[^"]*"><strong>EXCEPTION<\/strong><\/div>/, 'only the word in its Now cell');
   assert.doesNotMatch(html, /program resume|rt-back/, 'no hand-back button');
   assert.match(html, /intent mine prog ghost[^>]*data-at="(?!encryptor)[a-z]+"/, 'the Now cell: its move on another part');
@@ -230,17 +230,20 @@ test('an exception hands over only its part: the program plays the rest and neve
   assert.equal(x[0].cue, true, 'the cue');
   assert.match(logMarkup(s), /class="exc">EXCEPTION · no available handler/, 'its log line in the exception colour');
   assert.notEqual(mine(ev)[0].target, 'encryptor', 'the program plays the others');
-  const others = () => livingParts(s).filter((p) => p.id !== 'encryptor' && p.kind !== 'fragment');
-  for (let i = 0; i < 40 && active(s) && others().length; i++) {
-    const ev2 = cycle(s);
-    assert.ok(!ev2.some((e) => e.type === 'exception'), 'said once');
-    for (const m of mine(ev2)) assert.notEqual(m.target, 'encryptor', 'never at the Encryptor');
-  }
-  assert.equal(others().length, 0, 'the others are down');
-  // Only the Encryptor is left: the program holds, and the Now cell says it's yours.
-  assert.equal(R.decide(s).hold, true);
-  assert.match(boardMarkup(s), /intent prog mine exc"[^>]*title="EXCEPTION · no available handler\.[^"]*Nothing fires[^"]*"><strong>EXCEPTION<\/strong>/);
-  const held = cycle(s);
+  // Nobody answers it for ROUTINES.lapse cycles: still marked, but the rotation plays it now (looking away is never fatal).
+  for (let i = 1; i < R.ROUTINES.lapse && active(s); i++) for (const m of mine(cycle(s))) assert.notEqual(m.target, 'encryptor', 'never at the Encryptor while it waits');
+  const x0 = R.exceptionsOf(s).find((y) => y.part === 'encryptor');
+  assert.ok(x0 && R.lapsed(s, x0), 'lapsed, still an exception');
+  assert.match(boardMarkup(s), /exc-mark" title="[^"]*the rotation plays it now/, 'its mark says so');
+  assert.equal(R.decide(s).hold, undefined, 'the program no longer holds for it');
+  // Only a fresh exception left: the program holds, the Now cell says it's yours, and the cue comes again every few holds.
+  const u = fight({ level: 6 });
+  u.research['ransomware:encryptor'] = 0;
+  command(u, 'program ransomware confirm');
+  for (const p of livingParts(u).filter((p) => p.id !== 'encryptor')) p.integrity = 0;
+  assert.equal(R.decide(u).hold, true);
+  assert.match(boardMarkup(u), /intent prog mine exc"[^>]*title="EXCEPTION · no available handler\.[^"]*Nothing fires[^"]*"><strong>EXCEPTION<\/strong>/);
+  const held = cycle(u);
   assert.equal(mine(held).length, 0, 'nothing fires');
   assert.ok(held.some((e) => e.type === 'hold' && e.auto === 'program'));
   // You act on it: it's no longer yours alone, the program takes it from here. No key needed.
@@ -420,7 +423,8 @@ test('the rails: auto jack-out at your line, with your pack, in a fight or out o
   play(t, 'connect sprawl');
   R.railCheck(t);
   t.run.integrity = 1;
-  assert.equal(R.railCheck(t), false, 'off by default');
+  assert.equal(R.rails(t).jackOut, 30, 'on at 30% by default');
+  assert.equal(R.railCheck(t), true, 'so a crossing jacks you out');
   // Stop before danger: a walk of more than one room waits before an elite.
   const u = fresh();
   u.rng = 7 * 7777;
@@ -458,7 +462,13 @@ test('programs are per class and per subclass on the save; an old save loads wit
   const old = JSON.parse(JSON.stringify(fresh()));
   delete old.programs;
   const o = restore(old);
-  assert.deepEqual(R.programsOf(o).rails, { jackOut: 0, danger: true, cues: true });
+  assert.deepEqual(R.programsOf(o).rails, { jackOut: 30, defaults: 2, danger: true, cues: true }, 'auto jack-out at 30% by default');
+  const off = JSON.parse(JSON.stringify(fresh()));
+  off.programs = { on: true, rails: { jackOut: 0, danger: true, cues: true }, by: {} };
+  assert.equal(R.programsOf(restore(off)).rails.jackOut, 30, 'a save from before (off, the old default) gets it on');
+  const chose = restore(JSON.parse(JSON.stringify(o)));
+  R.programsOf(chose).rails.jackOut = 0; // program jackout off
+  assert.equal(R.programsOf(restore(JSON.parse(JSON.stringify(chose)))).rails.jackOut, 0, 'turned off stays off');
   assert.equal(R.programsOf(o).on, true);
   assert.deepEqual(R.routineOf(o, 'ransomware').handlers, []);
 });
@@ -895,4 +905,140 @@ test('cues: while your program plays, a tell landing, Integrity crossing under 3
   s.encounter.metrics.tells.x.landed = 3;
   assert.deepEqual(R.cuesOf(s, [prog]), []);
   assert.match(programMarkup(s), /data-command="program cues on"/);
+});
+
+test('a Recycle Bin under a confirmed Wiper routine is a ruled part, never a crash; a lone part to break last is the rotation\'s', () => {
+  const s = fight({ level: 30, family: 'wiper', research: 15, opts: { genes: ['recyclebin'] } });
+  for (const ref of R.bodyRefs('wiper')) s.research[ref] = 15;
+  assert.ok(livingParts(s).some((p) => p.bin), 'a Recycle Bin');
+  command(s, 'program wiper confirm');
+  assert.equal(R.leverOf(livingParts(s).find((p) => p.bin)), null, 'it asks no order of kills');
+  assert.doesNotThrow(() => { for (let i = 0; i < 3 && active(s); i++) resolveCycle(s); });
+  // A Tripwire with nothing else standing: breaking it now is the answer.
+  const t = fight({ level: 20, research: 15, opts: { genes: ['tripwire'] } });
+  command(t, 'program ransomware confirm');
+  const wire = livingParts(t).find((p) => R.leverOf(p) === 'last');
+  assert.ok(wire && R.exceptionsOf(t).some((x) => x.part === wire.id), 'left to you while others stand');
+  for (const p of livingParts(t)) if (p !== wire) p.integrity = 0;
+  assert.ok(!R.exceptionsOf(t).some((x) => x.part === wire.id), 'alone, the rotation finishes it');
+  assert.equal(R.decide(t).hold, undefined);
+});
+
+test('a Botnet\'s Zombies are one part to research and to name; an old save\'s per-number research folds into it', () => {
+  const s = fight({ level: 20, family: 'botnet', research: 15 });
+  const z = livingParts(s).filter((p) => p.zombie);
+  assert.ok(z.length >= 3);
+  assert.deepEqual([...new Set(z.map((p) => codexKey(s.encounter.virus, p)))], ['botnet:zombie']);
+  assert.ok(R.bodyRefs('botnet').includes('botnet:zombie'), 'a handler can name it');
+  const old = JSON.parse(JSON.stringify(fresh()));
+  old.research = { 'botnet:zombie1': 4, 'botnet:zombie7': 9, 'botnet:cnc': 2 };
+  old.researchScale = 3;
+  const o = restore(old);
+  assert.deepEqual(o.research, { 'botnet:zombie': 9, 'botnet:cnc': 2 });
+});
+
+test('an exception waits for you ROUTINES.lapse cycles, then the rotation plays it; a held fight cues again every few holds', () => {
+  const s = fight({ level: 6, opts: { genes: ['ward'] } });
+  const box = livingParts(s).find((p) => p.ward), ref = codexKey(s.encounter.virus, box);
+  s.research[ref] = 0;
+  command(s, 'program ransomware confirm');
+  const x = () => R.exceptionsOf(s).find((y) => y.part === box.id);
+  assert.match(boardMarkup(s), /research its rule in fights to open its preset/, 'no preset yet: research it');
+  s.research[ref] = TIER.rule;
+  assert.match(boardMarkup(s), /pick its preset in the Program tab/, 'its rule known: its preset');
+  s.research[ref] = 0;
+  cycle(s);
+  assert.ok(x() && !R.lapsed(s, x()));
+  for (let i = 1; i < R.ROUTINES.lapse; i++) cycle(s);
+  assert.ok(R.lapsed(s, x()), 'lapsed');
+  // A boss: wholly yours, it holds; the cue again every ROUTINES.recue held cycles.
+  const b = fight({ level: 14 });
+  b.encounter.virus.boss = 'x';
+  const cues = [];
+  for (let i = 0; i < R.ROUTINES.recue * 2; i++) cues.push(...cycle(b).filter((e) => e.type === 'exception' && e.again));
+  assert.equal(cues.length, 2);
+  assert.ok(cues.every((e) => e.cue));
+});
+
+test('a strain with no routine of its own plays its lineage\'s; a handler naming a lineage part names the strain\'s', () => {
+  const s = fight({ level: 20, research: 15, opts: { strain: 'bloodhound', family: undefined } });
+  assert.equal(R.fightBody(s), 'bloodhound');
+  for (const ref of R.bodyRefs('bloodhound')) s.research[ref] = 60;
+  assert.equal(R.playBody(s), 'bloodhound', 'nothing set up: its own (the rotation)');
+  command(s, 'program ransomware add ransomware:encryptor:present spike that');
+  command(s, 'program ransomware add anytell rotation that'); // its tell (a seal or a cast) needs a handler too
+  assert.equal(R.playBody(s), 'ransomware');
+  assert.deepEqual(R.exceptionsOf(s), [], 'the lineage\'s routine covers the strain\'s parts');
+  const d = R.decide(s);
+  assert.equal(d.handler, 0, 'its handler names the strain\'s Encryptor');
+  assert.match(d.text, /encryptor/);
+  command(s, 'program bloodhound confirm');
+  assert.equal(R.playBody(s), 'bloodhound', 'once it has its own, its own');
+});
+
+test('the rails: on at 30%; in a fight a hit the board shows trips it early; an elite waits for your first move', () => {
+  const s = fresh();
+  FP.outfit(s, { cls: 'breaker', level: 5 });
+  play(s, 'connect sprawl');
+  play(s, 'cd /'); play(s, 'cd tmp'); play(s, 'attack');
+  assert.ok(active(s));
+  const max = s.run.max;
+  s.run.integrity = Math.round(max * 0.4);
+  R.railCheck(s);
+  assert.ok(!s.encounter.leaving);
+  const hit = livingParts(s).find((p) => p.attack);
+  hit.attack.due = s.encounter.cycle; hit.attack.amount = Math.round(max * 0.2);
+  assert.ok(R.forecast(s) >= Math.round(max * 0.2));
+  R.railCheck(s);
+  assert.ok(s.encounter.leaving, 'the forecast hit would cross 30%: it jacks out now');
+  // An elite (or the hunter, a feud, a bounty) waits at its start for you; any order starts it.
+  const e = fight({ level: 14, opts: { elite: true } });
+  assert.ok(e.encounter.virus.elite);
+  assert.equal(e.encounter.paused, true);
+  assert.equal(R.attentionOf(e), 'an elite');
+  command(e, 'spike pulse');
+  assert.equal(e.encounter.paused, false);
+  const n = fight({ level: 14 });
+  assert.equal(!!n.encounter.paused, false, 'an ordinary fight starts');
+});
+
+test('+ Handler adds every cycle → Rotation; a handler under an every-cycle one is never reached', () => {
+  const s = fight({ level: 14 });
+  command(s, 'program ransomware add');
+  assert.deepEqual(R.routineOf(s, 'ransomware').handlers[0], { when: 'always', do: 'rotation', target: 'soonest' });
+  command(s, 'program ransomware add ransomware:encryptor:present');
+  assert.equal(R.routineOf(s, 'ransomware').handlers[1].do, 'rotation');
+  const rows = R.handlerRows(s, 'ransomware');
+  assert.deepEqual(rows.map((r) => r.reached), [true, false]);
+  assert.equal(R.elseReached(s, 'ransomware'), false);
+  const html = programMarkup(s);
+  assert.match(html, /rt-h shut"[^>]*title="Never reached/);
+  assert.match(html, /rt-rot shut" title="Never reached/);
+  command(s, 'program ransomware move 2 1');
+  assert.deepEqual(R.handlerRows(s, 'ransomware').map((r) => r.reached), [true, true]);
+});
+
+test('the Program tab\'s tooltips: a name, a kind, what it does, the answer; a locked chip names its tier and links to the Codex', () => {
+  const s = fight({ level: 14, research: 3 });
+  s.research['ransomware:encryptor'] = 5;
+  const html = programMarkup(s);
+  assert.match(html, /title="Every cycle: Every cycle the timer runs out\." data-tt-kind="WHEN chip · 1 RAM"/);
+  assert.match(html, /title="Rotation: [^"]+" data-tt-kind="DO chip · no RAM"/);
+  assert.match(html, /title="That part: [^"]+" data-tt-kind="TARGET chip"/);
+  assert.match(html, /data-tt-kind="WHEN chip · Rule"><template class="tt-more"><span class="rt-tier">.*?<b>Rule<\/b>.*?<small>5\/15<\/small>/, 'the tier by name, a bar and n/tier');
+  assert.match(html, /Opens at the rule tier, research 15 on the Encryptor\. It has 5: fight it to research it\./);
+  assert.match(html, /class="rt-pname" data-codex="[a-z]+:ransomware"/, 'the part links to its Codex card');
+  assert.match(html, /rt-confirm"[^>]* disabled/, 'Confirm waits for a rule');
+  s.encounter = null;
+  assert.doesNotMatch(programMarkup(s), /rt-bench-go"[^>]* disabled/, 'out of a fight the benchmark runs');
+});
+
+test('the level-up names Programs at 5 (with a way to the tab) and Hold at 8', async () => {
+  const { levelGains, PROGRAMS } = await import('./dist/progression.mjs');
+  const { gainItem } = await import('./dist/levelup-view.mjs');
+  assert.equal(PROGRAMS.from, R.ROUTINES.unlockLevel);
+  assert.equal(PROGRAMS.hold, R.ROUTINES.holdFrom);
+  assert.ok(levelGains('breaker', 5).includes('your program'));
+  assert.ok(levelGains('breaker', 8).includes('Hold in your program'));
+  assert.equal(gainItem('your program', { arch: 'breaker', level: 5 }).kind, 'program');
 });

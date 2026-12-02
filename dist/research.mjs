@@ -37,6 +37,10 @@ export function researchOf(s) {
     s.researchScale = RESEARCH_SCALE;
   }
   delete s.codex; // the part codex from before research: research holds it now
+  for (const k of Object.keys(s.research)) { // a Zombie's research, once kept per number: one part now (combat.mjs codexKey)
+    const m = /^(.+:zombie)\d+$/.exec(k);
+    if (m) { s.research[m[1]] = Math.max(s.research[m[1]] || 0, s.research[k]); delete s.research[k]; }
+  }
   return s.research;
 }
 export const researchAt = (s, key) => Math.min(RESEARCH.max, s?.research?.[key] || 0);

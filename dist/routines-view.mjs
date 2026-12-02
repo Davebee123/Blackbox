@@ -7,7 +7,8 @@ import { glyph } from './glyphs.mjs';
 import { ABILITIES } from './data.mjs';
 import { said, active, hackerLevel } from './combat.mjs';
 import { entries } from './codex.mjs';
-import { ROUTINES, LOCKED, EXCEPTION, confirmed, TARGETS, unlocked, programsOf, programName, routineOf, focusBody, bodyName, bodyDecoded, isBody, handlerRows, ramFor, ramUsed, doSkills, takesPart, HOLD, ROTATE, palette, presetsFor, presetNow, armorFirst, whenLabel, whenTip, whenIcon, whenRam, isLong, parseWhen, refName, live, preview, exceptionsOf, wholeFight, ramParts, masteredParts, bodyRefs, benchable, benchOf, CUES } from './routines.mjs';
+import { researchAt, TIER } from './research.mjs';
+import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, benching, elseReached, lapsed, leverTip, confirmed, TARGETS, unlocked, programsOf, programName, routineOf, focusBody, bodyName, bodyDecoded, isBody, handlerRows, ramFor, ramUsed, doSkills, takesPart, HOLD, ROTATE, palette, presetsFor, presetNow, armorFirst, whenLabel, whenTip, whenIcon, whenRam, isLong, parseWhen, refName, live, preview, exceptionsOf, wholeFight, ramParts, masteredParts, bodyRefs, benchable, benchOf, CUES } from './routines.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // A RAM cost: a small circle on the left of a chip, "2R".
@@ -15,21 +16,32 @@ const ramCost = (n, cls = '') => `<span class="rt-rc${cls ? ' ' + cls : ''}" tit
 const skillName = (s, id) => (id === 'spike' ? said(s, 'spike').replace(/^./, (c) => c.toUpperCase()) : id === HOLD.id ? HOLD.name : id === ROTATE.id ? ROTATE.name : ABILITIES[id]?.name || id);
 const verbOf = (id) => ABILITIES[id]?.verb || 'hit';
 const BODY_GROUPS = ['family', 'strain', 'guard', 'runner'];
+const cap = (t) => String(t).replace(/^./, (c) => c.toUpperCase());
+const ruleOf = (id) => String(ABILITIES[id]?.help || '').replace(/^[^—]*— /, '') || ABILITIES[id]?.short || '';
+// A tooltip in WoW's grammar (app.js ttCardHtml): "Name: what it does.\n▸ the answer", its kind line in data-tt-kind.
+const tipAttrs = (name, does, kind, answer = '') => ` title="${esc(`${cap(name)}: ${does}${answer ? `\n▸ ${answer}` : ''}`)}" data-tt-kind="${esc(kind)}"`;
+// The research tiers by name, each with its icon (the Codex's marks at 3, 15 and 60).
+const TIERS = { [TIER.decoded]: { name: 'Decoded', icon: 'unlock' }, [TIER.rule]: { name: 'Rule', icon: 'eye' }, [TIER.mastered]: { name: 'Mastered', icon: 'mastered' } };
+// How far a part's research is toward a tier: the tier's icon and name, then a bar (the Codex's) and n/tier.
+const tierBar = (n, tier) => `<span class="rt-tier">${glyph(TIERS[tier].icon)}<b>${TIERS[tier].name}</b><span class="cxr-bar"><b style="width:${Math.min(100, Math.round((n / tier) * 100))}%"></b></span><small>${n}/${tier}</small></span>`;
 
 // ---------- chips ----------
 function whenChip(s, id, { drag = true, open = true, extra = '', short = false, cost = true } = {}) {
   const w = parseWhen(id), ram = whenRam(id), label = short && w?.kind === 'part' ? w.def.short : whenLabel(id);
-  const tip = open ? `${whenTip(id)} RAM ${ram}.` : `${whenTip(id)} Research ${w?.def.tier} on the ${refName(w?.ref)} opens it.`;
-  return `<span class="rt-chip rt-when${open ? '' : ' locked'}"${drag && open ? ` draggable="true" data-rt-drag="when:${esc(id)}"` : ''} title="${esc(tip)}">${cost ? ramCost(ram) : ''}${glyph(open ? whenIcon(id) : 'lock')}<b>${esc(label)}</b>${extra}</span>`;
+  const tier = w?.def.tier, n = w?.ref ? researchAt(s, w.ref) : 0;
+  const tip = open ? tipAttrs(whenLabel(id), whenTip(id), `WHEN chip · ${ram} RAM`)
+    : tipAttrs(whenLabel(id), whenTip(id), `WHEN chip · ${TIERS[tier]?.name || 'locked'}`, `Opens at the ${TIERS[tier]?.name.toLowerCase()} tier, research ${tier} on the ${refName(w?.ref)}. It has ${n}: fight it to research it.`);
+  const more = open || !TIERS[tier] ? '' : `<template class="tt-more">${tierBar(n, tier)}</template>`;
+  return `<span class="rt-chip rt-when${open ? '' : ' locked'}"${drag && open ? ` draggable="true" data-rt-drag="when:${esc(id)}"` : ''}${tip}>${more}${cost ? ramCost(ram) : ''}${glyph(open ? whenIcon(id) : TIERS[tier]?.icon || 'lock')}<b>${esc(label)}</b>${extra}</span>`;
 }
 function doChip(s, x, { drag = true } = {}) {
   // Hold (nothing fired) and Rotation (your rotation's move at the part): no skill of their own, no RAM of their own.
   const own = x.id === HOLD.id ? HOLD : x.id === ROTATE.id ? ROTATE : null;
-  if (own) return `<span class="rt-chip rt-do verb-${own.id}"${drag ? ` draggable="true" data-rt-drag="do:${own.id}"` : ''} title="${esc(`${own.name}: ${own.tip}`)}">${glyph(own.icon, 'verb-' + own.id)}<b>${own.name}</b></span>`;
+  if (own) return `<span class="rt-chip rt-do verb-${own.id}"${drag ? ` draggable="true" data-rt-drag="do:${own.id}"` : ''}${tipAttrs(own.name, own.tip, 'DO chip · no RAM')}>${glyph(own.icon, 'verb-' + own.id)}<b>${own.name}</b></span>`;
   const long = isLong(s, x.id);
-  return `<span class="rt-chip rt-do verb-${esc(verbOf(x.id))}"${drag ? ` draggable="true" data-rt-drag="do:${esc(x.id)}"` : ''} title="${esc(`${skillName(s, x.id)}: ${ABILITIES[x.id]?.short || ''}${long ? ' A long cooldown: the rotation never fires it, a handler can (+1 RAM).' : ''}`)}">${x.key ? `<kbd>${esc(x.key)}</kbd>` : ''}${glyph(verbOf(x.id), 'verb-' + verbOf(x.id))}<b>${esc(skillName(s, x.id))}</b>${long ? '<small class="rt-long">⟳6+</small>' : ''}</span>`;
+  return `<span class="rt-chip rt-do verb-${esc(verbOf(x.id))}"${drag ? ` draggable="true" data-rt-drag="do:${esc(x.id)}"` : ''}${tipAttrs(skillName(s, x.id), ruleOf(x.id), `DO chip · ${long ? '1 RAM, a long cooldown' : 'no RAM'}${x.key ? ` · Key ${x.key}` : ''}`, long ? 'The rotation never fires it. A handler that names it can.' : '')}>${x.key ? `<kbd>${esc(x.key)}</kbd>` : ''}${glyph(verbOf(x.id), 'verb-' + verbOf(x.id))}<b>${esc(skillName(s, x.id))}</b>${long ? '<small class="rt-long">⟳6+</small>' : ''}</span>`;
 }
-const targetChip = (id, { drag = true } = {}) => `<span class="rt-chip rt-tgt"${drag ? ` draggable="true" data-rt-drag="target:${esc(id)}"` : ''} title="${esc(TARGETS[id].tip)}">${glyph(TARGETS[id].icon)}<b>${esc(TARGETS[id].label)}</b></span>`;
+const targetChip = (id, { drag = true } = {}) => `<span class="rt-chip rt-tgt"${drag ? ` draggable="true" data-rt-drag="target:${esc(id)}"` : ''}${tipAttrs(TARGETS[id].label, TARGETS[id].tip, 'TARGET chip')}>${glyph(TARGETS[id].icon)}<b>${esc(TARGETS[id].label)}</b></span>`;
 
 // A handler's slot: the chip, a drop zone, and a dropdown over it (the phone's way, and the keyboard's).
 function slot(kind, i, chip, options, value, disabled = false) {
@@ -61,14 +73,15 @@ function ramMarkup(s, body, used, budget) {
 // routine changes).
 function benchMarkup(s, body) {
   if (!benchable(body)) return '';
-  const b = benchOf(s, body), n = ROUTINES.bench;
-  const tip = `Benchmark: runs this routine alone against ${n} builds of the ${bodyName(body)} at your level, on a copy of your save.`;
-  const btn = `<button type="button" class="btn small rt-bench-go" data-command="program ${esc(body)} bench" title="${esc(tip)}">${glyph('clock')}Benchmark</button>`;
+  const b = benchOf(s, body), n = ROUTINES.bench, busy = active(s), run = benching.body === body;
+  const tip = busy ? tipAttrs('Benchmark', BENCH_BUSY, 'Program') : tipAttrs('Benchmark', `Plays this routine against ${n} builds of the ${bodyName(body)} at your level, on a copy of your save, as it would with you away.`, 'Program', `A part left to you waits ${ROUTINES.lapse} cycles, then the rotation plays it.`);
+  const btn = `<button type="button" class="btn small rt-bench-go" data-command="program ${esc(body)} bench"${busy || run ? ' disabled' : ''}${tip}>${glyph('clock')}Benchmark</button>`;
+  if (run) return `<div class="rt-bench">${btn}<span class="rt-bench-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${benching.n}" aria-valuenow="${benching.at}" title="${esc(`Benchmark: ${benching.at} of ${benching.n} fights.`)}"><i style="transform:scaleX(${benching.n ? benching.at / benching.n : 0})"></i></span></div>`;
   if (!b) return `<div class="rt-bench">${btn}</div>`;
   const pct = Math.round((b.wins / (b.n || 1)) * 100);
   const stat = (cls, icon, v, t) => `<span class="rt-bs ${cls}" title="${esc(t)}">${glyph(icon)}<b>${v}</b></span>`;
   return `<div class="rt-bench${b.stale ? ' stale' : ''}"${b.stale ? ' title="Measured before your last change. Run it again."' : ''}>${btn}
-    ${stat('win', 'kill', `${pct}%`, `Won ${b.wins} of ${b.n}.`)}${stat('cyc', 'clock', b.cycles || '—', 'Cycles a win takes, on average.')}${stat('lost', 'signal', `−${b.lost}%`, 'Integrity lost, on average. A loss loses all of it.')}${b.asked ? stat('asked', 'lock', b.asked, `${b.asked} of ${b.n} fights left a part to you (${EXCEPTION.label}). Here the rotation played it.`) : ''}</div>`;
+    ${stat('win', 'kill', `${pct}%`, `Won ${b.wins} of ${b.n}.`)}${stat('cyc', 'clock', b.cycles || '—', 'Cycles a win takes, on average.')}${stat('lost', 'signal', `−${b.lost}%`, 'Integrity lost, on average. A loss loses all of it.')}${b.asked ? stat('asked', 'lock', b.asked, `${b.asked} of ${b.n} fights left a part to you (${EXCEPTION.label}). It waited ${ROUTINES.lapse} cycles each time, then the rotation played it.`) : ''}</div>`;
 }
 
 // ---------- the Program tab ----------
@@ -93,11 +106,15 @@ function virusList(s, body) {
 // The ready-made routines for a virus: the rotation alone, then its presets; the one the stack is now lit.
 function presetRow(s, body) {
   const R = routineOf(s, body), now = presetNow(s, body), empty = !R.handlers.length, own = confirmed(s, body);
-  const chip = (id, name, icon, tip, on, hs = []) => `<button type="button" class="rt-pre${on ? ' on' : ''}" data-command="program ${esc(body)} preset ${esc(id)}" aria-pressed="${on}" title="${esc(`${tip}${hs.length ? ` ${hs.map((h) => `${whenLabel(h.when)} → ${skillName(s, h.do)}${takesPart(h.do) ? ` → ${TARGETS[h.target].label}` : ''}`).join('; ')}.` : ''}`)}">${hs.length ? ramCost(hs.reduce((n, h) => n + whenRam(h.when) + (isLong(s, h.do) ? 1 : 0), 0)) : ''}${glyph(icon)}<b>${esc(name)}</b></button>`;
-  const list = [chip('rotation', 'Rotation', 'cron', `No handlers: your ${programName(s)} rotation plays it.`, empty && own), ...presetsFor(s, body).map((p) => chip(p.id, p.name, p.icon, p.tip, p.id === now, p.handlers))].join('');
+  const ramOf = (hs) => hs.reduce((n, h) => n + whenRam(h.when) + (isLong(s, h.do) ? 1 : 0), 0);
+  const line = (h) => `${cap(whenLabel(h.when))} → ${skillName(s, h.do)}${takesPart(h.do) ? ` → ${TARGETS[h.target].label}` : ''}`;
+  const chip = (id, name, icon, tip, on, hs = []) => `<button type="button" class="rt-pre${on ? ' on' : ''}" data-command="program ${esc(body)} preset ${esc(id)}" aria-pressed="${on}"${tipAttrs(name, tip, `Preset · ${ramOf(hs)} RAM`, hs.length ? `${hs.length === 1 ? 'Its handler' : 'Its handlers'}: ${hs.map(line).join('; ')}.` : '')}>${hs.length ? ramCost(ramOf(hs)) : ''}${glyph(icon)}<b>${esc(name)}</b></button>`;
+  const list = [chip('rotation', 'Rotation', 'cron', `No handlers. Your ${programName(s)} rotation plays the whole fight.`, empty && own), ...presetsFor(s, body).map((p) => chip(p.id, p.name, p.icon, p.tip, p.id === now, p.handlers))].join('');
   const undo = R.undo ? `<button type="button" class="btn small rt-undo" data-command="program ${esc(body)} undo" title="Bring back the handlers you had before">↶ Undo</button>` : '';
   const mark = !empty && !now ? '<span class="rt-pre-own" title="Your own stack: a preset replaces it, and Undo brings it back">edited</span>' : '';
-  const ok = own ? '' : `<button type="button" class="btn small rt-confirm" data-command="program ${esc(body)} confirm" title="${esc(`Make this routine yours as it stands. Until you do (or pick a preset, or change a handler), the rotation plays ${bodyName(body)} and nothing is left to you. Once it's yours, a part it doesn't cover shows ${EXCEPTION.label} · ${EXCEPTION.phrase}.`)}">Confirm</button>`;
+  // Confirm waits for research: with no part's rule known, a routine of your own could only leave parts to you.
+  const ruled = bodyRefs(body).some((ref) => researchAt(s, ref) >= TIER.rule);
+  const ok = own ? '' : `<button type="button" class="btn small rt-confirm" data-command="program ${esc(body)} confirm"${ruled ? '' : ' disabled'}${tipAttrs('Confirm', `Makes this routine yours as it stands. Until you do (or pick a preset, or change a handler), the rotation plays the ${bodyName(body)} and nothing is left to you.`, 'Program', ruled ? `Once it's yours, a part it doesn't cover shows ${EXCEPTION.label} and waits ${ROUTINES.lapse} cycles for you, then the rotation plays it.` : `Research one of its parts to the rule tier (${TIER.rule}) in fights first.`)}>Confirm</button>`;
   return `<div class="rt-presets" role="group" aria-label="Ready-made routines">${list}${mark}${undo}${ok}</div>`;
 }
 export function programMarkup(s) {
@@ -110,8 +127,8 @@ export function programMarkup(s) {
   const ramBar = ramMarkup(s, body, used, budget);
   const list = rows.map((r) => {
     const h = r.h, x = bar.find((b) => b.id === h.do) || { id: h.do, key: '' };
-    const state = !r.fits ? 'over' : !r.open ? 'shut' : !r.onBar ? 'shut' : '';
-    const why = !r.fits ? 'Out of RAM: it sits out.' : !r.open ? 'Its WHEN chip needs research.' : !r.onBar ? 'Its skill is not on your bar.' : '';
+    const state = !r.fits ? 'over' : !r.open || !r.onBar || !r.reached ? 'shut' : '';
+    const why = !r.fits ? 'Out of RAM: it sits out.' : !r.open ? 'Its WHEN chip needs research.' : !r.onBar ? 'Its skill is not on your bar.' : !r.reached ? 'Never reached: a handler above it fires every cycle.' : '';
     const noTgt = !takesPart(h.do);
     return `<li class="rt-h${state ? ' ' + state : ''}" data-rt-drop="row:${r.i}"${why ? ` title="${esc(why)}"` : ''}>
       <span class="rt-grip" draggable="true" data-rt-drag="row:${r.i}" title="Drag to reorder" aria-hidden="true">⋮⋮</span><span class="rt-n">${r.i + 1}</span><span class="rt-cost">${ramCost(r.ram, r.fits ? '' : 'over')}</span>
@@ -120,14 +137,17 @@ export function programMarkup(s) {
       ${slot('target', r.i, noTgt ? '<span class="rt-chip rt-tgt none"><b>—</b></span>' : targetChip(h.target, { drag: false }), tgtOpts, h.target, noTgt)}
       <button type="button" class="rt-x" data-command="program ${esc(body)} remove ${r.i + 1}" aria-label="Remove handler ${r.i + 1}" title="Remove">×</button></li>`;
   }).join('');
-  const rot = `<li class="rt-h rt-rot" title="${esc(`When no handler fits: your ${programName(s)} rotation. It plays your kit well and reads the timers, but nothing of the virus: no tell and no part's rule. It never fires a cooldown of ${ROUTINES.long} or more.`)}"><span class="rt-grip" aria-hidden="true"></span><span class="rt-n">⟳</span><span class="rt-chip rt-when rot">${glyph('cron')}<b>else</b></span><span class="rt-chip rt-do rot">${glyph('chain')}<b>${esc(programName(s))} rotation</b></span></li>`;
-  const add = `<li class="rt-h rt-add" data-rt-drop="add"><button type="button" class="btn small" data-command="program ${esc(body)} add" ${used + 1 > budget ? `disabled title="Out of RAM"` : 'title="A new handler: every cycle, key 1, the soonest attacker. Drop chips on it."'}>+ Handler</button><span class="rt-drop-hint">${glyph('item')}</span></li>`;
+  const reach = elseReached(s, body);
+  const rot = `<li class="rt-h rt-rot${reach ? '' : ' shut'}" title="${esc(reach ? `When no handler fits: your ${programName(s)} rotation. It plays your kit well and reads the timers, but nothing of the virus: no tell and no part's rule. It never fires a cooldown of ${ROUTINES.long} or more.` : 'Never reached: a handler above it fires every cycle.')}"><span class="rt-grip" aria-hidden="true"></span><span class="rt-n">⟳</span><span class="rt-chip rt-when rot">${glyph('cron')}<b>else</b></span><span class="rt-chip rt-do rot">${glyph('chain')}<b>${esc(programName(s))} rotation</b></span></li>`;
+  const add = `<li class="rt-h rt-add" data-rt-drop="add"><button type="button" class="btn small" data-command="program ${esc(body)} add" ${used + 1 > budget ? `disabled title="Out of RAM"` : 'title="+ Handler: A new handler at the bottom: every cycle, Rotation, the soonest attacker. Drop chips on it."'}>+ Handler</button><span class="rt-drop-hint">${glyph('item')}</span></li>`;
   const stack = `<section class="card rt-stack"><div class="thead"><div><h2>${esc(programName(s))} program</h2><h1>${esc(bodyName(body))}</h1></div>
-      <div class="settings-grid rt-power"><button type="button" class="btn small" data-command="program ${P.on ? 'off' : 'on'}" aria-pressed="${P.on}" title="${esc(P.on ? 'On: when the timer runs out, your program moves.' : 'Off: when the timer runs out, you repeat your last hit.')}">Program</button></div></div>
+      <div class="settings-grid rt-power"><button type="button" class="btn small" data-command="program ${P.on ? 'off' : 'on'}" aria-pressed="${P.on}" ${tipAttrs('Program', P.on ? 'On. When the timer runs out, your program moves. It plays on in a hidden tab; a fight that\'s yours (a boss) pauses there.' : 'Off. When the timer runs out, you repeat your last hit.', 'Program')}>Program</button></div></div>
     <div class="rt-top">${ramBar}${armorToggle(s, body)}</div>${presetRow(s, body)}${benchMarkup(s, body)}
     <ol class="rt-list" aria-label="Handlers, checked top to bottom">${list}${add}${rot}</ol></section>`;
   // The chips you can drag in: yours, the fight's, then this virus's parts you've met with their chips by research tier.
-  const partRow = (p) => `<li class="rt-prow"><span class="rt-pname" title="${esc(`${p.name}: research ${p.n}`)}">${glyph('part')}${esc(p.name)}</span><span class="rt-pchips">${p.chips.map((c) => whenChip(s, c.id, { open: c.open, short: true })).join('')}</span></li>`;
+  const cx = entries(s).flatMap((g) => g.rows).find((r) => r.id === body)?.key;
+  const next = (n) => [TIER.decoded, TIER.rule, TIER.mastered].find((x) => n < x);
+  const partRow = (p) => `<li class="rt-prow"><button type="button" class="rt-pname"${cx ? ` data-codex="${esc(cx)}"` : ''}${tipAttrs(p.name, `Research ${p.n}. Fight it to research it: each tier opens more chips.`, next(p.n) ? `Part · next: ${TIERS[next(p.n)].name}` : 'Part · Mastered', cx ? 'Opens its Codex card.' : '')}>${next(p.n) ? `<template class="tt-more">${tierBar(p.n, next(p.n))}</template>` : ''}${glyph('part')}${esc(p.name)}</button><span class="rt-pchips">${p.chips.map((c) => whenChip(s, c.id, { open: c.open, short: true })).join('')}</span></li>`;
   const chips = `<section class="card rt-palette"><h2>Chips</h2>
     <div class="rt-group"><h3 class="rt-label">WHEN</h3><div class="rt-row">${pal.glob.filter((x) => x.open).map((x) => whenChip(s, x.id)).join('')}${pal.muts.map((x) => whenChip(s, x.id)).join('')}</div>
       ${pal.parts.length ? `<ul class="rt-parts">${pal.parts.map(partRow).join('')}</ul>` : `<p class="rt-empty" title="Fight it to research its parts. Each tier opens more chips.">${glyph('lock')}???</p>`}</div>
@@ -180,17 +200,17 @@ export function progText(s) {
 export function progOnPart(s, p) {
   if (!live(s) || !active(s)) return '';
   const x = exceptionsOf(s).find((y) => y.part === p.id);
-  if (x) return excMark('exc-mark', excTip(x));
+  if (x) return excMark('exc-mark', excTip(x, s));
   const d = s.encounter.queue ? null : preview(s);
   if (!d || d.hold || d.target !== p.id) return '';
   const [id] = d.text.split(' ');
   return `<div class="intent prog ghost-on" title="${esc(`Your program's next move: ${said(s, d.text)}.`)}">⟳ ${esc(skillName(s, id))}</div>`;
 }
-const excTip = (x) => (x.kind === 'tell' ? `${EXCEPTION.tip} Its ${x.tell} is on the board.` : x.kind === 'lever' ? EXCEPTION.lever : EXCEPTION.tip);
+const excTip = (x, s) => `${x.kind === 'tell' ? `${EXCEPTION.tip} Its ${x.tell} is on the board.` : x.kind === 'lever' ? leverTip(s, x) : EXCEPTION.tip}${lapsed(s, x) ? ` ${EXCEPTION.lapse}` : ''}`;
 // On a part's tag line (beside FALLBACK, SHIELDS …): the full label, when that part is yours to play.
 export function progTag(s, p) {
   if (!live(s) || !active(s)) return '';
   const x = exceptionsOf(s).find((y) => y.part === p.id);
-  return x ? `<span class="tag rt-exc-tag" title="${esc(excTip(x))}">${excLabel}</span>` : '';
+  return x ? `<span class="tag rt-exc-tag" title="${esc(excTip(x, s))}">${excLabel}</span>` : '';
 }
 export const progExc = (s, p) => !!live(s) && active(s) && exceptionsOf(s).some((x) => x.part === p.id);
