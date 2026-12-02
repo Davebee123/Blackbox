@@ -565,3 +565,4 @@ Side by side, the earlier phase lands first and the later one merges main before
   On Retainer, Curator (99 uniques at or under 14), Rack Down and Quarantine's 25 (12 and 16 wins), Bloodhound (22
   servers on floors 1–2), Squatter's Rights. Street Atlas, Dead End, Waybill and Regular stay in reach. Out of Goals,
   Nearly there and pins; their Ledger lines say *Full game*.
+- **Audit batch A, tips and tour** (2 Dec): the tour no longer finishes itself (`settleTips` skips tour steps; 1/3 on a fresh save, engage and jack out show, no runner in SPRAWL-00's first ring); tips wait for cards and close for a transmission; no general tip in a live fight; the first-fight tip keeps its seen steps; the tip above the fight's words; wick's copy fixed (the ♛, six contracts, ticks, elites, caches, talents).
