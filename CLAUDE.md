@@ -90,7 +90,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     hover; up green, down pink, a crew's run red, the time left on its bottom edge; a rare card's star top-left, a bulk
     order beside its ware's name; docs/ticker.md 4); text tags, the strip and the wire were the alternatives;
   - level-up: the *Firmware update*;
-  - wick's tips (the guided path's, tips.mjs `wick`): the *Transmission* (his face, the kicker, his lowercase line);
+  - wick's tips (tips.mjs; the `.tip.wick` box in index.html): the *Transmission* (his face, the kicker, his lowercase line);
   - pager: the *Log* on a desktop (ping lines in the map's left column under Contracts, above the prompt elsewhere;
     pings.mjs), which replaced the *Tray*; a phone keeps its lamp and Comms;
   - player card: the *NET ID badge*;

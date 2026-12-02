@@ -32,7 +32,7 @@ import { nextPayIn, boardOpen, storyAt, openContracts, ready } from './mail.mjs'
 import { hubsOf, hubFound, hubTraceOf, FACTIONS } from './factions.mjs';
 import { WARES } from './market.mjs';
 import { logComms, commsOf, unseenAlert, seeAll, markDone, pruneComms } from './comms.mjs';
-import { nextTip, markSeen, settleTips, TOUR, tourDone, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
+import { nextTip, markSeen, settleTips, tourCount, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
 import { createIntro } from './intro.mjs';
 import { coldOpen } from './coldopen.mjs';
 import * as SC from './scenes.mjs';
@@ -2047,16 +2047,16 @@ function react(events) {
         if (bossFall) feel.mute(true); // its Resolve plays on the winning break (the blackout clip's place)
         feel.add(campaign.encounter?.virus?.boss ? 'bosswin' : 'win', '.hud .hud-bar');
         // Let the last break land, then show what the fight gave you.
-        ending = true; hideTip(false); ended = e.mode || 'home'; endedAt = performance.now();
+        ending = true; fightTipOff(); ended = e.mode || 'home'; endedAt = performance.now();
         setTimeout(() => { ending = false; }, delay(e) + 900);
         break;
-      case 'crashed': flash(e.mode === 'run' || e.mode === 'rooms' ? 'DISCONNECTED' : 'HELD AT 1'); feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { hideTip(false); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { hideTip(false); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
+      case 'crashed': flash(e.mode === 'run' || e.mode === 'rooms' ? 'DISCONNECTED' : 'HELD AT 1'); feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
       case 'cut': feel.add('cut', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, f?.text || (e.phase ? 'PHASE' : e.vent ? 'VENTED' : e.delay ? 'DELAYED' : 'INTERRUPTED'), { src }); break;
-      case 'escaped': flash('UPLOAD COMPLETE'); feel.add('nope', null); hideTip(false); setTimeout(() => { if (!active(campaign) && campaign.rooms) go('rooms', true); }, 1600); break; // a runner got away (the Exfil's upload completed): back to the rooms
+      case 'escaped': flash('UPLOAD COMPLETE'); feel.add('nope', null); fightTipOff(); setTimeout(() => { if (!active(campaign) && campaign.rooms) go('rooms', true); }, 1600); break; // a runner got away (the Exfil's upload completed): back to the rooms
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
       case 'tick-wasted': feel.add('chip', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, '−tick'); break;
       case 'disconnected': // the board holds on the hit, the screen drops to NO CARRIER, the map comes up under it, your server reboots, then the card (no tip over it)
-        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; hideTip(false); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
+        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; fightTipOff(); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
         lossHold = true;
         noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) });
         e.banked ||= events.find((x) => x.type === 'info' && x.gains?.length && /^Banked: /.test(x.message || ''))?.gains || null; // what the pack banked: No carrier's kept line
@@ -2992,6 +2992,7 @@ function renderScene() {
   const el = $('scene'), want = !!SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen();
   if (want && el.hidden && SC.sceneNow(campaign).id !== 'welcome') feel.add('news', null); // someone has something to say (the welcome keeps its pager)
   el.hidden = !want;
+  if (want && tip) hideTip(false); // a transmission is never under a tip (and Esc goes to it)
   if (want) { const was = cache.get('scene'); put('scene', sceneMarkup(campaign)); if (cache.get('scene') !== was) { const log = el.querySelector('.sc-log'); if (log) log.scrollTop = log.scrollHeight; } } else if (cache.get('scene')) { cache.delete('scene'); el.innerHTML = ''; }
 }
 // A journal's first find (journals.mjs findJournal): its document card, once nothing else is up.
@@ -3623,7 +3624,8 @@ function onScreen(sel) { return !!shownEl(sel); }
 const calm = { module: null, shown: false, until: 0 };
 let toldFight = null;
 function checkTips(now) {
-  if (tip || ending || introOn || lu.showing() || shell.booting || connecting() || playtest || now < tipWait || !$('scene').hidden) return; // a transmission first
+  if (tip || ending || introOn || lu.showing() || shell.booting || connecting() || playtest || now < tipWait) return;
+  if (!$('scene').hidden || gainOpen() || !$('jr-find').hidden || !$('fin-find').hidden || !$('th-offer').hidden) return; // a card first: a transmission, No carrier, a journal, the finish, an offer
   tipWait = now + 400;
   if (calm.module !== module) { calm.module = module; calm.shown = false; }
   const fight = campaign.encounter?.virus || null;
@@ -3649,7 +3651,7 @@ function showStep() {
   // wick narrates every tip: the Transmission, his face beside his line.
   if (!$('tip-face').firstChild) $('tip-face').innerHTML = portraitMarkup('wick', 'npc');
   $('tip-text').textContent = tip.cur.text;
-  $('tip-step').textContent = steps ? `${tip.step + 1}/${steps.length}` : tip.t.tour ? `${tourDone(campaign) + 1}/${TOUR.length}` : '';
+  $('tip-step').textContent = steps ? `${tip.step + 1}/${steps.length}` : tip.t.tour ? tourCount(tip.t.id) : '';
   $('tip-ok').textContent = steps && tip.step < steps.length - 1 ? 'Next' : 'Got it';
   $('tip-skip').hidden = !tip.t.tour;
 }
@@ -3717,10 +3719,13 @@ function placeTip() {
   if (best.side === 'left' || best.side === 'right') box.style.setProperty('--arrow-y', Math.max(16, Math.min(h - 16, cy - best.y)) / z + 'px');
   else box.style.setProperty('--arrow', Math.max(16, Math.min(w - 16, cx - best.x)) / z + 'px');
 }
+// A fight ended under the docked first-fight tip: the steps you saw stay seen, so the next fight doesn't open on 1/5 again.
+function fightTipOff() { hideTip(tip?.t.dock ? 'shown' : false); }
 function hideTip(seen) {
   if (!tip) return;
   const kind = tip.kind;
-  if (seen) { for (const id of [tip.t.id, ...(tip.t.covers || [])]) markSeen(campaign, id); save(); }
+  if (seen === 'shown') { for (const x of tip.t.steps ? tip.t.steps.slice(0, tip.step + 1) : [tip.t]) markSeen(campaign, x.id); save(); }
+  else if (seen) { for (const id of [tip.t.id, ...(tip.t.covers || [])]) markSeen(campaign, id); save(); }
   else if (tip.t.steps && tip.step > 0) { for (const x of tip.t.steps.slice(0, tip.step)) markSeen(campaign, x.id); save(); } // steps you read stay read
   if (tip.paused && active(campaign) && campaign.encounter.paused) { campaign.encounter.paused = false; markDirty(); }
   document.querySelectorAll('.tip-target').forEach((x) => x.classList.remove('tip-target'));
