@@ -122,3 +122,28 @@ December 2, 2026, from the designer (the programs audit, round 12).
 17. **Attention fights wait for you:** an elite, the hunter, a feud or a bounty waits at its start for your first move.
 18. **A hidden tab plays on** while the program plays the fight; a fight that's wholly yours pauses.
 19. **A strain borrows its lineage's routine** until it has its own.
+
+## Looked away, before and after (December 2026)
+
+Every subclass at Lv 15 (floor 3) and 30 (floor 5), every family open, 4 seeds a case, crits and misses on; no input
+after the first press (an elite's wait pressed once). *Hand* is *any tell → Rotation → that*, each lever's preset,
+SIGINT the dearer and Guard when low, fitted to RAM. Cells: won · died · still running at 120 cycles · Integrity lost.
+
+| Fights | Setup | Before | After |
+|---|---|---|---|
+| Lv 15 | Rotation | 93% · ☠7% · 0% · −50% | the same |
+| Lv 15 | Best preset | 59% · ☠17% · 24% · −54% | 95% · ☠5% · 0% · −50% |
+| Lv 15 | Hand | 76% · ☠7% · 18% · −43% | 93% · ☠7% · 0% · −50% |
+| Lv 15 elite | Rotation | 76% · ☠24% · 0% · −64% | the same (now it waits for you first) |
+| Lv 15 elite | Best preset | 42% · ☠38% · 20% · −66% | 81% · ☠19% · 0% · −62% |
+| Lv 15 elite | Hand | 69% · ☠27% · 4% · −64% | 74% · ☠26% · 0% · −65% |
+| Lv 30 | Rotation | 93% · ☠6% · 0% · −42% | the same |
+| Lv 30 | Best preset | 50% · ☠31% · 19% · −54% | 93% · ☠7% · 0% · −40% |
+| Lv 30 | Hand | 85% · ☠6% · 9% · −38% | 94% · ☠6% · 0% · −43% |
+| Lv 30 elite | Rotation | 82% · ☠17% · 0% · −53% | the same (now it waits for you first) |
+| Lv 30 elite | Best preset | 45% · ☠27% · 29% · −48% | 83% · ☠17% · 0% · −49% |
+| Lv 30 elite | Hand | 75% · ☠18% · 7% · −49% | 83% · ☠17% · 0% · −51% |
+
+A run (a server on the level's floor, rails at their defaults, a clicker walking to the nearest fight, up to 10; 24
+runs each): before, 89 of 96 ended in NO CARRIER; after, none did: 80 jacked out with the pack and 16 stopped at an
+elite waiting for you.
