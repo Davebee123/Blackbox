@@ -3,7 +3,8 @@
 // The structure is drawn dim, a <pre> a floor; each piece is its own <pre> over it, placed in ch and lines.
 import { FURNITURE, FURNITURE_IDS } from './content/furniture.mjs';
 import { W, H, YW, LADDER, WINDOW, SHACK, floorById, floorsOpen, nextFloor, placedOf, owns, ownedIds, boxOf, fits, sourceOf } from './house.mjs';
-import { achById } from './achievements.mjs';
+import { achById, pointsOf } from './achievements.mjs';
+import { glyph } from './glyphs.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const FENCE = 2; // the lot's chain-link fence, west of it
@@ -68,9 +69,12 @@ function spotMarkup(s, id, left, width, ui) {
 }
 function floorMarkup(s, id, lowest, ui) {
   const yard = id === 'street' ? spotMarkup(s, 'west', FENCE, YW, ui) : '';
-  return `<div class="hs-floor" data-floor="${id}"><pre class="hs-shell" aria-hidden="true">${esc(floorLines(id, lowest))}</pre>${spotMarkup(s, id, IN, W, ui)}${yard}</div>`;
+  // A floor just opened (ui.fresh: app.js) draws itself in, a line at a time (the *Preview*).
+  const shell = ui.fresh?.has(id) ? floorLines(id, lowest).split('\n').map((l, i) => `<span style="--i:${i}">${esc(l) || ' '}</span>`).join('\n') : esc(floorLines(id, lowest));
+  return `<div class="hs-floor${ui.fresh?.has(id) ? ' hs-new' : ''}" data-floor="${id}"><pre class="hs-shell" aria-hidden="true">${shell}</pre>${spotMarkup(s, id, IN, W, ui)}${yard}</div>`;
 }
-const nextMarkup = (f) => `<div class="hs-next" style="margin-left:${M}ch;width:${W + 2}ch" title="${esc(`???: \n▸ Earn ${f.at.toLocaleString('en-US')} achievement points.`)}" data-tt-kind="Floor"></div>`;
+// The next floor to open (the *Preview*): its box fills from the floor up as the points come, the count in its corner.
+const nextMarkup = (s, f) => { const p = Math.min(pointsOf(s), f.at); return `<div class="hs-next" style="margin-left:${M}ch;width:${W + 2}ch;--f:${(p / f.at).toFixed(3)}" title="${esc(`???: \n▸ Earn ${f.at.toLocaleString('en-US')} achievement points.`)}" data-tt-kind="Floor"><i class="hs-fill"></i><span class="hs-cnt">${glyph('medal')}<b>${p.toLocaleString('en-US')}</b>/${f.at.toLocaleString('en-US')}</span></div>`; };
 
 // The cutaway, top to bottom: the Shack (or the bare roof), the Loft, the street floor, then underground. The next
 // floor to open shows as a dotted outline where it will go.
@@ -78,28 +82,28 @@ export function houseMarkup(s, ui = {}) {
   const open = new Set(floorsOpen(s).map((f) => f.id)), next = nextFloor(s);
   const below = ['cellar', 'bunker', 'subnet'].filter((id) => open.has(id)), lowest = below.at(-1) || 'street';
   const out = [];
-  if (next?.id === 'shack') out.push(nextMarkup(next));
+  if (next?.id === 'shack') out.push(nextMarkup(s, next));
   out.push(`<pre class="hs-shell hs-roof" aria-hidden="true">${esc(roofLines(open.has('shack')))}</pre>`);
   if (open.has('shack')) out.push(floorMarkup(s, 'shack', false, ui));
   if (open.has('loft')) out.push(floorMarkup(s, 'loft', false, ui));
-  else if (next?.id === 'loft') out.push(nextMarkup(next));
+  else if (next?.id === 'loft') out.push(nextMarkup(s, next));
   out.push(floorMarkup(s, 'street', lowest === 'street', ui));
   for (const id of ['cellar', 'bunker', 'subnet']) {
     if (open.has(id)) out.push(floorMarkup(s, id, lowest === id, ui));
-    else if (next?.id === id) out.push(nextMarkup(next));
+    else if (next?.id === id) out.push(nextMarkup(s, next));
   }
   return `<div class="hs-house" style="width:${TW}ch">${out.join('')}</div>`;
 }
 
-// The picker: a tile a piece. Yours by name (muted once out); the rest as solid blocks, ???, and what brings them.
-const blocks = (id) => esc(FURNITURE[id].art.map((l) => l.replace(/[^ ]/g, '█')).join('\n'));
+// The picker: a tile a piece. Yours by name (muted once out); the rest as the real piece, faint, ???, and what brings
+// them (the *Preview*).
 function tileMarkup(s, id, ui) {
   if (owns(s, id)) {
     const out = !!placedOf(s)[id];
     return `<button type="button" class="hs-tile${out ? ' out' : ''}" data-hs-pick="${id}" aria-pressed="${ui.held === id}" title="${esc(tipOf(s, id))}" data-tt-kind="${kindOf(id)}"><pre class="hs-mini" aria-hidden="true">${art(id)}</pre><span class="hs-name">${esc(FURNITURE[id].name)}</span></button>`;
   }
   const a = achById(FURNITURE[id].from), line = a?.hidden ? a.hint : a?.rule || '';
-  return `<span class="hs-tile locked" title="${esc(`???: \n▸ ${sourceOf(s, id)}`)}" data-tt-kind="${kindOf(id)}"><pre class="hs-mini" aria-hidden="true">${blocks(id)}</pre><span class="hs-name">???</span><small>${esc(line)}</small></span>`;
+  return `<span class="hs-tile locked" title="${esc(`???: \n▸ ${sourceOf(s, id)}`)}" data-tt-kind="${kindOf(id)}"><pre class="hs-mini" aria-hidden="true">${art(id)}</pre><span class="hs-name">???</span><small>${esc(line)}</small></span>`;
 }
 export function housePageMarkup(s, ui = {}) {
   const tiles = FURNITURE_IDS.map((id) => tileMarkup(s, id, ui)).join('');

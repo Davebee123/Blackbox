@@ -90,7 +90,7 @@ test('cheap to draw: the still layers are cached and cut to the window, the loop
   const src = read('./dist/window.mjs');
   for (const l of ['sky = slice(sky)', 'city = slice(city)', 'wet = slice(wet, 1)', 'glass = slice(glass)']) assert.ok(src.includes(l), l);
   assert.match(src, /if \(t - last < 48\) return;/, 'about 20 frames a second');
-  assert.match(src, /function start\(\) \{ if \(running\(\) \|\| !on \|\| !sky \|\| !strips\.length \|\| document\.hidden \|\| !canMove\(\)\) return;/);
+  assert.match(src, /function start\(\) \{ if \(running\(\) \|\| whole \|\| !on \|\| !sky \|\| !strips\.length \|\| document\.hidden \|\| !canMove\(\)\) return;/);
   assert.match(src, /if \(!canMove\(\)\) \{ draw\(t\); return; \}/, 'Motion off or reduced motion: one still frame');
   assert.match(src, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.hidden\) stop\(\); else start\(\); \}\);/, 'a hidden tab draws nothing');
   assert.ok(!/g\.clip\(\); \/\/ the window/.test(src), 'no clip of many rects over the whole frame');

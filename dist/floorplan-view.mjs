@@ -54,8 +54,10 @@ import { GLYPHS } from './glyphs.mjs';
 import { RUNCARD, RUN_CARDS, wavePay, cardOf as runCardOf, surgeAt, surgeFill, escortOf, escortRoute, packOf, packRoute, packRooms } from './runcards.mjs';
 import { rivalP, COUNTERS, READS, rivalOf, routeOf, raceOf, lineupOf, memoryOf, wickLine, crewName, crewColour, rivalSays, rivalLine } from './rivals.mjs';
 import { GENES } from './genes.mjs';
-import { meetingOf, meetingsOf, deadOf, runnerOf } from './runners.mjs';
+import { meetingOf, meetingsOf, deadOf, runnerOf, gainOf } from './runners.mjs';
 import { roomRunner, runnerRow, tierBar } from './runners-view.mjs';
+import { matesOf, mateSignal } from './crew.mjs';
+import { maxSignal as maxSig } from './combat.mjs';
 import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, paceOf, moveCost, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
 import { puzzlePanel } from './puzzle-view.mjs';
 import { PROGRAMS, SOCKET, programCost, buildBlock, codebasesOf, costLine as programCostLine } from './sockets.mjs';
@@ -547,6 +549,11 @@ function revealing(s, id) {
 const standTip = (s, room, hs) => `${hs.join(' and ')} ${hs.length === 1 ? 'is' : 'are'} here between jobs.${s.rooms.at === room.id ? '' : `\n▸ Walk in to meet ${hs.length === 1 ? 'them' : 'them all'}.`}`;
 const deadRoomTip = (d) => `The runner ${d.r.handle} crashed here.\n▸ Win the room to pull them out.`;
 const runnerRoomTip = (s, m) => `The runner ${m.r.handle} is fighting it, at ${Math.round(m.sig * 100)}% Integrity.${s.rooms.at === m.room.id ? '' : '\n▸ Walk in to help.'}`;
+// Your hired runners on this run: { name, sig, max, r } (crew.mjs; not a runner you're only helping).
+function crewWith(s) {
+  if (!s.rooms?.world) return [];
+  return matesOf(s).filter((m) => m.runner && !m.helpSig && !m.guest).map((m) => ({ name: m.who, sig: mateSignal(s, m), max: maxSig(m), r: runnerOf(s, m.who) })).filter((m) => m.r);
+}
 function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, files = [], rv = null, mt = [], dd = null, pp = null }) {
   const R = s.rooms, g = R.graph, kind = known(s, room.id), h = hunterOf(s);
   const look = lookOf(s, room);
@@ -616,6 +623,8 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
   }
   // Top centre: YOU, and the hunter's skull (beside YOU when it's on you).
   if (here) { const ux = n1(Math.max(p.x, tx + 20)); out += `<g class="fp-you-tab"><rect x="${n1(ux - 20)}" y="${n1(y0 - 9)}" width="40" height="16" rx="2"/><text x="${ux}" y="${n1(y0 + 3)}" text-anchor="middle">YOU</text></g>`; tx = ux + 24; }
+  // Your hired crew, with you (the *Count*): a paper-white tab each beside YOU, their Integrity under it.
+  if (here) for (const m of crewWith(s)) { const w = tagW(m.name) + 4, rx = n1(tx); out += `<g class="fp-rn-tab mate" title="${esc(`${m.name}: with you. ${m.sig}/${m.max} Integrity.`)}"><rect x="${rx}" y="${n1(y0 - 9)}" width="${w}" height="16" rx="2"/><text x="${n1(rx + w / 2)}" y="${n1(y0 + 3)}" text-anchor="middle">${esc(m.name)}</text><rect class="sig" x="${rx}" y="${n1(y0 + 9)}" width="${w}" height="3"/><rect class="sig fill" x="${rx}" y="${n1(y0 + 9)}" width="${n1((w * m.sig) / m.max)}" height="3"/></g>`; tx = rx + w + 4; }
   const cardTab = (t, cls, tip) => { const w = tagW(t) + 4, rx = n1(Math.max(p.x - w / 2, tx + 2)); tx = rx + w + 4; return `<g class="fp-card-tab ${cls}" title="${esc(tip)}"><rect x="${rx}" y="${n1(y0 - 9)}" width="${w}" height="16" rx="2"/><text x="${n1(rx + w / 2)}" y="${n1(y0 + 3)}" text-anchor="middle">${t}</text></g>`; };
   const cardBar = (f, cls, tip) => `<g class="fp-card-bar ${cls}" title="${esc(tip)}"><rect x="${n1(x0)}" y="${n1(y0 + G.nh + 5)}" width="${G.nw}" height="6"/><rect class="fill" x="${n1(x0)}" y="${n1(y0 + G.nh + 5)}" width="${n1(G.nw * f)}" height="6"/></g>`;
   if (surge) out += cardTab('SURGE', 'surge', cardTip(s, surge)) + cardBar(surgeFill(surge), 'surge', `Surge: ${surge.kills}/${RUNCARD.surge.waves} waves${surge.guardian ? ', the guardian up' : ''}.`);
@@ -822,7 +831,9 @@ const kicker = (st, here = false, at = '') => {
   const words = [here ? 'you are here' : '', st.word].filter(Boolean).join(' · '), lead = at ? `<span class="fp-at">${esc(at)}</span>${words || st.at != null ? ' · ' : ''}` : '';
   return words || st.at != null || at ? `<h2 class="fp-kick ${st.cls}">${lead}${esc(words)}${st.at != null ? `${words ? ' · ' : ''}↻ ${clock(st.at)}` : ''}</h2>` : '';
 };
-const cardOf = (st, here, title, body, acts, focus = false, at = '') => `<section class="card fp-screen${focus ? ' focus' : ''}">${kicker(st, here, at)}<h1>${esc(title)}</h1>${body}${acts ? `<div class="row acts">${acts}</div>` : ''}</section>`;
+// The room you're in: who's with you (the *Count*), a row each under the card's body.
+let withYou = '';
+const cardOf = (st, here, title, body, acts, focus = false, at = '') => `<section class="card fp-screen${focus ? ' focus' : ''}">${kicker(st, here, at)}<h1>${esc(title)}</h1>${body}${here ? withYou : ''}${acts ? `<div class="row acts">${acts}</div>` : ''}</section>`;
 // A contract that points at this room (an Install's room, a heist's vault): its line, with the mark.
 const jobNote = (s, room) => { const job = (net(s, 'marks') || {})[room.id]; return job ? `<p class="fp-note fp-job">${ic('contract')}<span>${esc(job)}</span></p>` : ''; };
 // The hunter, when it's about this room: in it, or stepping into it next.
@@ -893,7 +904,7 @@ function hereCard(s) {
     const k = whoOf(s, room);
     body = holder(iconOf(s, room), k.short, k.sub, '', 'down', hackerLevel(s)) + (R.down[room.id] != null ? note(esc(net(s, 'downNote', room) || (rebootOf(s) ? `Down until ${R.name} reboots, ${fmtLeft(rebootOf(s).ms)} after its last fight room falls.` : null) || `Back ${fmtLeft(respawnMs(s, room))} after it falls${farmed(s) ? ' (fast: this server is Mapped or yours)' : ', faster once the server is Mapped'}. Never while you stand in it.`), 'dim') : '');
     const won = R.visit?.metWon; // a room you won beside a runner: their standing, up
-    if (won?.room === room.id && runnerOf(s, won.h)) body += `<div class="rc-room">${runnerRow(s, runnerOf(s, won.h))}<p class="rc-line">${tierBar(s, won.h)}</p></div>`;
+    if (won?.room === room.id && runnerOf(s, won.h)) body += `<div class="rc-room">${runnerRow(s, runnerOf(s, won.h)).replace(/<\/div>$/, `<span class="rc-gain">+${gainOf(runnerOf(s, won.h))}</span></div>`)}<p class="rc-line">${tierBar(s, won.h, { climb: room.id })}</p></div>`;
   } else if (room.kind === 'cache') {
     // Standing in it, you see what it is: take it or leave it.
     const full = cacheFull(s, room), bait = !room.mirror && isBait(s, room), lose = pctOf(s, ROOMS.bait);
@@ -1040,7 +1051,7 @@ export function roomsView(s, ui = fpUi) {
   if (!R) return { shell: '<section class="card"><h2>Rooms</h2><h1>No server</h1></section>', pop: '', id: null };
   const pz = puzzlePanel(s) || (R.world && s.threads ? threadPanel(s, thUi, sweepBlock) : ''), id = pz ? null : popOf(s, ui); // a puzzle room's board, or a thread's dialogue, over the map: the pop-up stands aside
   // Placed beside its room by app.js (placeRoomsPop) once it's drawn: hidden until then.
-  const pop = id ? `<div class="map-pop fp-pop" id="fp-pop" data-pop="${esc(id)}" role="dialog" aria-label="${esc(R.at || id !== R.graph.entry ? (known(s, id) ? labelOf(s, R.graph.rooms[id]) : 'Unknown room') : 'Home')}" style="visibility:hidden"><button type="button" class="btn small map-pop-x" data-fp-pop-close title="Close (Esc)" aria-label="Close">×</button>${popCard(s, id)}</div>` : '';
+  const pop = id ? `<div class="map-pop fp-pop" id="fp-pop" data-pop="${esc(id)}" role="dialog" aria-label="${esc(R.at || id !== R.graph.entry ? (known(s, id) ? labelOf(s, R.graph.rooms[id]) : 'Unknown room') : 'Home')}" style="visibility:hidden"><button type="button" class="btn small map-pop-x" data-fp-pop-close title="Close (Esc)" aria-label="Close">×</button>${(withYou = crewWith(s).map((m) => `<div class="rc-room"><p class="rc-with">With you</p>${runnerRow(s, m.r, { sig: m.sig / m.max })}</div>`).join(''), popCard(s, id))}</div>` : '';
   return { shell: `<div class="fp${R.at ? '' : ' home'}">
     ${sprite()}${hudMarkup(s)}
     <section class="panel fp-map${pz ? ' pz-on' : ''}" data-pane="map"><div class="fp-scroll">${mapSvg(s, false)}${mapSvg(s, true)}</div>${R.at ? `<div class="fp-ctrack">${hotRail(s)}${serverTracker(s, (net(s, 'jobs') || []).map((j) => j.id))}</div>` : ''}<button type="button" class="btn small fp-zoom" data-fp-zoom title="Fit the server (double-click the map too). Scroll to zoom, drag to pan." aria-label="Fit the server">⤢</button>${traceMarkup(s, ui)}${POP_MARK}${pz}</section>

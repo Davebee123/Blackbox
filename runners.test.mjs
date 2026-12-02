@@ -209,7 +209,7 @@ test('meeting: a runner at work on your server fights in one of its rooms; Help,
   assert.equal(runnersOf(s).known[r.handle].by, 'met');
   assert.match(runnersOf(s).known[r.handle].met, new RegExp(loc.name));
   assert.equal(meetingOf(s, FP.isUp), null, 'helped on this job: they move on');
-  assert.match(roomsMarkup(s), /class="rc-tier"/, 'the room\'s card shows their standing, up');
+  assert.match(roomsMarkup(s), /class="rc-tier climb" data-climb="/, 'the room\'s card shows their standing, up');
   assert.ok(!s.crewSim?.length, 'helping never hires');
 });
 

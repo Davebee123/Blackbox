@@ -276,6 +276,13 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     the dashes);
   - INIT's table in the header: the *Tag* (a FULL or CLEAR tag after the count, the number rolling when it changes, one
     Log line keeping a running tally of orphans broken);
+  - the Rig: the *Preview* (a casing tile is the plastic, locked ones under a dark wash; the next floor's box fills with
+    points and the floor draws itself in when it opens; locked furniture the real piece, faint);
+  - runners: the *Count* (runners bunched on a road share one hollow diamond with their count, opening the list; Hire
+    with its fee and a bar of what you have; the Tier bar fills, the tier's name rolls, it fills again; a hire a
+    paper-white named tab beside YOU and a With you row on the room's card);
+  - the window: the *Lean back* (on an earned district or a minute idle on HOME, the monitor eases back to 80%, solid,
+    over the whole window painted once, the district's name low; any key brings it back);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

@@ -76,6 +76,8 @@ import * as PV from './profile-view.mjs';
 import { channelOf, muted as chanMuted, say as chanSay } from './channel.mjs';
 import { setBanner, setPlan, handleOf } from './profile.mjs';
 import { achById, rigNew, sawRig } from './achievements.mjs';
+import { districtOpen } from './casing.mjs';
+import { DISTRICTS, DISTRICT_IDS } from './districts.mjs';
 import { casingLook, decalMarkup, districtOf, propsLook, propMarkup, stickerSpot, stickerAt, propSpot, propAt, placeSticker, placeProp } from './casing.mjs';
 import { promptLabel, cursorOf, bootOf, bootIds, BOOT_LOOKS, lookOpen } from './terminal.mjs';
 import * as HOUSE from './house.mjs';
@@ -121,6 +123,7 @@ import { researchTag, playResearchTag, RT, playSweep, SWEEP } from './callouts.m
 import * as DFX from './daemonfx.mjs';
 import * as PROMPT from './prompt.mjs';
 import * as LINE from './prompt-view.mjs';
+import * as RUN from './runners.mjs';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -212,6 +215,18 @@ let loadoutTab = 'skills'; // Loadout page: 'skills' (skills and talents, first)
 let systemTab = 'settings'; // Settings page (nav id 'system'): 'settings', or 'dev' with ?dev
 let rigTab = 'achievements'; // Rig page: a view.mjs RIG_TABS key
 let houseUi = { held: null, hover: null }; // Rig → House (house-view.mjs): the piece in hand, and where it would go
+// A floor opened since the House last showed draws itself in once (the *Preview*). The save keeps the floors seen; an
+// older save starts with every open floor seen.
+function houseFresh() {
+  const h = HOUSE.houseOf(campaign), open = HOUSE.floorsOpen(campaign).map((f) => f.id);
+  if (!h.seenFloors) { h.seenFloors = open; save(); return; }
+  const fresh = open.filter((id) => !h.seenFloors.includes(id));
+  if (!fresh.length) return;
+  h.seenFloors = open; save();
+  if (!canMove()) return;
+  houseUi.fresh = new Set(fresh);
+  setTimeout(() => { delete houseUi.fresh; }, 2500); // drawn once: the next render is still
+}
 let casingSec = 'color'; // Rig → Casing's open section (casing-view.mjs CASING_SECS)
 let achUi = { cat: 'summary', focus: null }; // the Achievements page (achievements-view.mjs): the category shown, an achievement to light
 const pd = { id: null, anchor: null, el: null, scrim: null, tap: false, html: '', mine: false, timer: 0 }; // the Loadout's item datasheet popover (pdShow)
@@ -734,9 +749,43 @@ const outside = (() => {
   };
   const call = (m) => (...a) => { if (w) return w[m](...a); wait.set(m, a); load(); };
   load();
-  return { district: call('district'), hour: call('hour'), force: call('force'), set: call('set'), remeasure: call('remeasure'), flashing: call('flashing') };
+  return { district: call('district'), hour: call('hour'), force: call('force'), set: call('set'), remeasure: call('remeasure'), flashing: call('flashing'), lean: (go) => (w ? w.lean(go) : false) };
 })();
 if (params.get('tod')) outside.hour(params.get('tod'));
+// The *Lean back* (desktop, the window showing): when you earn a district, or sit a minute idle on HOME's map, the
+// monitor eases back to 80% over the whole window, painted once and still, the district's name small and low under
+// it. The monitor stays solid. Any key or click brings it forward; an earned district's lean ends on its own.
+const LEAN = { idleMs: 60000, earnedMs: 4500, ease: 1100 };
+let leaning = null, leanT = 0, idleSince = Date.now(), districtsSeen = null;
+const leanable = () => document.body.classList.contains('window-on') && canMove() && !F.isPhone() && !coldOn;
+function leanBack(id = districtOf(campaign), ms = 0) {
+  if (leaning || !leanable()) return;
+  const was = districtOf(campaign);
+  if (id !== was) outside.district(id);
+  if (!outside.lean(true)) { if (id !== was) outside.district(was); return; }
+  leaning = { was };
+  let nm = document.querySelector('.lean-name');
+  if (!nm) { nm = Object.assign(document.createElement('div'), { className: 'lean-name' }); nm.setAttribute('aria-hidden', 'true'); document.documentElement.append(nm); }
+  nm.textContent = DISTRICTS[id]?.name || '';
+  requestAnimationFrame(() => document.documentElement.classList.add('leaning'));
+  clearTimeout(leanT); if (ms) leanT = setTimeout(leanForward, ms);
+}
+function leanForward() {
+  if (!leaning) return;
+  const { was } = leaning; leaning = null; clearTimeout(leanT);
+  document.documentElement.classList.remove('leaning');
+  setTimeout(() => { if (leaning) return; outside.lean(false); outside.district(was); }, LEAN.ease); // the strips again once the monitor is home
+}
+function leanCheck(now) {
+  const open = DISTRICT_IDS.filter((k) => districtOpen(campaign, k));
+  if (districtsSeen == null) districtsSeen = open;
+  const won = open.find((k) => !districtsSeen.includes(k));
+  districtsSeen = open;
+  if (won) return leanBack(won, LEAN.earnedMs);
+  if (now - idleSince > LEAN.idleMs && module === 'map' && !campaign.run && !active(campaign) && !hubShown() && !tip && !mapPop) leanBack();
+}
+for (const ev of ['keydown', 'pointerdown', 'wheel']) addEventListener(ev, () => { idleSince = Date.now(); leanForward(); }, { capture: true, passive: true });
+if (DEV) window.__lean = (id) => leanBack(id || undefined, 0); // dev: lean back now
 let outsideRain = 0, outsideShown = false, outsideSeen = false, lastVols = ''; // outsideSeen: some of the city shows (window.mjs onShown), so its sounds play
 // First launch (or after Reset game): the AI note (ainote.mjs, once per browser), the power-up, the cold open (coldopen.mjs), log in, then Halcyon's transmission.
 const intro = createIntro({ key: (k) => feel.key(k), sound: (v) => { feel.add(v, null); feel.flush(); if (v === 'pager') feel.halcyon(); }, reducedMotion: () => !canMove() }); // under the pager, Halcyon's line opens (Carrier)
@@ -3294,7 +3343,7 @@ function render(force = false) {
       $('term').scrollTop = $('term').scrollHeight;
     }
   } else {
-    const pages = { rooms: (x) => roomsMarkup(x), map: (x) => V.mapMarkup(x, mapSel, mapView, { side: false, pop: mapPop, filter: mapFilter, list: mapList, sort: mapSort, pickOpen: mapPickOpen, floor: mapFloor, runner: mapRunner, runnerMode, runnerPreset, runnersAt: mapRunnersAt, railShut, phone: F.isPhone() }), loadout: (x) => V.loadoutMarkup(x, archView, loadoutTab), mail: (x) => V.mailMarkup(x, mailSel), store: (x) => V.storeMarkup(x, Date.now()), consortium: (x) => V.consortiumMarkup(x, Date.now()), hub: (x) => (hubSel === POST.id ? postTerminalMarkup(x, hubLines, hubWin, Date.now()) : V.hubTerminalMarkup(x, hubSel, hubLines, hubWin, Date.now())), daemons: V.daemonsMarkup, codex: (x) => (codexTab === 'log' ? collectionPageMarkup(x, logSel, codexIdx, codexShut, logFind, logJr) : codexPageMarkup(x, codexSel, codexIdx, codexShut)), system: (x) => V.systemMarkup(x, { coop: !!coop, dev: DEV, tab: systemTab, phone: F.isPhone(), importing }), rig: (x) => V.rigMarkup(x, { tab: rigTab, ach: achUi, house: houseUi, casing: casingSec }) };
+    const pages = { rooms: (x) => roomsMarkup(x), map: (x) => V.mapMarkup(x, mapSel, mapView, { side: false, pop: mapPop, filter: mapFilter, list: mapList, sort: mapSort, pickOpen: mapPickOpen, floor: mapFloor, runner: mapRunner, runnerMode, runnerPreset, runnersAt: mapRunnersAt, railShut, phone: F.isPhone() }), loadout: (x) => V.loadoutMarkup(x, archView, loadoutTab), mail: (x) => V.mailMarkup(x, mailSel), store: (x) => V.storeMarkup(x, Date.now()), consortium: (x) => V.consortiumMarkup(x, Date.now()), hub: (x) => (hubSel === POST.id ? postTerminalMarkup(x, hubLines, hubWin, Date.now()) : V.hubTerminalMarkup(x, hubSel, hubLines, hubWin, Date.now())), daemons: V.daemonsMarkup, codex: (x) => (codexTab === 'log' ? collectionPageMarkup(x, logSel, codexIdx, codexShut, logFind, logJr) : codexPageMarkup(x, codexSel, codexIdx, codexShut)), system: (x) => V.systemMarkup(x, { coop: !!coop, dev: DEV, tab: systemTab, phone: F.isPhone(), importing }), rig: (x) => { if (rigTab === 'house') houseFresh(); return V.rigMarkup(x, { tab: rigTab, ach: achUi, house: houseUi, casing: casingSec }); } };
     // A page that throws shows what broke (and a way back) instead of stopping every render after it.
     const focusRoom = module === 'rooms' ? document.activeElement?.closest?.('.fp-room')?.dataset.room : null; // a redraw keeps a focused room focused
     const findAt = module === 'codex' && document.activeElement?.id === 'lg-find' ? document.activeElement.selectionStart : null; // the log's search keeps its focus and caret
@@ -4057,7 +4106,7 @@ function frame(now) {
   if (!realSave) stepLoop();
   coop?.tick();
   const rendered = dirty; // a turn's render: its effects show in the next frame (feel.flush)
-  if (dirty) { render(); LINE.keepCallouts(); }
+  if (dirty) { render(); LINE.keepCallouts(); tierClimb(); }
   else tickUi();
   chipTick();
   scanner?.tick(Date.now());
@@ -4069,7 +4118,7 @@ function frame(now) {
   shell.caret();
   if (recalled) recallTick();
   if (now - lastSecond >= 1000) {
-    lastSecond = now; shell.second(module); services();
+    lastSecond = now; shell.second(module); services(); leanCheck(now);
     if (peopleOn(campaign)) peopleUi(); // people move about (presence.mjs)
     channelUi(); // #net's latest line (channel.mjs)
     if (pruneComms(campaign)) { save(); markDirty(); } // handled comms clear out after 5 minutes
@@ -4329,6 +4378,25 @@ $('command-form').addEventListener('submit', (e) => {
 });
 
 $('command-input').addEventListener('input', () => { ghostCyc = null; updateSuggestions(); });
+// A room won beside a runner: their Tier bar climbs from what it was, once (runners-view.mjs tierBar climb): it fills,
+// the tier's name rolls over to the next, and it fills again from empty.
+let tierDone = null;
+function tierClimb() {
+  const el = document.querySelector('#fp-pop .rc-tier[data-climb]');
+  if (!el || el.dataset.climb === tierDone) return;
+  tierDone = el.dataset.climb;
+  if (!canMove()) return;
+  const a = RUN.tierOf(+el.dataset.from), b = RUN.tierOf(+el.dataset.to), bar = el.querySelector('.rc-tierbar'), nm = el.querySelector('.nm'), next = el.querySelector('small');
+  const fill = bar.firstElementChild, set = (f) => bar.style.setProperty('--f', f);
+  fill.style.transition = 'none'; set(a.f); nm.firstElementChild.textContent = a.name; next.textContent = a.next || '';
+  const at = (ms, fn) => setTimeout(() => { if (el.isConnected) fn(); }, ms);
+  at(500, () => { fill.style.transition = ''; set(b.i > a.i ? 1 : b.f); });
+  if (b.i > a.i) {
+    at(1600, () => { const old = nm.firstElementChild; old.classList.add('out'); nm.insertAdjacentHTML('beforeend', `<b class="in">${V.esc(b.name)}</b>`); next.textContent = b.next || ''; feel.say('ack'); at(420, () => old.remove()); });
+    at(2050, () => { fill.style.transition = 'none'; set(0); });
+    at(2250, () => { fill.style.transition = ''; set(b.f); });
+  }
+}
 // ls's tags go with a pan or a zoom of the map (they'd stand where the rooms were).
 for (const ev of ['pointerdown', 'wheel']) document.addEventListener(ev, (e) => { if (e.target.closest?.('.fp-scroll')) LINE.clearCallouts(); }, { passive: true, capture: true });
 // The Ghost's keys: Tab (or → at the line's end) takes the best completion, or a typo's fix; with a column up, Tab and

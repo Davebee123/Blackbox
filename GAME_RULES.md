@@ -2990,12 +2990,14 @@ no attaching, detaching or memory pips.
   standing +25, as for Help. The room fights and pays as it would.
 - **Standing**: 0–100 in four tiers: Stranger, Known (25), Friend (50), Close (75), each a smaller fee. Drawn as the
   Tier bar, its number and how you met in the tooltip. Known face: half again a raise, and three quarters of the fee.
+  On a room won beside them, the bar climbs from where it was: it fills, a crossed tier's name rolls over, and it fills
+  again from empty.
 - **The runner card**: a lone diamond on the map, a row of a counted one's list or a Rail row opens it beside them
   (where it last was when the map doesn't draw them). Its head (the *Badge*): their ASCII bust (from the handle), faction,
   handle, class and level, and the Tier bar; hovering a diamond shows the Badge alone. Then Traits (temperament first), Now (→ a server and its time, or
   Busy with when they're free), After (their trade), **Leaves** (a ring of their stay draining, the minutes left and
   about when they're back: runners take turns on the net, on logged-on time); their latest #net line; **Hire**, off with the reason (or the
-  clock) until you can.
+  clock) until you can, the fee on it (a bar along its foot filling to what you have while you're short).
 - **Hiring** (`hire <runner> [preset]`, anyone on your net, three at most; a new character once a runner you helped has offered, an older save from level 5): the crew card shows Pay as two
   icons, a fee once (20 credits a level, a quarter more a trait and a ★; a Stranger ×2, Known ×1.5, Friend ×1, Close
   ×0.75) and a cut of the credits each run banks (10%; Haggler
@@ -3003,10 +3005,11 @@ no attaching, detaching or memory pips.
   level with you, and come on every run; `crew kick <name>` lets them go, and hiring again costs no fee.
 - **A hire's Integrity** carries from fight to fight and run to run (a share of their max, refilling over 10 minutes of
   logged-on time). At 0 they disconnect (*Integrity's going. I'm out.*) and are Busy until full. If you drop to 0 you both
-  jack out, the hire at whatever Integrity they had.
+  jack out, the hire at whatever Integrity they had. On a server's rooms map a hire is a paper-white tab beside YOU,
+  their Integrity under it, and a **With you** row on the card of the room you're in.
 - **On the map**: a place you've revealed on the floor drawn has one small paper-white diamond under it while runners
   are there, and how many beside it from two up; a runner on the road between two is a hollow diamond of their own,
-  gliding along it (`mapmotion.mjs` `runRunners`, `runners-view.mjs` `roadLeft`). A mark never sits on a node or a
+  gliding along it (runners bunched on one road share one hollow diamond with their count, which opens the list) (`mapmotion.mjs` `runRunners`, `runners-view.mjs` `roadLeft`). A mark never sits on a node or a
   name: under its place if that's clear, else the nearest clear spot round it (`clearSpot`), and a road's stops short
   of the places at its ends (`roadSpot`); your crew isn't drawn. A lone diamond's tooltip says who and what they're
   doing, and a click opens their card. A counted one's names who's there, and a click opens the list beside it
@@ -3086,11 +3089,11 @@ it. Cosmetic only (docs/house.md).
 
 - **Floors** open with achievement points: the street floor and the roof from the start, then the Loft (50), the
   Cellar (200), the Shack on the roof, its right part a terrace (450), the Bunker (800) and the Subnet (1,200). The next
-  floor is a dotted outline where it will go; its tooltip says the points. A floor opening is one quiet pager line.
+  floor is a dotted box where it will go, filling from the floor up as your points come, the count in its corner; its tooltip says the points. A floor opened since the House last showed draws itself in, a line at a time. A floor opening is one quiet pager line.
 - **The lot:** 32 columns of gravel west of the street floor, fenced, open from the start; east is the pavement, where
   nothing goes. Yard pieces stand only in the lot; a floor piece can go out too, a wall piece can't.
 - **Furniture:** 20 pieces (6 for the yard), each from an achievement (the bare mattress is yours from the start, already out). The
-  picker shows a tile a piece with the count; one not yet yours is solid blocks, *???* and what brings it.
+  picker shows a tile a piece with the count; one not yet yours is the real piece, faint, *???* and what brings it.
 - **Placing:** drag a tile or a placed piece onto a spot (onto the picker puts it away), or click it, then a spot: the piece stands on that floor under the pointer, a wall piece hangs on its back
   wall (never on the terrace). Nothing overlaps another piece, a window or the ladder. Click a placed piece to pick it
   up; Esc puts it back; its tile clicked again puts it away. `house place <piece> <floor> <x>`, `house store <piece>`.
@@ -3431,7 +3434,10 @@ every five minutes (`weather <…>` holds one). **Districts:** The Sprawl (alway
 Stacks (*Mapper*), Coldline (*On the Integrity*) and Tar Beach (*Every Crown*), picked on Rig → **Casing** or with `district <name>`.
 Each is heard while it shows (windowsound.mjs): the street further off, the yard's couplings, the towers' cooling and
 steam, the water, the rooftop's fan and chaser bulbs; the train as it crosses, the lighthouse's horn and a ship's. Wind
-gusts by how hard it blows; fog hushes the street and a foghorn sounds far off.
+gusts by how hard it blows; fog hushes the street and a foghorn sounds far off. **Leaning back:** when you earn a
+district (4.5 s, on it), or sit a minute idle on HOME's map, the monitor eases back to 80% and the whole window shows,
+painted once and still, the district's name small and low under it; the monitor stays solid. Any key or click brings
+it forward.
 
 **Casing cosmetics** (Rig → **Casing**), each an achievement's reward, only ever the casing: a **monitor color** (Stock
 and eight more; `casing color <name>`), **stickers** and **props**. Every sticker you own can go on, anywhere on the plastic: the top, either

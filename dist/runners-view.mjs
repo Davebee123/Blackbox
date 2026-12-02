@@ -72,7 +72,10 @@ export function runnerMark(s, handle, fl, portrait = false, avoid = [], z = 1) {
 // The runners the map draws on a floor: those in sight, less your crew (they're with you) and the picked one (runnerMark).
 export const runnersOn = (s, fl, pick = null) => castOf(s).filter((r) => r.handle !== pick && !hired(s, r.handle)).map((r) => ({ r, st: stateOf(s, r) })).filter((x) => x.st.floor === fl && inSight(s, x.st));
 // Those standing at one place (a slot of the floor's diagram), by handle.
-export const runnersAt = (s, fl, slot, pick = null) => runnersOn(s, fl, pick).filter((x) => !x.st.pos.next && x.st.pos.at === slot).sort((a, b) => a.r.handle.localeCompare(b.r.handle));
+export const runnersAt = (s, fl, slot, pick = null) => runnersOn(s, fl, pick).filter((x) => (String(slot).startsWith('road:') ? roadKey(x.st.pos) === slot : !x.st.pos.next && x.st.pos.at === slot)).sort((a, b) => a.r.handle.localeCompare(b.r.handle));
+// A road's key, whichever way they walk it, and how far along it they are from its first end.
+const roadKey = (pos) => (pos.next ? `road:${[pos.at, pos.next].sort().join(':')}` : null);
+const roadF = (pos) => ([pos.at, pos.next].sort()[0] === pos.at ? pos.f : 1 - pos.f);
 // The runners in sight on the floor drawn (the picked one has runnerMark): one small paper-white diamond under a place
 // with runners, and how many beside it from two up; hollow, one each, on the road between two places. None where you
 // haven't revealed: under a ?, at a server or hub that isn't on your map, or on a road to one. A lone diamond opens
@@ -108,7 +111,7 @@ export function roadSpot(a, b, f, avoid = [], box = [-6, -6, 6, 6]) {
   while (t1 > t0 && !clear(t1)) t1 -= step;
   return { at: at(t0 + f * (t1 - t0)), end: at(t1) };
 }
-const DIA_BOX = [-7, -7, 7, 7], CROWD_BOX = [-13, -8, 19, 8];
+const DIA_BOX = [-7, -7, 7, 7], CROWD_BOX = [-13, -8, 19, 8], BUNCH = 0.12; // BUNCH: how close on a road shares a diamond
 // avoid: what the marks keep off (mapMarkup: every node's mark and every name shown), map units; each mark drawn joins it.
 export function runnersMap(s, fl, pick = null, portrait = false, open = null, avoid = []) {
   const here = runnersOn(s, fl, pick);
@@ -118,7 +121,7 @@ export function runnersMap(s, fl, pick = null, portrait = false, open = null, av
   for (const x of here) if (!x.st.pos.next) (at[x.st.pos.at] ||= []).push(x);
   const f = (v) => Math.round(v * 10) / 10;
   const dia = (x, p, road, end) => `<g class="mrun${road ? ' road' : ''}${x.st.stage === 'down' ? ' down' : ''}${huntsYou(s, x.r.handle) ? ' rival' : ''}" data-runner="${esc(x.r.handle)}" role="button" tabindex="0" aria-label="${esc(x.r.handle)}" data-tt="${esc(runnerTip(s, x.r, x.st))}" data-tt-runner="${esc(x.r.handle)}" transform="translate(${f(p.x)} ${f(p.y)})"${road ? glideAttr(s, x.r, x.st, p, end) : ''}><circle class="mrun-hit" r="7"/><path d="${DIA}"/></g>`;
-  const crowd = (id, list, p) => { const tip = `${list.length} runners at ${shortPlace(s, g, id)}: ${list.map((x) => x.r.handle).sort().join(', ')}.`; return `<g class="mrun crowd${id === open ? ' on' : ''}" data-runners-at="${esc(id)}" role="button" tabindex="0" aria-label="${esc(tip)}" transform="translate(${f(p.x)} ${f(p.y)})"><title>${esc(tip)}</title><rect class="mrun-hit" x="-13" y="-8" width="32" height="16"/><path transform="translate(-6 0)" d="${DIA}"/><text class="mrun-n" x="2">${list.length}</text></g>`; };
+  const crowd = (id, list, p) => { const tip = `${list.length} runners ${id.startsWith('road:') ? 'on the road' : `at ${shortPlace(s, g, id)}`}: ${list.map((x) => x.r.handle).sort().join(', ')}.`; return `<g class="mrun crowd${id === open ? ' on' : ''}" data-runners-at="${esc(id)}" role="button" tabindex="0" aria-label="${esc(tip)}" transform="translate(${f(p.x)} ${f(p.y)})"><title>${esc(tip)}</title><rect class="mrun-hit" x="-13" y="-8" width="32" height="16"/><path transform="translate(-6 0)" d="${DIA}"/><text class="mrun-n" x="2">${list.length}</text></g>`; };
   let out = '';
   for (const [id, all] of Object.entries(at)) { // a rival stands out of the count, red, beside it
     const c = P(id); if (!c) continue;
@@ -128,7 +131,24 @@ export function runnersMap(s, fl, pick = null, portrait = false, open = null, av
     if (list.length) out += list.length > 1 ? crowd(id, list, { x: p.x - dx, y: p.y }) : dia(list[0], { x: p.x - dx, y: p.y }, false);
     red.forEach((x, i) => { out += dia(x, { x: p.x + dx + i * 14, y: p.y }, false); });
   }
-  for (const x of here.filter((y) => y.st.pos.next)) { const a = P(x.st.pos.at), b = P(x.st.pos.next); if (a && b) { const r = roadSpot(a, b, x.st.pos.f, avoid); out += dia(x, r.at, true, r.end); } }
+  // On a road: one hollow diamond each, but runners bunched on one road (closer than BUNCH of it) share one diamond
+  // with their count, which opens the list (the *Count*); a rival keeps their own.
+  const roads = {};
+  for (const x of here.filter((y) => y.st.pos.next)) (roads[roadKey(x.st.pos)] ||= []).push(x);
+  for (const [key, all] of Object.entries(roads)) {
+    const red = all.filter((x) => huntsYou(s, x.r.handle)), rest = all.filter((x) => !red.includes(x)).sort((a, b) => roadF(a.st.pos) - roadF(b.st.pos));
+    const bunches = [];
+    for (const x of rest) { const last = bunches.at(-1); if (last && roadF(x.st.pos) - roadF(last.at(-1).st.pos) < BUNCH) last.push(x); else bunches.push([x]); }
+    for (const x of red) bunches.push([x]);
+    for (const b of bunches) {
+      const x = b[0], a = P(x.st.pos.at), z = P(x.st.pos.next);
+      if (!a || !z) continue;
+      if (b.length === 1) { const r = roadSpot(a, z, x.st.pos.f, avoid); out += dia(x, r.at, true, r.end); continue; }
+      const f0 = b.reduce((n, y) => n + roadF(y.st.pos), 0) / b.length, [e0, e1] = [x.st.pos.at, x.st.pos.next].sort();
+      const r = roadSpot(P(e0), P(e1), f0, avoid); avoid.push([r.at.x - 13, r.at.y - 8, r.at.x + 19, r.at.y + 8]);
+      out += crowd(key, b, r.at).replace('<g class="mrun crowd', '<g class="mrun road crowd');
+    }
+  }
   return `<g class="mruns">${out}</g>`;
 }
 // Who's at a place (a counted diamond opens it beside itself): the place and how many, then each runner a row (handle,
@@ -137,7 +157,8 @@ export function runnersList(s, fl, slot) {
   const list = slot ? runnersAt(s, fl, slot).filter((x) => !huntsYou(s, x.r.handle)) : []; // a rival has their own diamond
   if (list.length < 2) return '';
   const rows = list.map(({ r, st }) => `<button type="button" class="rr-row${st.stage === 'down' ? ' down' : ''}" data-runner="${esc(r.handle)}" title="${esc(runnerTip(s, r, st))}" data-tt-kind="${esc(`Runner · ${FACTIONS[r.faction].short}`)}"><i class="rr-dia" aria-hidden="true"></i><span class="rr-txt"><b>${esc(r.handle)}</b></span><small class="rr-at">${esc(clsLabel(r, st.level))} ${st.level}</small></button>`).join('');
-  return `<section class="rcard rcrowd" id="crowd-pop" data-crowd="${esc(slot)}" aria-label="Runners at ${esc(shortPlace(s, list[0].st.g, slot))}"><button type="button" class="btn small rc-x" data-crowd-close title="Close">×</button><h3 class="ct-head rr-head"><i class="rr-dia" aria-hidden="true"></i>${esc(shortPlace(s, list[0].st.g, slot))}<small>${list.length}</small></h3>${rows}</section>`;
+  const place = String(slot).startsWith('road:') ? 'On the road' : shortPlace(s, list[0].st.g, slot);
+  return `<section class="rcard rcrowd" id="crowd-pop" data-crowd="${esc(slot)}" aria-label="Runners ${esc(place === 'On the road' ? 'on the road' : `at ${place}`)}"><button type="button" class="btn small rc-x" data-crowd-close title="Close">×</button><h3 class="ct-head rr-head"><i class="rr-dia" aria-hidden="true"></i>${esc(place)}<small>${list.length}</small></h3>${rows}</section>`;
 }
 export const runnerFloor = (s, handle) => { const r = runnerOf(s, handle); return r ? stateOf(s, r).floor : null; };
 
@@ -164,10 +185,13 @@ const ROOM_LINES = {
 export const roomLine = (r, k) => { const L = ROOM_LINES[r.temper]; return L[Math.floor(hash(r.handle, k * 7 + 9) * L.length)]; };
 
 // The Tier bar: the tier's name, a bar to the next and the next one's name; the number and how you met in its tooltip.
-export function tierBar(s, h) {
+// climb (a won room's key): the bar climbs from what it was (app.js tierClimb: it fills, the tier's name rolls over, it
+// fills again).
+export function tierBar(s, h, { climb = null } = {}) {
   const n = standingOf(s, h), t = tierOf(n), k = s.runners?.known?.[h];
   const how = k?.met || (k?.by === 'net' ? 'You know them from #net.' : 'You have met them.');
   const tip = `Standing\n${n} of 100. Each tier makes their fee smaller; Close brings them into your consortium.\n▸ ${how}`;
+  if (climb) return `<span class="rc-tier climb" data-climb="${esc(`${climb}:${n}`)}" data-from="${Math.max(0, n - gainOf(runnerOf(s, h)))}" data-to="${n}" title="${esc(tip)}"><span class="nm"><b>${esc(t.name)}</b></span><i class="rc-tierbar" style="--f:${Math.round(t.f * 100) / 100}"><i></i></i><small>${esc(t.next || '')}</small></span>`;
   return `<span class="rc-tier" title="${esc(tip)}"><b>${esc(t.name)}</b><i class="rc-tierbar" style="--f:${Math.round(t.f * 100) / 100}"></i><small>${esc(t.next || '')}</small></span>`;
 }
 // Traits as named chips, temperament first (dashed); ★ on a starred one.
@@ -216,6 +240,12 @@ function leavesRow(s, h) {
   const tip = `Leaves\nRunner\nRunners take turns on the net; ${h} moves on when their turn ends, and comes round again later. Time counts only while you're logged on.\n▸ ${m} min left; back in about ${back} h.`;
   return row('Leaves', `<span class="cool-ring" title="${esc(tip)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="${r}" class="bg"/><circle cx="8" cy="8" r="${r}" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 8 8)"/></svg>${m} min</span><small class="rc-back">back in ~${back} h</small>`);
 }
+// Hire with its fee on the key (the *Count*'s card); short of it, a bar along the key's foot fills to what you have.
+function hireKey(s, r, no) {
+  const fee = feePaid(s, r.handle) ? 0 : feeOf(s, r), have = s.server?.credits || 0, short = fee > have;
+  const tip = no ? `You can't hire ${r.handle}: ${no}${short ? ` (${(fee - have).toLocaleString('en-US')} credits short)` : ''}.` : '';
+  return `<button type="button" class="btn primary rc-hire" data-runner-hire="1"${no ? ` disabled title="${esc(tip)}"` : ''}>Hire${fee ? ` <span class="fee">${glyph('credits')}${fee.toLocaleString('en-US')}</span>` : ''}${short ? `<i class="have" style="--f:${(have / fee).toFixed(3)}"></i>` : ''}</button>`;
+}
 export function runnerCard(s, h, { mode = 'runner', preset = 'rotation' } = {}) {
   const r = runnerOf(s, h);
   if (!r) return '';
@@ -238,6 +268,6 @@ export function runnerCard(s, h, { mode = 'runner', preset = 'rotation' } = {}) 
   const rows = row('Traits', traitChips(r)) + row('Now', nowRow(s, r, st, busy)) + row('After', `<span>${esc(st.trade.what)}, frozen on floor ${st.trade.floor}</span>`) + leavesRow(s, h);
   const said = lastLine(s, h);
   const act = mine ? `<button type="button" class="btn" data-command="crew kick ${esc(h)}">Let go</button>`
-    : `<button type="button" class="btn primary" data-runner-hire="1"${no ? ` disabled title="${esc(`You can't hire ${h}: ${no}.`)}"` : ''}>${busy ? `${glyph('clock')}${mmss(busy.until - clockOf(s))}` : 'Hire'}</button>`;
+    : busy ? `<button type="button" class="btn primary" data-runner-hire="1" disabled title="${esc(`You can't hire ${h}: ${no}.`)}">${glyph('clock')}${mmss(busy.until - clockOf(s))}</button>` : hireKey(s, r, no);
   return `<section class="rcard${mine ? ' mine' : ''}" id="runner-pop" data-runner-card="${esc(h)}">${x}${head}<dl class="rc-rows">${rows}</dl>${said ? `<p class="rc-said">“${esc(said)}”</p>` : ''}<div class="row acts">${act}</div></section>`;
 }

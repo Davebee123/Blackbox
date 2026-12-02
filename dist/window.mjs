@@ -93,6 +93,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
   let W = 0, H = 0, dpr = 1, mon = null, strips = [], views = [], paint = [], desk = 0, sky = null, clouds = null, drift = 0, band = 0, city = null, glass = null, wet = null, deskImg = null, signs = [];
   let on = false, last = 0, raf = 0, override = null, hourForce = null, hour = hourOf(new Date()), nextHourCheck = 60;
   let wx = { ...WEATHER[weatherAt(Date.now())] }, name = weatherAt(Date.now());
+  let whole = false; // the *Lean back*: the whole window painted once, still, behind the monitor as it eases back
   let soft = false, rise = 0; // soft (Flashing off): a bolt fades in and out once, no double flicker
   let beacons = [], drops = [], beads = [], flash = 0, nextBolt = 4, car = null, nextCar = 6, lamps = [], nextLamp = 12;
   // the district shown, its near layer (drawn over its movers; null when it has none) and its movers
@@ -117,6 +118,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     desk = parseFloat(getComputedStyle(document.body).getPropertyValue('--desk')) || 0;
     const ring = 26, low = H - desk;
     mon = { x: app.left - 18, y: app.top - 14, w: app.width + 36, h: low - 8 - (app.top - 14) }; // the monitor's outer shell
+    if (whole) { const k = 0.8, ox = W / 2, oy = H * 0.44; mon = { x: ox + (mon.x - ox) * k, y: oy + (mon.y - oy) * k, w: mon.w * k, h: (mon.h + desk) * k }; } // leaned back: its glow under where it now stands (pages.css)
     const L = Math.max(0, app.left - ring), R = Math.max(0, W - app.right - ring), top = Math.max(0, app.top - 22);
     if (L > 8) strips.push({ x: 0, y: 0, w: L, h: low });
     if (R > 8) strips.push({ x: W - R, y: 0, w: R, h: low });
@@ -126,7 +128,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     // Three rects that don't overlap, reaching in under the monitor's rim (its glow and its rounded corners).
     const lx = Math.min(W / 2, Math.ceil(mon.x + 40)), rx = Math.max(W / 2, Math.floor(mon.x + mon.w - 40)), ty = Math.min(low, Math.ceil(mon.y + 40));
     const by = Math.max(ty, Math.floor(mon.y + mon.h - 40));
-    paint = [{ x: 0, y: 0, w: lx, h: low }, { x: rx, y: 0, w: W - rx, h: low }, { x: lx, y: 0, w: rx - lx, h: ty }, { x: lx, y: by, w: rx - lx, h: low - by }].filter((v) => v.w > 0 && v.h > 0);
+    paint = whole ? [{ x: 0, y: 0, w: W, h: H }] : [{ x: 0, y: 0, w: lx, h: low }, { x: rx, y: 0, w: W - rx, h: low }, { x: lx, y: 0, w: rx - lx, h: ty }, { x: lx, y: by, w: rx - lx, h: low - by }].filter((v) => v.w > 0 && v.h > 0);
     tell(strips.length > 0);
   }
 
@@ -1174,7 +1176,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
   // may move. Otherwise nothing runs between frames.
   const running = () => raf !== 0;
   function stop() { cancelAnimationFrame(raf); raf = 0; }
-  function start() { if (running() || !on || !sky || !strips.length || document.hidden || !canMove()) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+  function start() { if (running() || whole || !on || !sky || !strips.length || document.hidden || !canMove()) return; last = performance.now(); raf = requestAnimationFrame(frame); }
   function frame(t) {
     raf = 0;
     if (!on || document.hidden || !strips.length) return;
@@ -1215,6 +1217,16 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     // Look out on another district (casing.mjs districtOf: an open one, else the Sprawl). Drawn again only on a change.
     district(id) { const k = DISTRICTS[id] ? id : 'sprawl'; if (k === district) return; district = k; if (on && W) build(); },
     get districtId() { return district; },
+    // The *Lean back*: the whole window painted once and held still (true), then back to the strips beside the monitor.
+    // The still sits outside the page's body, so the body can ease back over it. Returns whether it painted.
+    lean(go) {
+      if (!on || go === whole) return false;
+      whole = go; stop();
+      if (go) document.documentElement.append(view); else document.body.prepend(view);
+      build();
+      if (go) draw(performance.now()); else start();
+      return true;
+    },
     get weather() { return name; },
     // What a frame costs (the JS of step and draw, averaged), for review.
     get stats() { return { frames, ms: frames ? frameMs / frames : 0 }; },
