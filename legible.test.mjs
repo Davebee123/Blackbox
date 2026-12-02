@@ -188,3 +188,33 @@ test('what landed: an achievement names what it brought, and Rig counts it New u
   assert.equal(rigNew(s), gets.length);
   sawRig(s, 'casing'); assert.equal(rigNew(s, 'casing'), 0);
 });
+
+// ---------- Selling protocols ----------
+import { sellPrice, sellable, sellAt, SHOP } from './dist/store.mjs';
+import { sellMarkup } from './dist/view.mjs';
+import { storyAt } from './dist/mail.mjs';
+import { rollItem, seeded, STASH_CAP } from './dist/gear.mjs';
+
+test('selling: any found hub buys any protocol no class runs, uniques too, for a quarter of its shelf price, more a rep tier', () => {
+  const s = fresh(); s.tutorialCompleted = true; storyAt(s, 'badge');
+  const it = rollItem(seeded(5), { level: 12, rarity: 'tuned', cls: 'breaker' }); it.id = 'sx'; s.stash.push(it);
+  const p0 = sellPrice(s, 'halcyon', it);
+  assert.ok(p0 > 0 && p0 < 3 * 600);
+  s.standing.halcyon = 80; assert.ok(sellPrice(s, 'halcyon', it) > p0, 'a higher rep tier pays more');
+  assert.ok(sellable(s).includes(it));
+  assert.match(sellMarkup(s, 'halcyon'), /data-command="sell halcyon sx">Sell<\/button>/);
+  const c = s.server.credits, price = sellPrice(s, 'halcyon', it);
+  sellAt(s, 'halcyon', 'sx');
+  assert.equal(s.server.credits, c + price); assert.ok(!s.stash.some((x) => x.id === 'sx'));
+  assert.equal(s.logs.at(-1).type, 'sold');
+});
+
+test('selling: a loaded protocol and a kept one stay off the counter; a sale pulls the overflow in', () => {
+  const s = fresh(); s.tutorialCompleted = true; storyAt(s, 'badge');
+  const loaded = s.stash.find((x) => Object.values(s.gear?.rigs || {}).some((r) => r.includes(x.id)));
+  if (loaded) { const n = s.logs.length; sellAt(s, 'halcyon', loaded.id); assert.equal(s.logs.at(-1).type, 'warn'); assert.ok(!sellable(s).includes(loaded)); }
+  while (s.stash.length < STASH_CAP) { const it = rollItem(seeded(s.stash.length + 9), { level: 5, rarity: 'stock', cls: 'breaker' }); it.id = 'f' + s.stash.length; s.stash.push(it); }
+  const wait = rollItem(seeded(99), { level: 5, rarity: 'stock', cls: 'breaker' }); wait.id = 'w1'; s.overflow = [wait];
+  sellAt(s, 'halcyon', 'f' + (STASH_CAP - 1));
+  assert.ok(s.stash.some((x) => x.id === 'w1')); assert.equal(s.overflow.length, 0);
+});

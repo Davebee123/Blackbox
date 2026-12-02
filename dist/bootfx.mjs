@@ -215,7 +215,8 @@ export function whenConnected(fn) { if (dialing) after.push(fn); else fn(); }
 
 // Play it. app: #app; held: capture()'s result on the map with the server's node, or null. The rooms page must
 // already be drawn in #page-view.
-export function playConnect(app, held) {
+// ringAt: when your room rings (ms; a first entry's Unfold rings once its rooms have landed).
+export function playConnect(app, held, { ringAt = null } = {}) {
   stopConnect();
   const T = CONNECT, $ = (q) => app.querySelector(q), anims = [], nodes = [];
   $('#workspace')?.classList.remove('refresh'); // the page change's own sweep: this stands in for it
@@ -276,7 +277,7 @@ export function playConnect(app, held) {
   if (here) {
     const ring = add(top, 'bootfx-ring');
     Object.assign(ring.style, box(here.getBoundingClientRect(), 8));
-    play(ring, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1)' }], at(T.ring), T.ringFor, 'ease-out');
+    play(ring, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1)' }], ringAt ?? at(T.ring), T.ringFor, 'ease-out');
   }
 
   let timer = 0;
@@ -288,7 +289,7 @@ export function playConnect(app, held) {
     after.splice(0).forEach((fn) => fn());
   };
   dialing = end;
-  timer = setTimeout(end, at(T.done));
+  timer = setTimeout(end, Math.max(at(T.done), ringAt != null ? ringAt + T.ringFor : 0));
   addEventListener('keydown', end, true); addEventListener('pointerdown', end, true);
 }
 

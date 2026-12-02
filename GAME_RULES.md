@@ -910,7 +910,7 @@ Every `connect` plays a server as a graph of rooms (`netrooms.mjs` on the rooms 
 server for good: what you've cleared, seen, opened and taken stays across visits and saves. The **Run** tab shows the
 strip (the server, its kind, level and rule, your Integrity, **Rooms n/N**, your keys, the hunter, your pack, **Wait** and
 **Jack out**), the room map, and each room's pop-up card. On a desktop the map's view fits the rooms you've found
-(the *Fit*, a phone's too: it starts close and widens as you walk). `?playtest=rooms` builds a throwaway server to try (README).
+(the *Fit*, a phone's too: it starts close and widens as you walk; once half cleared, it takes in the whole map). `?playtest=rooms` builds a throwaway server to try (README).
 
 ### Rooms
 
@@ -1695,7 +1695,7 @@ stash full (or others already waiting) waits in the **overflow**, oldest first: 
 stays in your pack. Every source goes through it: kills, bosses, set pieces, the pack a jack out banks, vault files,
 contracts and streaks, events, earned pieces, market transfers, the darknet, Residents, the archive. While it holds
 anything, **Connect is off** for every server, SPRAWL-00 too (the run you're on, jacking out and home stay open). Each
-freed stash slot pulls the oldest waiting drop in. **Make room** (`makeroom`, the tray's two-click button) scraps the
+freed stash slot (a scrap, a sale) pulls the oldest waiting drop in. **Make room** (`makeroom`, the tray's two-click button) scraps the
 oldest whites no class runs, as many as wait. Its marks: the tray, an amber tray meter on the top bar, Connect held
 with the count (lit again with the Ack when it empties), an OVERFLOW tag on a spoils row whose drop waits or will when
 the pack banks, and an **Overflow n/10** row ending the Banked card. Buying and faction assembly still refuse on a
@@ -2209,6 +2209,10 @@ Every hub's **Shop** has one shape (store.mjs), Halcyon's included. It opens wit
 contracts). `buy <faction> <what>`; plain `buy <what>` is Halcyon's. Halcyon hands things over at once; another hub's
 come by file transfer (Markets). Each rep tier above the first takes 5% off everything. Code, Exploits and components are
 the markets' wares, never a Shop's.
+
+- **Selling** (`sell <faction> <id>`, a hub's **Sell** line): any hub you've found buys any protocol no class runs,
+  uniques and set pieces too (a kept one, wick's, never), at once, for a quarter of what its shelf would ask for that
+  rarity at that level, 5% more a rep tier. Its window shows your stash as the Shop's tiles, each with its price.
 
 - **The shelf:** four protocols at your level with the hub's implicit, each for a different open slot: two blues, a
   yellow at the second tier and one at the third. It rerolls every **30 minutes of play** (`s.pace.ms`; nothing turns
@@ -3340,6 +3344,11 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
 - **The rooms map** has the floor's material under it, faint and clear of every room and link: window dots, sleepers,
   racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
   material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
+- **BLACKBOX reads a server onto the map.** The first time in, the Carrier's circle opens on the server as text: its
+  tree printed at your room (rooms you haven't seen as ?), each branch swinging out to its room. Half cleared, the
+  view eases out to take the whole map in and the new rooms swing out from the rooms they're found from. A hidden room
+  is typed as its dot-folder where it will stand, drops its dot and comes up. Mapped, the map's own listing reads back
+  beside it over a darkened screen, each room stamped as its line ticks, then folds into MAPPED.
 
 Motion off: the place stands still, no entrance, a steady light. Home and Floor colour off: the picture as before.
 

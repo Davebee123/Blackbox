@@ -12,7 +12,7 @@ import OPERATOR_FX from './classes/operator.mjs';
 
 import { contractKill, contractTakeover, mailCommand, tickMail, initMail, openContracts, systemLetter, contractDefuse, contractLocated, itemRestore } from './mail.mjs';
 import { snapRestore, warmXp, warmScavenge, holdWarm, warmOf } from './visit.mjs';
-import { buy, indemnityRestore, hubsRestore, shopRestore } from './store.mjs';
+import { buy, sellAt, indemnityRestore, hubsRestore, shopRestore } from './store.mjs';
 import { buyFrom, claimServer, reclaimCheck, clearedFor, strikeServer, setCommission, repRestore } from './factions.mjs';
 import { receiptCommand } from './receipts.mjs';
 import { tickMarket, marketCommand } from './market.mjs';
@@ -3048,6 +3048,8 @@ export function command(s, input, now = hooks.now?.() ?? Date.now()) {
     receiptCommand(s, text);
   } else if (/^market( |$)/.test(text)) {
     marketCommand(s, text, now);
+  } else if (/^sell \S+ \S+$/.test(text)) {
+    sellAt(s, text.split(' ')[1], text.split(' ')[2]); // a protocol to a hub (store.mjs)
   } else if (/^buy \S+ \S+$/.test(text)) {
     const [, f, id] = text.split(' ');
     buyFrom(s, f, id, now);

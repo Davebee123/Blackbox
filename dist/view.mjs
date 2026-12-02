@@ -52,7 +52,7 @@ import { runnerRail, runnerMark, runnerCard, runnersMap, runnersList } from './r
 import { consortiumOf, isGround, sizeOf, tiersOf, nextTier as nextConTier, serversOf, memberServers, memberLevel, CONSORTIUM, rebooting, alertsOf, tiersOf as conTiers } from './consortium.mjs';
 import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, SLAYER, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf, repOf, jobGiver } from './mail.mjs';
 import { commsOf } from './comms.mjs';
-import { shopOf, chaseItem, blockOf, SHOP } from './store.mjs';
+import { shopOf, chaseItem, blockOf, SHOP, sellable, sellPrice } from './store.mjs';
 import { shownHidden, flagged as hiddenFlagged, items as kitOf, HIDDEN, leadOf, connectedTo, viaName } from './hidden.mjs';
 import { floorsOf, graphOf, locAt, hiddenAt, exitOpen, floorOfSlot, floorName, FLOOR, canDescend, waypointOf, holderOf } from './floors.mjs';
 import { ROOT, ROOT_RULES, rootOf, rootProgress, procOf, freeOfMemory } from './root.mjs';
@@ -1673,7 +1673,7 @@ function scrapAllButtons(s, p) {
 // Make room (two clicks: the oldest whites no class runs, as many as wait). Past OVERFLOW_CAP they're held in your pack.
 const ofCells = (n) => `<span class="of-cells" aria-hidden="true">${Array.from({ length: OVERFLOW_CAP }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
 export const overflowKind = (s) => { const n = overflowHeld(s), held = Math.max(0, n - OVERFLOW_CAP); return `${Math.min(n, OVERFLOW_CAP)} of ${OVERFLOW_CAP}${held ? ` · ${held} held in your pack` : ''}`; };
-export const overflowTip = 'Overflow: Drops that find your stash full wait here, oldest first. You can connect again once it is empty.\n▸ Make room in your stash: scrap a protocol, or Make room.';
+export const overflowTip = 'Overflow: Drops that find your stash full wait here, oldest first. You can connect again once it is empty.\n▸ Make room in your stash: scrap or sell a protocol, or Make room.';
 export function overflowTray(s, busy = active(s) || !!s.run) {
   const o = s.overflow || [];
   if (!o.length) return '';
@@ -3657,6 +3657,7 @@ export function hubOptions(s, f, now = Date.now()) {
   return [
     { key: 'market', label: 'Market', meta: `⇄ ${Math.round(travelMs(s, f) / 60000)}m` },
     { key: 'shop', label: 'Shop', meta: `${s.tierNew?.[f] != null ? '<i class="new-dot" title="New: a rep tier opened more of its Shop."></i>' : ''}${f === 'halcyon' ? 'instant' : `${shopOf(s, f).shelf.filter((x) => !x.locked && !x.sold).length}`}` },
+    { key: 'sell', label: 'Sell', meta: 'instant' },
     { key: 'work', label: 'Work', meta: `${offers}` },
     ...supplyOption(s, f),
     ...comm,
@@ -3685,14 +3686,21 @@ const buyBtn = (s, cmd, why) => `<button type="button" class="btn small${why ? '
 const shortOf = (s, price) => (s.server.credits < price ? `It costs ${price} credits. You have ${s.server.credits}.` : '');
 // A protocol's tile: its glyph, name in its rarity colour, kind and level, its three biggest stats (▲ ▼ against what its
 // slot runs now) and implicit, then the price and Buy (Sold, or the pips it needs). The card on hover has the rest.
-function shopTile(s, f, { it, ref, price, need, locked, sold, cmd, name }) {
-  const out = loadOut(s, it), vs = loadSlot(s, it) >= 0, why = blockOf(s, price);
+function shopTile(s, f, { it, ref, price, need, locked, sold, cmd, name, sell = false }) {
+  const out = loadOut(s, it), vs = loadSlot(s, it) >= 0, why = sell ? '' : blockOf(s, price);
   const top = Object.entries(it.stats).filter(([k]) => STATS[k]).sort(([a, x], [b, y]) => Math.abs(y) / STATS[b].base - Math.abs(x) / STATS[a].base).slice(0, 3);
   const stats = top.map(([k, v]) => { const d = v - (out?.stats?.[k] || 0); return `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(k)}<b>${v < 0 ? '−' : '+'}${fmtStat(k, Math.abs(v))}</b><span class="sr-only"> ${esc(STATS[k].name)}</span>${vs && Math.abs(d) > 1e-9 ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`; }).join('');
   const imp = it.implicit && IMPLICITS[it.implicit] ? `<span class="shop-imp" style="--fc:${FX[it.implicit].color}">${glyph('f-' + it.implicit)}${esc(IMPLICITS[it.implicit].name)}</span>` : '';
-  const acts = sold ? '<span class="tag dim">Sold</span>' : `${credits(price, listOf(s, f, price))}${locked ? tierPips(f, need) : buyBtn(s, cmd, why)}`;
+  const acts = sold ? '<span class="tag dim">Sold</span>' : sell ? `${credits(price)}<button type="button" class="btn small primary" data-command="${esc(cmd)}">Sell</button>` : `${credits(price, listOf(s, f, price))}${locked ? tierPips(f, need) : buyBtn(s, cmd, why)}`;
   return `<li class="ptile prem ${rarityClass(it)}${locked ? ' locked' : ''}${sold ? ' sold' : ''}" data-ptip="${esc(ref)}"><span class="prem-glyph">${glyphMarkup(it, 'sm')}</span><b class="iname ${rarityClass(it)}">${esc(name || itemLabel(it))}</b><small>${name ? '' : `${esc(rarityName(it))} `}${esc(SLOTS[groupOf(it)]?.name || '')} · Lv ${it.level}</small><span class="silk-sts">${stats}${imp}</span>
       <div class="ptile-acts">${acts}</div></li>`;
+}
+// Selling (store.mjs sellAt, the picked *Counter*): your stash as the Shop's tiles, what each fetches here and Sell.
+// What a class runs stays off it, and so does a kept protocol.
+export function sellMarkup(s, f) {
+  const list = sellable(s), t = repTier(s, f);
+  const tip = `Sell\n${FX[f].short}\n${FX[f].short} buys any protocol no class runs for a quarter of its shelf price at its level, 5% more a rep tier. Credits at once.\n▸ ${t.name}: +${Math.round(SHOP.discount * t.i * 100)}%.`;
+  return `<div class="shop sell-win"><h3 class="shop-h sell-head"><span title="${esc(tip)}">Stash</span><small class="sell-stash" title="Your stash: ${(s.stash || []).length} of ${STASH_CAP}.">${glyph('storage')}${(s.stash || []).length}/${STASH_CAP}</small></h3>${list.length ? `<ul class="ptiles shop-shelf">${list.map((it) => shopTile(s, f, { it, ref: it.id, price: sellPrice(s, f, it), cmd: `sell ${f} ${it.id}`, sell: true })).join('')}</ul>` : '<p class="quiet" title="Loaded protocols stay off the counter. Unload one to sell it.">Nothing to sell</p>'}</div>`;
 }
 export function shopMarkup(s, f) {
   const shop = shopOf(s, f), mins = Math.ceil(shop.leftMs / 60000);
@@ -3738,6 +3746,7 @@ function serversMarkup(s, f) {
 const WINDOWS = {
   market: { title: 'Market', body: (s, f, now) => marketMarkup(s, f, now) },
   shop: { title: 'Shop', body: (s, f) => shopMarkup(s, f) },
+  sell: { title: 'Sell', body: (s, f) => sellMarkup(s, f) },
   work: { title: 'Work', body: (s, f) => workMarkup(s, f) },
   order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One order at a time, never on a clock; the next comes an hour of play after you deliver` },
   commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch at any hub you have found.' },

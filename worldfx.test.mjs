@@ -39,3 +39,18 @@ test('the map labels a pinged ? with its family', () => {
   const view = readFileSync(new URL('./dist/view.mjs', import.meta.url), 'utf8');
   assert.match(view, /h\.pinged && h\.family \? `<text class="mfam"/);
 });
+
+test('a server as its folders: the kind\'s directory names down the tree from the entry, the hidden room off its room', async () => {
+  const { foldersOf } = await import('./dist/textspace.mjs');
+  const g = { entry: 'r1', rooms: { r1: { id: 'r1', kind: 'entry' }, r2: { id: 'r2', kind: 'process' }, r3: { id: 'r3', kind: 'cache' }, r4: { id: 'r4', kind: 'secret', off: 'r3' } }, links: [['r1', 'r2'], ['r2', 'r3'], ['r3', 'r4']] };
+  const F = foldersOf(g, 'Mailhub');
+  assert.equal(F.r1.path, '/');
+  assert.equal(F.r2.parent, 'r1'); assert.equal(F.r3.parent, 'r2'); assert.equal(F.r3.path, `/${F.r2.dir}/${F.r3.dir}`);
+  assert.equal(F.r4.parent, 'r3', 'the hidden room hangs off its room');
+  assert.notEqual(F.r4.dir, F.r2.dir);
+});
+
+test('half cleared, the Fit takes in every room drawn', () => {
+  const src = readFileSync(new URL('./dist/floorplan-view.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const fit = roomList\(s\)\.filter\(\(r\) => shown\(r\.id\) && \(R\.drawn \|\| found\(r\.id\)\)\)/);
+});
