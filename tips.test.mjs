@@ -74,6 +74,7 @@ test('tips are paced: a calm tip once a screen visit and a while apart, an openi
   s.encounter.paused = false;
   s.encounter.metrics.wasted = 1;
   s.pace = { kills: 1, ms: 0 }; // not your first fight
+  markSeen(s, 'fight-ticks'); // the ticks taught first
   assert.equal(nextTip(s, 'combat', (sel) => sel === '.board .ptick.spent', { told: true, quiet: true })?.id, 'fight-wasted', 'what lands mid-fight still pauses it');
   assert.equal(paceOf(TIPS.find((t) => t.id === 'fight-wasted'), 'combat'), 'mid');
   assert.equal(paceOf(TIPS.find((t) => t.id === 'tour-walk'), 'rooms'), 'free', 'the rooms tour is never held back');
@@ -90,7 +91,7 @@ test('fight tips pause the fight and wait for what they explain', () => {
   assert.ok(t.pause);
   assert.deepEqual(t.covers, ['fight-keys', 'fight-ticks', 'fight-armor', 'sync'], 'the first fight is one pause: board, keys, the interrupt\'s ticks, armor and sync together');
   assert.deepEqual(t.steps.map((x) => x.id), ['fight-timeline', 'fight-keys', 'fight-ticks', 'fight-armor', 'sync'], 'clicked through in order, each step its own tip');
-  assert.match(t.steps[2].text, /ticks[\s\S]*canceled/, 'the ticks step teaches the interrupt');
+  assert.match(t.steps[2].text, /ticks[\s\S]*attack is due[\s\S]*cancelled/, 'the ticks step teaches the interrupt, and when a tick works');
   for (const id of [t.id, ...t.covers]) markSeen(s, id);
   assert.notEqual(nextTip(s, 'combat', onPage(html))?.id, 'fight-keys');
   assert.notEqual(nextTip(s, 'combat', onPage(html))?.id, 'fight-quiet', 'no Trace tip before you have Trace');
@@ -157,7 +158,7 @@ test('your first protocol: Loadout, then Load at home; on a run the tip says it 
   assert.equal(nextTip(s, 'loadout', visible).id, 'protocol-load');
   s.run = { loc: 'sprawl', cwd: '/', pack: [] };
   assert.equal(nextTip(s, 'loadout', visible).id, 'protocol-home');
-  assert.match(TIPS.find((t) => t.id === 'protocol').text, /only equip at home/);
+  assert.match(TIPS.find((t) => t.id === 'protocol-home').text, /only equip at home/);
 });
 
 test('the market teaches itself in order: rows, ▲/▼, the news, then the ticket and transfers', () => {
@@ -213,7 +214,8 @@ test('every tip points at something the game draws', async () => {
 
 // wick narrates every tip, in his lowercase.
 test('wick narrates every tip, in his own voice', async () => {
-  for (const t of TIPS) assert.equal(t.text, t.text.toLowerCase(), `${t.id} is in wick's lowercase`);
+  const names = /SPRAWL-00|LOWLIGHT|Halcyon Mutual/g; // proper names keep their caps, as the transmissions write them
+  for (const t of TIPS) { const words = t.text.replace(names, ''); assert.equal(words, words.toLowerCase(), `${t.id} is in wick's lowercase`); }
   // A rival's tip opens with wick's line on that rival.
   const FP = await import('./dist/floorplan.mjs');
   const RV = await import('./dist/rivals.mjs');
@@ -240,4 +242,44 @@ test('the Protocols tab says what is new in your stash, teal, until you open it'
   assert.match(tabOf(loadoutMarkup(s, 'breaker')), /class="ltab-new"[\s\S]*<span class="ltab-n" title="1 new.">1<\/span>/);
   sawTab(s, 'loadout');
   assert.doesNotMatch(tabOf(loadoutMarkup(s, 'breaker')), /ltab-new|ltab-n/);
+});
+
+test('a fresh save\'s rooms tour starts at its first step, and no runner waits in SPRAWL-00\'s first ring meanwhile', async () => {
+  const { play } = await import('./dist/run.mjs');
+  const { closePop } = await import('./dist/floorplan-view.mjs');
+  const { toured } = await import('./dist/runners.mjs');
+  const { tourCount, tourDone } = await import('./dist/tips.mjs');
+  const s = fresh(); s.tutorialCompleted = true;
+  settleTips(s); // the map's check, before you connect
+  assert.deepEqual(s.tour || {}, {}, 'settling never marks a tour step');
+  play(s, 'connect sprawl'); closePop(s);
+  settleTips(s);
+  const t = nextTip(s, 'rooms', () => true);
+  assert.equal(t.id, 'tour-walk');
+  assert.equal(tourDone(s), 0);
+  assert.equal(tourCount(t.id), '1/3', 'counted over the steps every server shows');
+  assert.equal(tourCount('tour-cache'), '', 'a room you meet later carries no count');
+  assert.equal(toured(s), false);
+});
+
+test('a live fight is the fight tips\' alone, and a calm tip waits while a room\'s virus card is up', () => {
+  const s = fresh();
+  s.mail = { list: [{ read: false }] };
+  command(s, 'encounter cryptjack');
+  command(s, 'engage');
+  const all = (sel) => sel === '.modules [data-module="mail"]';
+  assert.equal(nextTip(s, 'combat', all), null, 'no mail tip mid-fight');
+  s.encounter.phase = 'over';
+  assert.equal(nextTip(s, 'combat', all)?.id, 'mail');
+  s.encounter = null;
+  s.rooms = { screen: { kind: 'virus' } };
+  assert.equal(nextTip(s, 'rooms', all), null, 'the virus card is the tour\'s');
+});
+
+test('wick\'s numbers come from the rules: the board\'s take, the ♛\'s acts', async () => {
+  const { MAIL } = await import('./dist/mail.mjs');
+  const board = TIPS.find((t) => t.id === 'mail-board').text;
+  assert.match(board, MAIL.take === 6 ? /up to six/ : new RegExp(`up to ${MAIL.take}`));
+  assert.match(TIPS.find((t) => t.id === 'fight-crown').text, /break every part/);
+  assert.deepEqual(TIPS.find((t) => t.id === 'fight-wasted').after, ['fight-ticks']);
 });

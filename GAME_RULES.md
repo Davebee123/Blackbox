@@ -3173,16 +3173,17 @@ points at or the button it names (app.js `placeTip`: under or over its thing, be
 lists the buttons), nor a phone's tab bar; on a phone it drops wick's face, says tap for click, and swaps a line that names keys for its `touch` line (tips.mjs). A transmission there drops its key hints, and a tapped card on the board (a part, a tell) shuts on the next tap or when the spoils, a tip or the level-up come up. Your server's tip waits for the first intrusion, a ?'s for the first trace on one.
 
 **Pacing** (tips.mjs `paceOf`). A map, room or menu tip shows at most once a screen visit, and 2 minutes after the last
-one closed. A fight tip about what the fight opened with shows only while it's paused (a room fight opens paused until
+one closed, and none while a room's virus card is up. A tip only opens with no card up (a transmission, No carrier, a
+journal, the finish, an offer), and a transmission that arrives closes it. In a live fight only fight tips show. A fight tip about what the fight opened with shows only while it's paused (a room fight opens paused until
 your first order), one a fight; your first fight's is one tip you step through (the timeline, your skills, the
-interrupt's ticks, armor, the Sync Window if one is up). It docks flat and wide in the board's empty floor under the parts (the *Dock*), clear of the keys, the picture and
+interrupt's ticks, armor, the Sync Window if one is up); the steps you saw stay seen when the fight ends. It docks flat and wide in the board's empty floor under the parts (the *Dock*), clear of the keys, the picture and
 the log, so it can stay up as you fight. What lands mid-fight (the first Sync Window, a spent tick from
 your second fight on, a patch, a miss) pauses it. The level tip skips the pacing: it comes as your first level-up closes. A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
 The rooms tour skips the pacing. **Turn tips off** on any tip or the Settings page; **Replay tips** shows
 them again.
 
 Your first server's room map gets a short **rooms tour**, a step at a time (walk, engage or Help, jack out after the
-first win whatever came before; a cache, the hunter, the rest room and SCAN as you meet them). Until it's done no
+first win whatever came before, counted 1/3 to 3/3; a cache, the hunter and the rest room as you meet them, uncounted). Until it's done no
 runner fights in a room beside SPRAWL-00's entry (runners.mjs `SPRAWL_RING1`), so its first room has an Engage. Later tips meet the vault, the Core, an elite room, a thread, a
 rival, your Integrity running low, a boss's ♛, an elite's clash, a fight's lever (from level 6), an objective and your
 program (level 5).
