@@ -80,7 +80,7 @@ import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
-import { DEMO, LINKS, version } from './demo.mjs';
+import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
 import { usable, hooks, watchdogIn } from './combat.mjs';
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
@@ -211,7 +211,7 @@ export function partsMarkup(s, selected) {
       else {
         if (p.maxArmor) tags.push(chitsMarkup(p));
         if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" title="+50% damage">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
-        if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" title="+50% damage for the rest of the fight">weak</span>');
+        if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
         if (p.boosted) tags.push('<span class="tag hot" title="Reactive: next attack is 50% stronger">reactive</span>');
       }
       const does = p.attack
@@ -219,7 +219,7 @@ export function partsMarkup(s, selected) {
         : '';
       const pct = (p.integrity / p.max) * 100;
       const dmg = previewDamage(s, 'spike', p);
-      return `<button type="button" class="part ${broken ? 'broken' : ''} ${selected === p.id ? 'selected' : ''} ${nowSources.has(p.id) ? 'now' : ''}" data-target="${esc(p.id)}" ${broken || !active(s) ? 'disabled' : ''} title="${broken ? 'Broken' : `Target ${esc(p.name)} — spike deals ${dmg}`}">
+      return `<button type="button" class="part ${broken ? 'broken' : ''} ${selected === p.id ? 'selected' : ''} ${nowSources.has(p.id) ? 'now' : ''}" data-target="${esc(p.id)}" ${broken || !active(s) ? 'disabled' : ''} title="${broken ? 'Broken' : `Target ${esc(p.name)}: ${esc(spikeName(s))} deals ${dmg}`}">
         <span class="part-top"><span class="part-name">${esc(p.name)}</span><span class="part-hp">${p.integrity}/${p.max}</span></span>
         <span class="part-bar"><span style="width:${pct}%"></span></span>
         <span class="part-does">${does}</span>
@@ -352,7 +352,7 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const cp = active(s) ? beatCopy(s, selectedCmd(s, preview)) : null; // the Mimic's beat: what it would copy of your command
   // No title of its own: the virus's name labels its health bar, its tags sit under the bar with
   // its armor. Your bar and the crew's window come first; the virus's bar is at the right.
-  const tags = `${v.champion ? '<span class="tag tag-crew" title="Champion: an elite-grade invader, sized for one. It is tougher, gives three times the XP, and leaves a capture when it falls: a sure daemon.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" title="Elite\nA tougher virus, with a clash: two rules whose answers pull against each other.\nIt gives three times the XP and drops better loot.">◆ CREW</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
+  const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
   return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong><span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
@@ -707,20 +707,20 @@ function partTags(s, p) {
   if (p.veiled && p.armor > 0) tags.push(`<span class="tag" title="${VEIL_NOTE}">veiled</span>`);
   const o = e.objective; // a Priority's mark, and its cycles left (objectives.mjs)
   if (o?.kind === 'priority' && o.part === p.id && !o.failed) tags.push(`<span class="tag prio${o.met ? ' met' : ''}" title="${esc(objTip(s))}" data-tt-kind="Objective">${glyph('target')}${o.met ? '✓' : o.n - e.cycle + 1}</span>`);
-  if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" title="Exposed: hits on it have a 25% higher chance to critically strike">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
-  if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" title="+50% damage for the rest of the fight">weak</span>');
-  if (p.taggedUntil >= e.cycle) tags.push(`<span class="tag you" title="Tagged: burns on it deal 50% more damage, and its timer shows through a veil">tagged ${p.taggedUntil - e.cycle + 1}</span>`);
-  if (p.hookedUntil >= e.cycle) tags.push(`<span class="tag you" title="Hooked: every hit on it deals 6 additional damage">hooked ${p.hookedUntil - e.cycle + 1}</span>`);
-  if (p.throttledUntil >= e.cycle) tags.push(`<span class="tag you" title="Throttled: its attacks deal half damage">throttled ${p.throttledUntil - e.cycle + 1}</span>`);
-  if (p.resisted && e.cycle - p.resisted.cycle <= 1 && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Resisted: ${levelGap(s)} ${levelGap(s) === 1 ? 'level' : 'levels'} above you, it shrugged off your ${p.resisted.name}. A part resists your delays and statuses 10% more often for each level it is above you.${answerLine('Fight nearer your level, or lean on plain damage.')}`)}" data-tt-kind="Level gap">resisted</span>`);
-  if (p.quarantinedUntil >= e.cycle) tags.push(`<span class="tag you" title="Quarantined: it takes 25% more damage while its attack waits">quarantined ${p.quarantinedUntil - e.cycle + 1}</span>`);
-  if (p.phase && p.integrity > 0) tags.push(e.cycle % 2 ? '<span class="tag hot" title="Out of phase: your hits pass through it this cycle, and 15% of each command hits you">phased out</span>' : '<span class="tag you" title="In phase: takes damage this cycle">in phase</span>');
-  if (p.attack?.windup && p.attack.due - e.cycle <= 2 && p.integrity > 0) tags.push(`<span class="tag hot" title="Winding up: dealing ${p.attack.windup} damage to it before it lands calls it off">wind-up ${p.attack.wound || 0}/${p.attack.windup}</span>`);
-  if (p.enrage && p.integrity > 0 && p.integrity < p.max / 2) tags.push('<span class="tag hot" title="Enraged: deals 30% more damage below half Integrity">enraged</span>');
+  if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Exposed: Hits on it are 25% likelier to crit.">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
+  if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
+  if (p.taggedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Tagged: Burns on it deal 50% more damage, and its timer shows through a veil.">tagged ${p.taggedUntil - e.cycle + 1}</span>`);
+  if (p.hookedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Hooked: Every hit on it deals 6 more damage.">hooked ${p.hookedUntil - e.cycle + 1}</span>`);
+  if (p.throttledUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Throttled: Its attacks deal half damage.">throttled ${p.throttledUntil - e.cycle + 1}</span>`);
+  if (p.resisted && e.cycle - p.resisted.cycle <= 1 && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Status" title="${esc(`Resisted: ${levelGap(s)} ${levelGap(s) === 1 ? 'level' : 'levels'} above you, it shrugged off your ${p.resisted.name}. A part resists your delays and statuses 10% more often for each level it is above you.${answerLine('Fight nearer your level, or lean on plain damage.')}`)}" data-tt-kind="Level gap">resisted</span>`);
+  if (p.quarantinedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Quarantined: It takes 25% more damage while its attack waits.">quarantined ${p.quarantinedUntil - e.cycle + 1}</span>`);
+  if (p.phase && p.integrity > 0) tags.push(e.cycle % 2 ? '<span class="tag hot" data-tt-kind="Status" title="Out of phase: Your hits pass through it this cycle, and 15% of each command hits you.">phased out</span>' : '<span class="tag you" data-tt-kind="Status" title="In phase: It takes damage this cycle.">in phase</span>');
+  if (p.attack?.windup && p.attack.due - e.cycle <= 2 && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Status" title="Winding up: Deal ${p.attack.windup} damage to it before it lands to call it off.">wind-up ${p.attack.wound || 0}/${p.attack.windup}</span>`);
+  if (p.enrage && p.integrity > 0 && p.integrity < p.max / 2) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Enraged: It deals 30% more damage below half Integrity.">enraged</span>');
   // A Keyring's re-arm, a Mutex's lock and its relock: the tether between the rows says them (boardMarkup tethers).
-  if (p.attack?.grow && p.integrity > 0) tags.push(`<span class="tag hot" title="Trace-back: deals more damage every cycle the fight lasts">+${p.attack.bonus || 0}</span>`);
-  if (p.ratchet && p.integrity > 0) { const now = heatOf(p, e.cycle); tags.push(`<span class="tag hot esc" title="${esc(`${p.ratchet.name}: from cycle ${p.ratchet.from + 1}, deals damage to you every cycle, ${p.ratchet.amount} more every ${p.ratchet.every} cycles while the ${p.name} stands. Purge or Rollback starts it over.${answerLine('Break it early to end the Ratchet.')}`)}">▲ ratchet${now ? ` ${now}` : ''}</span>`); }
-  if (p.echo && p.integrity > 0) tags.push('<span class="tag hot" title="Echoing: while it stands, every hit you take repeats 1 cycle later at half damage">echoing</span>');
+  if (p.attack?.grow && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Part rule" title="Trace-back: It deals more damage every cycle the fight lasts.">+${p.attack.bonus || 0}</span>`);
+  if (p.ratchet && p.integrity > 0) { const now = heatOf(p, e.cycle); tags.push(`<span class="tag hot esc" data-tt-kind="Part rule" title="${esc(`${p.ratchet.name}: from cycle ${p.ratchet.from + 1}, deals damage to you every cycle, ${p.ratchet.amount} more every ${p.ratchet.every} cycles while the ${p.name} stands. Purge or Rollback starts it over.${answerLine('Break it early to end the Ratchet.')}`)}">▲ ratchet${now ? ` ${now}` : ''}</span>`); }
+  if (p.echo && p.integrity > 0) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Echoing: While it stands, every hit you take repeats a cycle later at half damage.">echoing</span>');
   const ap = appraisedOf(s); // Kestrel's Appraisal (faction-gear.mjs): its next hit, and more damage to it until it breaks
   if (ap?.part === p.id && p.integrity > 0) tags.push(`<span class="tag you appraised" title="${esc(`${ap.name}: you deal ${ap.value}% more to it until it breaks.${p.attack ? ` Its next hit: ${blocked(s, attackAmount(p))}.` : ''}`)}">${glyph('f-kestrel')}${p.attack ? `−${blocked(s, attackAmount(p))}` : `+${ap.value}%`}</span>`);
   // A breach's rolled mutation lives on a part (breach.mjs): break the part and the rule ends.
@@ -1107,7 +1107,7 @@ export function boardMarkup(s, selected, preview = null) {
     }).join('');
     // A part with no attack of its own (a Mutex, a Mimic) still shows its row's cells when a tell or a beat sits there.
     const showCells = p.attack || p.ratchet || hrows[p.id] || mine.some((i) => i.tell || !i.hidden || i.effect === 'fuse');
-    const spike = p.armor > 0 ? 'spike breaks a ◆' : `spike deals ${previewDamage(s, 'spike', p)}`;
+    const spike = `${esc(spikeName(s))} ${p.armor > 0 ? 'breaks a ◆' : `deals ${previewDamage(s, 'spike', p)}`}`;
     const marks = partMarks(s, p);
     // A redraw mid-dissolve picks the fade up where it was (a negative delay), not from the start.
     const fade = dissolving(p) ? ` style="animation-delay:-${Math.max(0, since(p))}ms"` : '';
@@ -1549,7 +1549,7 @@ function loadButton(s, it, busy, long = false) {
   const label = `${swap ? 'Swap' : 'Load'}${long && at >= 0 ? ` into ${SLOT_REFS[at]}` : ''}`;
   return `<button type="button" class="${long ? 'btn primary' : 'inv-btn'} load" data-command="load ${it.id}" ${why ? 'disabled' : ''} title="${esc(why || (swap ? `Swap it in for what ${SLOT_REFS[at]} runs now` : `Load it into ${SLOT_REFS[at]}`))}">${label}</button>`;
 }
-const scrapButton = (s, it, busy, long = false) => (loadedOn(s, it.id) || keptItem(it) ? '' : `<button type="button" class="${long ? 'btn' : 'inv-btn'}" data-command="deconstruct ${it.id}"${['custom', 'zeroday', 'indemnified'].includes(it.rarity) ? ' data-confirm="Sure? Deconstruct"' : ''} ${busy ? 'disabled' : ''} title="Deconstruct it for salvage, code and Exploits" aria-label="Deconstruct ${esc(it.name)}">${glyph('scrap')}${long ? ' Deconstruct' : ''}</button>`);
+const scrapButton = (s, it, busy, long = false) => (loadedOn(s, it.id) || keptItem(it) ? '' : `<button type="button" class="${long ? 'btn' : 'inv-btn'}" data-command="deconstruct ${it.id}"${['custom', 'zeroday', 'indemnified'].includes(it.rarity) ? ' data-confirm="Sure? Deconstruct"' : ''} ${busy ? 'disabled' : ''} title="Deconstruct it for components, code and Exploits" aria-label="Deconstruct ${esc(it.name)}">${glyph('scrap')}${long ? ' Deconstruct' : ''}</button>`);
 
 // The picked slot: { slot, chosen } (chosen: a slot you clicked, not the first one by default).
 function silkPick(s) {
@@ -2964,7 +2964,7 @@ function consortiumLine(s, l) {
 
 // The disconnects on a server since your last clean jack out (loc.deaths), each a little more on its reconnect wait
 // (combat.mjs relockWait): a small mark beside its Connect.
-export const deathMark = (n) => (n > 0 ? `<span class="tag hot death-mark" title="${esc(`+${CONFIG.deathWait.each / 1000} s for each disconnect on this run, up to ${CONFIG.deathWait.cap / 60000} min.`)}">☠ ${n}</span>` : '');
+export const deathMark = (n) => (n > 0 ? `<span class="tag hot death-mark" title="${esc(`Disconnects: +${CONFIG.deathWait.each / 1000} s to the reconnect for each on this run, up to ${CONFIG.deathWait.cap / 60000} min.`)}">☠ ${n}</span>` : '');
 // The rogue server's card: the main thing to do, so it also leads the server card.
 function zoneCard(s) {
   const here = s.run?.loc === CONFIG.zone.id, sig = signalNow(s), max = maxSignal(s), need = Math.ceil(max * CONFIG.zone.minSignal);
@@ -3254,32 +3254,32 @@ function slideRow(run, name, opts, cur, { tip = '', kind = '' } = {}) {
 }
 // attr: the input's own action (data-run="…" or data-toggle="…").
 const checkRow = (attr, name, on, { tip = '', kind = '', disabled = false } = {}) => `<label class="set-check${disabled ? ' off' : ''}"${tipAttrs(tip, kind)}><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${name}</span></label>`;
-const LOOKS = 'Graphics · costs looks';
+const LOOKS = 'Graphics · costs speed';
 function graphicsCard(s, phone) {
   const g = GX.graphicsOf(s), on = GX.presetOf(s, phone), plain = s.settings.shell === 'plain', lvl = sfxLevel(s);
-  const presetTip = { auto: `Auto: your device's preset, ${GX.PRESET_NAMES[GX.autoPreset(phone)]} on this one.\n▸ A phone plays Balanced, a desktop Quality.`, quality: 'Quality: every row at its full look.', balanced: 'Balanced: the virus drawn slower, a part breaking into fewer bits, a steady tether.\n▸ A phone runs smoother with it.', performance: 'Performance: the virus still, nothing ambient moving, a part fading out, chip effects in Now only, subtle screen effects.\n▸ For a slow phone.' };
+  const presetTip = { auto: `Auto: Your device's preset, ${GX.PRESET_NAMES[GX.autoPreset(phone)]} on this one.\n▸ A phone plays Balanced, a desktop Quality.`, quality: 'Quality: Every row at its full look.', balanced: 'Balanced: The virus drawn slower, a part breaking into fewer bits, a steady tether.\n▸ A phone runs smoother with it.', performance: 'Performance: The virus still, nothing ambient moving, a part fading out, chip effects in Now only, subtle screen effects.\n▸ For a slow phone.' };
   const presets = ['auto', 'quality', 'balanced', 'performance'].map((k) => `<button type="button" class="${on === k ? 'on' : ''}" data-run="graphics ${k}" aria-pressed="${on === k}"${tipAttrs(presetTip[k], 'Graphics preset')}>${GX.PRESET_NAMES[k]}${k === 'auto' ? ` <small>${GX.PRESET_NAMES[GX.autoPreset(phone)]}</small>` : ''}</button>`).join('');
   const fxOff = (id) => !!s.settings.screenFxOff?.[id];
-  const fxTip = { signal: 'Low Integrity: the screen\'s edges warm as your Integrity falls under a half, and pulse under a quarter.', hits: 'Hits: a big hit on you tears the backdrop.', crits: 'Crits: a crit tears the virus picture.', floor: 'Floor colour: each floor paints the screen in its own palette.', lamps: 'Status lights: the casing\'s lamps show the gate, HOME, the net and your daemons.' };
+  const fxTip = { signal: 'Low Integrity: The screen\'s edges warm as your Integrity falls under a half, and pulse under a quarter.', hits: 'Hits: A big hit on you tears the backdrop.', crits: 'Crits: A crit tears the virus picture.', floor: 'Floor colour: Each floor paints the screen in its own palette.', lamps: 'Status lights: The casing\'s lamps show the gate, HOME, the net and your daemons.' };
   return `<section class="card gx-card"><h2>Graphics${on === 'custom' ? ' <small>Custom</small>' : ''}</h2>
     <div class="gx-seg" role="group" aria-label="Graphics preset">${presets}</div>
-    <h3 class="gx-sub">Costs looks</h3>
-    ${slideRow('graphics virus', 'Virus picture', [['still', 'Still'], ['slow', 'Slow'], ['full', 'Full']], g.virus, { tip: 'Virus picture: the virus in a fight, drawn at 25 frames a second (Full), 8 (Slow) or Still.\n▸ On a phone it is a small icon, and Slow looks the same there.', kind: LOOKS })}
-    ${slideRow('graphics dissolve', 'Part dissolve', [['fade', 'Fade'], ['fewer', 'Fewer'], ['all', 'All bits']], g.dissolve, { tip: 'Part dissolve: a broken part flies apart in all its 1s and 0s, in a third of them (Fewer), or fades out.', kind: LOOKS })}
-    ${slideRow('screen fx', 'Screen effects', SFX.levels.map((l) => [l, l[0].toUpperCase() + l.slice(1)]), lvl, { tip: 'Screen effects: light around the game (the backdrop, the screen\'s edges, the casing\'s lamps) and how much moves in a fight. Off is numbers and bars only; Subtle and Medium add the number, the bar and who did it; Bold adds impact bursts, sparks and flashes.', kind: LOOKS })}
+    <h3 class="gx-sub">Looks that cost speed</h3>
+    ${slideRow('graphics virus', 'Virus picture', [['still', 'Still'], ['slow', 'Slow'], ['full', 'Full']], g.virus, { tip: 'Virus picture: The virus in a fight, drawn at 25 frames a second (Full), 8 (Slow) or Still.\n▸ On a phone it is a small icon, and Slow looks the same there.', kind: LOOKS })}
+    ${slideRow('graphics dissolve', 'Part dissolve', [['fade', 'Fade'], ['fewer', 'Fewer'], ['all', 'All bits']], g.dissolve, { tip: 'Part dissolve: A broken part flies apart in all its 1s and 0s, in a third of them (Fewer), or fades out.', kind: LOOKS })}
+    ${slideRow('screen fx', 'Screen effects', SFX.levels.map((l) => [l, l[0].toUpperCase() + l.slice(1)]), lvl, { tip: 'Screen effects: Light round the game and motion in a fight.\n▸ Off: numbers and bars. Subtle, Medium: who did what. Bold: bursts, sparks and flashes.', kind: LOOKS })}
     <div class="set-checks">
-      ${checkRow(`data-run="graphics ambient ${g.ambient ? 'off' : 'on'}"`, 'Ambient motion', g.ambient, { tip: 'Ambient motion: the map\'s pulses and files, the rooms\' bits and links, the backdrop\'s drift and the screen\'s roll.\n▸ Off, they hold still.', kind: LOOKS })}
+      ${checkRow(`data-run="graphics ambient ${g.ambient ? 'off' : 'on'}"`, 'Ambient motion', g.ambient, { tip: 'Ambient motion: The map\'s pulses and files, the rooms\' bits and links, the backdrop\'s drift and the screen\'s roll.\n▸ Off, they hold still.', kind: LOOKS })}
       ${checkRow(`data-run="graphics chips ${g.chips ? 'off' : 'on'}"`, 'Effects a cycle early', g.chips, { tip: 'Effects a cycle early: A themed part\'s chips play its effect faintly a cycle ahead, as well as in Now.', kind: LOOKS })}
       ${checkRow(`data-run="graphics tether ${g.tether ? 'off' : 'on'}"`, 'Tether glow pulses', g.tether, { tip: 'Tether glow pulses: A tether\'s glow swells and fades.\n▸ Off, it glows steady.', kind: LOOKS })}
       ${checkRow(`data-run="graphics brews ${g.brews ? 'off' : 'on'}"`, 'Brews', g.brews, { tip: 'Brews: An armed skill\'s key plays its brew until you fire it.\n▸ Off, the key just lights.', kind: LOOKS })}
     </div>
     <h3 class="gx-sub">Screen</h3>
     <div class="set-checks">
-      ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
+      ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: Everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
       ${checkRow('data-run="shell toggle"', 'CRT effects', !plain, { tip: 'CRT effects: The CRT screen, the boot sequence, the status line and the glitches when you\'re hit.', kind: 'Setting' })}
-      ${phone ? '' : checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: the monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
-      ${phone ? '' : checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: the city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
-      ${((g2) => checkRow(`data-run="grain ${g2 ? 'off' : 'on'}"`, 'Grain', g2, { tip: 'Grain: film grain moving over the screen.\n▸ It starts off on a phone.', kind: 'Setting', disabled: plain }))(s.settings.grain ?? !phone)}
+      ${phone ? '' : checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: The monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
+      ${phone ? '' : checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: The city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
+      ${((g2) => checkRow(`data-run="grain ${g2 ? 'off' : 'on'}"`, 'Grain', g2, { tip: 'Grain: Film grain moving over the screen.\n▸ It starts off on a phone.', kind: 'Setting', disabled: plain }))(s.settings.grain ?? !phone)}
       ${Object.entries(SFX.effects).map(([id, name]) => checkRow(`data-run="screen fx ${id} ${fxOff(id) ? 'on' : 'off'}"`, name, !fxOff(id), { tip: fxTip[id], kind: 'Screen effect', disabled: plain || lvl === 'off' })).join('')}
     </div>
     <div class="row"><button type="button" class="btn" data-run="shell boot" ${plain ? 'disabled' : ''}${tipAttrs('Reboot screen: Plays the boot sequence again.', 'Screen')}>Reboot screen</button></div></section>`;
@@ -3289,12 +3289,12 @@ function optionsCard(s, phone = false) {
   const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...fits.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
   const cur = set === 'auto' ? 'auto' : Math.round(UI.scaleFor(set, avail) * 100);
   return `<section class="card settings-card"><h2>Options</h2>
-    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: how long a fight\'s cycle lasts.\nA fight\'s rules count cycles, so it plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
-    ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: the screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
+    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: How long a fight\'s cycle lasts.\nA fight\'s rules count cycles, so it plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
+    ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: The screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
     <div class="set-checks">
-      ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: the phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
+      ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: The phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
       ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false, { tip: 'Tips: wick\'s tips the first time you meet something new.', kind: 'Setting' })}
-      ${checkRow(`data-run="channel ${s.settings.channel === false ? 'on' : 'off'}"`, '#net', s.settings.channel !== false, { tip: '#net: the channel\'s latest line over the prompt.', kind: 'Setting' })}
+      ${checkRow(`data-run="channel ${s.settings.channel === false ? 'on' : 'off'}"`, '#net', s.settings.channel !== false, { tip: '#net: The channel\'s latest line over the prompt.', kind: 'Setting' })}
     </div>
     <div class="row"><button type="button" class="btn" data-run="tips replay"${tipAttrs('Replay tips: Every tip you have seen shows again, the next time you meet its thing.', 'Setting')}>Replay tips</button></div></section>`;
 }
@@ -3303,7 +3303,7 @@ function optionsCard(s, phone = false) {
 function saveCard(s, importing) {
   const ask = importing ? `<p class="svc-line">Replace this game with <b>${esc(importing.who.handle)}</b> · Lv ${importing.who.level} ${esc(importing.who.cls)}?</p>
     <div class="row"><button type="button" class="btn primary" data-backup="load">Load it</button><button type="button" class="btn" data-backup="cancel">Cancel</button></div>` : '';
-  const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: 'Share play data: When you play, how far you get and which bosses win, sent without your handle.\n▸ It helps tune the demo.', kind: 'Setting' })}</div>` : '';
+  const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: PLAY_DATA_TIP, kind: 'Setting' })}</div>` : '';
   return `<section class="card save-card"><h2>Save <small class="save-ver">${esc(version())}</small></h2>
     <div class="row"><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button></div>
     ${ask}${tm}<div class="row"><button type="button" class="btn" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div></section>`;
@@ -3741,14 +3741,14 @@ function workMarkup(s, f) {
 }
 function serversMarkup(s, f) {
   const theirs = s.locations.filter((l) => l.faction === f);
-  return theirs.length ? `<ul class="craft-list">${theirs.map((l) => `<li><span><b>${esc(l.name)}</b><small>lv ${l.level} · layer ${l.depth || 1}</small></span><button type="button" class="btn small" data-go="map:${esc(l.id)}">Map</button></li>`).join('')}</ul>` : '<p class="quiet">None on your map.</p>';
+  return theirs.length ? `<ul class="craft-list">${theirs.map((l) => `<li><span><b>${esc(l.name)}</b><small>lv ${l.level} · floor ${l.depth || 1}</small></span><button type="button" class="btn small" data-go="map:${esc(l.id)}">Map</button></li>`).join('')}</ul>` : '<p class="quiet">None on your map.</p>';
 }
 const WINDOWS = {
   market: { title: 'Market', body: (s, f, now) => marketMarkup(s, f, now) },
   shop: { title: 'Shop', body: (s, f) => shopMarkup(s, f) },
   sell: { title: 'Sell', body: (s, f) => sellMarkup(s, f) },
   work: { title: 'Work', body: (s, f) => workMarkup(s, f) },
-  order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One order at a time, never on a clock; the next comes an hour of play after you deliver` },
+  order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One at a time, no deadline. The next comes an hour of play after you deliver.` },
   commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch at any hub you have found.' },
   receipts: { title: 'Receipts', body: (s, f) => receiptsMarkup(s, f), tip: (f) => `Kept receipts, handed in for ${FX[f].short}: +${RECEIPT.rep} rep each, and ${RECEIPT.perPart} make a part of its piece` },
   piece: { title: 'Assemble', body: (s, f) => pieceMarkup(s, f), tip: (f) => `${PARTS.need} parts from feuds won and receipts stamped for ${FX[f].short}: the piece at your level, then a re-tune to your level` },
@@ -3885,7 +3885,7 @@ export function classPickMarkup() {
     const traits = pkRow(glyph('damage'), `<small class="pk-lb">Passive</small><b>${esc(a.passive.name)}</b>`, '', pkTip(a.passive.name, a.passive.rule, 'Passive'), ' gl')
       + pkRow(glyph('sync'), `<small class="pk-lb">Sync</small><b>${ruleHtml(SYNC[k].plain)}</b>`, '', pkTip('Sync bonus', `Fired in a Sync Window, your command deals ${Math.round(CONFIG.sync.bonus * 100)}% more damage and ${SYNC[k].rule.replace(/^./, (c) => c.toLowerCase())}`, 'Sync bonus'), ' gl');
     const skills = [{ id: 'spike', name: spikeOf(k).name, rule: spikeOf(k).rule }, ...a.skills.filter((x) => unlockLevel(k, x.id) <= 1)].map((x) => { const ab = ABILITIES[x.id] || {}; return pkRow(pkIco(ab.icon || 'command'), `<b>${esc(x.name)}</b>`, `<small>${ruleHtml(ab.short || '')}</small>`, pkTip(x.name, x.rule || '', `${PK_KIND[ab.verb] || 'Utility'} · ${ab.cooldown ? `${ab.cooldown} cycle cooldown` : 'No cooldown'}`)); }).join('');
-    const subs = Object.entries(a.subs || {}).map(([id, x]) => pkRow(pkIco(`sub-${id}`), `<b>${esc(x.name)}</b>`, `<small>${esc(x.role.join(' · '))}</small>`, pkTip(x.name, x.solo, `Subclass · Level ${SUBCLASS.from}`), ' gl')).join('');
+    const subs = Object.entries(a.subs || {}).map(([id, x]) => pkRow(pkIco(`sub-${id}`), `<b>${esc(x.name)}</b>`, `<small>${esc(x.role.join(' · '))}</small>`, pkTip(x.name, x.edge.rule, `Subclass · Level ${SUBCLASS.from}`), ' gl')).join('');
     return `<div class="pk-card" data-pick-class="${k}" role="radio" aria-checked="false" tabindex="0">
       <span class="pk-fx" aria-hidden="true">${'<i></i>'.repeat(14)}</span>
       <span class="pk-sq"><kbd class="pk-key">${i + 1}</kbd><span class="pk-plate"><pre class="pk-art" aria-hidden="true">${esc(EMBLEMS[k].join('\n'))}</pre></span>

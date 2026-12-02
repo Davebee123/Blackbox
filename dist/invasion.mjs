@@ -134,7 +134,7 @@ function rest(s, ms) {
   const L = hackerLevel(s), cap = restedCap(L), was = s.rested || 0;
   if (was < cap) s.rested = Math.min(cap, was + restedGain(L, ms));
   const got = Math.floor(s.rested || 0) - Math.floor(was);
-  if (ms >= BACK_MS && got > 0) s.backId = emit(s, 'back', `Back after ${awayText(ms)}: ${got} Rested XP waits to double what your kills earn.`, { away: ms, rested: got }).id;
+  if (ms >= BACK_MS && got > 0) s.backId = emit(s, 'back', `Back after ${awayText(ms)}: Rested +${got.toLocaleString('en-US')} XP.`, { away: ms, rested: got }).id;
 }
 // The away clock is gone (SAVE_VERSION). Keyed on the fields it leaves (net.awayNext, an invader's away helper), so it's safe to
 // run twice; a save left with an invader at HOME keeps it, and it chips only on logged-on time.

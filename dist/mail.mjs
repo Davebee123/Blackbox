@@ -774,7 +774,7 @@ export function title(s, c) {
 // Where an unknown target stands: not heard yet, flagged (with its trace), or found.
 function hunt(s, c) {
   const n = hiddenNode(s, c.hidden);
-  if (!n) return { text: 'Integrity lost', part: 0 };
+  if (!n) return { text: 'Signal lost', part: 0 };
   if (!flagged(s, n)) return { text: 'Not flagged yet. Put a relay on a server next to it.', part: 0 };
   return { text: `Flagged past ${locName(s, n.via)} · traced ${n.lead}%`, part: 0.1 + 0.3 * (n.lead / 100) };
 }
@@ -945,7 +945,7 @@ export function tickMail(s, at = now()) {
     if (pay > 0) {
       s.server.credits += pay;
       const back = s.backId && n > 1 && s.logs.findLast((e) => e.id === s.backId); // back from away (invasion.mjs rest): one line
-      if (back) { back.message = back.message.replace(/\.$/, `; ${FACTIONS[commissionOf(s)].short} retainer +${pay} credits.`); back.credits = pay; back.pays = n; back.periods = periods; back.payer = commissionOf(s); } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
+      if (back) { back.message = back.message.replace(/\.$/, `, ${FACTIONS[commissionOf(s)].short} retainer +${pay.toLocaleString('en-US')} credits.`); back.credits = pay; back.pays = n; back.periods = periods; back.payer = commissionOf(s); } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
     }
   }
   delete s.backId;

@@ -722,7 +722,7 @@ test('the page is the map and a pop-up: it opens on a decision and on a click, c
   assert.equal(popOf(s, ui), c.id);
   html = pop(roomsMarkup(s, ui))[0];
   assert.match(html, /data-rooms="pull"[^>]*>Take it[\s\S]*data-fp-pop-close>Leave it</, 'standing in it: take it or leave it');
-  assert.match(html, FP.isBait(s, c) ? /Bait\. Taking it costs \d+ Integrity\./ : /Clean: credits and code\./, 'and you see what it is, nothing to read first');
+  assert.match(html, FP.isBait(s, c) ? /Bait\. Taking it costs \d+ Integrity\./ : /Clean: credits\./, 'and you see what it is, nothing to read first');
   assert.doesNotMatch(html, /data-rooms="cat"/);
   const rest = roomOfKind(s, 'rest');
   place(s, rest.id); R.visit.moves++; R.signal = R.max;

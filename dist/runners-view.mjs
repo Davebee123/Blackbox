@@ -2,7 +2,7 @@
 // drawn on it: a paper-white diamond with the handle, a dotted route through the servers they've passed, a dashed ring
 // on where they're heading. Paper white throughout (--bright); a runner hunting you (R3) is the one red.
 // The map draws a runner only where you've revealed (runners.mjs revealed, inSight); the Rail gives the rest a floor.
-import { stayOf, castOf, knownOf, runnerOf, stateOf, clsLabel, doing, shortPlace, headingOf, revealed, inSight, hash, TRAITS, standingOf, tierOf, busyOf, cantHire, feeOf, feePaid, cutOf, hired, clockOf, gainOf, PRESET_PLAY, PRESET_TIP, huntsYou, RUNNERS, whyText } from './runners.mjs';
+import { stayOf, castOf, knownOf, runnerOf, stateOf, clsLabel, doing, shortPlace, headingOf, revealed, inSight, hash, TRAITS, LIVE_TRAITS, standingOf, tierOf, busyOf, cantHire, feeOf, feePaid, cutOf, hired, clockOf, gainOf, PRESET_PLAY, PRESET_TIP, huntsYou, RUNNERS, whyText } from './runners.mjs';
 import { MATERIALS } from './gear.mjs';
 import { FACTIONS } from './factions.mjs';
 import { glyph } from './glyphs.mjs';
@@ -143,7 +143,7 @@ export const runnerFloor = (s, handle) => { const r = runnerOf(s, handle); retur
 
 // ---------- R2: the runner card, the crew card, the Tier bar, a runner's row in a room ----------
 const CLASS_GLYPH = { breaker: 'damage', bastion: 'shield', infiltrator: 'stealth', operator: 'sync' };
-// What each trait does, for its chip's tooltip (docs/runners.md Traits). Only Known face and Haggler are in play yet.
+// What each trait does, for its chip's tooltip (docs/runners.md Traits). Only LIVE_TRAITS are in play yet.
 export const TRAIT_DOES = {
   spotter: 'Every few cycles, the part they hit takes more damage from everyone for a cycle.', swarm: "Everyone's helpers hit harder.",
   bulwark: 'The crew starts each fight shielded.', decoy: 'The first attack each fight goes at them.', patch: 'The crew recovers Integrity between fights.',
@@ -151,9 +151,8 @@ export const TRAIT_DOES = {
   reader: 'One tell a fight shows a cycle early.', archivist: 'More research on the parts you fight together.', mentor: 'More XP on runs together.',
   coordinator: "The crew's Sync windows last longer.", counterintel: "Rivals' counter-picks read you less often.", fixer: 'Contracts done together pay more faction rep.',
   haggler: 'A smaller cut: half (★ a quarter).', knownface: 'A smaller fee, and standing rises half again as fast.', moonlighter: 'Brings credits to each run in place of a cut.',
-  gift: 'Brings a codebase, script or blueprint the first time you hire them.', wildcard: 'Traits rolled from the seed.',
+  gift: 'Brings a codebase the first time you hire them.', wildcard: 'Its traits change each time you meet.',
 };
-const LIVE_TRAITS = ['haggler', 'knownface'];
 const TEMPER_DOES = { Careful: 'They pick their jobs with care and crash out less often.', Steady: 'They take jobs as they come.', Bold: 'They take on more and crash out more often.' };
 const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 // A runner's line in a room you find them in, by temperament.

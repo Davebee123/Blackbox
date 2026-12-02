@@ -665,3 +665,12 @@ test('SPRAWL-00: until the rooms tour is done, no runner fights in a room beside
   assert.ok(SPRAWL_RING1.every((p) => !before.has(p)), [...before].join(' '));
   assert.ok(SPRAWL_RING1.some((p) => after.has(p)), 'the whole plus once the tour is done');
 });
+
+test('the demo rolls only the traits in play, so no runner card shows one that does nothing', async () => {
+  const { LIVE_TRAITS } = await import('./dist/runners.mjs');
+  const { setDemo, DEMO_BUILD } = await import('./dist/demo.mjs');
+  const all = (fn) => [4242, 777, 31337].flatMap((seed) => fn(world(seed)).flatMap((r) => r.traits.map((t) => t.id)));
+  assert.ok(all(castOf).some((t) => !LIVE_TRAITS.includes(t)), 'the full game rolls every trait');
+  setDemo(DEMO_BUILD);
+  try { const ids = all(castOf); assert.ok(ids.length && ids.every((t) => LIVE_TRAITS.includes(t)), ids.join(' ')); } finally { setDemo(null); }
+});

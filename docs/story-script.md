@@ -107,7 +107,7 @@ Only two change.
 ## The demo's transmissions
 
 **Status.** Approved by the designer (22 November 2026); built (Phase 7 and Phase 5). *Carrier*'s two extra letters approved and built in Phase 5. Words for the unbuilt rows of docs/demo-plan.md's *Transmissions*
-(the two built ones, wick's welcome and the first server, stay as they are). Each plays once in the quest window's
+(the two built ones, wick's welcome and the first server, stay as they are, save two first-server lines changed for D9 on 2 December: "go down in there and you lose the warm cache" and "if you've got integrity to burn"). Each plays once in the quest window's
 *Transmission*, on its event, never mid-fight. Lines are the speaker's; numbered choices are the player's (teal), each
 with its answer; *ends* names where it closes. `{blank}` is filled in. A runner's or a rival's has a line per temperament.
 
