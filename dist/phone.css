@@ -155,7 +155,7 @@
 [data-form='phone'] body.ph-fight .combat .board { display: flex; flex-direction: column; flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
 [data-form='phone'] body.ph-fight #board .brow { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
 [data-form='phone'] body.ph-fight #board .brow > .bcell:nth-child(5) { display: none; }
-[data-form='phone'] body.ph-fight #board .brow > .bcell.span4 { grid-column: 2 / -1; }
+[data-form='phone'] body.ph-fight #board .brow > .bcell.span4 { grid-column: 2 / -1; --ns: 0.326; } /* three columns: Now is a third, less the gaps */
 [data-form='phone'] body.ph-fight #board .brow:not(.bhead) { flex: 1 1 auto; min-height: 44px; max-height: 96px; }
 [data-form='phone'] body.ph-fight #board .brow:not(.bhead) > .bcell { padding-top: 4px; padding-bottom: 4px; }
 [data-form='phone'] body.ph-fight #board .bhead { flex: none; position: relative; }
@@ -218,7 +218,7 @@
 /* No "You" row on a phone's board (the designer: too busy). The picked key lights in the tray and the target part
    carries your aim pip. */
 [data-form='phone'] body.ph-fight #board .brow.byou { display: none; }
-[data-form='phone'] body.ph-fight #tray > .ability.ph-picked { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber), 0 0 10px rgba(241, 185, 47, 0.35); }
+[data-form='phone'] body.ph-fight #tray > .ability.ph-picked { border-color: var(--you); box-shadow: inset 0 0 0 1px var(--you); } /* picked: the player's teal (the Flinch), never the moment keys' amber */
 
 /* ---- Maps and sheets (P3) ---- */
 /* A see-through sheet (sheet.mjs `through`): no scrim, the page and the tab bar under it still take taps; the page

@@ -169,7 +169,7 @@ export function buzzer(vibrate, clock = () => performance.now(), defer = queueMi
 
 export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   let queue = [];
-  let muting = false;
+  let muting = false, wordless = false;
   let beatMs = 0;
   // Numbers rising off the same spot close together take turns: a lane each (motion), or a stacked list
   // (detail.stack: Effects minimal, Motion off), so separate hits never print over each other.
@@ -195,7 +195,9 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   // home (the Home callouts): the word rises off the thing it names, by kind: 'pips' (a part's ◆), 'chip' (a tell's or
   // an attack's chip), 'key' (your key), 'sync' (the Sync Window), 'bar' (your bar), 'tag' (a mark's tag), 'status'
   // (the Status column). Two words on one thing in one beat stack.
-  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '' } = {}) {
+  // pop (your hit on a part): the Slam by its share of the part (0-1): a small one pops 1.3 and goes, a big one (45% or
+  // more) drops onto the part and bounces before it rises; hold: a blow on you of 35% or more holds 1.5 s.
+  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '', pop = false, share = 0, hold = false, phone = false } = {}) {
     if (!r?.width || !text) return;
     if (home) { floatHome(r, text, color, home, spot); return; }
     const f = document.createElement('div');
@@ -208,6 +210,12 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       f.setAttribute('aria-label', src.label);
     } else f.textContent = text;
     if (size) f.style.setProperty('--size', size.toFixed(2));
+    if (pop && !still && phone) { // a phone's Weighted hit: it pops 1.3 to 2.1 by its share (a crit a quarter more), a big one held at its peak
+      const k = Math.max(0, Math.min(1, share + (/crit/.test(color) ? 0.25 : 0)));
+      f.classList.add('pop', 'ph-pop', ...(k >= 0.35 ? [k >= 0.7 ? 'ph-hold2' : 'ph-hold1'] : []));
+      f.style.setProperty('--pop', (1.3 + 0.8 * k).toFixed(2));
+    } else if (pop && !still) { const k = Math.max(0, Math.min(1, share)); f.classList.add('pop', k >= 0.45 ? 'pop-big' : 'pop-small'); f.style.setProperty('--k', k.toFixed(2)); f.style.animationDuration = `${(0.72 + 0.7 * k).toFixed(2)}s`; }
+    if (hold && !still) f.classList.add('held');
     const now = performance.now(), was = spot && lanes.get(spot);
     const n = was && now - was.t < (stack ? 1000 : 700) ? was.n + 1 : 0;
     const q = !stack && was && now - was.t < 150 ? (was.q || 0) + 1 : 0; // two in one beat: the second a line under the first (big numbers are wider than a lane)
@@ -218,7 +226,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
     f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : Math.min(q, 3) * Math.round(26 * (size || 1)))}px`;
     document.body.appendChild(f);
-    setTimeout(() => f.remove(), 1100);
+    setTimeout(() => f.remove(), 1600);
   }
 
   function floatHome(r, text, color, home, spot) {
@@ -236,6 +244,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     else if (home === 'chip') { left = r.left + 4; top = r.top - 20 - m * 17; }
     else if (home === 'key') { left = r.left + 8; top = r.top - 20 - m * 17; }
     else if (home === 'status') { top = r.top - 2 + m * 17; }
+    else if (home === 'part') { top = r.top - 24 - m * 20; } // BROKEN off the part's name
     // Near the right edge it hangs leftward off the same point, so it never leaves the screen (no read after the write).
     if (left > innerWidth * 0.78) { f.style.right = `${Math.max(4, innerWidth - left - 40)}px`; f.style.left = 'auto'; }
     else f.style.left = `${left}px`;
@@ -285,7 +294,8 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       el.classList.add(cls);
       setTimeout(() => el.classList.remove(cls), 900);
     }
-    for (const { sign, target, label, detail, box, homeMissed } of items) if (label) float(box, label, (sign.float || 'amber') + (detail?.quiet ? ' quiet' : ''), detail?.size, { src: detail?.src, spot: [].concat(detail?.floatAt || [])[0] || (typeof target === 'string' ? target : ''), stack: detail?.stack, x: detail?.x, home: homeMissed ? '' : detail?.home });
+    for (const { sign, target, label, detail, box, homeMissed } of items) if (label) float(box, label, (sign.float || 'amber') + (detail?.quiet ? ' quiet' : ''), detail?.size, { src: detail?.src, spot: [].concat(detail?.floatAt || [])[0] || (typeof target === 'string' ? target : ''), stack: detail?.stack, x: detail?.x, home: homeMissed ? '' : detail?.home, pop: detail?.pop, share: detail?.share, hold: detail?.hold, phone: detail?.phone });
+    for (const it of items) if (it.detail?.onShow) try { it.detail.onShow(); } catch { /* what goes up with the number (a blow on you) */ }
   }
   // shown: where its look goes (the flush's own batch); none: the next frame's.
   function play({ kind, target, label, detail, mute }, shown) {
@@ -301,7 +311,10 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
 
   return {
     // kind: a key of SIGNS; target: a CSS selector or element; label: floating text
-    add(kind, target, label, detail) { queue.push({ kind, target, label, detail, at: beatMs, mute: muting }); queued(); }, // queued: the page's tick wakes to flush it
+    add(kind, target, label, detail) { if (wordless && label && typeof kind === 'string' && kind !== 'break' && !/\d/.test(label)) return; queue.push({ kind, target, label, detail, at: beatMs, mute: muting }); queued(); }, // queued: the page's tick wakes to flush it
+    // The winning break's batch (Cut to spoils): its numbers and BROKEN only; its other words (CALLED OFF, SYNCED) stay
+    // off it (the log has them), until this turn of the event loop is over.
+    wordless(on) { wordless = !!on; if (on) queueMicrotask(() => { wordless = false; }); },
     pending: () => queue.length,
     // What is added next keeps its look and its buzz and loses its voice (its ability's own sound plays instead), until
     // this turn of the event loop is over.
@@ -313,6 +326,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     // flies; else contact and tail), starting in delayMs. False if Sound is off or it has none to play.
     attack(key, plan, hit, drawn = true, delayMs = 0) { if (!settings().sound || !sound.attack(THEIR_PICK, key, plan, hit, drawn, delayMs / 1000)) return false; places.duck(); return true; },
     abilityOn: () => !!settings().sound,
+    buzz(kind, pattern) { buzz(pattern, kind); }, // a buzz of its own (a key's press, keysfx.mjs)
     say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, delayMs / 1000); },
     // A moment of the tell's heartbeat (cues.mjs TELL: opts.phase, opts.kind), in delayMs. The race returns a handle
     // whose cut() stops it (called off); null with Sound off.

@@ -423,8 +423,8 @@ export const RECIPES = {
   // Your hit landed: all synthesized and bit-crushed, so it sounds like something inside a machine.
   // An impact, a falling cascade of data blips, an FM growl, then digital pings through crushed
   // echoes. Bigger hits are longer and heavier. A crit is the fullest version.
-  hit: { room: 0.1, play(ctx, out, t, { amount = 12 } = {}) {
-    digitalHit(ctx, out, t, clamp01(Math.log(Math.max(1, amount) / 4) / Math.log(12)), false);
+  hit: { room: 0.1, play(ctx, out, t, { amount = 12, share = null } = {}) { // share: of the part's max (a hit on a part), as the ability sounds
+    digitalHit(ctx, out, t, share != null ? clamp01(share) : clamp01(Math.log(Math.max(1, amount) / 4) / Math.log(12)), false);
   } },
   crit: { room: 0.1, play(ctx, out, t) { digitalHit(ctx, out, t, 1, true); } },
   // An armor chit broke: a crushed snap, a spray of glassy data shards, a ringing ping.

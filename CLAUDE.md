@@ -111,8 +111,27 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     hired runner's bar picked from their *Presets* (a tile each: name and how it plays, keys in its tooltip);
   - a boss's loot page: *Grouped* (every kill, its uniques, its set piece, each with the next kill's odds as a bar);
   - a boss's act break: the *Strip* (after a breath the board's strip flares in with the act's name, holds about 4 s
-    and fades out blurred; the boss's emote types under its bar; then the parts come back in, top to bottom; the clock
-    holds; the *Tritone*: a heavy break, then a low G against its tritone droning under the strip);
+    and fades out blurred; the boss's emote types under its bar; the parts come back in with it, top to bottom, the
+    boss's bar and figure filling with them; the clock holds; the *Tritone*: a heavy break, then a low G against its
+    tritone droning under the strip), led in by *Act goes dark* (round 10: the act's last break quakes the picture 28 px
+    in slow motion, the act's segment thumps and flashes dark, the figure holds at 0 through the breath);
+  - the winning break: *Cut to spoils* (round 10: its numbers and BROKEN only; the card as the slow motion ends, the
+    Husks still going behind it); a phone's hit the *Weighted* (round 10: the flash by the hit's share, the whole row
+    from a third of the part, a big number held at its peak);
+  - weight in a fight (round 10): your hit the *Recoil* (the picture knocked away from the board by the hit's share,
+    springing back, held through the hit-stop); a blow on you the *Heavy* (its tear, a shake along the strike's line and
+    its contact sound go up with its number; 35% of your bar or more prints 2.3, shakes 1.5 times as far, holds 1.5 s; a
+    soak stops the lash at a teal ring); a damage number the *Slam* (popped by the part's share, 45% or more dropped onto
+    the part; the breaking hit at least 2.1; BROKEN off the part's name; the ◆ jelly); contact timing stays as it was;
+  - keys in a fight (round 10): a press the *Recoil* (the key sinks, its order kicks it past 1.04 with a teal outline
+    rising off it; 8 and 12 ms buzzes; a cooling key's firm nope and 4 px shake); a cooldown the *Charge* (the shade
+    drains with the playhead; back, the key pops after the numbers with the Glint 3 dB down); aiming the *Flinch* (the
+    aimed part pulls back, the camera steps 2 px as the order leaves; a phone's picked key teal); the Sync Window the
+    *Gate* (its edges down the board under the window's own, the playhead gold and 3 px inside);
+  - rhythm in a fight (round 10): a charge the *Draw back* (the part sits back in the picture a step a turn, further the
+    bigger its price; its 1.5 s race follows its NOW turn, cut by your next order); the arc the *Pulse* (your bar
+    breathes under a quarter; near the kill the playhead steps brighter and wider); easing the *Back* (bars, numbers,
+    chips and spoils rows overshoot and settle; a figure never does); the turn's beat stays as it was;
   - a fight's words: the *Home* (each word rises off the thing it names: CRACKED off the ◆, a tell's word off its chip,
     OFFLINE off its key; feel.mjs floatHome); *Stack* and *One word* were the alternatives;
   - a fight's opening read: the *Sweep* (after the boot the playhead runs once from Now to +3, each chip ringing, a tell

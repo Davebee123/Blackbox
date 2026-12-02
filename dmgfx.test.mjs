@@ -229,6 +229,6 @@ test('an attack that hurts you shakes the screen: harder for a bigger hit, a cri
   for (const p of [0, 0.5, 1]) for (const h of [false, true]) { const s = at(p, h, true); assert.ok(s.px <= 9 && s.ms <= 400, JSON.stringify(s)); }
   assert.equal(SHAKE[0], 1); assert.ok(SHAKE.every((f, i) => !i || Math.abs(f) < Math.abs(SHAKE[i - 1])), 'each swing smaller');
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
-  assert.match(app, /feel\.add\(\(\) => shake\(Math\.min\(1, frac \* 5\), heavy\)\);/, 'on a server hit, with its number');
+  assert.match(app, /const blow = \(\) => \{[^}]*shake\(P, heavy, aim, top \? 1\.5 : 1\)/, 'on a server hit, with its number (the Heavy)');
   assert.match(app, /if \(!app\?\.animate \|\| lvl === 'minimal' \|\| !canMove\(\)\) return;/, 'none off or with Motion off');
 });

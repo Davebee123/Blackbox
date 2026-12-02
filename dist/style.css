@@ -1023,14 +1023,14 @@ body.no-motion .pmark, body.no-motion .pmark.m-exposed::after { animation: none;
   background-position: var(--elapsed) 0;
   box-shadow: inset 1px 0 0 var(--band-edge), inset -1px 0 0 var(--band-edge);
 }
-.brow > .bcell.span4:nth-child(2) { background-color: transparent; background-image: linear-gradient(var(--band), var(--band)), linear-gradient(var(--band-line), var(--band-line)); background-size: 25% 100%, 2px 100%; background-position: 0 0, calc(var(--elapsed) * 0.25) 0; box-shadow: inset 1px 0 0 var(--band-edge); }
+.brow > .bcell.span4:nth-child(2) { --ns: 0.25; background-color: transparent; background-image: linear-gradient(var(--band), var(--band)), linear-gradient(var(--band-line), var(--band-line)); background-size: calc(var(--ns) * 100%) 100%, 2px 100%; background-position: 0 0, var(--elapsed) 0; box-shadow: inset 1px 0 0 var(--band-edge); } /* --ns: the Now column's share of the row (app.js bandAt) */
 .bhead .bnow .cyc { font: 500 11px var(--mono); color: var(--muted); letter-spacing: 0; text-transform: none; margin-left: 4px; }
 
 /* cycle change: attacks slide in from the column to their right; the band flashes */
 @keyframes slide-left { from { transform: translateX(var(--shift, 120px)); opacity: 0.35; } to { transform: none; opacity: 1; } }
 @keyframes band-flash { from { opacity: 1; } to { opacity: 0; } } /* brief, then fully clear so it never sits on text */
 .brow > .bcell:nth-child(2):not(.span5)::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; right: 0; background: rgba(127, 209, 199, 0.18); opacity: 0; pointer-events: none; }
-.brow > .bcell.span4:nth-child(2)::after { right: 75%; }
+.brow > .bcell.span4:nth-child(2)::after { right: calc(100% - var(--ns) * 100%); }
 /* Chips move with FLIP from app.js (turnTimeline); a resolved chip leaves a ghost that fires. */
 .fx-ghost { position: fixed; z-index: 55; pointer-events: none; }
 .fx-ghost > .intent { width: 100%; height: 100%; box-sizing: border-box; }
@@ -5496,3 +5496,59 @@ body.bd-card #virus-canvas { opacity: 0; }
 .tsx-floor .nm span { display: inline-block; opacity: 0; }
 .tsx-floor .sb { font: 400 11px var(--mono); letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; color: var(--dim); opacity: 0; }
 [data-form='phone'] .tsx-floor .nm { font-size: 18px; letter-spacing: 0.5em; margin-right: -0.5em; }
+
+/* ---- The feel build (round 10) ---- */
+/* The Slam (feel.mjs float pop): a small number pops 1.3 and goes; a big one (45% or more of the part) drops onto it from
+   above and bounces before it rises. Visible from its first frame (a fight's figures are never hidden). */
+.fx-float.pop.pop-small { animation-name: fx-pop; animation-timing-function: linear; }
+@keyframes fx-pop { 0% { opacity: 1; transform: translate(0, 0) scale(calc(1.3 + 0.7 * var(--k))); animation-timing-function: cubic-bezier(.2, .9, .3, 1); } 13% { transform: translate(calc(var(--dx) * 0.4), -6px) scale(calc(1 - 0.1 * var(--k))); } 24% { transform: translate(calc(var(--dx) * 0.5), -10px) scale(1); } 72% { opacity: 1; transform: translate(calc(var(--dx) * 0.7), calc(-14px - 8px * (1 - var(--k)))); } 100% { opacity: 0; transform: translate(var(--dx), -42px) scale(0.95); } }
+.fx-float.pop.pop-big { animation-name: fx-slam; animation-timing-function: linear; }
+@keyframes fx-slam { 0% { opacity: 1; transform: translate(0, calc(-30px * var(--k))) scale(calc(1.7 + 0.8 * var(--k))); animation-timing-function: cubic-bezier(.55, 0, 1, .45); } 9% { transform: translate(0, 4px) scale(0.86, 0.94); animation-timing-function: cubic-bezier(.2, .9, .3, 1.4); } 20% { transform: translate(calc(var(--dx) * 0.3), -6px) scale(1.06); } 30% { transform: translate(calc(var(--dx) * 0.4), -4px) scale(1); } 74% { opacity: 1; transform: translate(calc(var(--dx) * 0.6), -12px) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), -40px) scale(0.95); } }
+/* The Heavy: a blow on you of 35% or more of your bar holds its number 1.5 s. */
+.fx-float.held { animation-duration: 1.5s; }
+/* BROKEN off the part's name (a Home callout). */
+.fx-float.home.h-part { font-size: 19px; letter-spacing: 2px; }
+@media (max-width: 640px) { .fx-float.home.h-part { font-size: 15px; } }
+/* A soak: your shield stops the lash short at a small teal ring on your bar. */
+.fx-soak { position: fixed; z-index: 50; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid var(--you); border-radius: 50%; pointer-events: none; animation: fx-soak 0.5s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes fx-soak { 0% { opacity: 1; transform: scale(0.3); } 60% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+/* The Recoil (keysfx.mjs): the teal outline rising off a key as its order leaves. */
+.key-ghost { position: fixed; z-index: 60; pointer-events: none; border: 1px solid var(--you); border-radius: 4px; opacity: 0; }
+/* The Charge: a cooling key's shade drains with the playhead (one transform a frame, keysfx.mjs drain). */
+.ability .cd-fill { transform-origin: right center; transition: none; }
+/* The Gate (the Sync Window down the board): its two edges in each row's Now cell, under the window's own in the Now
+   header's cycle bar (7 px in from each side of the padding box; app.js bandAt); inside them the playhead turns gold and
+   3 px wide. Set once a cycle (--sw-at, --sw-w), lit by a class while the bar is in the window. */
+.board.sync-gate .brow:not(.bhead) > .bcell:nth-child(2):not(.span5)::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(7px + var(--sw-at) * (100% - 14px)); width: calc(var(--sw-w) * (100% - 14px)); box-sizing: border-box; border-left: 1px solid rgba(255, 216, 92, 0.6); border-right: 1px solid rgba(255, 216, 92, 0.6); pointer-events: none; }
+.board.sync-gate .brow:not(.bhead) > .bcell.span4:nth-child(2)::before { left: calc(7px + var(--sw-at) * (var(--ns) * 100% - 14px)); width: calc(var(--sw-w) * (var(--ns) * 100% - 14px)); }
+.board.sync-gate.sync-live { --band-line: var(--next); }
+html:not([data-sfx-floor]) .board.sync-gate.sync-live .brow:not(.bhead) > .bcell:nth-child(2):not(.span5):not(.span4) { background-size: 3px 100%; } /* (a floor's own playhead keeps its form; it turns gold) */
+html:not([data-sfx-floor]) .board.sync-gate.sync-live .brow:not(.bhead) > .bcell.span4:nth-child(2) { background-size: calc(var(--ns) * 100%) 100%, 3px 100%; }
+/* The Pulse (app.js arcMarks): under a quarter of your bar it breathes (opacity, 1.6 s, only then); near the kill the Now
+   band's playhead a step brighter and wider. */
+body.arc-low .hud-bar.mine .bigbar > span:first-child { animation: arc-breathe 1.6s ease-in-out infinite; }
+@keyframes arc-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.42; } }
+body.no-motion.arc-low .hud-bar.mine .bigbar > span:first-child { animation: none; opacity: 0.7; }
+body.arc-end .board { --band: rgba(240, 226, 182, 0.07); --band-edge: rgba(127, 209, 199, 0.6); }
+html:not([data-sfx-floor]) body.arc-end .board .brow:not(.bhead) > .bcell:nth-child(2):not(.span5):not(.span4) { background-size: 3px 100%; } /* (a floor's own playhead keeps its form) */
+html:not([data-sfx-floor]) body.arc-end .board .brow:not(.bhead) > .bcell.span4:nth-child(2) { background-size: calc(var(--ns) * 100%) 100%, 3px 100%; }
+/* The Back (app.js slideBar): bars slide past their value and settle (a transform from the bar's own write, in place of
+   the width transition); a number pops in past its size and settles (visible from its first frame); the spoils rows
+   settle with the same overshoot. */
+.bigbar > span, .part-bar > span:first-child { transform-origin: left center; }
+.bigbar span { transition: none; }
+.fx-float:not(.still):not(.home):not(.pop) { animation-name: fx-rise-back; }
+@keyframes fx-rise-back { 0% { opacity: 1; transform: translate(0, 2px) scale(0.5); animation-timing-function: cubic-bezier(.34, 1.8, .64, 1); } 22% { transform: translate(calc(var(--dx) * 0.5), -12px) scale(1); animation-timing-function: cubic-bezier(.3, 0, .7, 1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(0.95); } }
+.fx-float.home:not(.still) { animation-name: fx-home-back; }
+@keyframes fx-home-back { 0% { opacity: 1; transform: translateY(6px) scale(0.6); animation-timing-function: cubic-bezier(.34, 1.8, .64, 1); } 16% { transform: translateY(0) scale(1); } 72% { opacity: 1; transform: translateY(-6px); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 100% { opacity: 0; transform: translateY(-22px); } }
+.sp-xp, .sp-level, .sp-row { animation-name: sp-line-back; animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); animation-duration: 0.46s; }
+@keyframes sp-line-back { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+/* A phone's Weighted hit (app.js phoneHit): the flash by the hit's share, one fixed layer in the amber of what you use;
+   the number pops 1.3 to 2.1 by its share and a big one holds at its peak 70 to 160 ms before it rises. */
+.ph-flash { position: fixed; z-index: 49; pointer-events: none; background: rgb(255, 216, 92); mix-blend-mode: screen; opacity: 0; border-radius: 2px; }
+.fx-float.pop.ph-pop { animation-name: ph-rise; animation-timing-function: ease-out; }
+.fx-float.pop.ph-pop.ph-hold1 { animation-name: ph-rise-h1; animation-duration: 1.08s; }
+.fx-float.pop.ph-pop.ph-hold2 { animation-name: ph-rise-h2; animation-duration: 1.16s; }
+@keyframes ph-rise { 0% { opacity: 1; transform: translate(0, 0) scale(var(--pop, 1.7)); } 14% { transform: translate(calc(var(--dx) * 0.4), -8px) scale(0.92); } 24% { transform: translate(calc(var(--dx) * 0.5), -12px) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(0.95); } }
+@keyframes ph-rise-h1 { 0%, 7% { opacity: 1; transform: translate(0, 0) scale(var(--pop, 1.7)); } 20% { transform: translate(calc(var(--dx) * 0.4), -8px) scale(0.92); } 29% { transform: translate(calc(var(--dx) * 0.5), -12px) scale(1); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(0.95); } }
+@keyframes ph-rise-h2 { 0%, 14% { opacity: 1; transform: translate(0, 0) scale(var(--pop, 1.7)); } 26% { transform: translate(calc(var(--dx) * 0.4), -8px) scale(0.92); } 34% { transform: translate(calc(var(--dx) * 0.5), -12px) scale(1); } 74% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -44px) scale(0.95); } }

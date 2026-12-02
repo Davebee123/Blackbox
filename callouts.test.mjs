@@ -20,8 +20,7 @@ test('the words of a fight rise off what they name', () => {
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
   for (const home of ['pips', 'tag', 'chip', 'key', 'sync', 'bar', 'status']) assert.match(app, new RegExp(`home: '${home}'`), home);
   assert.doesNotMatch(app, /'\.hud-bar\.enemy', 'DECODED'/, 'DECODED no longer shares the virus\'s bar with BROKEN');
-  assert.match(app, /feel\.add\('break', '\.hud-bar\.enemy', 'BROKEN', at\)/, 'BROKEN keeps the virus\'s bar');
-  assert.match(app, /F\.isPhone\(\) \? \{ floatAt: \[`\$\{row\(e\.target\)\} \.bname`, row\(e\.target\)\], home: 'chip' \}/, "on a phone it rises off the part's row, clear of the one-line HUD");
+  assert.match(app, /floatAt: \[`\$\{row\(e\.target\)\} \.part-name`[^\]]*\], home: 'part' \}/, 'BROKEN rises off the part\'s name (the Slam)');
   const feel = readFileSync(new URL('./dist/feel.mjs', import.meta.url), 'utf8');
   assert.match(feel, /function floatHome/);
   const view = readFileSync(new URL('./dist/view.mjs', import.meta.url), 'utf8');
@@ -42,7 +41,7 @@ test('a broken part keeps its husk; the winning break takes the whole virus', as
   assert.ok(HUSK.to < HUSK.from && HUSK.to > 0, 'its bits settle dim, and stay');
   assert.ok(FINAL.spread < 1 && FINAL.push > 0, 'the whole virus goes a little faster, pushed out from the hit');
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
-  assert.match(app, /artHit\(e\.target, e === last \? 'win' : 'break'\)/);
+  assert.match(app, /artHit\(e\.target, e === last \? 'win' : 'break'[,)]/);
   assert.match(app, /art\.timeScale\(r\)/, 'on the slow motion\'s clock');
 });
 

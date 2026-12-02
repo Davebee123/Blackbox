@@ -205,7 +205,7 @@ test('the hit that wins the fight plays in slow motion: the last part broken bef
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
   assert.match(app, /const last = module === 'combat' \? winningBreak\(events\) : null;/);
   assert.match(app, /hitfx\.dissolve\(partRow\(e\.target\)\); if \(e === last\) slowmo\(\);/);
-  assert.match(app, /for \(const an of document\.getAnimations\(\)\) an\.playbackRate = r; abilityfx\.timeScale\(r\);/);
+  assert.match(app, /for \(const an of document\.getAnimations\(\)\) if \(an\.id !== 'actbreak'\) an\.playbackRate = r; \/\* \(an act break keeps its own clock\) \*\/ abilityfx\.timeScale\(r\);/);
   assert.match(app, /function slowmo\(\) \{\n  if \(!canMove\(\) \|\| fxLevel\(\) === 'minimal'\) return;/);
   assert.doesNotMatch(app, /finisher/i);
 });

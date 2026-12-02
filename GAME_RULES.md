@@ -559,7 +559,7 @@ meet often is decoded in about two fights, gives up its rule in about eight and 
 
 Each tier says so once, in the log and on the part's row (`callouts.mjs`): its name holds a beat where it stood (a breaking
 row keeps its place, dark, until the name goes) and a tag punches in on it: *DECODED* as its ? drops, *RULE*, which flies
-to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned; BROKEN keeps the virus's bar to itself.
+to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned; BROKEN rises off the part's name.
 A word in a fight rises off the thing it names (`feel.mjs` home): CRACKED and ◆ ABSORBED off the part's ◆, a mark off its
 tag, a tell's name and CALLED OFF off its chip, SYNCED off the Sync Window, OFFLINE off its key, EVADED off your bar; gear
 that fires lights its chip in place of a word. A fight's opening read waits for the boot: then the playhead sweeps the board once from
@@ -571,6 +571,31 @@ one part to another (a lock, a ward, a twin, a re-arm, a redeploy, a fallback, t
 tether in the board's gutter, glowing while it holds, grey while it's down, with a clock and the cycles left when it counts down;
 a Mutex's lock also sits on its partner's bar as an absorb segment, a Lockbox's ward as a cap line. Before the
 protector is decoded its node shows **?**.
+
+**Weight** (`feel10.test.mjs`). Your hit knocks the virus picture away from the board by its share of the part (5 to
+25 px, a crit 1.35 times, a phone's thumbnail 2 to 6 px) and it springs back; it holds its contact frame through the
+hit-stop and tears more rows for a bigger share (the *Recoil*). A damage number pops by the part's share: 45% or more
+drops onto the part and bounces before it rises, the hit that breaks a part prints at least 2.1, and a ◆ breaking or
+patched jellies the chits (the *Slam*). A blow on you reads by its share up to half your bar: its tear, its shake along
+the strike's line and its contact sound go up with its number, and 35% or more prints 2.3, shakes 1.5 times as far and
+holds 1.5 s (the *Heavy*). A shield's soak stops the lash short at a teal ring on your bar. On a phone your hit flashes the
+part's name line 0.14 to 0.56 bright for 260 to 680 ms by its share, the whole row from a third of the part, and a big
+number pops up to 2.1 and holds at its peak 70 to 160 ms (the *Weighted*).
+
+**Keys** (`keysfx.mjs`). A key sinks as your finger or number key goes down (an 8 ms buzz); its order leaving kicks it
+past its size and back (a heavy order bounces twice) with a teal outline rising off it, and a 12 ms buzz; a cooling key
+says nope, buzzes and shakes 4 px (the *Recoil*). A cooling key's shade drains with the playhead; a key back from its
+cooldown flashes and pops after the turn's last number, with the Glint 3 dB down (the *Charge*). The part you aim at
+pulls back in the picture and its camera steps 2 px toward the board as the order leaves (the *Flinch*); a phone's
+picked key is teal. The Sync Window stands down the board as two gold edges under the window's own in the Now
+header's bar, and inside them the playhead turns gold and 3 px wide (the *Gate*); the playhead runs where the bar runs.
+
+**Rhythm.** A told charge draws back into the picture a step each turn from IN 3 to NOW, further the bigger its price;
+on its NOW turn the tell's race (the Carrier) runs 1.5 s from a second after the turn, with the prewarn, and your next
+order cuts it (the *Draw back*). Under a quarter of your bar it breathes; near the kill (a third of the virus left, or
+its last part) the Now band's playhead steps brighter and wider (the *Pulse*). Bars slide a touch past their new value
+and settle back, numbers pop in past their size, and the chips and the spoils rows settle the same way (the *Back*);
+a bar's figure is always its value.
 
 ### The Codex tab
 
@@ -685,9 +710,11 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
   cycle.
 - **The ♛** carries the boss's signature and its own rule. Its ticks are a part's (50% and 25%), like every other
   part's: it interrupts, and crossing it starts no act. No order is forced, and no order is punished.
-- **The act break** (actbreak.mjs). The board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4
-  seconds, and the boss's emote (its phase's `emote`) types out under its bar. Then the parts come back, top to
-  bottom, each fading in from a blur as its bar fills. The fight's clock holds for all of it. Its sound is the
+- **The act break** (actbreak.mjs). The act's last break quakes the picture 28 px in slow motion and the act's
+  segment thumps and flashes as it goes dark; the boss's figure and bar hold at 0 through the breath (*Act goes dark*).
+  Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds, and the boss's emote (its
+  phase's `emote`) types out under its bar; the parts come back with it, top to bottom, each fading in from a blur as its
+  bar fills, the boss's bar and figure filling with them. The fight's clock holds for all of it. Its sound is the
   *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
 - **The entrance** (the *Act 1*). A boss comes in on the boot with the *Toll* in the channel's place (the boot's cut, the
@@ -1006,7 +1033,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card waits for the last part to finish dissolving. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **Progress** counts rooms cleared at least once and never goes down: **Rooms n/N** on the strip and the map card. At
   all of them the server is **Mapped**: an item two levels over it and one lump of XP (5 kills plus half of each fight

@@ -847,6 +847,8 @@ export const CUES = {
   ack: palette('ack'), news: palette('news'), pack: palette('pack'), opening: palette('opening'), bonus: palette('bonus'),
   mend: palette('mend'), fresh: palette('fresh'), earned: palette('earned'),
   'news-quiet': palette('news', -4), // News a step quieter, for what comes often (an offer)
+  'opening-mid': palette('opening', -3), // Glint 3 dB down: a key back from its cooldown (the Charge)
+  'nope-firm'(P, t) { P.voice('nope', t, {}, -5); }, // a press that can't act (keysfx.mjs)
   // Pack in the daemon's voice (a daemon caught): Slot's drawer without its grace notes, then the daemon's chirp.
   'pack-violet'(P, t) { const l = -4.9; P.take(slotBody, t, {}, { ...PALETTE.pack.space, level: l }); P.voice('daemon', t + 0.045, {}, l - 9); },
   // A drop by rarity (opts.rarity). t is its landing: the swell of a rare one starts before it.

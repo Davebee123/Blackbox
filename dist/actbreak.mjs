@@ -9,7 +9,13 @@
 // sampled once into keyframes, every one on the same clock (`clock`: the time since play, so a node a redraw replaces
 // picks up where it was). The blur is a blurred copy cross-faded by opacity, the glow and the red a layer's opacity.
 export const ACT_BREAK = { gap: 1700, hold: 4200, fade: 700, emote: 1800, type: 30, bits: 34, row: 140, fill: 650 }; // row, fill: act bars' refill (each part's start after the last, its fill)
+// Act goes dark (round 10): the act's last break quakes the picture 28 px for 600 ms in slow motion, the act's segment
+// thumps and flashes as it goes dark, and the parts come back with the Strip (from its 120 ms), the boss's bar filling
+// with them over four rows' time; its figure reads 0 through the breath, then the fill.
+export const ACT_END = { quake: 28, quakeMs: 600, from: 120, len: ACT_BREAK.row * 4 + ACT_BREAK.fill, flare: 320 };
 export const actBreakMs = (act) => ACT_BREAK.gap + ACT_BREAK.hold + (act?.refill ? ACT_BREAK.row * 4 + ACT_BREAK.fill : ACT_BREAK.fade); // the clock holds for it (a refill: about four rows)
+// The boss's figure as its bar fills: 0 through the breath, then the fill (t: the strip's time, ms; max: the act's whole).
+export const figureAt = (t, max) => Math.round(max * ease((t - ACT_END.from) / ACT_END.len));
 
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const bump = (t, len) => (t < 0 || t > len ? 0 : Math.sin((t / len) * Math.PI));
@@ -138,14 +144,24 @@ export function createActBreak({ motion, say = () => {} }) {
     }
     return refill(act, t, moving) || t < hold + Math.max(fade, ACT_BREAK.emote);
   }
-  let thumped = new WeakSet(), filled = new Map();
+  let thumped = new WeakSet(), filled = new Map(), holding = null; // holding: 'primed' (its batch is in) or 'live' (playing), until the bar is full
+  // The boss's figure, held: write it (only when it changes), and its segment at 0 until the fill takes it.
+  function holdHud(t) {
+    const num = document.querySelector('#hud .hud-bar.enemy .bar-top > span:last-child');
+    if (!num) return;
+    const max = +(num.querySelector('small')?.textContent || '').replace(/\D/g, '') || 0, html = `${figureAt(t, max)}<small>/${max}</small>`;
+    if (num.innerHTML !== html) num.innerHTML = html;
+    const seg = [...document.querySelectorAll('#hud .act-segs > .bigbar')].find((el) => !el.classList.contains('act-done') && !el.classList.contains('act-wait'))?.querySelector('span');
+    if (seg && !filled.has(seg)) { seg.style.transformOrigin = 'left'; seg.style.transform = `scaleX(${ease((t - ACT_END.from) / ACT_END.len).toFixed(3)})`; } // (Motion off: the fill in steps; on, its animation takes it)
+  }
   // Act bars (acts.mjs): the board's parts come back. Until the strip fades their rows wait dark and blurred; then, top to
   // bottom, each fades in from the blur and its bar fills, the boss's bar with them. The blur is a copy of the row's
   // cells (.ab-ghost, blurred once), fading out as the row's own cells fade in. True while it runs.
   function refill(act, t, moving) {
     if (!act.refill) return false;
     const rows = [...document.querySelectorAll('#board .brow.bpart')], hud = document.querySelector('.hud-bar.enemy .act-segs');
-    const from = ACT_BREAK.hold - 150, end = from + ACT_BREAK.row * rows.length + ACT_BREAK.fill, len = ACT_BREAK.fill;
+    const from = ACT_END.from, end = from + Math.max(ACT_END.len, ACT_BREAK.row * rows.length + ACT_BREAK.fill), len = ACT_BREAK.fill;
+    if (t !== Infinity && t < end) holdHud(t); else if (holding) { holding = null; clear(); }
     if (!moving || t === Infinity || t >= end) { clear(); return false; }
     const curve = (fn) => steps(len).map((ms) => ({ offset: ms / len, ...fn(ease(ms / len)) }));
     rows.forEach((row, i) => {
@@ -182,14 +198,15 @@ export function createActBreak({ motion, say = () => {} }) {
     });
     const seg = hud && [...hud.children].find((el) => !el.classList.contains('act-done') && !el.classList.contains('act-wait'))?.querySelector('span');
     if (seg && !filled.has(seg)) {
-      seg.style.transformOrigin = 'left';
-      filled.set(seg, { anims: [drive(seg, steps(end - from).map((ms) => ({ offset: ms / (end - from), transform: `scaleX(${ease(ms / (end - from)).toFixed(3)})` })), from, end - from)] });
+      seg.style.transformOrigin = 'left'; seg.style.transform = '';
+      filled.set(seg, { anims: [drive(seg, steps(ACT_END.len).map((ms) => ({ offset: ms / ACT_END.len, transform: `scaleX(${ease(ms / ACT_END.len).toFixed(3)})` })), from, ACT_END.len)] });
     }
     return true;
   }
   function clear() {
     for (const [el, { parts, anims, fill }] of filled) { anims.forEach((a) => a.cancel()); parts?.forEach((n) => n.remove()); el.classList.remove('ab-in'); if (fill) fill.style.transformOrigin = ''; }
     filled = new Map();
+    if (!holding) for (const seg of document.querySelectorAll('#hud .act-segs > .bigbar > span')) if (seg.style.transform) seg.style.transform = '';
   }
   // act: the phase event's act ({ n, of, name, emote, part, at }), boss: its name.
   function play(act, boss) {
@@ -199,6 +216,7 @@ export function createActBreak({ motion, say = () => {} }) {
     clear();
     thumped = new WeakSet();
     t0 = performance.now() + ACT_BREAK.gap;
+    holding = act.refill ? 'live' : null;
     if (moving && act.part && act.at != null) burst(act);
     let droning = false;
     const step = () => {
@@ -211,5 +229,26 @@ export function createActBreak({ motion, say = () => {} }) {
     };
     requestAnimationFrame(step);
   }
-  return { play };
+  // A batch that ends an act: its figure and its segment hold at 0 from now, before the act break's beat comes.
+  function prime() { holding = 'primed'; holdHud(-1); }
+  // A render wrote the HUD afresh mid-hold: the held figure goes back before it paints.
+  function rehold() { if (holding) holdHud(holding === 'primed' ? -1 : performance.now() - t0); }
+  // The act's segment, just gone dark: it thumps and flashes (opacity and scaleY).
+  function flare() {
+    const done = [...document.querySelectorAll('#hud .act-segs > .bigbar.act-done')].at(-1);
+    if (!done || !motion()) return;
+    const keys = steps(ACT_END.flare, 20).map((ms) => ({ offset: ms / ACT_END.flare, transform: `scaleY(${(1 + 0.6 * bump(ms, ACT_END.flare)).toFixed(3)})` }));
+    try { done.animate(keys, { duration: ACT_END.flare }); } catch { /* none */ }
+    const host = done.offsetParent;
+    if (!host) return;
+    const lit = document.createElement('i');
+    lit.className = 'act-thump';
+    Object.assign(lit.style, { left: `${done.offsetLeft}px`, top: `${done.offsetTop}px`, width: `${done.offsetWidth}px`, height: `${done.offsetHeight}px` });
+    host.appendChild(lit);
+    try {
+      lit.animate(keys, { duration: ACT_END.flare });
+      lit.animate(steps(ACT_END.flare, 20).map((ms) => ({ offset: ms / ACT_END.flare, opacity: bump(ms, ACT_END.flare) })), { duration: ACT_END.flare }).finished.then(() => lit.remove(), () => lit.remove());
+    } catch { lit.remove(); }
+  }
+  return { play, prime, rehold, flare };
 }

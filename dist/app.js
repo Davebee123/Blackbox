@@ -10,6 +10,7 @@ import { SHAPES, render as ascii3d } from './ascii3d.mjs';
 import { glyphMotion } from './protocol-glyphs.mjs';
 import { glyph } from './glyphs.mjs';
 import { createArt } from './virus-art.mjs';
+import { createKeysFx, HEAVY, READY, bandAt } from './keysfx.mjs';
 import { createStage } from './stage.mjs';
 import * as BFX from './boardfx.mjs';
 import { codexPageMarkup, codexEntry } from './codex-view.mjs';
@@ -18,7 +19,7 @@ import { createFeel } from './feel.mjs';
 import { DROP, dropRarity, TELL_KINDS, RESOLVE } from './cues.mjs';
 import { tellIntents } from './tells.mjs';
 import { restartClass } from './restart.mjs';
-import { createActBreak, actBreakMs, ACT_BREAK } from './actbreak.mjs';
+import { createActBreak, actBreakMs, ACT_BREAK, ACT_END } from './actbreak.mjs';
 import { actsOf, actInfo } from './acts.mjs';
 import { placeOf, familyCues, runFloor } from './places.mjs';
 import { THIN } from './fightmusic.mjs';
@@ -52,7 +53,7 @@ import { plan as dmgPlan, queueAfter, absorbOf, armorFloat, missFloat } from './
 import { warmLostMarkup, keptMarkup, foldMarkup, reconnectTip } from './recap.mjs';
 import { WARM, warmOf, heldOf } from './visit.mjs';
 import { researchRows } from './research.mjs';
-import { createLash, shakeOf, SHAKE } from './lash.mjs';
+import { createLash, shakeOf, SHAKE, hurtPower } from './lash.mjs';
 import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN } from './chipfx.mjs';
 import { ATTACKS, OWN_PLAN } from './virussound.mjs';
 import { voices as voicesOf, todayOf } from './virusvoice.mjs';
@@ -145,7 +146,8 @@ let selected = null;
 let mapSel = 'server';
 let nag = {}; // when the pager last shook for an alert, and the breach last pinged
 let wasCooling = new Set(); // abilities on cooldown at the last render (the tray flashes the ones that come back)
-const readyAt = new Map(); // when each came back (performance.now()): its flash, kept through a redraw
+const readyAt = new Map(); // when each one's flash plays (performance.now()), kept through a redraw
+let readyVoiced = -1e9; // when the last key back's Glint was set to play: one a turn
 let mapView = 'mine'; // the Map: 'mine' (your network) or 'consortium' (the merged servers)
 let mailSel = null; // the open item on the Mail page: 'l<id>' a letter, 'j<id>' a contract
 let logJr = { writer: null, read: null }; // the Ledger's Journals entry: the writer open, the entry being read (journals-view.mjs)
@@ -484,7 +486,7 @@ function abilitySound(c, p, land) {
   const shift = p ? land - p.impact : land, cut = Math.min(0, shift); // when its effect starts; cut: already under way
   const plan = p ? { travel: Math.max(0, p.travel + cut), hold: p.hold, impact: Math.max(0, p.impact + cut), stop: p.stop } : null;
   if (feel.ability(c.key, plan, { result: c.result, power: c.power, tier: afxTier(c.e, c.e.ability), gain: c.e.who ? CREW_GAIN : 1 }, Math.max(0, shift))) return;
-  feel.say(c.result === 'miss' ? 'miss' : c.result === 'chit' ? 'chit' : c.result === 'crit' ? 'crit' : c.mine.length ? 'hit' : c.R.on === 'you' ? 'buff' : 'mark', { amount: c.mine.reduce((n, x) => n + (x.amount || 0), 0) || 12 }, land);
+  feel.say(c.result === 'miss' ? 'miss' : c.result === 'chit' ? 'chit' : c.result === 'crit' ? 'crit' : c.mine.length ? 'hit' : c.R.on === 'you' ? 'buff' : 'mark', { amount: c.mine.reduce((n, x) => n + (x.amount || 0), 0) || 12, share: c.power }, land);
 }
 const CREW_GAIN = 0.5, CREW_VOICES = 2, SAME_BEAT = 120; // a crewmate's: half as loud, two a batch, none on your beat (ms)
 // The commands in a batch that play their own sound, and the events those speak for (their voices stay quiet). Yours
@@ -525,7 +527,7 @@ function strikes(events, delayOf = () => 0) {
     if (tgt) taken.set((e.who || 'you') + '>' + tgt, strike);
     pendingStrikes.push(() => {
       const row = afxRow(c);
-      const played = abilityfx.play(key, row, { power: c.power, crit: result === 'crit', result, results: c.results, brokeOn: c.brokeOn, marks, broke: c.broke, kind: e.who ? 'crew' : 'you', origin: c.origin, ability: e.ability, who: e.who || null, landIn: land, tier: afxTier(e, e.ability), onImpact: row ? () => hitfx.jolt(row, result) : null });
+      const played = abilityfx.play(key, row, { power: c.power, crit: result === 'crit', result, results: c.results, brokeOn: c.brokeOn, marks, broke: c.broke, kind: e.who ? 'crew' : 'you', origin: c.origin, ability: e.ability, who: e.who || null, landIn: land, tier: afxTier(e, e.ability), onImpact: row ? () => { hitfx.jolt(row, result); if (!e.who && tgt && (result === 'hit' || result === 'crit')) art.hit(tgt, result, { share: c.power, stop: played?.stop || 0, contact: true }); } : null }); // the picture's Recoil on contact
       if (!played && strike) later(land, strike); // no room for it: the strike, on the number's beat
       if (c.sounds) abilitySound(c, played || null, land);
     });
@@ -554,6 +556,7 @@ const DISSOLVE_MS = 1000; // a broken part's last moment on the board
 let dyingUntil = 0;
 const SLOW_LOST = 350; // about what slowmo (abilityfx.mjs SLOW) adds to the dissolve under it
 function whenStill(fn) { const left = dyingUntil - Date.now(); if (left > 0) setTimeout(() => whenStill(fn), left + 100); else fn(); }
+const cutTo = (fn, cut) => (cut ? fn() : whenStill(fn)); // cut: the winning break's spoils don't wait for the dissolve
 
 // The floor's stage in the render (stage.mjs): the fight's floor, as its palette is up (screenFx sets stageFloor).
 let stageFloor = null;
@@ -643,6 +646,8 @@ function flash(text) {
   flash.t = setTimeout(() => (el.textContent = ''), 1600);
 }
 const feel = createFeel({ settings: () => campaign.settings, reducedMotion: () => !campaign.settings.motion || reducedMotion.matches, queued: () => wakeTick() });
+// The keys' answer (keysfx.mjs, the *Recoil* and the *Charge*): a press, the order leaving, a nope, the drain.
+const kfx = createKeysFx({ canMove: () => canMove(), effects: () => fxLevel() !== 'minimal', buzz: (kind, p) => feel.buzz(kind, p), say: (name) => feel.say(name), fighting: () => module === 'combat' && active(campaign) });
 // A boss's act break (actbreak.mjs): the fight's clock holds while it plays (frame: actHold).
 let actHold = 0;
 const actBreak = createActBreak({ motion: () => canMove(), say: (name, detail) => feel.say(name, detail) });
@@ -957,19 +962,62 @@ function lashAt(e, mode, frac = 0, heavy = false) {
 }
 // An attack that hurts you shakes the picture's frame as its number lands (lash.mjs shakeOf): harder for a bigger hit, a
 // crit or a charge; half on Screen effects subtle and medium, none off or with Motion off. The board, the HUD and the
-// tray you read from stay still.
-function shake(power, heavy) {
+// tray you read from stay still. aim (the Heavy): every swing runs along the strike's line, from the part toward your
+// bar, a little off it; more: a blow of 35% or more shakes 1.5 times as far and longer.
+function shake(power, heavy, aim = null, more = 1) {
   const lvl = fxLevel(), app = document.querySelector('#combat-view .virus-stage');
   if (!app?.animate || lvl === 'minimal' || !canMove()) return;
-  const { px, ms } = shakeOf({ power, heavy, full: lvl === 'full' });
-  try { app.animate([{ transform: 'none' }, ...SHAKE.map((f, i) => ({ transform: `translate(${(f * px).toFixed(1)}px, ${((i % 2 ? 0.5 : -0.6) * f * px).toFixed(1)}px)` })), { transform: 'none' }], { duration: ms, easing: 'ease-out' }); } catch { /* no shake */ }
+  let { px, ms } = shakeOf({ power, heavy, full: lvl === 'full' });
+  px *= more; ms = Math.round(ms * (more > 1 ? 1 + (more - 1) * 0.8 : 1));
+  const at = (f, i) => (aim ? `translate(${(f * px * aim.x + (i % 2 ? 0.15 : -0.15) * f * px * -aim.y).toFixed(1)}px, ${(f * px * aim.y + (i % 2 ? 0.15 : -0.15) * f * px * aim.x).toFixed(1)}px)` : `translate(${(f * px).toFixed(1)}px, ${((i % 2 ? 0.5 : -0.6) * f * px).toFixed(1)}px)`);
+  try { app.animate([{ transform: 'none' }, ...SHAKE.map((f, i) => ({ transform: at(f, i) })), { transform: 'none' }], { duration: ms, easing: 'ease-out' }); } catch { /* no shake */ }
+}
+// The strike's line: a unit vector from the part (on the picture, else its row) toward your bar.
+function aimOf(id) {
+  const a = lashFrom(id), b = document.querySelector(BAR)?.getBoundingClientRect();
+  if (!a || !b?.width) return null;
+  const dx = b.left + b.width / 2 - a.x, dy = b.top + b.height / 2 - a.y, n = Math.hypot(dx, dy) || 1;
+  return { x: dx / n, y: dy / n };
+}
+// A part's ◆ wobble once when one breaks (out fast, elastic back) and a patched ◆ pops in with a back ease: the Slam's
+// jelly, 1.6 times as hard as the plain wobble.
+function jelly(id, how) {
+  const el = document.querySelector(`${row(id)} .chits`);
+  if (!el?.animate || !canMove() || fxLevel() === 'minimal') return;
+  const k = 1.6;
+  const frames = how === 'patch'
+    ? [{ transform: `scale(${1 - 0.3 * k})`, easing: 'cubic-bezier(.34,1.8,.5,1)' }, { transform: 'scale(1)' }]
+    : [{ transform: 'none', easing: 'ease-out' }, { transform: `scale(${1 + 0.22 * k}, ${1 - 0.2 * k})`, offset: 0.08, easing: 'linear' }, { transform: `scale(${1 - 0.12 * k}, ${1 + 0.12 * k})`, offset: 0.25 }, { transform: `scale(${1 + 0.06 * k}, ${1 - 0.06 * k})`, offset: 0.45 }, { transform: `scale(${1 - 0.025 * k}, ${1 + 0.025 * k})`, offset: 0.68 }, { transform: 'none' }];
+  el.style.transformOrigin = 'left center';
+  try { el.animate(frames, { duration: how === 'patch' ? 380 : 650 }); } catch { /* no wobble */ }
+}
+// A phone's hit (the Weighted): the part's name line flashes 0.14 to 0.56 bright for 260 to 680 ms by the hit's share k
+// (a crit a quarter more); a third of the part or more flashes the whole row. One fixed layer, opacity only.
+function phoneHit(sel, k) {
+  const rowEl = document.querySelector(sel);
+  if (!rowEl) return;
+  const el = k >= 0.35 ? rowEl : rowEl.querySelector('.part-top') || rowEl, r = el.getBoundingClientRect();
+  const f = document.createElement('i');
+  f.className = 'ph-flash';
+  Object.assign(f.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  document.body.appendChild(f);
+  const peak = 0.14 + 0.42 * k;
+  try { f.animate([{ opacity: peak }, { opacity: peak * 0.55, offset: 0.25 }, { opacity: 0 }], { duration: 260 + 420 * k, easing: 'ease-out' }).finished.then(() => f.remove(), () => f.remove()); } catch { f.remove(); }
+}
+// A soak: the lash stops short at a small teal ring on your bar (transform and opacity only).
+function soakRing(pt) {
+  if (!pt || !canMove()) return;
+  const r = document.createElement('i');
+  r.className = 'fx-soak';
+  r.style.left = pt.x + 'px'; r.style.top = pt.y + 'px';
+  document.body.appendChild(r); setTimeout(() => r.remove(), 600);
 }
 // The hit that wins the fight plays in slow motion (abilityfx.mjs slowAt): everything animating, and the effects' light,
 // drops to a quarter speed and eases back to full in about half a second.
 function slowmo() {
   if (!canMove() || fxLevel() === 'minimal') return;
   const t0 = performance.now();
-  const tick = () => { const t = performance.now() - t0, r = slowAt(t); for (const an of document.getAnimations()) an.playbackRate = r; abilityfx.timeScale(r); art.timeScale(r); if (t < SLOW.dur) requestAnimationFrame(tick); };
+  const tick = () => { const t = performance.now() - t0, r = slowAt(t); for (const an of document.getAnimations()) if (an.id !== 'actbreak') an.playbackRate = r; /* (an act break keeps its own clock) */ abilityfx.timeScale(r); art.timeScale(r); if (t < SLOW.dur) requestAnimationFrame(tick); };
   tick();
 }
 const LASH_TRAVEL = OWN_PLAN.lash.impact; // ms: a hit's number shows as the lash lands, not as it leaves the part
@@ -1002,11 +1050,19 @@ function takeStrike(src) {
 }
 // Its sound, starting in startIn ms (drawn: its strike or the lash flies; else contact and tail). With none to play
 // (the samples aren't in, the voices are capped): today's voice, on its number.
-function attackSound(x, drawn, startIn) {
+function attackSound(x, drawn, startIn, now = false) {
   x.played = true;
   if (!x.sounds || feel.attack(x.key, x.plan, { result: x.result, power: x.power, gain: x.gain }, drawn, Math.max(0, startIn))) return;
-  feel.say(todayOf(x.e, x), { frac: (x.e.amount || 0) / (defender(campaign).max || 100) }, x.land);
+  feel.say(todayOf(x.e, x), { frac: (x.e.amount || 0) / (defender(campaign).max || 100) }, now ? 0 : x.land);
 }
+// A hit on you lands as one blow: its attack's contact sound goes up with its number, the tear and the shake (the
+// number's onShow, below). Its flight is drawn as ever, silent.
+function blowSound(x) {
+  x.played = true;
+  if (x.e._blown) attackSound(x, false, 0, true);
+  else x.e._blowSnd = () => attackSound(x, false, 0, true);
+}
+const oneBeat = (x) => x.e.type === 'server-hit' && !x.e.who;
 // The frame's numbers are let go: the strikes held for theirs start counting, and what no chip took plays on its beat.
 function attackGo() {
   for (const go of attackHeld.splice(0)) go();
@@ -1016,10 +1072,11 @@ function attackGo() {
     if (x.mode === 'chip' && x.chip && !x.taken) { // the board hasn't turned: its chip strikes from where it stands
       const b = x.chip, wait = Math.max(0, x.land - x.plan.impact), replicate = /\breplicate\b/.test(b.cls), stays = !!$('board')?.querySelector(`[data-k="${CSS.escape(b.k)}"]`);
       const hold = stays ? null : ghostOf(b); // (the board dropped it already: it holds as a ghost)
-      attackSound(x, true, wait);
+      if (oneBeat(x)) blowSound(x); else attackSound(x, true, wait);
       later(wait, () => { hold?.remove(); spend(b.k); fireNow(b, true, replicate, replicate ? x.e.target : null); });
       continue;
     }
+    if (oneBeat(x)) { blowSound(x); continue; }
     const flies = x.mode === 'lash' || (x.mode === 'beat' && x.kind === 'other' && !!OWN_PLAN[x.key] && x.land >= x.plan.impact); // the lash; a patch, a seal or a cast with room for its wind-up
     attackSound(x, flies, flies ? x.land - x.plan.impact : x.land);
   }
@@ -1080,10 +1137,20 @@ const isOrder = (text) => !/^(cancel|pause|resume|speed |jack out)/.test(text) &
 // number lands. held: part id → the HP shown now; every render re-applies it until the batch has played out.
 const held = new Map();
 let heldMine = null, mineLeft = 0; // your Integrity shown while hits on you play out (their beats), else null: the real figure
+// The Back: a bar slides to its new value a touch past it and settles back (transform only, from the bar's own write);
+// its figure is exact the whole time.
+const BACK = { ms: 420, easing: 'cubic-bezier(.34,1.56,.64,1)', chip: 'cubic-bezier(.34,1.45,.64,1)', chipMs: 460 };
+function slideBar(el, pct) {
+  const was = parseFloat(el.style.width), w = `${pct}%`;
+  if (el.style.width === w) return;
+  el.style.width = w;
+  if (!(was >= 0) || Math.abs(was - pct) < 0.3 || pct <= 0.5 || !canMove() || !el.animate) return;
+  try { el.animate([{ transform: `scaleX(${(was / pct).toFixed(4)})` }, { transform: 'none' }], { duration: BACK.ms, easing: BACK.easing }); } catch { /* none */ }
+}
 function applyMine(hp) {
   const d = defender(campaign), max = d.max || 1;
   const bar = document.querySelector(BAR + ' > span'), num = document.querySelector(MINE + ' .bar-top > span');
-  if (bar) bar.style.width = `${Math.max(0, Math.min(100, (hp / max) * 100))}%`;
+  if (bar) slideBar(bar, Math.max(0, Math.min(100, (hp / max) * 100)));
   if (num) num.innerHTML = `${hp}<small>/${d.max}</small>`;
   const top = campaign.run ? campaign.run.max : maxSignal(campaign); // the top bar's readout (renderMeters)
   $('integrity-fill').style.height = (top ? Math.max(0, Math.min(100, (hp / top) * 100)) : 0) + '%';
@@ -1098,14 +1165,15 @@ function applyHeld() {
     if (!row) continue;
     const hp = held.has(p.id) ? held.get(p.id) : p.integrity;
     const bar = row.querySelector('.part-bar > span'), txt = row.querySelector('.part-hp');
-    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (hp / (p.max || 1)) * 100))}%`;
+    if (bar) slideBar(bar, Math.max(0, Math.min(100, (hp / (p.max || 1)) * 100)));
     if (txt) txt.textContent = `${hp}/${p.max}`;
   }
   // The virus's total in the HUD follows its parts.
   const now = parts.reduce((n, p) => n + (held.has(p.id) ? held.get(p.id) : p.integrity), 0), max = parts.reduce((n, p) => n + p.max, 0) || 1;
   const big = document.querySelector('#hud .hud-bar.enemy .bigbar > span'), num = document.querySelector('#hud .hud-bar.enemy .bar-top > span:last-child');
-  if (big) big.style.width = `${Math.max(0, Math.min(100, (now / max) * 100))}%`;
+  if (big) slideBar(big, Math.max(0, Math.min(100, (now / max) * 100)));
   if (num) num.innerHTML = `${now}<small>/${max}</small>`;
+  actBreak.rehold(); // (an act's end holds the boss's figure)
 }
 // Hold the bars of every part this batch damages at their HP before it, then step each one at its hit's beat.
 // What takes your Integrity, each with its number on your bar (react): a hit, a Scramble, encryption eating you.
@@ -1635,6 +1703,11 @@ function react(events) {
   if (TM.due()) tmSend();
   const won = events.find((e) => e.type === 'victory');
   const last = module === 'combat' ? winningBreak(events) : null; // the break that wins the fight: slow motion
+  // The break that ends a boss's act (Act goes dark): a 28 px quake in slow motion, its segment going dark; the figure
+  // and the bar hold at 0 from this batch until they fill with the parts.
+  const actEnd = module === 'combat' && events.some((x) => x.type === 'phase' && x.act?.refill && !x.enrage) ? events.filter((x) => x.type === 'broken').at(-1) || null : null;
+  if (actEnd) actBreak.prime();
+  if (last) feel.wordless(true); // Cut to spoils: numbers and BROKEN only
   const bossFall = !!(won && last && BOSSES[campaign.encounter?.virus?.boss] && !last.who); // a boss going down: Resolve and the Blackout
   // The wall stopping a weak invasion is quiet: a log line and a pager entry, no sound or float (invasion.mjs).
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
@@ -1657,8 +1730,8 @@ function react(events) {
   // The fight's end (the board folds away, the spoils card) waits for the batch's last number: a burn tick that wins
   // lands first.
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
-  if (won) { const batch = wonBatch; setTimeout(() => whenStill(() => { if (ended) { if (!bossFall || F.isPhone()) document.body.classList.add('fight-over'); if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }), bossFall ? Math.max(delay(won), delay(last) + blackoutMs()) : Math.max(delay(won), split.total) + 900); }
-  const artHit = (id, kind) => feel.add(() => art.hit(id, kind)); // the render reacts on the event's beat
+  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) document.body.classList.add('fight-over'); if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs()) : Math.max(delay(won), split.total) + SLOW.dur); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
+  const artHit = (id, kind, o) => feel.add(() => art.hit(id, kind, o)); // the render reacts on the event's beat
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
   const voiced = strikes(events, delay); // the events an ability's own sound speaks for
@@ -1699,14 +1772,19 @@ function react(events) {
     switch (e.type) {
       case 'damage': {
         const lvl = fxLevel(), full = lvl === 'full', mate = !!e.who;
-        artHit(e.target, e.crit ? 'crit' : 'hit');
         const pm = part(campaign, e.target)?.max || 50, big = Math.min(1, e.amount / pm);
-        const size = (1 + big * 0.9 + (e.crit ? 0.35 : 0)) * (mate ? 0.8 : 1);
+        artHit(e.target, e.crit ? 'crit' : 'hit', { share: big }); // the Recoil (played on contact when your effect makes one)
+        // The Slam: the hit that breaks a part prints at least 2.1 (it often deals less than the overkill beside it).
+        const breaking = !mate && events.some((x) => x.type === 'broken' && x.target === e.target && x.id > e.id && !events.some((y) => y.type === 'damage' && y.target === e.target && y.id > e.id && y.id < x.id));
+        let size = (1 + big * 0.9 + (e.crit ? 0.35 : 0)) * (mate ? 0.8 : 1);
+        if (breaking) size = Math.max(size, 2.1);
         // On the part itself: calm flashes its name line; full, its whole cell (with the strike). The number rises off
         // it, with its source's icon (a burn's flame, a helper's, Spike's, a crit's star).
         const at = full ? `${row(e.target)} > .bcell:first-child` : `${row(e.target)} .part-top`;
-        const look = { amount: e.amount, size, noFlash: lvl === 'minimal' || (mate && !full), quiet: mate && !full, floatAt: `${row(e.target)} > .bcell:first-child`, src, stack };
+        const ph = F.isPhone() && !mate; // a phone's Weighted hit: its own flash by the share (phoneHit), its number held on a big one
+        const look = { amount: e.amount, size, noFlash: lvl === 'minimal' || (mate && !full) || ph, quiet: mate && !full, floatAt: `${row(e.target)} > .bcell:first-child`, src, stack, share: breaking ? Math.max(big, 0.8) : big, pop: !mate, phone: ph }; // share: its pop and its voice by the part's share
         feel.add(e.crit ? 'crit' : 'hit', at, f?.text || `−${e.amount}`, look);
+        if (ph && lvl !== 'minimal') feel.add(() => phoneHit(row(e.target), Math.min(1, big + (e.crit ? 0.25 : 0))));
         // A Mutex's lock took some of it (combat.mjs hit: e.shield): the lock's number beside what got through (all of
         // it: the number above is the lock's), and the slice it lost drains off its bar, or the segment shatters.
         const ab = e.shield && e.amount ? absorbOf(e, { partName: (id) => part(campaign, id)?.name }) : null;
@@ -1716,7 +1794,6 @@ function react(events) {
           feel.add(() => juice.lockDrain(e.target, a, Math.min(1, a + e.shield / pm2), e.shield >= e.lockWas));
         }
         if (fx && full) feel.add(() => { juice.punch(0.4 + big + (e.crit ? 0.6 : 0)); juice.sparks(e.target, e.crit ? 10 : 4 + Math.round(big * 6), e.crit ? 'crit' : ''); });
-        else if (fx && lvl === 'calm' && e.crit && !mate) feel.add(() => juice.punch(0.6 + big));
         if (!mate && e.crit) feel.add(() => sfx.crit()); // a crit tears across the virus picture (screenfx.mjs); nothing shakes
         if (!mate) { sideFx('.brow.byou', row(e.target), 'you'); holdYou(); }
         break;
@@ -1729,27 +1806,32 @@ function react(events) {
         // A research tier on it (callouts.mjs): its row keeps its place, dark, until its held name has gone (view.mjs
         // _heldUntil), so nothing moves up under the name.
         if (bp && canMove() && events.some((x) => x.target === e.target && researchTag(x))) Object.defineProperty(bp, '_heldUntil', { value: Date.now() + wait + RT.tag + RT.holdGone, writable: true, configurable: true, enumerable: false });
-        if (bp && canMove()) { Object.defineProperty(bp, '_dyingUntil', { value: Date.now() + wait + DISSOLVE_MS, writable: true, configurable: true, enumerable: false }); dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); setTimeout(() => { markDirty(); }, Math.max(wait + DISSOLVE_MS, (bp._heldUntil || 0) - Date.now()) + 50); pendingStrikes.push(() => later(wait, () => { bp._dyingUntil = Date.now() + DISSOLVE_MS; dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); markDirty(); hitfx.dissolve(partRow(e.target)); if (e === last) slowmo(); setTimeout(() => { markDirty(); }, DISSOLVE_MS + 50); })); }
+        if (bp && canMove()) { Object.defineProperty(bp, '_dyingUntil', { value: Date.now() + wait + DISSOLVE_MS, writable: true, configurable: true, enumerable: false }); dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); setTimeout(() => { markDirty(); }, Math.max(wait + DISSOLVE_MS, (bp._heldUntil || 0) - Date.now()) + 50); pendingStrikes.push(() => later(wait, () => { bp._dyingUntil = Date.now() + DISSOLVE_MS; dyingUntil = Math.max(dyingUntil, bp._dyingUntil + (e === last ? SLOW_LOST : 0)); markDirty(); hitfx.dissolve(partRow(e.target)); if (e === last) slowmo(); else if (e === actEnd) { slowmo(); actBreak.flare(); } setTimeout(() => { markDirty(); }, DISSOLVE_MS + 50); })); }
         if (e === last) pendingStrikes.push(() => later(wait, winSound)); // your class's flourish over the break's voice
       }
         // The winning break takes the whole virus (virus-art.mjs Husks); a boss's plays Resolve and its blackout.
-        artHit(e.target, e === last ? 'win' : 'break'); feel.add(() => flash(e.message));
-        { // on a phone BROKEN rises off the part's row: off the one-line HUD it covered your figure
-          const at = F.isPhone() ? { floatAt: [`${row(e.target)} .bname`, row(e.target)], home: 'chip' } : {};
+        artHit(e.target, e === last ? 'win' : 'break', e === actEnd ? { quake: ACT_END.quake, quakeMs: ACT_END.quakeMs } : undefined); feel.add(() => flash(e.message));
+        { // BROKEN rises off the part's name (the Slam; a phone's one-line HUD would cover your figure too)
+          const at = { floatAt: [`${row(e.target)} .part-name`, `${row(e.target)} .bname`, row(e.target)], home: 'part' };
           if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', 'BROKEN', { voice: 'boss-fall', ...at }); feel.add(() => blackout()); }
           else feel.add('break', '.hud-bar.enemy', 'BROKEN', at);
         }
         if (selected === e.target) selected = null; break;
       case 'server-hit': {
         artHit(e.source, 'attack');
-        const dm = defender(campaign).max || 100, frac = e.amount / dm, size = 1 + Math.min(1, frac * 5) * 0.8;
+        // The Heavy: its size runs on to half your bar ((share / 0.5)^0.6); a blow of 35% or more prints up to 2.3,
+        // shakes 1.5 times as far and longer, and holds its number 1.5 s.
+        const dm = defender(campaign).max || 100, frac = e.amount / dm, P = hurtPower(frac), top = frac >= 0.35, size = 1 + P * 1.3;
         const heavy = !!(e.crit || e.tell); // a crit or a charge whips harder and shakes the screen harder
+        let aim = null;
         // Effects full or calm: the part lashes at your screen, and the number shows as it lands. Else a soft edge.
-        if (lashing) { feel.add(() => lashAt(e, 'hit', frac, heavy)); feel.beat(delay(e) + LASH_TRAVEL); }
+        if (lashing) { feel.add(() => { aim = aimOf(e.source); lashAt(e, 'hit', P / 5, heavy); }); feel.beat(delay(e) + LASH_TRAVEL); }
+        else feel.add(() => { aim = canMove() ? aimOf(e.source) : null; });
         if (e.crit) feel.add(() => flash('CRITICAL HIT'));
-        feel.add(() => sfx.hit(frac, !!e.crit)); // a big one tears the backdrop (screenfx.mjs)
-        feel.add(() => shake(Math.min(1, frac * 5), heavy)); // and shakes the screen, with its number
-        feel.add(e.crit ? 'hurtcrit' : 'hurt', MINE, f?.text || `−${e.amount}`, { amount: e.amount, frac, size: size + (e.crit ? 0.3 : 0), src, stack, noEdge: lashing, softEdge: !lashing, noFlash: lashing, floatAt: BAR, x: 0.5 });
+        // One beat: the tear (screenfx.mjs), the shake along the strike's line and the attack's contact sound go up with
+        // its number.
+        const blow = () => { e._blown = true; sfx.hit(P / 5, !!e.crit); shake(P, heavy, aim, top ? 1.5 : 1); e._blowSnd?.(); };
+        feel.add(e.crit ? 'hurtcrit' : 'hurt', MINE, f?.text || `−${e.amount}`, { amount: e.amount, frac: P / 5, size: size + (e.crit ? 0.3 : 0), src, stack, noEdge: lashing, softEdge: !lashing, noFlash: lashing, floatAt: BAR, x: 0.5, onShow: blow, hold: top });
         holdThem(); sideFx(row(e.source), MINE, 'them');
         break;
       }
@@ -1786,8 +1868,8 @@ function react(events) {
       case 'decrypted': flash('DECRYPTED'); feel.add('mend', MINE, 'KEY'); break;
       case 'blind': flash('SCRAMBLED'); feel.add('blind', '.board .brow.bpart', null); break;
       case 'scrambled': { const frac = e.amount / (defender(campaign).max || 100); flash('SCRAMBLED'); if (lashing) { feel.add(() => lashAt(e, 'hit', frac)); feel.beat(delay(e) + LASH_TRAVEL); } feel.add('hurt', MINE, f?.text || `−${e.amount}`, { amount: e.amount, frac, size: 1.3, src, stack, noEdge: lashing, softEdge: !lashing, noFlash: lashing, floatAt: BAR, x: 0.5 }); break; }
-      case 'armor': { const lvl = fxLevel(), af = armorFloat(e); if (!af) break; artHit(e.target, 'chit'); if (e.lock === 'broke') { feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, floatAt: `${row(e.target)} > .bcell:first-child` }); break; } /* a Mutex's lock: its segment shatters (lockDrain, with the hit) */ feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, noFlash: lvl === 'minimal', floatAt: [`${row(e.target)} .chits`, `${row(e.target)} > .bcell:first-child`], home: 'pips' }); if (fx && lvl !== 'minimal') feel.add(() => { juice.shatter(e.target); if (lvl === 'full') juice.punch(0.35); }); break; } // ◆ ABSORBED: your command's whole hit went into the ◆ (dmgfx.mjs armorFloat), never a MISS
-      case 'patch': feel.add('patch', row(e.target), e.adapt ? 'ADAPTS +◆' : '+◆', { floatAt: [`${row(e.target)} .chits`, row(e.target)], home: 'pips' }); break;
+      case 'armor': { const lvl = fxLevel(), af = armorFloat(e); if (!af) break; artHit(e.target, 'chit'); if (e.lock === 'broke') { feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, floatAt: `${row(e.target)} > .bcell:first-child` }); break; } /* a Mutex's lock: its segment shatters (lockDrain, with the hit) */ feel.add(af.sign, `${row(e.target)} .part-top`, af.text, { size: 1.1, noFlash: lvl === 'minimal', floatAt: [`${row(e.target)} .chits`, `${row(e.target)} > .bcell:first-child`], home: 'pips' }); if (fx && lvl !== 'minimal') feel.add(() => { juice.shatter(e.target); if (lvl === 'full') juice.punch(0.35); jelly(e.target, 'break'); }); break; } // ◆ ABSORBED: your command's whole hit went into the ◆ (dmgfx.mjs armorFloat), never a MISS
+      case 'patch': feel.add('patch', row(e.target), e.adapt ? 'ADAPTS +◆' : '+◆', { floatAt: [`${row(e.target)} .chits`, row(e.target)], home: 'pips' }); feel.add(() => jelly(e.target, 'patch')); break;
       case 'reroute': feel.add('patch', row(e.target), `+${e.amount} REROUTED`, { src }); if (e.from) artHit(e.target, 'attack'); break;
       case 'xp': if (!hush) feel.add('cycle', null, `+${e.amount} XP`); break;
       case 'status': if (e.mark && e.auto === 'daemon' && dmn && !e.target) { feel.add('shield', null); lampBlink('dmn'); if (canMove() && fxLevel() !== 'minimal') feel.add(() => DFX.onYou(dmn, document.querySelector(MINE))); } else if (e.mark && openRead && !e.target) openRead.marks.push(e); else if (e.mark) markFx(e, false); else if (e.runner && / I'm out\.$/.test(e.message)) feel.add('hangup', null, null, { voice: 'hangup-far' }); break; // a runner drops out: their line closes
@@ -1800,7 +1882,7 @@ function react(events) {
       // the fight's end, and its own sound plays when it comes up.
       case 'level-up': lu.push(e); break;
       case 'heal': if (e.target) feel.add('patch', row(e.target), f?.text, { src, stack }); else feel.add('mend', MINE, f?.text || null, { src, stack, floatAt: BAR, x: 0.5 }); break; // a part patched: on it
-      case 'blocked': if (e.shield) { feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
+      case 'blocked': if (e.shield) { if (lashing && e.source) { feel.add(() => lash.lash({ from: lashFrom(e.source), bar: document.querySelector(BAR), power: 0.2, mode: 'soak', onImpact: soakRing })); feel.beat(delay(e) + 150); } feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
       case 'trap': flash('CANARY TRIPPED'); feel.add('hurt', null, `−${e.amount}`); break;
       case 'interrupt': feel.add('interrupt', row(e.target), f?.text || (e.tell ? 'STOPPED' : 'DELAYED'), { src, ...(f ? {} : { floatAt: [`${row(e.target)} .intent.tell`, `${row(e.target)} .intent.now`, row(e.target)], home: 'chip' }) }); break;
       case 'telegraph': if (openRead && e.source) { openRead.tells.push(e); break; } if (e.source) feel.add('prewarn', row(e.source), e.name || (e.message.match(/ ([A-Z][A-Z' -]{2,})[. ]/) || [])[1] || null, { ...heartOf(e), floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' }); break; // a tell (tells.mjs) or a crew boss's mechanic, announced: a tell's first beat
@@ -2081,6 +2163,7 @@ function run(raw, acked = false) { // acked: an order whose acknowledgement fram
   const e = campaign.encounter;
   // (Co-op: once every human in the fight has a command in; else the timer turns it. coop.mjs humansReady.)
   if (fighting && e?.queue !== queuedBefore) mine = e?.queue || null;
+  if (fighting && e?.queue && e.queue !== queuedBefore) { kfx.fire(e.queue.ability); art.kick(HEAVY.has(e.queue.ability)); } // the key kicks, the picture's camera steps toward the board
   if (fighting && !warning && active(campaign) && !e.paused && e.queue && e.queue !== queuedBefore && (!coop?.hosting() || humansReady(campaign))) { const more = turnNow(false); react(more); events = [...events, ...more]; }
   if (warning) notice(warning.message, true, warning.suggest);
   else {
@@ -2277,6 +2360,7 @@ function keyTag(id, wait) {
   t.innerHTML = `ready in ${wait}${keyTagAt.n > 1 ? `<small>×${keyTagAt.n}</small>` : ''}`;
   t.hidden = false;
   t.style.left = (r.left + r.width / 2) / z + 'px'; t.style.top = r.top / z + 'px';
+  kfx.nope(id); // a press that can't act says so
   clearTimeout(keyTagAt.timer); keyTagAt.timer = setTimeout(() => { t.hidden = true; }, 1500);
 }
 function prepare(abilityId) {
@@ -2427,6 +2511,7 @@ function previewAim(s, text) {
     const intent = parse(s, text.trim().replace(/\s(last|late)$/, '')); // "… last" only changes when it goes
     if (intent?.target) { const why = validate(s, intent); aimPreview = { target: intent.target, ability: intent.ability, ok: !why, why: why || '', text: text.trim() }; }
   }
+  art.aim(aimPreview?.target || null); // the part you aim at flinches (the Flinch)
   if (key() !== was) markDirty(); // a different ability changes what the board expects it to do
 }
 
@@ -2902,6 +2987,23 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && thPrev.o
 // Losing a fight: the screen holds its last frame (the board, on the hit) until NO CARRIER's static covers it
 // (nocarrier.mjs), though the fight itself is already gone from the state.
 let lossHold = false;
+// The fight's arc (the Pulse): under a quarter of your bar it breathes; near the kill (a third of the virus left, or its
+// last part) the Now band's playhead steps brighter and wider. A body class each, flipped only when it changes.
+function arcMarks(s) {
+  const on = !!s && active(s), d = on ? defender(s) : null, parts = on ? s.encounter.virus.parts.filter((p) => !p.ghost) : [];
+  const low = on && d.integrity / (d.max || 1) < 0.25;
+  const left = parts.reduce((n, p) => n + Math.max(0, p.integrity), 0) / Math.max(1, parts.reduce((n, p) => n + p.max, 0));
+  const end = on && (left <= 0.3 || parts.filter((p) => p.integrity > 0).length === 1);
+  const B = document.body;
+  if (B.classList.contains('arc-low') !== low) B.classList.toggle('arc-low', low);
+  if (B.classList.contains('arc-end') !== end) B.classList.toggle('arc-end', end);
+}
+// The charges told on the board, for the picture's Draw back: IN 3 to NOW, each with its price's share of 60% of your max.
+function windupsOf(s) {
+  if (!active(s)) return [];
+  const d = defender(s).max || 100;
+  return tellIntents(s, 4).filter((x) => x.tell === 'charge' && x.col <= 3).map((x) => ({ id: x.source, col: x.col, p: Math.max(0.35, Math.min(1, (x.amount || 30) / (d * 0.6))) }));
+}
 function render(force = false) {
   if (lossHold) return;
   if (tmAskDue) tmAsk(); // the demo's telemetry question, once the screen is calm
@@ -2932,6 +3034,8 @@ function render(force = false) {
   renderPreview();
   shell.apply(module);
   const combatLike = module === 'combat';
+  if (combatLike) art.windup(windupsOf(shown())); // a told charge draws back in the picture
+  arcMarks(combatLike ? shown() : null); // the Pulse: your bar's breath, the band near the kill
   const s = shown();
   const hasFight = !!s.encounter;
   $('combat-view').hidden = !(combatLike && hasFight);
@@ -2946,6 +3050,7 @@ function render(force = false) {
   renderCrewWin(s, side);
   if (combatLike && hasFight) {
     put('hud', V.hudMarkup(s, { party: !side, preview: aimPreview }) + (F.isPhone() ? V.crewLineMarkup(s) : '')); // a phone: the crew as thin violet lines under your bar
+    actBreak.rehold(); // an act's end: the boss's figure and bar held through its breath (Act goes dark)
     { const st = $('hud').querySelector('.stake-in'); if (st && stakeShown !== s.encounter) { stakeShown = s.encounter; if (canMove()) { st.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' }); st.classList.add('ringed'); } } } // the stake arrives with the fight: one fade-in, one ring
     art.wake(); // the virus picture's loop rests between fights (virus-art.mjs)
     phHudCards();
@@ -3036,19 +3141,24 @@ function render(force = false) {
   const netTray = module === 'net' && !!campaign.run;
   $('tray').hidden = !(combatLike || netTray);
   $('tray').classList.toggle('net-tray', netTray);
-  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone(), armed: armedShown = armedNow(), brews: gfx().brews && canMove() && fxLevel() !== 'minimal' }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); if (buffered || acking) markBuffered(); } // a phone: past eight keys, under +n
+  { const keys = netTray ? V.netTrayMarkup(nextActions(campaign)) : V.trayMarkup(s, selected, { slots: !F.isPhone(), armed: armedShown = armedNow(), brews: gfx().brews && canMove() && fxLevel() !== 'minimal' }) + V.fleeKey(s); (combatLike ? putRows : put)('tray', keys + (combatLike && F.isPhone() ? phMenuKey(keys) : '')); kfx.reapply(); $('tray').querySelectorAll(':scope > .ability').forEach((k, i) => k.classList.toggle('ph-over', i >= PH_KEYS)); if (buffered || acking) markBuffered(); } // a phone: past eight keys, under +n
   phStage();
   phPicked();
-  // An ability that just came off cooldown flashes once. A redraw that replaces its key carries the flash on where it
-  // was (a negative delay), so it plays out whole.
+  // An ability that just came off cooldown flashes once, after the turn's last number (the *Charge*): it pops as it
+  // flashes, with the Glint 3 dB down, once a turn. A redraw that replaces its key carries the flash on where it was.
   const cooling = new Set([...document.querySelectorAll('#tray .ability.cooling[data-ability]')].map((b) => b.dataset.ability)), tNow = performance.now();
   for (const b of document.querySelectorAll('#tray .ability.ready[data-ability]')) {
     const id = b.dataset.ability;
-    if (wasCooling.has(id)) readyAt.set(id, tNow);
+    if (wasCooling.has(id)) {
+      const due = Math.max(tNow + 450, cueAt || 0, landedBy || 0) + READY.gap; // the turn's last number, or its own beat
+      readyAt.set(id, due);
+      if (Math.abs(due - readyVoiced) > 200) { readyVoiced = due; feel.say('opening-mid', null, due - tNow); }
+      kfx.pop(id, due - tNow);
+    }
     const at = readyAt.get(id);
     if (at == null) continue;
     if (tNow - at > 900) { readyAt.delete(id); continue; }
-    if (!b.classList.contains('just-ready')) { b.style.setProperty('--rd', `${-Math.round(tNow - at)}ms`); b.classList.add('just-ready'); }
+    if (!b.classList.contains('just-ready')) { b.style.setProperty('--rd', `${Math.round(at - tNow)}ms`); b.classList.add('just-ready'); }
   }
   wasCooling = cooling;
   applySideMarks();
@@ -3102,9 +3212,10 @@ function setBand(s) {
   const board = $('board');
   if (!board || !s.encounter) return;
   const e = s.encounter;
-  // Set on the Now cells, its only readers: on the board, the inherited property restyled every row each frame.
-  const el = (active(s) ? (e.elapsedMs / cycleLength(s)) * 100 : 0).toFixed(1) + '%';
-  for (const c of board.querySelectorAll('.brow > .bcell:nth-child(2)')) if (c.style.getPropertyValue('--elapsed') !== el) c.style.setProperty('--elapsed', el);
+  // Set on the Now cells, its only readers: on the board, the inherited property restyled every row each frame. The
+  // playhead runs where the Now header's cycle bar runs (bandAt), so it lines up with the bar and the Sync Window's Gate.
+  const f = active(s) ? e.elapsedMs / cycleLength(s) : 0, el = bandAt(f), el4 = bandAt(f, F.isPhone() ? 0.326 : 0.25); // el4: a row whose Now cell spans the board
+  for (const c of board.querySelectorAll('.brow > .bcell:nth-child(2)')) { const v = c.classList.contains('span4') ? el4 : el; if (c.style.getPropertyValue('--elapsed') !== v) c.style.setProperty('--elapsed', v); }
   const closing = active(s) && !e.paused && cycleLength(s) - e.elapsedMs <= 1500 && intents(s, 1).some((i) => i.col === 0 && !i.hidden);
   board.classList.toggle('closing', closing);
 }
@@ -3150,7 +3261,7 @@ function turnTimeline(before) {
     if (el) {
       const r = el.getBoundingClientRect();
       const dx = b.rect.left - r.left, dy = b.rect.top - r.top;
-      if (Math.abs(dx) + Math.abs(dy) > 1) { el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 440, easing: ease }); BFX.move(el, floorMotion); }
+      if (Math.abs(dx) + Math.abs(dy) > 1) { el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: BACK.chipMs, easing: BACK.chip }); BFX.move(el, floorMotion); } // the chips settle with the Back's overshoot
       if (el.classList.contains('now') && !/\bnow\b/.test(b.cls)) { // into Now: a red ring swells off it and fades (transform and opacity)
         const ring = document.createElement('i'); ring.className = 'now-ring'; el.appendChild(ring);
         const an = ring.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.1, 1.3)' }], { duration: 700, delay: 380, easing: 'ease-out', fill: 'backwards' });
@@ -3180,7 +3291,7 @@ function fire(b, spawned = [], cycle = null) {
   const hit = theirs && b.th && !/\bt-(cast|seal|lock)\b/.test(b.cls) ? takeStrike(b.src) : null;
   if (!hit) return fireNow(b, theirs, replicate, spawn);
   const hold = ghostOf(b), wait = Math.max(0, hit.land - hit.plan.impact);
-  attackHeld.push(() => { attackSound(hit, true, wait); later(wait, () => { hold.remove(); fireNow(b, theirs, replicate, spawn); }); });
+  attackHeld.push(() => { if (oneBeat(hit)) blowSound(hit); else attackSound(hit, true, wait); later(wait, () => { hold.remove(); fireNow(b, theirs, replicate, spawn); }); });
 }
 function fireNow(b, theirs, replicate, spawn) {
   const aim = theirs && (replicate ? (spawn ? document.querySelector(`.board [data-target="${CSS.escape(spawn)}"] .part-bar`) : null) : document.querySelector('.hud-bar.mine .bigbar'));
@@ -3332,14 +3443,21 @@ function tickUi() {
   setBand(s);
   const bar = $('cyclebar'), cd = $('countdown');
   if (bar) bar.style.transform = `scaleX(${(s.encounter.elapsedMs / cycleLength(s)).toFixed(4)})`;
-  // The Sync Window lights while the bar is inside it.
-  const sw = $('sync-win');
+  kfx.drain(s.encounter.elapsedMs / cycleLength(s), s.encounter); // every cooling key's shade drains with the playhead
+  // The Sync Window lights while the bar is inside it, and its Gate stands down the board: its two edges under the
+  // window's, set once a cycle; inside them the playhead turns gold and thicker.
+  const sw = $('sync-win'), board = $('board');
+  if (board) {
+    const sy = s.encounter.sync, k = sy ? `${sy.at}:${sy.width}` : '';
+    if (board.dataset.gate !== k) { board.dataset.gate = k; board.classList.toggle('sync-gate', !!sy); if (sy) { board.style.setProperty('--sw-at', String(sy.at)); board.style.setProperty('--sw-w', String(sy.width)); } }
+  }
   if (sw) {
     const live = !s.encounter.paused && inSync(s, s.encounter.elapsedMs / cycleLength(s));
     if (live !== sw.classList.contains('live')) { sw.classList.toggle('live', live); if (live) feel.key('click'); }
+    if (board && live !== board.classList.contains('sync-live')) board.classList.toggle('sync-live', live);
     // A gear rule that holds in a Sync Window (fightread.mjs gearLive) is lit while the bar is in it.
     for (const g of document.querySelectorAll('#hud .gfx[data-if="synced"]:not(.spent)')) g.classList.toggle('lit', live || !!s.encounter.synced);
-  }
+  } else if (board?.classList.contains('sync-live')) board.classList.remove('sync-live');
   ttTapTick();
   { const first = s.serial, k = `${s.encounter.cycle}:${first}`; if (s === campaign && tickUi.exc !== k) { tickUi.exc = k; if (noteExceptions(s)) { react(s.logs.filter((x) => x.id > first)); markDirty(); } } } // an exception the moment it is on the board (checked when the fight changes)
   if (cd) { const t = s.encounter.paused ? 'II' : Math.max(0, (cycleLength(s) - s.encounter.elapsedMs) / 1000).toFixed(1); if (cd.textContent !== t) cd.textContent = t; } // written only when it changes: each write is a layout
@@ -3348,9 +3466,7 @@ function tickUi() {
   const key = s.encounter.cycle + ':' + s.encounter.virus.id;
   if (!s.encounter.paused && left <= 1500 && prewarned !== key && intents(s, 1).some((i) => i.col === 0 && !i.hidden)) {
     prewarned = key;
-    const tell = tellIntents(s, 1).find((x) => x.col === 0 && TELL_KINDS.includes(x.tell)); // an announced tell lands: its race, in the prewarn's place
-    if (tell) { feel.mute(true); feel.add('prewarn', '.board .intent.now'); feel.flush(); const h = feel.tell({ phase: 'windup', kind: tell.tell, dur: Math.max(0.4, left / 1000) }); tellRace = h && { id: tell.id, cut: () => h.cut() }; }
-    else { feel.add('prewarn', '.board .intent.now'); feel.flush(); }
+    feel.add('prewarn', '.board .intent.now'); feel.flush(); // (an announced tell's race ran with its NOW turn: raceAfter)
   }
 }
 let prewarned = '';
@@ -4067,13 +4183,29 @@ function pagerReact(events) {
   save();
 }
 // The tell's heartbeat (cues.mjs TELL, the Carrier): an announced charge, seal or cast beats as it locks on (IN 3), on
-// each turn to it (IN 2 one beat, IN 1 two, NOW two closer), races over its last 1.5 s (tickFight), lands with it or
+// each turn to it (IN 2 one beat, IN 1 two, NOW two closer), on its NOW turn races 1.5 s from a second after it (raceAfter: the Draw back), cut by your next order, lands with it or
 // lets go when you call it off. Every other warning keeps the prewarn.
 const tellKind = new Map(); // a tell's id → its kind, from its telegraph
 let tellRace = null; // { id, cut }: the race now running
 const heartOf = (e) => { if (e.window || e.clocks || !TELL_KINDS.includes(e.kind)) return undefined; tellKind.set(e.tell, e.kind); return { voice: 'tell', phase: 'announce', kind: e.kind }; };
+// The Draw back's race: on a tell's NOW turn the Carrier races 1.5 s from a second after the turn (the turn's two beats
+// first), with the prewarn; your next order cuts it.
+const RACE = { at: 1000, dur: 1500 };
+function raceAfter() {
+  const s = campaign;
+  if (!active(s) || s.encounter.paused) return;
+  const t = tellIntents(s, 1).find((x) => x.col === 0 && TELL_KINDS.includes(x.tell));
+  if (!t) return;
+  const left = cycleLength(s) - s.encounter.elapsedMs, d = Math.min(RACE.dur, left - RACE.at - 100);
+  if (d < 500) return;
+  const h = feel.tell({ phase: 'windup', kind: t.tell, dur: d / 1000 }, RACE.at);
+  tellRace = h ? { id: t.id, cut: () => h.cut() } : null;
+  if (h) setTimeout(() => { if (tellRace?.id !== t.id || !active(campaign)) return; feel.mute(true); feel.add('prewarn', '.board .intent.now'); feel.flush(); }, RACE.at);
+}
 function tellBeats(events, delay) {
   const turn = events.find((e) => e.type === 'resolved'), told = new Set(events.filter((e) => e.type === 'telegraph').map((e) => e.tell));
+  if (turn && tellRace) { tellRace.cut(); tellRace = null; } // your order cuts the race
+  if (turn && active(campaign)) setTimeout(raceAfter, 0);
   if (turn && active(campaign)) for (const x of tellIntents(campaign, 3)) if (TELL_KINDS.includes(x.tell) && !told.has(x.id)) feel.tell({ phase: 'turn', kind: x.tell, left: x.col }, delay(turn));
   const done = new Set();
   for (const e of events) {
