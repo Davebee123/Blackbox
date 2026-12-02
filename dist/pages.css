@@ -1,0 +1,77 @@
+/* Build 6 of the feel pass: the command line, Settings, INIT's table, the Rig, runners, the window, puzzles' win,
+   losing's seams, letters and the first session. */
+
+/* ---------- the Ghost and column (prompt-view.mjs) ---------- */
+.ghost { position: absolute; z-index: 1; left: 0; top: 50%; transform: translateY(-50%); white-space: pre; font: 500 16px var(--mono); line-height: 1; pointer-events: none; color: var(--dim); }
+.ghost .pad { visibility: hidden; }
+.ghost .g { pointer-events: auto; cursor: pointer; }
+.ghost .fix { color: var(--amber); opacity: 0.75; }
+.ghost .k, .reply .kbd { font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 2px; padding: 1px 4px; margin-left: 8px; vertical-align: 2px; }
+.suggestions.menu { display: block; right: auto; left: max(0px, var(--at, 0px)); min-width: 300px; max-width: calc(100% - 8px); padding: 4px 0; gap: 0; }
+.suggestions.menu button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 18px; width: 100%; padding: 3px 12px; cursor: pointer; font: 13px var(--mono); color: var(--text); white-space: nowrap; }
+.suggestions.menu button span { color: var(--muted); font-size: 12px; }
+.suggestions.menu button[aria-selected='true'] { background: var(--amber-wash); color: var(--bright); box-shadow: inset 2px 0 0 var(--amber); }
+.suggestions.menu .more { padding: 2px 12px 0; color: var(--dim); font: 11px var(--mono); }
+@media (max-width: 700px) { .suggestions.menu { left: 0; right: 0; min-width: 0; } }
+
+/* ---------- the Callouts: your line and its answer over the prompt, ls's tags under the rooms ---------- */
+.reply { position: absolute; left: 0; bottom: calc(100% + 6px); max-width: min(640px, 100%); padding: 0 12px; display: grid; gap: 1px; font: 13px/1.55 var(--mono); color: var(--text); z-index: 6; text-shadow: 0 0 6px #000, 0 0 2px #000; transition: opacity 0.6s; pointer-events: none; }
+.reply[hidden] { display: none; }
+.reply.fade { opacity: 0; }
+.reply .ln { position: relative; white-space: pre-wrap; overflow: hidden; padding-left: 10px; }
+.reply .old { opacity: 0.5; }
+.reply .echo { color: var(--you); }
+.reply .echo::before, .reply .bad::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--you); }
+.reply .bad::before { background: var(--hot); }
+.reply .echo i { font-style: normal; color: var(--dim); }
+.reply .fix { all: unset; pointer-events: auto; cursor: pointer; color: var(--amber); border-bottom: 1px dotted var(--amber); }
+.reply .fix:hover { color: var(--bright); }
+/* a line types itself in: a cover slides off it to the right (transform only), the caret's block riding its edge */
+.reply .ty::after { content: ''; position: absolute; inset: 0 -1ch 0 0; background: linear-gradient(to right, var(--amber) 0 0.6em, var(--bg, #0b0804) 0.6em); transform: translateX(0); animation: reply-ty var(--d, 0.28s) steps(var(--n, 18), end) var(--at, 0s) both; }
+@keyframes reply-ty { to { transform: translateX(101%); } }
+.ls-tags { position: absolute; inset: 0; pointer-events: none; z-index: 3; transition: opacity 0.25s; }
+.ls-tags.out { opacity: 0; }
+.rtag { position: absolute; translate: -50% 0; white-space: nowrap; font: 11px var(--mono); color: var(--text); padding: 2px 6px; background: rgba(9, 6, 3, 0.92); border-left: 2px solid var(--amber); pointer-events: auto; }
+.rtag.me { border-left-color: var(--you); }
+.rtag .you { color: var(--you); }
+.rtag .mut { color: var(--muted); }
+.rtag .ppl { color: #f2ead8; }
+.rtag.fly { animation: rtag-rise 0.42s cubic-bezier(.2, .7, .2, 1) var(--at, 0s) both; }
+@keyframes rtag-rise { from { transform: translate(var(--dx), var(--dy)) scale(0.85); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* ---------- the Exec: a teal read along the line as Enter takes it ---------- */
+.x-held { position: absolute; left: 0; top: 50%; translate: 0 -50%; white-space: pre; font: 500 16px var(--mono); color: var(--you); pointer-events: none; }
+.x-sweep { position: absolute; left: 0; top: 50%; height: 22px; margin-top: -11px; background: linear-gradient(90deg, rgba(127, 209, 199, 0), rgba(127, 209, 199, 0.35) 85%, var(--you)); transform-origin: 0 50%; pointer-events: none; }
+
+/* ---------- help: the Key card (over the prompt, like the notice) ---------- */
+.notice.kcard { max-width: min(452px, 100%); padding: 12px 14px; border-color: var(--amber); }
+.kc { display: grid; gap: 10px; }
+.kc h4 { margin: 0 0 6px; font: var(--label); letter-spacing: var(--label-track); text-transform: uppercase; color: var(--amber); }
+.kc .ks { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; }
+.kc kbd { font: 500 12px var(--mono); color: var(--bright); padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(241, 185, 47, 0.06); white-space: nowrap; cursor: pointer; }
+.kc .or { font: 11px var(--mono); color: var(--dim); }
+.kc .k2 { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 8px; align-items: center; font: 12px var(--mono); color: var(--muted); }
+.kc .k2 kbd { justify-self: start; cursor: help; }
+@media (max-width: 700px) { .notice.kcard { left: 0; right: 0; max-width: none; } }
+
+/* ---------- ↑ recall: a cooling command greys, its cooldown counting after it ---------- */
+.recall-cd { position: absolute; top: 50%; translate: 0 -50%; left: 0; white-space: pre; font: 500 16px var(--mono); pointer-events: none; }
+.recall-cd .pad { visibility: hidden; }
+.recall-cd b { margin-left: 12px; font: 600 13px var(--mono); color: var(--muted); }
+.recall-cd b::before { content: '◔ '; color: var(--dim); }
+#command-form.cooling #command-input { color: var(--gray, #8a8579); }
+
+/* ---------- a set swap: the *Pips* (view.mjs setSwapLine) ---------- */
+.sl-b { display: grid; gap: 1px; margin: 2px 0 0; font: 12px var(--mono); }
+.sl-pips { display: flex; align-items: center; gap: 8px; }
+.sl-pips .nm { color: var(--r-set); font-weight: 600; }
+.sl-pips .ct { color: var(--hot); }
+.sl-pips .pp { display: flex; gap: 4px; }
+.sl-pips .pp i { width: 9px; height: 9px; border-radius: 50%; background: var(--r-set); }
+.sl-pips .pp i.out { background: none; border: 1px solid var(--hot); box-sizing: border-box; }
+.sl-b .on { color: var(--r-set); }
+.sl-b .off { color: var(--dim); }
+.sl-b .off s { text-decoration-color: var(--hot); }
+.sl-b .off::before { content: '▼ '; color: var(--hot); }
+body.replying .net-line, body.replying .ping-dock { opacity: 0; transition: opacity 0.2s; }
+.input-wrap .caret { z-index: 2; }

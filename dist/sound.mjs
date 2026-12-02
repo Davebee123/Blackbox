@@ -638,6 +638,7 @@ const KEYS = {
   enter: (S) => { S('key-enter', 0, { gain: 0.42 }); S('key', 0, { gain: 0.12, rate: 0.75 }); },
   back: (S) => S('key-back', 0, { gain: 0.3 }),
   click: (S) => S('click', 0, { gain: 0.2, rate: 0.85 }), // a button pressed
+  tab: (S) => S('tick', 0, { gain: 0.2, rate: 0.8, hp: 900 }), // a completion taken: a key's top without its bottom
 };
 
 // ---------- the room ----------

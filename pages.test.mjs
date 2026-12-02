@@ -1,0 +1,57 @@
+// Build 6 of the feel pass (the command line, pages and first times): the rules behind the picked looks.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fresh } from './dist/combat.mjs';
+import { complete, helpCard, lev, lsCallouts } from './dist/prompt.mjs';
+import { startRooms, connect } from './dist/floorplan.mjs';
+
+const home = () => Object.assign(fresh(), { locations: [
+  { id: 'vanta-sink-36', name: 'VANTA-SINK-36', level: 8, template: 'relay' },
+  { id: 'kessler-mirror-50', name: 'KESSLER-MIRROR-50', level: 11, template: 'mirror' },
+  { id: 'kessler-farm-00', name: 'KESSLER-FARM-00', level: 12, template: 'archive' },
+] });
+
+test('the Ghost: a verb completes, connect names the servers on your map with what each is, a typo offers its fix', () => {
+  const s = home();
+  assert.deepEqual(complete(s, 'con').list, [{ text: 'connect ', what: 'a server' }]);
+  const k = complete(s, 'connect k').list;
+  assert.deepEqual(k.map((x) => x.text), ['connect kessler-mirror-50', 'connect kessler-farm-00']);
+  assert.equal(k[0].what, 'lv 11 · Public mirror');
+  assert.deepEqual(complete(s, 'connect mirror').list.map((x) => x.text), ['connect kessler-mirror-50'], 'any part of the name');
+  assert.equal(complete(s, 'mial').fix, 'mail');
+  assert.equal(complete(s, 'conect vanta').fix, 'connect vanta', 'the rest of the line is kept');
+  assert.equal(lev('mial', 'mail'), 1, 'a swap counts once');
+  assert.deepEqual(complete(s, '').list, []);
+});
+
+test('the Ghost on a server: its verbs, and go names the rooms beside yours you know', () => {
+  const s = fresh();
+  startRooms(s, { seed: 3 });
+  connect(s);
+  assert.ok(complete(s, 'pu').list.some((x) => x.text === 'pull'));
+  assert.ok(complete(s, 'ja').list.some((x) => x.text === 'jack out'));
+  for (const x of complete(s, 'go ').list) assert.match(x.text, /^go [a-z0-9-]+$/);
+});
+
+test('the Key card: what you can type here as keys, each with its line, and the fight\'s four keys', () => {
+  const s = fresh();
+  const h = helpCard(s);
+  assert.equal(h.head, 'Home');
+  assert.ok(h.keys.some((k) => k.key === 'connect' && k.tip));
+  assert.deepEqual(h.fight.map((f) => f[0]), ['1', '2–0', '-', 'jack out']);
+  startRooms(s, { seed: 3 }); connect(s);
+  const r = helpCard(s);
+  assert.equal(r.head, 'Here');
+  assert.ok(r.keys.every((k) => k.tip), 'every key has its line');
+  assert.ok(!r.keys.some((k) => /firewall/i.test(k.tip)), 'no word of the gone firewall');
+});
+
+test('the Callouts: ls carries a tag a room, you first, then each room beside you with its step\'s cost', () => {
+  const s = fresh();
+  startRooms(s, { seed: 3 }); connect(s);
+  const ls = lsCallouts(s);
+  assert.ok(ls.length >= 2);
+  assert.equal(ls[0].you, true);
+  assert.equal(ls[0].id, s.rooms.at);
+  for (const x of ls.slice(1)) assert.equal(typeof x.cost, 'number');
+});

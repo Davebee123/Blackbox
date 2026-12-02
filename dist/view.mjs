@@ -1588,6 +1588,18 @@ function silkBoard(s, p) {
     <div class="silk-rig"><i class="silk-pin1" aria-hidden="true"></i><b>${esc(s.profile?.handle || 'you')}</b><small>${esc(p.cls)} · ${p.lvl}</small></div>${fps.join('')}</div>`;
 }
 
+// A swap that takes a worn set piece out (the *Pips*): the set as the stash shows it, its pips with the piece that
+// leaves hollow, the count it drops to, and its bonuses, the one that goes struck through.
+export function setSwapLine(s, it, out) {
+  const set = out?.unique && setOf(out.unique);
+  if (!set || (it?.unique && setOf(it.unique)?.id === set.id)) return '';
+  const c = setCard(set.id, setHave(s));
+  if (!c || c.pieces.find((p) => p.id === out.unique)?.state !== 'worn') return '';
+  const n = c.n - 1, pips = c.pieces.filter((p) => p.state === 'worn').map((p) => (p.id === out.unique ? `<i class="out" title="${esc(`${UNIQUES[p.id].name} leaves`)}"></i>` : '<i></i>')).join('');
+  const rows = c.bonuses.filter((b) => b.on).map((b) => (n >= b.at ? `<span class="on">(${b.at}) Set: ${esc(b.text)}</span>` : `<span class="off"><s>(${b.at}) Set: ${esc(b.text)}</s></span>`)).join('');
+  return `<div class="sl-b"><span class="sl-pips"><span class="nm">${esc(c.name)}</span><span class="pp">${pips}</span><span class="ct">${n}/${c.total}</span></span>${rows}</div>`;
+}
+
 // An item in full: its name, rarity, kind and level beside its glyph, then acts (the buttons), its stats one a line
 // (against vs.out when it's set: ▲ ▼), its effect, its set, its flavour.
 function itemSheet(s, it, vs = null, acts = '') {
@@ -1601,11 +1613,12 @@ function itemSheet(s, it, vs = null, acts = '') {
     return `<div class="${v < 0 ? 'neg' : v ? '' : 'zero'}"><dt>${glyph(k)}${esc(STATS[k].name)}</dt><dd>${v ? signed(k, v) : '—'}</dd>${vs ? `<dd class="silk-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${Math.abs(d) > 1e-9 ? `${d > 0 ? '▲' : '▼'} ${fmtStat(k, Math.abs(d))}` : ''}</dd>` : ''}</div>`;
   }).join('');
   const lost = fxName(out) && fxName(out) !== fxName(it) ? `<p class="silk-lost">▼ ${esc(fxName(out))}</p>` : '';
+  const setGone = out ? setSwapLine(s, it, out) : '';
   const [fxHead, ...fxRest] = fxText(it, W.L).split(' — ');
   const effect = fxHead ? `<h4 class="silk-kicker">Effect</h4><p class="silk-fx">${fxRest.length ? `<b>${esc(fxHead)}</b> — ${esc(fxRest.join(' — '))}` : esc(fxHead)}</p>${coolRing(s, it) ? `<p class="silk-cool">${coolRing(s, it)}</p>` : ''}` : '';
   return `<div class="silk-head"><div class="silk-headtext"><h3 class="silk-title iname ${rarityClass(it)}">${esc(itemLabel(it))}</h3>
     <p class="silk-sub">${esc(rarityName(it))} · ${esc(SLOTS[groupOf(it)]?.name || '')} · Lv ${it.level}${W.by ? ` · <span class="silk-rebased" title="${esc(W.by)} is one codebase. Loaded beside a newer piece of it, this piece is rebased onto v${W.L}: it runs at that version and keeps its own roll.">rebased onto v${W.L}</span>` : ''}${!meetsReq(s, it, hackerLevel(s)) ? ` · <b class="silk-req">Requires Level ${reqLevel(it)}</b>` : ''}${where && where !== classOf(s) ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}${home ? ` <span class="tag native" title="About ten times as likely on its home network as anywhere else">Native · ${esc(home)}</span>` : ''}</p>${acts}</div><div class="silk-plate">${glyphMarkup(it, 'lg')}</div></div>
-    <h4 class="silk-kicker">${vs ? (out ? `Stats · vs ${esc(itemLabel(out))}` : 'Stats') : 'Stats'}</h4><dl class="silk-stats${vs ? ' vs' : ''}">${rows}</dl>${implicitRow(it, 'p')}${lost}${effect}${it.unique && setOf(it.unique) ? setLines(s, it.unique) : ''}${flavour ? `<em class="silk-flavour">${esc(flavour)}</em>` : ''}`;
+    <h4 class="silk-kicker">${vs ? (out ? `Stats · vs ${esc(itemLabel(out))}` : 'Stats') : 'Stats'}</h4><dl class="silk-stats${vs ? ' vs' : ''}">${rows}</dl>${implicitRow(it, 'p')}${lost}${setGone}${effect}${it.unique && setOf(it.unique) ? setLines(s, it.unique) : ''}${flavour ? `<em class="silk-flavour">${esc(flavour)}</em>` : ''}`;
 }
 
 // An item's datasheet, for its popover (app.js: beside a stash row or a filled slot on hover or focus; the one sheet

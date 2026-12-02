@@ -119,6 +119,8 @@ import { runBorder } from './pickfx.mjs';
 import { beginTutorial, submitTutorial, tickTutorial, continueTutorial, LESSONS, PRACTICE, PRACTICE_KEYS } from './tutorial.mjs';
 import { researchTag, playResearchTag, RT, playSweep, SWEEP } from './callouts.mjs';
 import * as DFX from './daemonfx.mjs';
+import * as PROMPT from './prompt.mjs';
+import * as LINE from './prompt-view.mjs';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -158,9 +160,13 @@ let history = [];
 let historyIndex = -1;
 // The skill the prompt holds armed: its key plays its brew (view.mjs trayMarkup, brews.mjs).
 let armedShown = null;
-const armedNow = () => (module === 'combat' ? armedSkill($('command-input').value) : null);
+const armedNow = () => { const id = module === 'combat' ? armedSkill($('command-input').value) : null; return id && !readyIn(campaign, id) ? id : null; }; // a cooling key never reads armed
 let suggestionList = [];
 let suggestionIndex = -1;
+// The Ghost off a fight (prompt.mjs complete): the completions, the column's pick, and the column Tab is walking.
+let ghost = { list: [] }, ghostSel = 0, ghostCyc = null;
+// The *Callouts*: the line a reply answers (run's own, off a fight); its notices go over the prompt as its answer.
+let replyTo = null;
 let noticeTimer = 0;
 const roomsLater = {}; // half cleared and Mapped, waiting for the room map (textspace.mjs)
 function roomsMoments() {
@@ -1410,6 +1416,7 @@ function warmSpark(sp, wait) {
 // ---------- the rooms playtest (floorplan.mjs) ----------
 // A button on the rooms page: a move on the map, or the room's verb. A fight starts paused on the Fight page.
 function roomsClick(verb, arg) {
+  LINE.clearCallouts(); // ls's tags go with your next move
   if (verb !== 'go') feel.key('click'); // a step has its own sound as you arrive (render: the Line)
   if (realSave && coop?.intercept(`${verb} ${arg || ''}`.trim(), campaign)) return; // a co-op guest follows: the host moves the party
   if ($('notice').classList.contains('sticky')) notice(''); // a long one (ls, map) goes with your next move
@@ -1434,6 +1441,8 @@ function roomsSay(events) {
   const said = events.filter((e) => ROOMS_SAY.includes(e.type));
   if (!said.length) return;
   const out = said.findLast((e) => e.type === 'rooms-out');
+  const ls = out && replyTo === 'ls' && module === 'rooms' ? PROMPT.lsCallouts(campaign) : null;
+  if (ls && LINE.callouts(ls, { motion: canMove() })) return notice(`${ls.length} rooms`); // the *Callouts*: ls's tags go to the rooms
   if (out) return notice(out.message, false, null, true);
   notice(said.slice(-3).map((e) => e.message).join(' '), said.some((e) => e.type === 'rooms-bad'));
 }
@@ -2113,6 +2122,8 @@ function levelUpCommand(arg) {
 }
 function notice(text, bad = false, suggest = null, sticky = false) {
   const el = $('notice');
+  el.classList.remove('kcard');
+  if (replyTo && text) { LINE.reply(replyTo, LINE.replyLines(text, suggest), { bad, motion: canMove() }); if (!el.hidden) noticeUp(false); return; }
   el.textContent = text;
   // A typo's best guess: click it to run it (or, ending in a space, to fill the prompt).
   if (suggest) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tok act suggest'; b.dataset.prefill = suggest; b.textContent = suggest.trim(); el.append(' ', b); }
@@ -2123,11 +2134,18 @@ function notice(text, bad = false, suggest = null, sticky = false) {
   if (text && !sticky) noticeTimer = setTimeout(() => noticeUp(false), 4000); // sticky (help): stays until the next notice or command
 }
 
+// help off a fight: the *Key card* (prompt.mjs helpCard), sticky like the notice, each key's line in its tooltip.
+function keyCard() {
+  replyTo = null;
+  LINE.clearReply();
+  noticeCard(LINE.keyCardHtml(PROMPT.helpCard(campaign)));
+  $('notice').classList.add('kcard');
+}
 // A card as the notice (a scan on a server's rooms): sticky, so it stays until the next command or a click.
 function noticeCard(html) {
   const el = $('notice');
   el.innerHTML = html;
-  el.classList.remove('bad');
+  el.classList.remove('bad', 'kcard');
   el.classList.add('sticky');
   noticeUp(true);
   clearTimeout(noticeTimer);
@@ -2139,7 +2157,14 @@ function noticeUp(on) { $('notice').hidden = !on; document.body.classList.toggle
 const NAV = ['map', 'combat', 'net', 'loadout', 'daemons', 'codex', 'rig', 'system'];
 const ALIAS = { vault: 'loadout', gear: 'loadout', protocols: 'loadout', stash: 'loadout', inventory: 'loadout', services: 'map', ports: 'map', wall: 'map', server: 'map', talents: 'loadout', skills: 'loadout', archetypes: 'loadout', home: 'map', trace: 'map', leads: 'map', logs: 'system', settings: 'system', achievements: 'rig', casing: 'rig', terminal: 'rig', bestiary: 'codex', fight: 'combat', run: 'net' };
 
-function run(raw, acked = false) { // acked: an order whose acknowledgement frame has painted (ackOrder)
+// A command off a fight answers over the prompt (the *Callouts*): its notices become the reply to your line.
+function run(raw, acked = false, typed = false) { // typed: from the prompt (a click's command has no line to answer)
+  LINE.clearCallouts();
+  const off = typed && !!raw.trim() && !active(shown()) && !hubShown();
+  replyTo = off ? raw.trim().replace(/\s+/g, ' ') : null;
+  try { return runLine(raw, acked); } finally { replyTo = null; }
+}
+function runLine(raw, acked = false) { // acked: an order whose acknowledgement frame has painted (ackOrder)
   let text = raw.trim().toLowerCase().replace(/\s+/g, ' ');
   aimPreview = null; // the command is going in: the board shows the real aim again
   if (!text) return;
@@ -2173,8 +2198,7 @@ function run(raw, acked = false) { // acked: an order whose acknowledgement fram
   if (campaign.rooms) {
     FP.settle(campaign); // a fight that ended: your Integrity back on the server, and gear loads again
     if (text === 'jack out' && active(campaign) && campaign.roomsPlay) return notice('No jacking out mid-fight. Win it, or lose the pack.', true);
-    if (text === 'help' && !campaign.roomsPlay) return notice('Click a room, or type go <room> (go elite 2). Also: ls, map, wait, back, engage, cat, pull, open, force, rest, slip, pack, jack out. In a fight: 1 is your plain hit, 2 to 0 your skills, - is SIGINT, jack out is the emergency escape.', false, null, true);
-    if (text === 'help') return notice('Click a room, or type go <room> (go elite 2). Also: ls, map, wait, back, engage, cat, pull, open, force, rest, slip, jack out, connect, developer bossrule a|b|c. In a fight: 1 is your plain hit, 2 to 0 your skills, - is SIGINT.', false, null, true);
+    if (text === 'help') return keyCard();
     if (!active(campaign) && campaign.roomsPlay) { const ev = FP.roomsCommand(campaign, text); if (ev) return roomsDone(ev); }
   }
   // Developer commands are for tests and ?dev / playtest pages, not the real game (a crashed
@@ -2219,6 +2243,7 @@ function run(raw, acked = false) { // acked: an order whose acknowledgement fram
   if (text === 'window on' || text === 'window off') { campaign.settings.window = text === 'window on'; save(); markDirty(); return notice(`Window ${text.slice(7)}.`); }
   if (text.startsWith('weather')) { const w = text.split(' ')[1]; outside.force(w === 'auto' ? null : w); return notice(`Weather: ${w && w !== 'auto' ? w : 'follows the clock'}.`); }
   if (text === 'reset game' || text === 'new game') return resetGame();
+  if (text === 'help' && !active(campaign)) return keyCard();
   if (text === 'help') return notice('In a fight, key 1 is your plain hit, keys 2 to 0 fire your skills, - is SIGINT, hold skips a move and now ends the cycle at once. On a run, use ls, cd, cat, pull, unlock, attack and jack out. For gear, use load, unload and deconstruct. For your server, use restore and intercept. On the net, use connect, relay, detach and mail. The pages are map, mail, loadout and system. Change the screen with shell immersive|plain|boot, and start over with reset game.', false, null, true);
 
   if (fighting && !realSave && turnLocked() && isOrder(text)) return bufferPress(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // one entry a turn (turnLocked): the last press waits for it
@@ -2329,6 +2354,7 @@ function shellCommand(arg) {
 let goalsRun = false; // a run under way, last tick (the Goals pick again as it ends)
 function go(name, quiet = false) {
   aimPreview = null;
+  if (name !== module) LINE.clearCallouts();
   if (name === 'map' && !campaign.run) GO.refreshGoals(campaign); // the map off a run: the Goals pick again (goals.mjs)
   // Halcyon's store is its hub's Shop now: anything that asks for the store opens that.
   if (name === 'store' && boardOpen(campaign)) { hubSel = 'halcyon'; hubOpen = true; hubLines = [...V.hubBanner(campaign, 'halcyon').slice(0, -1), menuLine]; hubWin = 'shop'; V.setOrder(null); name = 'hub'; }
@@ -2562,6 +2588,8 @@ function armedKey(input, id) {
 }
 
 // ---------- suggestions ----------
+// Off a fight, a run's folders and a hub's menu, the line completes with the *Ghost and column* (prompt.mjs).
+const ghostOn = (s, exploring) => s === campaign && !active(campaign) && !exploring && !hubShown() && !realSave;
 function updateSuggestions() {
   const input = $('command-input');
   const s = shown();
@@ -2569,6 +2597,13 @@ function updateSuggestions() {
   previewAim(s, text);
   if (armedNow() !== armedShown) markDirty(); // a skill armed or dropped: its key brews or stops
   const exploring = s === campaign && campaign.run && !active(campaign);
+  if (ghostOn(s, exploring)) { // the *Ghost and column*
+    if (!ghostCyc) { ghost = PROMPT.complete(campaign, text); ghostSel = 0; }
+    suggestionList = []; suggestionIndex = -1;
+    LINE.drawGhost(input, ghostCyc || ghost, ghostSel);
+    return;
+  }
+  ghost = { list: [] }; ghostCyc = null; LINE.clearGhost();
   suggestionList = text.trim() ? (exploring ? runSuggestions(s, text) : suggestions(s, text)).filter((x) => x !== text.trim()).slice(0, 8) : [];
   suggestionIndex = -1;
   const box = $('suggestions');
@@ -4006,7 +4041,7 @@ function frame(now) {
   if (!realSave) stepLoop();
   coop?.tick();
   const rendered = dirty; // a turn's render: its effects show in the next frame (feel.flush)
-  if (dirty) render();
+  if (dirty) { render(); LINE.keepCallouts(); }
   else tickUi();
   chipTick();
   scanner?.tick(Date.now());
@@ -4016,6 +4051,7 @@ function frame(now) {
   attackGo(); // the virus's strikes and sounds count from the same moment as its numbers
   checkTips(now);
   shell.caret();
+  if (recalled) recallTick();
   if (now - lastSecond >= 1000) {
     lastSecond = now; shell.second(module); services();
     if (peopleOn(campaign)) peopleUi(); // people move about (presence.mjs)
@@ -4213,6 +4249,7 @@ document.addEventListener('click', (e) => {
     markDirty();
     return;
   }
+  if (e.target.closest('#ghost .g')) { const best = ghost.list[ghostSel]?.text || ghost.fix; if (best) takeGhost($('command-input'), best); focusPrompt(); return; }
   const sug = e.target.closest('[data-suggestion]');
   if (sug) { $('command-input').value = sug.dataset.suggestion + (ABILITIES[sug.dataset.suggestion]?.target === 'part' ? ' ' : ''); updateSuggestions(); focusPrompt(); return; }
   const arch = e.target.closest('[data-arch]');
@@ -4253,10 +4290,51 @@ $('command-form').addEventListener('submit', (e) => {
     else if (module === 'combat' && ended && !$('spoils').hidden && performance.now() - endedAt > 1200) leaveFight();
     return;
   }
-  run(value);
+  if (/^(connect|mail)\b/.test(value.trim().toLowerCase()) || (active(campaign) && isOrder(value.trim().toLowerCase()))) LINE.exec(input, value.trim()); // the *Exec*: a teal read along the line
+  run(value, false, true);
 });
 
-$('command-input').addEventListener('input', updateSuggestions);
+$('command-input').addEventListener('input', () => { ghostCyc = null; updateSuggestions(); });
+// ls's tags go with a pan or a zoom of the map (they'd stand where the rooms were).
+for (const ev of ['pointerdown', 'wheel']) document.addEventListener(ev, (e) => { if (e.target.closest?.('.fp-scroll')) LINE.clearCallouts(); }, { passive: true, capture: true });
+// The Ghost's keys: Tab (or → at the line's end) takes the best completion, or a typo's fix; with a column up, Tab and
+// ↑ ↓ walk it. A reply's fix (Did you mean …?) is Tab's on an empty line.
+function ghostKey(input, e) {
+  if (!ghostOn(shown(), campaign.run && !active(campaign))) return false;
+  if (!['Tab', 'ArrowUp', 'ArrowDown', 'Shift'].includes(e.key)) ghostCyc = null;
+  const v = input.value, atEnd = input.selectionStart === v.length;
+  if (e.key === 'Tab' && !v) { const fix = document.querySelector('#reply .ln:not(.old) .fix'); if (fix) { e.preventDefault(); takeGhost(input, fix.dataset.prefill); return true; } return false; }
+  if (['Tab', 'ArrowUp', 'ArrowDown'].includes(e.key) && (ghostCyc || ghost.list.length > 1) && (e.key === 'Tab' || historyIndex < 0)) {
+    e.preventDefault();
+    if (!ghostCyc) { ghostCyc = ghost; ghostSel = e.key === 'ArrowUp' ? ghostCyc.list.length - 1 : 0; } else ghostSel = (ghostSel + (e.shiftKey || e.key === 'ArrowUp' ? -1 : 1) + ghostCyc.list.length) % ghostCyc.list.length;
+    feel.key('tab'); input.value = ghostCyc.list[ghostSel].text; LINE.drawGhost(input, ghostCyc, ghostSel);
+    return true;
+  }
+  if (e.key === 'Tab' || (e.key === 'ArrowRight' && atEnd && v)) {
+    const best = ghost.list[ghostSel]?.text || ghost.fix;
+    if (best) { e.preventDefault(); takeGhost(input, best); return true; }
+    if (e.key === 'Tab') { e.preventDefault(); return true; }
+  }
+  return false;
+}
+// ↑ recall (the *Dim*): a recalled command whose key is cooling reads grey, its cooldown in cycles counting down after
+// it; it brightens when the key is back. Only while the recalled line is on the prompt.
+let recalled = null;
+function recallTick() {
+  const input = $('command-input'), form = $('command-form');
+  let n = 0;
+  if (input.value === recalled?.text && active(campaign)) { const id = toIntent(campaign, input.value.split(';')[0].trim(), false).ability; n = id ? readyIn(campaign, id) : 0; }
+  if (input.value !== recalled?.text) recalled = null;
+  if (n === (recalled?.n ?? 0) && (recalled || !form.classList.contains('cooling'))) return;
+  if (recalled) recalled.n = n;
+  form.classList.toggle('cooling', n > 0);
+  let el = $('recall-cd');
+  if (n > 0) {
+    if (!el) { el = Object.assign(document.createElement('span'), { id: 'recall-cd', className: 'recall-cd' }); el.innerHTML = '<span class="pad"></span><b></b>'; input.closest('.input-wrap').append(el); }
+    el.firstChild.textContent = input.value; el.lastChild.textContent = n; el.title = `Cooling: ready in ${n} ${n === 1 ? 'cycle' : 'cycles'}.`;
+  } else el?.remove();
+}
+function takeGhost(input, text) { ghostCyc = null; feel.key('tab'); input.value = text; updateSuggestions(); }
 $('command-input').addEventListener('keydown', (e) => {
   const input = e.currentTarget;
   if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') feel.key(e.key === 'Enter' ? 'enter' : e.key === 'Backspace' ? 'back' : 'char');
@@ -4271,6 +4349,7 @@ $('command-input').addEventListener('keydown', (e) => {
     return;
   }
   if ((e.key === 'Tab' || ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && historyIndex < 0)) && aimStep(input, e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey) ? -1 : 1)) { e.preventDefault(); return; }
+  if (ghostKey(input, e)) return;
   if (e.key === 'Tab') {
     if (!suggestionList.length) return;
     e.preventDefault();
@@ -4291,6 +4370,7 @@ $('command-input').addEventListener('keydown', (e) => {
     e.preventDefault();
     historyIndex = Math.max(-1, Math.min(history.length - 1, historyIndex + (e.key === 'ArrowUp' ? 1 : -1)));
     input.value = historyIndex < 0 ? '' : history[historyIndex];
+    recalled = { text: input.value, n: -1 }; recallTick(); // ↑ recall: a cooling command greys, its cooldown after it
     $('suggestions').hidden = true;
     previewAim(shown(), input.value);
     return;

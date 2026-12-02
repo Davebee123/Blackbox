@@ -3309,6 +3309,24 @@ test, the wire, fight reports and the log (`logs` opens it).
   the pager and the command line. Past eight keys, **+n** under it opens the rest. In its half the virus's window steps
   out over the board where no chip sits, and goes home after. On its side the board takes the left with +3.
 
+### The command line
+
+Off a fight (prompt.mjs, prompt-view.mjs):
+- **Ghost and column.** The rest of the best completion sits dim after the caret; Tab or → takes it, a tap on it too.
+  `connect`, `relay`, `detach` and `attach` complete the servers on your map, `go` the rooms beside yours you know. With
+  more than one, they stand in a column at the caret, each with what it is (*lv 11 · Public mirror*); Tab and ↑ ↓ walk
+  it. A typo shows its nearest word (*mial → mail*) before Enter.
+- **Callouts.** Your line echoes in teal over the prompt and its answer types in under it, in mono; the exchange before
+  it dims, and the reply fades after 12 s. A typo's fix is a button (Tab takes it on an empty line). `ls` on a server
+  puts a tag under each room it names, saying only what the tile doesn't: *you*, who holds a fight room, when a downed
+  one is back, the step's cost (or *walked*), who else is in there.
+- **help** is a key card: what you can type here, each key's line in its tooltip, and the fight's four keys.
+
+Enter on `connect`, `mail` or an order runs a teal read along the line (the *Exec*) over the Latch. In a fight, ↑
+recalling a command whose key is cooling greys the line with its cooldown in cycles after it, and its key doesn't read
+armed. A swap that takes a worn set piece out shows the set's pips, the leaving one hollow, the count it drops to, and
+the bonus that goes struck through.
+
 ### Screen effects
 
 Light on the glass around the game, never on it: effects live in the backdrop behind the panels, on the screen's edge,

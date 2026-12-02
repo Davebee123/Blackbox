@@ -265,6 +265,12 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     chip); clocks *On the thing* (a ring and minutes on Deadman's Switch, a Leaves row on the runner card); unlocks
     *Delivered* (an achievement's rewards fly from its line to Rig, which counts them New); the first Settlement run's
     *wick*;
+  - the command line off a fight (build 6; prompt.mjs, prompt-view.mjs): a reply the *Callouts* (your line echoed in teal
+    over the prompt, the answer in mono under it, the last exchange dimmed; ls's tags under the rooms it names);
+    completion the *Ghost and column* (the rest of the best completion dim after the caret, the others in a column at
+    the caret, each with what it is); Enter the *Exec* (a teal read along the line, over the Latch); help the *Key card*;
+    ↑ recall the *Dim* (a cooling command greys, its cooldown after it); a set swap the *Pips* (the set's pips, the
+    leaving one hollow, the lost bonus struck through);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

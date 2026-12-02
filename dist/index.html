@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="phone.css">
   <link rel="stylesheet" href="brews.css">
   <link rel="stylesheet" href="legible.css">
+  <link rel="stylesheet" href="pages.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -139,9 +140,10 @@
     </section>
     <div class="prompt-row">
       <div id="suggestions" class="suggestions" role="listbox" aria-label="Suggestions" hidden></div>
+      <div id="reply" class="reply" role="log" aria-live="polite" hidden></div>
       <form id="command-form" autocomplete="off">
         <label for="command-input" class="prompt"><span>rookie@blackbox:~$</span></label>
-        <span class="input-wrap"><input id="command-input" aria-label="Command" autocapitalize="off" spellcheck="false" maxlength="160"><span class="caret" id="caret" aria-hidden="true"><span id="caret-pad"></span><i></i></span></span>
+        <span class="input-wrap"><input id="command-input" aria-label="Command" autocapitalize="off" spellcheck="false" maxlength="160"><span class="caret" id="caret" aria-hidden="true"><span id="caret-pad"></span><i></i></span><span class="ghost" id="ghost" aria-hidden="true"><span class="pad"></span><span class="g"></span></span></span>
       </form>
       <button type="button" class="ph-prompt-x" id="ph-prompt-x" aria-label="Close the command line">×</button>
       <p id="notice" class="notice" role="status" hidden></p>

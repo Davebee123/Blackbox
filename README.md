@@ -260,6 +260,7 @@ comment saying what it does.
 | File | What it does |
 |---|---|
 | `dist/index.html`, `dist/app.js` | The page and its shell: modules, command line, clock, save, rendering, URL parameters. |
+| `dist/prompt.mjs`, `dist/prompt-view.mjs`, `dist/pages.css` | The command line off a fight: completions (the *Ghost and column*), the reply over the prompt and ls's room tags (the *Callouts*), Enter's *Exec*, help's *Key card*. pages.css carries build 6's looks. |
 | `dist/style.css` | Tokens and every shared component (docs/ui.md). Each page has its own stylesheet beside its view. |
 | `dist/shell.mjs`, `dist/poweron.mjs` | The CRT shell, boot lines and status line; the power-up. Its grain (`settings.grain`, off by default on a phone) is style.css `#crt::after`. |
 | `dist/warm.mjs` | The loading screen's warm-ups (docs/performance-plan.md batch 6), run under the power-up's Trace: the samples (`sound.mjs` warmBank), the hall, noises and fight music's reverb (warmTextures), the chip effects' defs. |
