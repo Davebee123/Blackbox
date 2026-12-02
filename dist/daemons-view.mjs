@@ -182,7 +182,7 @@ export function panelMarkup(s, id) {
       <dt>Acts</dt><dd><span title="${esc(actsTip(id))}">${esc(actsLine(id))}</span>${mini(id)}</dd>
       <dt>Gets stronger</dt><dd>${stronger(s, id)}</dd>
       <dt>Found in</dt><dd>${foundIn(s, id)}</dd>
-      <dt>Scrap for</dt><dd><span title="When a better copy replaces this one, this one scraps for a unit of the invader's code (4 + its level ÷ 3)">${codeUnit(L)} code</span></dd>
+      <dt>Scrap for</dt><dd><span title="Replaced by a better copy, it scraps for its family's code.">${codeUnit(L)} code</span></dd>
     </dl>${buttons(s, id)}`;
 }
 

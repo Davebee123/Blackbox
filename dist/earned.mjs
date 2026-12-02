@@ -49,7 +49,7 @@ function goalOf(u) {
   if (E.state === 'located') return { text: `Servers located on ${F}`, short: 'Located', todo: (k) => `Locate ${plural(k, 'more server')} on ${F}` };
   const on = src.floor ? ` on ${Array.isArray(src.floor) ? `floors ${src.floor[0]}–${src.floor[1]}` : floorName(src.floor)}` : '';
   if (E.distinct === 'id') return { text: 'Board kinds won', short: 'Board kinds', todo: (k) => `Win a board of ${plural(k, 'more kind')}` };
-  if (E.distinct === 'strain') return { text: 'Strains beaten', short: 'Strains', todo: (k) => `Beat ${plural(k, 'more strain')} you haven't beaten since` };
+  if (E.distinct === 'strain') return { text: 'Strains beaten', short: 'Strains', todo: (k) => `Beat ${plural(k, 'more strain')} you haven't beaten before` };
   switch (src.kind) {
     case 'sprawl': return { text: 'Kills in SPRAWL-00', short: 'SPRAWL kills', todo: (k) => `Win ${plural(k, 'more fight')} in SPRAWL-00` };
     case 'puzzle': { const P = PUZZLES[src.id]?.name || 'puzzle'; return { text: `${P} boards${on}`, short: P, todo: (k) => `Win ${plural(k, `more ${P} board`)}${on}` }; }

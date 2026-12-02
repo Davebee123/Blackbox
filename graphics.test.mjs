@@ -80,12 +80,12 @@ test('the Settings page: a preset over sliders and checkboxes, the rows that cos
   const html = systemMarkup(s, { phone: true });
   assert.match(html, /<h2>Graphics<\/h2>/);
   assert.match(html, /class="on" data-run="graphics auto" aria-pressed="true"[^>]*>Auto <small>Balanced<\/small>/);
-  assert.match(html, /<h3 class="gx-sub">Costs looks<\/h3>/);
+  assert.match(html, /<h3 class="gx-sub">Looks that cost speed<\/h3>/);
   assert.match(html, /data-slide="graphics virus" data-opts="still slow full"/);
   assert.match(html, /value="1" data-slide="graphics virus"/, 'Slow on a phone');
   assert.match(html, /data-slide="screen fx" data-opts="off subtle medium bold"/);
   assert.match(html, /data-run="graphics tether on"  [^>]*><span>Tether glow pulses</, 'unchecked');
-  assert.match(html, /data-tt-kind="Graphics · costs looks"/);
+  assert.match(html, /data-tt-kind="Graphics · costs speed"/);
   assert.doesNotMatch(html, /Screen effects: medium|aria-pressed="true">Motion on/, 'no old toggle buttons');
 });
 

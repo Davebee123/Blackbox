@@ -24,6 +24,7 @@ import { marketRead } from './market.mjs'; // called at play, never at load (mar
 import { FACTIONS, FACTION_IDS, hubsOf } from './factions.mjs';
 import { graphOf, locAt, floorsOf, exitOpen } from './floors.mjs';
 import { isOpen, openUp } from './progression.mjs';
+import { DEMO } from './demo.mjs';
 
 export const RUNNERS = {
   cast: 8, // runners on a network at once (few enough that a floor's map stays quiet)
@@ -73,11 +74,13 @@ const between = (x, [lo, hi]) => lo + Math.floor(x * (hi - lo + 1));
 // traits, their loop) comes from the seed and their handle alone, so a runner is the same person each time they're on.
 export const runnerSeed = (s) => (s.netSeed >>> 0) || 0;
 const PEOPLE = new Map(), QUEUES = new Map();
+// The traits in play (docs/runners.md Traits); the demo rolls only these.
+export const LIVE_TRAITS = ['haggler', 'knownface'];
 // A runner on this network, by handle: the same seed and handle, the same person.
 function personOf(seed, h) {
-  const key = `${seed}:${h}`;
+  const key = `${seed}:${h}:${DEMO ? 1 : 0}`;
   if (PEOPLE.has(key)) return PEOPLE.get(key);
-  const classes = Object.keys(ARCHETYPES), traitIds = Object.keys(TRAITS);
+  const classes = Object.keys(ARCHETYPES), traitIds = DEMO ? LIVE_TRAITS : Object.keys(TRAITS);
   const r = (n) => hash(h, seed ^ (n * 2654435761));
   const cls = classes[Math.floor(r(1) * classes.length)], subs = Object.keys(ARCHETYPES[cls].subs);
   const n = 1 + Math.floor(r(6) ** 2 * 4); // one to four traits, most have one or two
