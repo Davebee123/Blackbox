@@ -1855,8 +1855,8 @@ export const SERVER = {
 };
 
 // ---------- classes, skills, levels and talents ----------
-// Each class levels on its own, from 1 to 50, a long WoW-style climb. Every level adds 4%
-// power; skills unlock along the way (seven bar slots, an eighth at 22 and a ninth at 30; the last skill at 38);
+// Each class levels on its own, from 1 to 50, a long WoW-style climb. Each level to ownFrom (6) adds
+// powerPerLevel (6%), and none past it (own); skills unlock along the way (seven bar slots, an eighth at 22 and a ninth at 30; the last skill at 38);
 // a talent tier at each of LOADOUT.tiers (10, 16, 22, 28, 34, 40), the capstone at 45.
 // bar: [level, slots] steps; equipSlots: the most you'll ever have. keys: the key each slot is on, in order.
 // kit: from level 5 (specFrom) one of a class's two first-row talents (ARCHETYPES[cls].spec) is part of its base kit, specRanks

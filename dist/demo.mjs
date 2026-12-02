@@ -17,3 +17,6 @@ export const version = () => (DEMO ? `demo ${DEMO.version}` : 'dev');
 // The level XP stops at, and the deepest floor content is dealt on (the game's own without a demo).
 export const levelCap = (full) => (DEMO ? Math.min(full, DEMO.level) : full);
 export const floorCap = (full) => (DEMO ? Math.min(full, DEMO.floor) : full);
+// The end card (D8) waits for the last delivery's moment to clear: its gain card (`gain`, the page's), its pick, the
+// finish card, a journal's card and any transmission. Keys and the game stop only once it is up.
+export const endReady = (s, { gain = false } = {}) => !!DEMO && !!s?.demoDone && !gain && !s.threads?.offer && !s.arcs?.offers?.length && !s.finish && !s.journalCard && !s.scenes?.now;

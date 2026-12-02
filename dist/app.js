@@ -80,7 +80,7 @@ import { casingLook, decalMarkup, districtOf, propsLook, propMarkup, stickerSpot
 import { promptLabel, cursorOf, bootOf, bootIds, BOOT_LOOKS, lookOpen } from './terminal.mjs';
 import * as HOUSE from './house.mjs';
 import * as BK from './bench-key.mjs';
-import { DEMO, LINKS } from './demo.mjs';
+import { DEMO, LINKS, endReady } from './demo.mjs';
 import * as BU from './backup.mjs';
 import * as TM from './telemetry.mjs';
 import { markOnce } from './timeline.mjs';
@@ -133,7 +133,9 @@ const BN = BENCH || DEV ? await import('./bench.mjs') : null;
 if (BENCH) { const c = BK.benchCurve(location.search); if (c != null) CONFIG.powerPerLevel = c; } // ?curve=8: the level curve at 8% on this bench (bench.mjs)
 
 // ---------- state ----------
+let broken = null, warned = null; // a save that wouldn't load ({ text, at }), and the save warning up (saveWarn)
 let campaign = load();
+if (active(campaign) && (campaign.encounter.rooms || campaign.encounter.mode === 'breach')) campaign.encounter.autoPaused = false; // a room or breach fight reloaded waits for your first order, as it opened (restore pauses it)
 migrateEffects(campaign); // the old Effects setting becomes its Screen effects level (screenfx.mjs)
 GX.migrateGraphics(campaign); GX.applyAuto(campaign, F.isPhone()); // the Graphics settings; Auto reads the device (graphics.mjs)
 if (DEV) Object.defineProperty(window, '__bb', { get: () => campaign }); // dev only: the live state, for tests
@@ -288,8 +290,10 @@ function load() {
     s.encounter.paused = true;
     return s;
   }
+  let text = null;
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY));
+    text = localStorage.getItem(KEY);
+    const raw = JSON.parse(text);
     const s = restore(raw);
     if (!raw) { s.rng = newRng(); s.netSeed = newRng() || 1; if (!BENCH) newCharacter(s); } // what opens when (progression.mjs); crits and drops differ from game to game, and every network has its own signature (network.mjs)
     // A bench with no save yet, opened as ?bench=<name>&as=<subclass|class>&level=<n>: that character, ready (bench.mjs).
@@ -301,8 +305,23 @@ function load() {
     const s = fresh();
     s.rng = newRng();
     s.netSeed = newRng() || 1;
+    if (text == null) { if (!BENCH) newCharacter(s); } // no save (or no storage): a new character
+    else { broken = { text, at: BU.keepBroken(localStorage, KEY, text) }; saveWarn('broken'); } // kept aside before anything saves over it
     return s;
   }
+}
+// A save at risk, said once and left standing (backup.mjs saveWarnMarkup): a save that wouldn't load, or a browser
+// that won't keep one (itch's frame under blocked third-party storage, a private window).
+function saveWarn(kind) {
+  if (warned === kind || playtest) return;
+  warned = kind;
+  const el = document.getElementById('save-warn') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'save-warn', className: 'notice bad save-warn' }));
+  el.setAttribute('role', 'status');
+  el.innerHTML = BU.saveWarnMarkup(kind);
+  el.hidden = false;
+}
+function store(text) {
+  try { localStorage.setItem(KEY, text); return true; } catch { saveWarn('blocked'); return false; } // storage unavailable: play continues unsaved, and says so
 }
 function newRng() { return (Math.random() * 2 ** 32) >>> 0; }
 // A co-op guest (coop.mjs, docs/coop.md): while the host is on a run, the page shows the guest's view of the host's world
@@ -315,12 +334,12 @@ function save() {
   if (playtest || swapping) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(own())); } catch { /* storage unavailable: play continues unsaved */ }
+    store(JSON.stringify(own()));
   }, 250);
 }
 
 // Closing the tab saves at once: nothing in flight is lost (or undone) with the page.
-addEventListener('pagehide', () => { tmClose(); if (playtest || swapping) return; clearTimeout(saveTimer); try { localStorage.setItem(KEY, JSON.stringify(own())); } catch { /* storage unavailable */ } });
+addEventListener('pagehide', () => { tmClose(); if (playtest || swapping) return; clearTimeout(saveTimer); store(JSON.stringify(own())); });
 
 // ---------- the save as a file, feedback, the demo (backup.mjs, telemetry.mjs, demo-view.mjs) ----------
 let importing = null; // a save read from a file, waiting for Load it on the Settings page
@@ -350,6 +369,8 @@ function feedback() {
 function backupClick(what) {
   feel.key('click');
   if (what === 'export') return download(BU.exportName(own()), BU.exportText(own()));
+  if (what === 'broken' && broken) return download(BU.brokenName(), broken.text);
+  if (what === 'warn-x') { const el = document.getElementById('save-warn'); if (el) el.hidden = true; return; }
   if (what === 'import') return pickSave();
   if (what === 'feedback') return feedback();
   if (what === 'cancel') { importing = null; return markDirty(); }
@@ -395,10 +416,21 @@ function tmAsk() {
     el.remove(); feel.key('click'); save(); markDirty();
   });
 }
-function demoEnd() {
-  if (!DEMO || !campaign.demoDone) return;
+// The end card (D8) waits until the last delivery's gain card, its pick, the finish card and any transmission are
+// done (demo.mjs endReady), then a breath; a reload with the demo done opens on it at once. Once it is up the game
+// stops: no frames (so no pings, invasions or retainer), no sound, no keys.
+let demoUp = false, demoDue = 0;
+function demoEnd(now = false) {
+  if (demoUp || !endReady(campaign, { gain: gainOpen() }) || introOn || active(campaign)) return;
+  if (now) return demoOpen();
+  if (!demoDue) demoDue = setTimeout(() => { demoDue = 0; if (!demoUp && endReady(campaign, { gain: gainOpen() }) && !introOn && !active(campaign)) demoOpen(); else markDirty(); }, 1500);
+}
+function demoOpen() {
+  demoUp = true;
   const el = demoCard('demo-end', demoEndMarkup(campaign));
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-backup]'); if (b) backupClick(b.dataset.backup); });
+  $('tip').hidden = true;
+  feel.ambience(false); feel.soundtrack({ on: false }); feel.places({ on: false }); feel.volumes({ master: 0 });
 }
 // The demo ends (D8) once the last floor's chain is delivered and CENTRIFUGE's transmissions are heard (wick's goodbye
 // goes to the end card; scenes.mjs).
@@ -406,10 +438,10 @@ function demoFinish() {
   if (!DEMO || campaign.demoDone || !campaign.arcs?.[DEMO.floor]?.done) return;
   const sc = campaign.scenes;
   if ([sc?.now, ...(sc?.queue || [])].some((q) => q?.id?.startsWith('centrifuge'))) return; // still to play
-  campaign.demoDone = Date.now(); markOnce(campaign, 'end'); TM.track(campaign, 'done'); tmSend(); save(); setTimeout(demoEnd, 2500);
+  campaign.demoDone = Date.now(); markOnce(campaign, 'end'); TM.track(campaign, 'done'); tmSend(); save(); markDirty(); // the end card follows on render (demoEnd)
 }
 // While the end card is up, the game takes no keys.
-addEventListener('keydown', (e) => { if (DEMO && campaign.demoDone && !e.target.closest?.('.demo-end')) { e.preventDefault(); e.stopPropagation(); } }, true);
+addEventListener('keydown', (e) => { if (demoUp && !e.target.closest?.('.demo-end')) { e.preventDefault(); e.stopPropagation(); } }, true);
 
 const shown = () => campaign;
 
@@ -716,15 +748,18 @@ function coverUp() {
   document.body.append(el);
   return () => el.remove();
 }
-function firstLogin() {
+// The login is saved as it's done (campaign.picking): a reload before Start resumes at the class pick (resume).
+function firstLogin(resume = false) {
   introOn = true;
   const uncover = coverUp();
-  const first = !noteSeen(); // a first launch: the note's click wakes the audio, so the Horizon is heard (its bank loads under the note)
+  const first = !resume && !noteSeen(); // a first launch: the note's click wakes the audio, so the Horizon is heard (its bank loads under the note)
   if (first && campaign.settings.sound) feel.warmBank();
-  aiNote({ reducedMotion: () => !canMove() }).then(() => powerOn({ sound: (v) => { feel.add(v, null); feel.flush(); }, heard: first ? (part, opts, ms) => feel.say('horizon', { part, ...opts }, ms) : null, reducedMotion: () => !canMove(), warm: (progress) => warmGame({ audio: !!campaign.settings.sound, progress }), version: DEMO ? `demo ${DEMO.version} · early build` : '' })).then(playColdOpen).then(() => intro.run()).then(({ handle, pwLen }) => {
+  (resume ? Promise.resolve() : aiNote({ reducedMotion: () => !canMove() }).then(() => powerOn({ sound: (v) => { feel.add(v, null); feel.flush(); }, heard: first ? (part, opts, ms) => feel.say('horizon', { part, ...opts }, ms) : null, reducedMotion: () => !canMove(), warm: (progress) => warmGame({ audio: !!campaign.settings.sound, progress }), version: DEMO ? `demo ${DEMO.version} · early build` : '' })).then(playColdOpen).then(() => intro.run()).then(({ handle, pwLen }) => {
     campaign.profile = { ...campaign.profile, handle, pwLen, since: Date.now() };
-    return pickClass();
-  }).then(() => (PRACTICE.offer || params.has('practice') ? practice() : null)).then(() => {
+    campaign.picking = true;
+    save();
+  })).then(() => pickClass()).then(() => (PRACTICE.offer || (!DEMO && params.has('practice')) ? practice() : null)).then(() => {
+    delete campaign.picking;
     introOn = false;
     if (!campaign.settings.persisted) { campaign.settings.persisted = true; navigator.storage?.persist?.().catch(() => {}); } // ask the browser to keep the save's storage, once
     save();
@@ -1267,7 +1302,7 @@ function showSpoils(events) {
   const head = { name: e.virus.name, level: e.virus.level, family: FAMILY_NAMES[e.virus.family] || '', cycles: e.cycle, damage: e.metrics.attackDamage, clean: !e.metrics.attackDamage };
   spoilsHeld = rows.find((r) => r.kind === 'held')?.held || 0; // the Spark counts the strip's held XP up from before it
   spoilsWarmed = !!e?.warmed; // the room grew the Warm cache (floorplan.mjs roomEnd): the Spark flies on Continue
-  { const h = rows.find((r) => r.kind === 'held'); if (h && spoilsWarmed) h.to = h.n + 1; } // the Warm cache row: the stacks before → after this room (×5→6)
+  { const h = rows.find((r) => r.kind === 'held'); if (h && spoilsWarmed && h.n < WARM.max) h.to = h.n + 1; } // the Warm cache row: the stacks before → after this room (×5→6), none past the max
   el.innerHTML = V.spoilsMarkup(head, rows, xp, ended === 'rooms' ? (FP.goesOffline(campaign) ? 'Jack out' : 'Back to the server') : ended === 'run' && campaign.run ? 'Back to the run' : 'Back to the map');
   if (!tipSeen(campaign, 'rested')) el.querySelector('.x-li.k-rested')?.classList.add('first'); // the first kill Rested pays: its line lit teal, wick names it (tips.mjs rested)
   el.hidden = false;
@@ -2266,7 +2301,7 @@ function resetGame() {
   mapSel = 'server';
   archView = null;
   selected = null;
-  if (!playtest) try { localStorage.setItem(KEY, JSON.stringify(campaign)); } catch { /* storage unavailable */ }
+  if (!playtest) store(JSON.stringify(campaign));
   go('map');
   firstLogin();
 }
@@ -2732,9 +2767,9 @@ function renderMeters() {
   const h = hackerOf(campaign), cls = classOf(campaign);
   $('level-label').textContent = V.className(cls);
   $('level-value').textContent = 'Lv ' + h.level;
-  const top = h.level >= LOADOUT.maxLevel, capped = top && DEMO ? ` The demo ends at level ${DEMO.level}.` : ''; // the demo's cap (demo.mjs): the bar stays full
+  const top = h.level >= LOADOUT.maxLevel, capped = top && DEMO ? ` XP stops at ${DEMO.level} in the demo.` : ''; // the demo's cap (demo.mjs): the bar stays full
   $('level-fill').style.width = (top ? 100 : (h.xp / V.xpNeeded(h.level)) * 100) + '%';
-  $('meter-level').title = `${V.className(cls)} level ${h.level} of ${LOADOUT.maxLevel}${!top ? ` · ${h.xp}/${V.xpNeeded(h.level)} XP to level ${h.level + 1}` : ' (max)'}. Each class levels on its own; every level adds 4% power.${capped}`;
+  $('meter-level').title = `${V.className(cls)} level ${h.level} of ${LOADOUT.maxLevel}${!top ? ` · ${h.xp}/${V.xpNeeded(h.level)} XP to level ${h.level + 1}` : ' (max)'}. Each class levels on its own; each level to ${CONFIG.ownFrom} adds ${Math.round(CONFIG.powerPerLevel * 100)}% power.${capped}`;
   // Top centre: who you are (handle · class · level), the class's XP as a thin bar under it.
   $('who-handle').textContent = campaign.profile?.handle || 'rookie';
   $('who-class').textContent = V.className(cls);
@@ -2967,7 +3002,7 @@ function renderJournal() {
 }
 // The finish card (finish.mjs): after a big finish, once you're off the run and nothing else is up.
 function renderFinish() {
-  const el = $('fin-find'), want = !!campaign.finish && !campaign.run && !campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen() && !campaign.roomsPlay;
+  const el = $('fin-find'), want = !!campaign.finish && !campaign.run && !campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen() && !campaign.roomsPlay && !(offerKey() && thOffer.later !== offerKey()); // a pick up first (renderOffer)
   el.hidden = !want;
   if (want) put('fin-find', V.finishMarkup(campaign)); else if (cache.get('fin-find')) { cache.delete('fin-find'); el.innerHTML = ''; }
 }
@@ -3083,6 +3118,7 @@ function render(force = false) {
   renderFinish();
   renderOffer();
   renderPreview();
+  if (campaign.demoDone) demoEnd(); // the demo's end card, once its last moment has cleared
   shell.apply(module);
   const combatLike = module === 'combat';
   if (combatLike) art.windup(windupsOf(shown())); // a told charge draws back in the picture
@@ -3884,6 +3920,7 @@ function tickBusy(now) {
 }
 function frame(now) {
   loop = 0;
+  if (demoUp) return; // the demo's end card: nothing runs behind it
   const delta = Math.min(1000, now - last);
   last = now;
   const wall = Date.now();
@@ -4898,7 +4935,11 @@ function goTo(target) {
   const [where, what, sub] = target.split(':');
   if (where === 'restart') return restartIntoUpdate();
   if (where === 'mail') { if (what) mailSel = what; go('mail'); }
-  else if (where === 'demo-end') demoFinish(); // wick's goodbye as CENTRIFUGE falls
+  else if (where === 'demo-end') { // wick's goodbye as CENTRIFUGE falls: the end, or the job still to deliver (Carrier) in Mail
+    demoFinish();
+    const job = !campaign.demoDone && openContracts(campaign).find((c) => c.chain === DEMO?.floor);
+    if (job) { mailSel = `j${job.id}`; go('mail'); }
+  }
   else if (where === 'store') go('store');
   else if (where === 'runner') { mapRunner = what; mapRunnersAt = null; runnerMode = 'runner'; const fl = runnerFloor(campaign, what); if (fl && fl <= (campaign.floors?.reached || 1)) mapFloor = fl; go('map'); } // a runner's transmission: their card (Hire)
   else if (where === 'server') { mapSel = 'server'; go('map'); }
@@ -5010,13 +5051,13 @@ if (BENCH) {
 // A new game has no handle yet (the profile card's empty profile doesn't count: profile.mjs myProfile). The first screen
 // (the AI note and the login, or the power-up) goes up first: the page under it builds once that has painted (about
 // 1.4 s on a phone's CPU), after the power-up's tube has opened (it animates height, which a busy main thread stalls).
-if (!playtest) { if (!campaign.profile?.handle) firstLogin(); else shell.boot(); }
+if (!playtest) { if (!campaign.profile?.handle) firstLogin(); else if (campaign.picking) firstLogin(true); else shell.boot(); }
 function openPage() {
   go(active(campaign) ? 'combat' : campaign.rooms ? 'rooms' : campaign.run ? 'net' : playtest === 'story' ? 'mail' : 'map');
   // No intrusion waits at the gate any more: you go to the rogue server to find fights.
   if (campaign.encounter?.phase === 'alert' && campaign.encounter.mode === 'home' && !campaign.encounter.invader) campaign.encounter = null;
   if (!campaign.roomsPlay) { const done = [...tickNetwork(campaign, Date.now()), ...tickServices(campaign, Date.now())]; if (done.length) { react(done); save(); } } // installs that finished (or Degraded mode that ran out) while you were away
-  demoEnd(); // a finished demo opens on its end card
+  demoEnd(true); // a finished demo opens on its end card
   loop = 1; requestAnimationFrame(frame);
 }
 if (introOn || shell.booting) {

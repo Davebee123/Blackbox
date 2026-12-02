@@ -86,6 +86,12 @@ function tile(p, x, sub, mineLine) {
     : `<span class="cls-ab ${cls}" tabindex="0"${abilityTip(p, x, { at, own })}>${inner}</span>`;
 }
 
+// A subclass's tiles, those past the level XP stops at (the demo's, LOADOUT.maxLevel) behind a Full game mark.
+function tilesOf(p, ids, sub, mine) {
+  const past = ids.filter((x) => unlockLevel(p.id, x, sub) > LOADOUT.maxLevel), mark = past.length ? `<small class="ach-later cls-later" title="Full game: these unlock past level ${LOADOUT.maxLevel}, where the demo stops.">Full game</small>` : '';
+  return ids.filter((x) => !past.includes(x)).map((x) => tile(p, x, sub, mine)).join('') + mark + past.map((x) => tile(p, x, sub, mine)).join('');
+}
+
 // ---------- the tree ----------
 // A node's state: picked or not, whether a click picks it, and whether its row is still locked.
 function nodeState(p, n, row, j) {
@@ -139,7 +145,7 @@ function subCol(p, k) {
   return `<section class="cls-col cls-sub${p.early ? ' off' : ''}${mine ? ' mine' : ''}" data-sub="${k.id}">
     <div class="cls-ch"><span class="cls-mk">${subIco(k.id)}</span><div><h2>${esc(k.name)}</h2>${roles(k)}</div>${act}</div>
     ${edgeHtml(k)}
-    <div class="cls-abil">${lineOf(k).map((x) => tile(p, x.id, k.id, mine)).join('')}</div>
+    <div class="cls-abil">${tilesOf(p, lineOf(k).map((x) => x.id), k.id, mine)}</div>
     ${treeHtml(p, k, mine)}</section>`;
 }
 // The other subclass once you've picked: a greyed strip with Switch.
@@ -167,7 +173,7 @@ export function skillsTabMarkup(s, view) {
   const free = kit ? freeTiers(s, id) : LOADOUT.tiers.filter((l) => lvl >= l).length, spent = kit ? tiersOf(s, id).some(picked) || picked(capPickOf(s, id)) : false;
   const pts = free && !p.early ? `<span class="cls-pts" title="${esc(`Talent tiers: A tier opens at each of levels ${LOADOUT.tiers.slice(0, -1).join(', ')} and ${LOADOUT.tiers.at(-1)}. Pick one of its three talents.`)}"><b>${free}</b> ${free === 1 ? 'tier to pick' : 'tiers to pick'}</span>` : '';
   const reset = spent && !p.busy ? `<button type="button" class="btn small" data-command="talent reset ${id}" title="Reset: takes back every pick. Free at home.">Reset</button>` : '';
-  const top = `<header class="cls-top"><div class="cls-lv"><b>Lv ${lvl}</b>${lvl < LOADOUT.maxLevel ? `<span class="cls-xp" title="${fmt(hk.xp)} / ${fmt(next)} XP"><i style="width:${pct.toFixed(1)}%"></i></span>` : `<small${DEMO ? ` title="The demo ends at level ${DEMO.level}."` : ''}>max level</small>`}</div><span class="cls-sp"></span>${pts}${reset}<button type="button" class="btn cls-toolkit" data-toolkit="${id}" title="Toolkit: Your abilities and your bar. Drag an ability onto a key.">${ico('command')}Toolkit<kbd>T</kbd></button></header>`;
+  const top = `<header class="cls-top"><div class="cls-lv"><b>Lv ${lvl}</b>${lvl < LOADOUT.maxLevel ? `<span class="cls-xp" title="${fmt(hk.xp)} / ${fmt(next)} XP"><i style="width:${pct.toFixed(1)}%"></i></span>` : `<small${DEMO ? ` title="XP stops at ${DEMO.level} in the demo."` : ''}>max level</small>`}</div><span class="cls-sp"></span>${pts}${reset}<button type="button" class="btn cls-toolkit" data-toolkit="${id}" title="Toolkit: Your abilities and your bar. Drag an ability onto a key.">${ico('command')}Toolkit<kbd>T</kbd></button></header>`;
   const ban = p.early ? `<p class="cls-ban dim">Subclass at level ${SUBCLASS.from}</p>` : p.waiting ? '<p class="cls-ban">Choose a subclass</p>' : '';
   const yours = kit, other = kit ? (kit.id === A.id ? B : A) : null;
   const cols = yours ? `${subCol(p, yours)}${midCol(p)}${foldCol(p, other)}` : `${subCol(p, A)}${midCol(p)}${subCol(p, B)}`;

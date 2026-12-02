@@ -311,8 +311,8 @@ comment saying what it does.
 | `dist/legends.mjs` | The 27 legends (docs/legends.md), bench only: none drops, and none changes a fight until `registerLegends` runs (only the legends simulation calls it). |
 | `dist/bench.mjs`, `dist/bench-key.mjs` | The test bench and the Dev drawer (loaded only on a bench or with `?dev`); `build()` is shared with the simulations. The save keys. |
 | `dist/arena.mjs` | The Arena: every fightable thing from the data tables, and `developer fight`. |
-| `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps and the designer's links. |
-| `dist/backup.mjs` | Export and import of the save, and the feedback report. |
+| `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps, the designer's links and when the end card may open (`endReady`). |
+| `dist/backup.mjs` | Export and import of the save, the feedback report, and a save at risk: a broken one kept aside (`keepBroken`), the warning line. |
 | `dist/timeline.mjs` | The report's play timeline (`s.timeline`): minutes of play to each level, first boss kill, floor, chain step and the end card; disconnects; the last thing done. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |
 | `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card (with journals found, wick's sticky note and CENTRIFUGE's drop, `endDrops`; what the full game holds, `aheadOf`). |

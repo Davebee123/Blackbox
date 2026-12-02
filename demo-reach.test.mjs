@@ -11,7 +11,7 @@ import { graphOf, serverSlot } from './dist/floors.mjs';
 import { roomsFor } from './dist/netrooms.mjs';
 
 const demo = (fn) => { setDemo(DEMO_BUILD); try { return fn(); } finally { setDemo(null); } };
-const OUT_ACH = ['x-hours', 'f-contracts', 'k-curator', 'x-cascade', 'x-quarantine', 'x-traced'];
+const OUT_ACH = ['x-hours', 'f-contracts', 'k-curator', 'x-cascade', 'x-quarantine', 'x-traced', 'd-slots', 'k-pieces', 'f-nullchoir', 'cl-ten', 'cl-mastery-kit', 'o-dropin'];
 const OUT_PIECES = ['one-way', 'turnout', 'dray', 'tailgate'];
 
 test("the demo's goal list: what a run can't reach by the end card is Full game", () => demo(() => {
@@ -19,7 +19,8 @@ test("the demo's goal list: what a run can't reach by the end card is Full game"
   assert.ok(r.hours > 6 && r.hours < 10, `about 8 hours to 14 (${r.hours})`);
   assert.equal(r.traced, 22, 'floors 1 and 2: 10 and 12 server slots');
   for (const id of OUT_ACH) assert.equal(inBuild(achById(id)), false, id);
-  for (const id of ['k-collector', 'c-win-100', 'x-mapper']) assert.equal(inBuild(achById(id)), true, id);
+  for (const id of ['k-collector', 'c-win-100', 'x-mapper', 'o-grid', 'f-lantern', 'f-halcyon']) assert.equal(inBuild(achById(id)), true, id);
+  assert.ok(r.tens < 4, `four classes to 10 is past the demo (${r.tens})`);
   for (const id of OUT_PIECES) assert.equal(pieceInBuild(UNIQUES[id]), false, id);
   for (const id of ['street-atlas', 'dead-end', 'waybill', 'regular', 'quiet-hours']) assert.equal(pieceInBuild(UNIQUES[id]), true, id);
   for (const u of EARNED.filter((x) => x.earn.floor > DEMO_BUILD.floor)) assert.equal(pieceInBuild(u), false, `${u.id}: past floor 2`);
@@ -29,6 +30,7 @@ test("the demo's goal list: what a run can't reach by the end card is Full game"
 
 test('the full game pays all of it', () => {
   for (const a of achievements()) if (REACH_OF[a.id]) assert.equal(inBuild(a), true, a.id);
+  for (const id of ['d-slots', 'k-pieces', 'f-nullchoir', 'cl-mastery-kit', 'o-dropin']) assert.equal(inBuild(achById(id)), true, id);
   for (const u of EARNED) assert.equal(pieceInBuild(u), true, u.id);
   assert.equal(demoReach(), null);
 });

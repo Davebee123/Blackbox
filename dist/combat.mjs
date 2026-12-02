@@ -32,7 +32,7 @@ import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tell
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
 import { actsStart, actsOf, LASH_VERBS, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own, FLOORS } from './data.mjs';
+import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -1698,7 +1698,7 @@ export function encounterVirus(s, key, seed, opts = {}) {
   return virus;
 }
 // The floor a fight is on: opts.floor, the server you're on (a run: its location's floor, a rooms playtest's), or with
-// no server (home, SPRAWL-00's strays, a sim) your floor at the fight's level.
+// no server (home, SPRAWL-00's strays, a sim) the floor the fight's level deals content on.
 export function floorOfFight(s, mode, opts = {}, level = 1) {
   if (opts.floor) return opts.floor;
   if (mode === 'run' && s.run) {
@@ -1707,7 +1707,7 @@ export function floorOfFight(s, mode, opts = {}, level = 1) {
     if (loc?.depth) return loc.depth;
     if (!loc && s.rooms?.floor) return s.rooms.floor; // a rooms playtest's server
   }
-  return floorFor(level);
+  return dealFloor(level); // never below the demo's last floor
 }
 // Who the place says wrote what runs there (authors.mjs), when the virus has no author of its own: SPRAWL-00's strays
 // are nobody's, a faction's server is that faction's, a traced server's guards and Resident are its family's crew.
@@ -1869,8 +1869,8 @@ export function gainXp(s, amount, why, kind = null, tally = kind, extra = null) 
   const bonus = freshBonus(s, amount, kind);
   if (bonus) { emit(s, 'fresh', `Fresh bonus +${bonus} XP (${XP_KINDS[kind]}).`, { amount: bonus, kind }); amount += bonus; }
   let held = 0; // Warm cache (visit.mjs): held till you jack out; the xp event carries it for the spoils card's Held row
-  { const extra = Math.round(amount * warmXp(s)) - amount; if (extra > 0) { if (holdWarm(s, extra)) held = extra; else amount += extra; } }
   const h = hackerOf(s);
+  { const extra = Math.round(amount * warmXp(s)) - amount; if (extra > 0 && h.level < LOADOUT.maxLevel) { if (holdWarm(s, extra)) held = extra; else amount += extra; } } // none held at the cap
   if (tally) {
     (s.xpMix ||= {})[tally] = (s.xpMix[tally] || 0) + amount;
     if (s.xpLevelMix?.level !== h.level) s.xpLevelMix = { level: h.level, mix: {} }; // this level's XP by kind (the Level chip's card: view.mjs xpMixCard)
@@ -2582,7 +2582,7 @@ function payKill(s, e, base, why) {
   // Reading tells (tells.mjs): each one answered by a command adds to the kill.
   const reads = e.metrics?.reads || 0, read = reads ? Math.max(1, Math.round(xp * Math.min(TELL.read.xpMax, TELL.read.xp * reads))) : 0;
   if (read) emit(s, 'read-xp', `Read ${reads} ${reads === 1 ? 'tell' : 'tells'}: +${read} XP.${e.cleanRead ? ' You read every tell, so the loot rolls once more.' : ''}`, { amount: read, reads, clean: !!e.cleanRead });
-  const rested = Math.floor(Math.min(s.rested || 0, xp)); // whole XP only; the fraction waits in s.rested
+  const rested = hackerLevel(s) >= LOADOUT.maxLevel ? 0 : Math.floor(Math.min(s.rested || 0, xp)); // whole XP only; the fraction waits in s.rested; none burns at the cap
   if (rested) { s.rested -= rested; emit(s, 'rested', `Rested: +${rested} XP.`, { amount: rested }); }
   // LOWLIGHT Kit (2): the kill after a delivered contract pays more (s.killXp, a percentage; setDeliver).
   const kit = s.killXp ? Math.max(1, Math.round((xp * s.killXp) / 100)) : 0;
