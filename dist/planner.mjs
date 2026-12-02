@@ -17,7 +17,7 @@ import { legend } from './combat.mjs';
 import { insured, topFrame, canCall, callingNow, FB, pendingOf, tradeOf, nodesOf, fragsOf, camerasOf, parentOf, leverLeft } from './floorbosses.mjs';
 
 // Against a crew boss only the tank taunts (a taunt pulls its busters onto you): raid.mjs noTaunt.
-// veto: skills the planner may not pick this call (routines.mjs: a program's rotation never fires a long cooldown).
+// veto: skills the planner may not pick this call (routines.mjs: a program's rotation never fires SIGINT or a once-a-fight skill).
 let veto = null;
 const ok = (s, text) => !(veto && veto(String(text).split(' ')[0])) && !toIntent(s, text).error && !(TAUNTS.has(text) && noTaunt(s));
 const TAUNTS = new Set(['firewall', 'bulkhead']);

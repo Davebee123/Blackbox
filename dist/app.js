@@ -2340,7 +2340,7 @@ function go(name, quiet = false) {
   if (campaign.roomsPlay && name === 'map') name = 'rooms'; // the rooms playtest: its server is the page
   if (name === 'rooms' && !campaign.rooms) name = 'map';
   // Stepping away from a live fight pauses it; coming back picks it up again.
-  const leaving = module === 'combat' && name !== 'combat' && active(campaign) && !campaign.encounter.paused && !coop?.live(); // (a shared fight runs on)
+  const leaving = module === 'combat' && name !== 'combat' && active(campaign) && !campaign.encounter.paused && !coop?.live() && !awayPlays(); // (a shared fight runs on, and so does one your program plays)
   if (leaving) { campaign.encounter.paused = true; campaign.encounter.autoPaused = true; notice('Fight paused.'); }
   if (name === 'combat' && active(campaign) && campaign.encounter.autoPaused) { campaign.encounter.paused = false; campaign.encounter.autoPaused = false; }
   // A boss's entrance (the picked *Act 1*): the Toll under the boot in the channel's place, then act 1's Strip.
@@ -4274,7 +4274,7 @@ function benchSliced(body) {
 }
 // A hidden tab: your program's fight plays on (docs/routines.md: you can look away), on a timer a hidden tab still runs
 // (about once a second, the clock catching up each time). A fight that's yours (a boss) pauses, as any fight did.
-const awayPlays = () => !realSave && programLive(campaign) && active(campaign) && !wholeFight(campaign);
+function awayPlays() { return !realSave && programLive(campaign) && active(campaign) && !wholeFight(campaign); } // hoisted: go() asks it before this line runs
 let awayTimer = 0, awayLast = 0;
 function awayStep() {
   awayTimer = 0;

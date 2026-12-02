@@ -166,19 +166,15 @@ test('the program never takes the Sync Window: its move fires when the timer run
   assert.ok(!ev.some((e) => e.type === 'sync' || /SYNC/.test(e.message)), 'no sync bonus');
 });
 
-test('a long cooldown stays yours: the rotation never fires one (the planner would), a handler that names it does', () => {
-  const used = { planner: new Set(), program: new Set() };
-  for (const mode of ['planner', 'program']) for (let seed = 1; seed <= 9; seed++) {
+test('the rotation fires a long cooldown when it\'s ready, never SIGINT or a once-a-fight skill; a handler that names one does', () => {
+  const used = new Set();
+  for (let seed = 1; seed <= 9; seed++) {
     const s = fight({ seed, family: FAMS[seed % 3], opts: { classic: false } });
-    R.programsOf(s).on = mode === 'program';
-    for (let i = 0; i < 40 && active(s); i++) {
-      if (mode === 'planner') command(s, planner(s));
-      for (const e of mine(cycle(s))) used[mode].add(e.ability);
-    }
+    for (let i = 0; i < 40 && active(s); i++) for (const e of mine(cycle(s))) used.add(e.ability);
   }
-  const long = [...used.planner].filter((id) => R.isLong(fight(), id));
-  assert.ok(long.length, `the planner fires a long cooldown (${[...used.planner].join(', ')})`);
-  for (const id of long) assert.ok(!used.program.has(id), `the rotation never fires ${id}`);
+  assert.ok([...used].some((id) => R.isLong(fight(), id)), `a long cooldown fired (${[...used].join(', ')})`);
+  assert.ok(!used.has('sigint'), 'never SIGINT');
+  assert.ok(R.unrotated('sigint'));
   const s = fight();
   command(s, 'program ransomware armor off'); // Flood itself, not a Crack first (Break ◆ first)
   command(s, 'program ransomware add always flood soonest');

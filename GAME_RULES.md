@@ -1654,8 +1654,8 @@ its own from 10; Loadout → **Program** edits it.
   slices with a bar. The result stays on the routine, dimmed once you change it.
 - **Break ◆ first** (on by default, `program <virus> armor off`): before a hit armor would take, the program fires your
   best ready armor-breaker at that part instead, or aims at a part with no ◆ if the target allows.
-- **What it can't do:** fire a skill with a cooldown of 6 or more (or once a fight) unless a handler names it; sync;
-  read a tell.
+- **What it can't do:** fire SIGINT or a once-a-fight skill unless a handler names it (a long cooldown it fires when
+  it's ready; a handler that names one picks the moment); sync (syncing is yours); read a tell.
 - **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
   tier). A part you haven't decoded, a charge you haven't mastered, or a lever no handler covers is yours to play: its
   row is edged amber, *EXCEPTION · no available handler*, and a cue sounds once a fight. The program plays the rest.
@@ -1664,8 +1664,8 @@ its own from 10; Loadout → **Program** edits it.
   or a crew boss is wholly yours: the program holds, and the cue sounds again every 5 held cycles.
 - **Attention fights:** with the program on, an elite, the hunter, a feud or a bounty waits at its start for your first
   move (any order starts it; a cue). From then the program plays any cycle you leave.
-- **A hidden tab** doesn't pause a fight the program plays (it runs on about once a second); a fight that's wholly yours
-  pauses, as before.
+- **Away from the fight:** another page or a hidden tab doesn't pause a fight the program plays (a hidden tab runs it about
+  once a second); a fight that's wholly yours pauses, as before.
 - **On the board** its next move sits ghosted in *You*'s Now cell (*⟳ crack encryptor*); anything you type overrides it.
   A program's fight pays what yours does.
 - **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out

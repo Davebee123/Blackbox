@@ -26,7 +26,7 @@
 //              instead (breakerFor: the skills whose data breaks ◆, strip or chits); none ready, the hit goes at a part
 //              with no ◆ if the TARGET chip allows one (soonest, lowest; that part: another the WHEN chip names), else
 //              it fires anyway. It costs ROUTINES.armorRam (0: free). The rotation strips ◆ first on its own.
-//   can't      fire a skill with a cooldown of 6 or more (or once a fight) unless a handler names it; press Enter in
+//   can't      fire SIGINT or a once-a-fight skill unless a handler names it (long cooldowns it fires when ready); press Enter in
 //              the Sync Window (it fires when the timer runs out, so never synced); read what the board doesn't show
 //              (hidden timers, a veiled part's attack); read a tell (its moves count like auto-repeat: a tell's
 //              simple answer, never its Open).
@@ -528,10 +528,12 @@ function aimOf(s, h) {
   return (holds(s, w) || []).filter((p) => alive(p) && !frozenNow(s, p))[0] || null;
 }
 // The rotation: the kit player (planner.mjs kitPlanner: your kit played well, the timers read, nothing of the virus:
-// no tell, no part's rule; docs/puzzle-fights.md 3.1), without any long cooldown (only a handler that names one fires
-// it). Key 1 on the soonest attacker if that leaves it nothing.
+// no tell, no part's rule; docs/puzzle-fights.md 3.1). It fires a long cooldown when it's ready (never saved for the
+// right moment: that's yours), but never SIGINT or a once-a-fight skill: only a handler that names one fires it. Key 1 on
+// the soonest attacker if that leaves it nothing.
+export const unrotated = (id) => id === 'sigint' || !!ABILITIES[id]?.once;
 function rotation(s) {
-  const plan = kitPlanner(s, (id) => isLong(s, id));
+  const plan = kitPlanner(s, unrotated);
   if (plan && !toIntent(s, plan).error) return plan;
   const t = soonest(s);
   return t && !toIntent(s, `spike ${t.id}`).error ? `spike ${t.id}` : 'hold';
@@ -540,7 +542,7 @@ function rotation(s) {
 const BEAT_GENES = ['mimic', 'decoymirror'];
 // The rotation's move at one part (planner.mjs kitPlannerAt: it works on that part).
 function aimed(s, t, read = null) {
-  const plan = kitPlannerAt(s, t, (id) => isLong(s, id), read);
+  const plan = kitPlannerAt(s, t, unrotated, read);
   return plan && !toIntent(s, plan).error ? plan : `spike ${t.id}`;
 }
 // The board with some parts out of it (the ones that are yours): the program reads and plans as if they weren't there,

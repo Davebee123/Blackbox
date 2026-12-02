@@ -51,7 +51,7 @@ The parts plan's variety (about 46 part kinds, mutations, strains, two new famil
 |---|---|
 | The sync window: +10% on the move | Never |
 | Tells answered the best way (the exact cycle, holding through a Mimic beat) | The simple answer only |
-| Big cooldowns saved for the right moment | Only if a handler names them |
+| Big cooldowns saved for the right moment | Fired when ready; saved only if a handler names them |
 | The fights worth the most: elites, lairs, Residents, feuds and crew bosses are complex enough that you need to be watching to win them | Ordinary fights, at normal rewards; nothing taken away |
 
 Elites, lair bosses, Residents, feuds and crew bosses have tells built to need you. A program can survive them badly; it can't farm them.
@@ -120,9 +120,11 @@ December 2, 2026, from the designer (the programs audit, round 12).
 15. **A held fight calls you back** every 5 held cycles (it was once a fight, 12).
 16. **Auto jack-out is on at 30% by default,** and trips on the hits the board shows landing within its 2 cycles.
 17. **Attention fights wait for you:** an elite, the hunter, a feud or a bounty waits at its start for your first move.
-18. **A hidden tab plays on** while the program plays the fight; a fight that's wholly yours pauses.
+18. **Another page or a hidden tab plays on** while the program plays the fight; a fight that's wholly yours pauses.
 19. **A strain borrows its lineage's routine** until it has its own.
 20. **A sync-only part is yours:** the program never syncs, so the Logger is always an exception and never lapses.
+21. **The rotation fires long cooldowns when ready** (SIGINT and once-a-fight skills stay a handler's); syncing stays
+    yours.
 
 ## Looked away, before and after (December 2026)
 
@@ -132,19 +134,21 @@ SIGINT the dearer and Guard when low, fitted to RAM. Cells: won · died · still
 
 | Fights | Setup | Before | After |
 |---|---|---|---|
-| Lv 15 | Rotation | 93% · ☠7% · 0% · −50% | the same |
-| Lv 15 | Best preset | 59% · ☠17% · 24% · −54% | 95% · ☠5% · 0% · −50% |
-| Lv 15 | Hand | 76% · ☠7% · 18% · −43% | 93% · ☠7% · 0% · −50% |
-| Lv 15 elite | Rotation | 76% · ☠24% · 0% · −64% | the same (now it waits for you first) |
-| Lv 15 elite | Best preset | 42% · ☠38% · 20% · −66% | 81% · ☠19% · 0% · −62% |
-| Lv 15 elite | Hand | 69% · ☠27% · 4% · −64% | 74% · ☠26% · 0% · −65% |
-| Lv 30 | Rotation | 93% · ☠6% · 0% · −42% | the same |
-| Lv 30 | Best preset | 50% · ☠31% · 19% · −54% | 93% · ☠7% · 0% · −40% |
-| Lv 30 | Hand | 85% · ☠6% · 9% · −38% | 94% · ☠6% · 0% · −43% |
-| Lv 30 elite | Rotation | 82% · ☠17% · 0% · −53% | the same (now it waits for you first) |
-| Lv 30 elite | Best preset | 45% · ☠27% · 29% · −48% | 83% · ☠17% · 0% · −49% |
-| Lv 30 elite | Hand | 75% · ☠18% · 7% · −49% | 83% · ☠17% · 0% · −51% |
+| Lv 15 | Rotation | 93% · ☠7% · 0% · −50% | 93% · ☠7% · 0% · −46% |
+| Lv 15 | Best preset | 59% · ☠17% · 24% · −54% | 96% · ☠4% · 0% · −45% |
+| Lv 15 | Hand | 76% · ☠7% · 18% · −43% | 93% · ☠7% · 0% · −46% |
+| Lv 15 elite | Rotation | 76% · ☠24% · 0% · −64% | 79% · ☠21% · 0% · −60% |
+| Lv 15 elite | Best preset | 42% · ☠38% · 20% · −66% | 84% · ☠16% · 0% · −56% |
+| Lv 15 elite | Hand | 69% · ☠27% · 4% · −64% | 77% · ☠23% · 0% · −62% |
+| Lv 30 | Rotation | 93% · ☠6% · 0% · −42% | 95% · ☠4% · 0% · −36% |
+| Lv 30 | Best preset | 50% · ☠31% · 19% · −54% | 96% · ☠4% · 0% · −35% |
+| Lv 30 | Hand | 85% · ☠6% · 9% · −38% | 94% · ☠5% · 0% · −37% |
+| Lv 30 elite | Rotation | 82% · ☠17% · 0% · −53% | 85% · ☠15% · 0% · −47% |
+| Lv 30 elite | Best preset | 45% · ☠27% · 29% · −48% | 88% · ☠13% · 0% · −42% |
+| Lv 30 elite | Hand | 75% · ☠18% · 7% · −49% | 87% · ☠13% · 0% · −43% |
+
+After includes the rotation firing long cooldowns when ready. An elite's wait is pressed once, then looked away.
 
 A run (a server on the level's floor, rails at their defaults, a clicker walking to the nearest fight, up to 10; 24
-runs each): before, 89 of 96 ended in NO CARRIER; after, none did: 80 jacked out with the pack and 16 stopped at an
-elite waiting for you.
+runs each): before, 89 of 96 ended in NO CARRIER; after, 1 did: 77 jacked out with the pack and 18 stopped at an elite
+waiting for you.
