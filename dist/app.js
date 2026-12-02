@@ -1915,7 +1915,7 @@ function react(events) {
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': if (!firstEntry(e)) feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch; a first entry's Unfold has its own sound)
-      case 'jacked-out': { feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); if (e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, [...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
+      case 'jacked-out': { if (events.some((x) => x.type === 'fled')) { snapOut(e, events); break; } feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); if (e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, [...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
       case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
@@ -2399,6 +2399,7 @@ function reboot(e) {
   playReboot($('app'), () => (sel ? shown(`${sel} .core`) || shown(sel) : null), '', campaign.server.integrity / Math.max(1, maxSignal(campaign)), () => lossCard(e));
 }
 function hangUp(events) {
+  if (events.some((x) => x.type === 'fled')) return; // out mid-fight: the Snap (snapOut)
   const e = events.findLast((x) => x.type === 'jacked-out'), shown = (q) => [...$('page-view').querySelectorAll(q)].find((g) => g.getBoundingClientRect().width);
   const fx = dialFx(), here = fx && module === 'rooms' ? shown('.fp-room.here') : null;
   const held = here ? bootHold($('page-view'), here) : null;
@@ -2406,6 +2407,63 @@ function hangUp(events) {
   if (!fx || module !== 'map') return;
   const sel = e?.out && `[data-select="${CSS.escape(e.out)}"]`;
   playHangup($('app'), held, () => (sel ? shown(`${sel} .core`) || shown(sel) : null));
+}
+// Jacking out mid-fight (the *Snap*): the fight is torn up and off toward you as the map lurches up into place, HOME
+// rings teal, then the Jacked out card. One clone of the fight, transform and opacity only, gone by 700 ms; the motion,
+// its sound and the card key off the first frame the yank draws (building the map can hold it back). Motion or Screen
+// effects off: the sound and the card at once.
+export const SNAP = { out: 160, land: 160, settle: 340, card: 460, ring: 460 };
+let snapBusy = false, snapCard = null, lastFight = null; // lastFight: the fight on screen (its virus, its room), for the card
+const snapHold = () => snapBusy || !!(snapCard && !snapCard.hidden && snapCard.isConnected); // wick waits for the card
+function snapOut(e, events) {
+  const loc = campaign.locations?.find((l) => l.id === e.out), name = loc?.name || '', until = loc?.lockUntil || 0, fought = lastFight;
+  const fightEl = $('combat-view'), sound = () => { feel.say('yank-snap'); feel.say('latch', null, SNAP.land); };
+  snapBusy = true;
+  hideTip(false); // a tip up in the fight steps aside, unread: it comes back once the card closes
+  const card = (ms) => setTimeout(() => jackedOutCard(e, events, name, until, fought), ms);
+  if (!dialFx() || !fightEl || fightEl.hidden || module !== 'combat') { go('map', true); sound(); return card(0); }
+  const shownIn = (root, q) => [...(root?.querySelectorAll(q) || [])].find((g) => g.getBoundingClientRect().width);
+  const fr = fightEl.getBoundingClientRect(), phFight = document.body.classList.contains('ph-fight');
+  const hold = fightEl.cloneNode(true);
+  hold.hidden = false; hold.setAttribute('aria-hidden', 'true'); hold.inert = true; // (its ids kept for its look: it comes after the page's own, and is gone by 700 ms)
+  const cf = fightEl.querySelectorAll('canvas'), ct = hold.querySelectorAll('canvas');
+  ct.forEach((c, i) => { try { c.width = cf[i].width; c.height = cf[i].height; c.getContext('2d').drawImage(cf[i], 0, 0); } catch { /* blank */ } });
+  document.body.classList.add('snap-yank'); // the channel change's sweep and fade-in stay off for this switch
+  go('map', true);
+  const page = $('page-view'), app = $('app'), pr = page.getBoundingClientRect();
+  const layer = document.createElement('div'); layer.className = 'snap-layer'; layer.setAttribute('aria-hidden', 'true'); app.append(layer);
+  const lr = layer.getBoundingClientRect(), lk = lr.width / (layer.offsetWidth || lr.width) || 1;
+  const box = (el, r, pad = 0) => Object.assign(el.style, { left: `${(r.left - lr.left) / lk - pad}px`, top: `${(r.top - lr.top) / lk - pad}px`, width: `${r.width / lk + pad * 2}px`, height: `${r.height / lk + pad * 2}px` });
+  const U = { left: Math.min(pr.left, fr.left), top: Math.min(pr.top, fr.top) }; U.width = Math.max(pr.right, fr.right) - U.left; U.height = Math.max(pr.bottom, fr.bottom) - U.top;
+  const clip = document.createElement('div'); clip.className = 'snap-clip' + (phFight ? ' ph-fight' : ''); layer.append(clip); box(clip, U);
+  hold.classList.add('snap-hold'); clip.append(hold);
+  Object.assign(hold.style, { left: `${(fr.left - U.left) / lk}px`, top: `${(fr.top - U.top) / lk}px`, width: `${fr.width / lk}px`, height: `${fr.height / lk}px` });
+  const anims = [];
+  const play = (el, frames, delay, duration, easing = 'linear', fill = 'both') => { try { anims.push(el.animate(frames, { delay, duration, easing, fill })); } catch { /* none */ } };
+  play(hold, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-6%) scale(1.05)', opacity: 0.85, offset: 0.5 }, { transform: 'translateY(-18%) scale(1.14)', opacity: 0 }], 0, SNAP.out, 'cubic-bezier(.45,0,.9,.6)');
+  play(page, [{ transform: 'translateY(26px) scale(.96)', opacity: 0 }, { transform: 'translateY(-4px) scale(1.004)', opacity: 1, offset: 0.5 }, { transform: 'none', opacity: 1 }], 0, SNAP.settle, 'cubic-bezier(.2,.75,.3,1)', 'none');
+  const hr = shownIn(page, '[data-select="server"] .mhit')?.getBoundingClientRect() || shownIn(page, '[data-select="server"]')?.getBoundingClientRect();
+  if (hr) { const ring = document.createElement('div'); ring.className = 'snap-ring'; layer.append(ring); box(ring, hr, 6); play(ring, [{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'scale(1)', offset: 0.3 }, { opacity: 0, transform: 'scale(1)' }], SNAP.land, SNAP.ring, 'ease-out'); }
+  const end = () => { anims.forEach((x) => x.cancel()); layer.remove(); document.body.classList.remove('snap-yank'); };
+  const first = anims[0]?.ready || Promise.resolve();
+  first.then(() => { sound(); setTimeout(end, SNAP.land + 520); card(SNAP.card); }, () => { end(); sound(); card(0); });
+}
+// The Jacked out card: the Warm cache's bar and what banked as amber chips (the *Bar and chips*), a red row for the
+// virus that holds the room, and Reconnect with its live clock.
+function jackedOutCard(e, events, name, until, fought) {
+  const clock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const lead = warmPaid(events), room = fought?.room || 'its room', vname = fought?.name || 'The virus';
+  const rows = [{ kind: 'holds', label: vname, qty: room, text: `${vname} holds ${room}`, title: `${vname}\nVirus${fought?.level ? ` · Lv ${fought.level}` : ''}\nIt stays in ${room} as you left it. Connect again to finish it.\n▸ It holds ${room}.` }];
+  if (until > Date.now()) rows.push({ kind: 'time', label: 'Reconnect', qty: clock(until - Date.now()), text: 'Reconnect', title: `Reconnect\nServer wait\n${name} takes you back ${CONFIG.relockMs / 1000} seconds after you leave mid-fight, ${CONFIG.deathWait.each / 1000} more for each one in a row.\n▸ ${clock(until - Date.now())} to go.` });
+  rows.push(...V.overflowRows(campaign));
+  snapBusy = false;
+  showGain('Jacked out', name, rows, false, lead + keptMarkup(e.gains, 'jack out'));
+  if (lead) feel.say('earned', null, 250);
+  snapCard = $('gain');
+  const ico = snapCard.querySelector('.sp-row.k-holds .sp-ico');
+  if (ico) ico.innerHTML = '<circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'; // the virus, in threat red
+  const cell = snapCard.querySelector('.sp-row.k-time .sp-qty');
+  if (cell) { const tick = setInterval(() => { if (snapCard?.hidden !== false || !cell.isConnected) return clearInterval(tick); cell.textContent = clock(until - Date.now()); }, 250); }
 }
 // What the boot console checks: read off the fight's page as it now stands.
 function bootInfo() {
@@ -3123,7 +3181,7 @@ function render(force = false) {
   if (campaign.demoDone) demoEnd(); // the demo's end card, once its last moment has cleared
   shell.apply(module);
   const combatLike = module === 'combat';
-  if (combatLike) art.windup(windupsOf(shown())); // a told charge draws back in the picture
+  if (combatLike) { art.windup(windupsOf(shown())); const en = shown().encounter; if (en?.virus && active(shown())) lastFight = { name: en.virus.name, level: en.virus.level, family: en.virus.family, room: campaign.rooms?.graph?.rooms?.[campaign.rooms.at]?.path || null }; } // a told charge draws back in the picture
   arcMarks(combatLike ? shown() : null); // the Pulse: your bar's breath, the band near the kill
   const s = shown();
   const hasFight = !!s.encounter;
@@ -3625,7 +3683,7 @@ function onScreen(sel) { return !!shownEl(sel); }
 const calm = { module: null, shown: false, until: 0 };
 let toldFight = null;
 function checkTips(now) {
-  if (tip || ending || introOn || lu.showing() || shell.booting || connecting() || playtest || now < tipWait) return;
+  if (tip || ending || introOn || lu.showing() || shell.booting || connecting() || snapHold() || playtest || now < tipWait) return; // (snapHold: the Snap's yank, then its card)
   if (!$('scene').hidden || gainOpen() || !$('jr-find').hidden || !$('fin-find').hidden || !$('th-offer').hidden) return; // a card first: a transmission, No carrier, a journal, the finish, an offer
   tipWait = now + 400;
   if (calm.module !== module) { calm.module = module; calm.shown = false; }

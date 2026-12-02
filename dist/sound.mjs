@@ -523,6 +523,12 @@ export const RECIPES = {
     S('relay', 0.42, { gain: 0.55, rate: 0.7 });
     RECIPES.unlock.play(ctx, out, t + 0.46, o, S);
   } },
+  // Jacked out mid-fight (the Snap): a relay snaps open over a short fast whoosh; a low plate thuds as the map lands.
+  'yank-snap': { room: 0.1, play(ctx, out, t, o, S) {
+    S('relay', 0, { gain: 0.75, rate: 0.6, jitter: 0 });
+    S('whoosh', 0, { gain: 0.32, rate: 2.2, hp: 500 });
+    S('plate-l', 0.15, { gain: 0.3, rate: 0.85, lp: 1800 });
+  } },
   // You jacked out: the line drops, a relay lets go, the carrier dies away.
   hangup: { room: 0.12, play(ctx, out, t, o, S) {
     S('relay', 0, { gain: 0.55, rate: 0.6 });

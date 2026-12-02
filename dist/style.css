@@ -5572,3 +5572,14 @@ html:not([data-sfx-floor]) body.arc-end .board .brow:not(.bhead) > .bcell.span4:
 /* The Trail (app.js partTrail): a part's lost chunk, white, draining into the bar's new end (scaleX from its left). */
 .part-trail { position: fixed; z-index: 46; pointer-events: none; display: block; background: #fff8e6; box-shadow: 0 0 6px rgba(255, 248, 230, 0.75); transform-origin: left center; }
 .part-trail.tick { background: #ffe9a8; box-shadow: none; }
+/* The Snap (app.js snapOut): the fight held as it stood, torn up and off over the map; HOME's teal ring. */
+.snap-layer { position: absolute; inset: 0; z-index: 44; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.snap-layer > div { position: absolute; box-sizing: border-box; }
+.snap-clip { overflow: hidden; z-index: 1; }
+.snap-clip > .snap-hold { position: absolute; margin: 0; transform-origin: 50% 40%; }
+.snap-ring { border: 2px solid var(--you); border-radius: 50%; box-shadow: 0 0 14px 2px rgba(127, 209, 199, 0.7); z-index: 3; opacity: 0; }
+body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: none !important; }
+/* The Jacked out card: the virus that holds the room, in threat red. */
+.gain .sp-row.k-holds { border-left-color: var(--hot); }
+.gain .sp-row.k-holds .sp-ico { color: var(--hot); }
+.gain .sp-row.k-holds .sp-qty { color: var(--muted); font-weight: 400; }

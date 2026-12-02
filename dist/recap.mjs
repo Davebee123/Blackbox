@@ -131,11 +131,11 @@ export function warmLostMarkup(e) {
 }
 // What the disconnect banked (the picked *Bar and chips*): the pack as one line of bright chips under the struck Warm
 // cache, lost above and kept below. gains: the Banked rows (run.mjs bank). '' with an empty pack.
-export function keptMarkup(gains) {
+export function keptMarkup(gains, how = 'disconnect') {
   if (!gains?.length) return '';
   const ico = (r) => (r.kind === 'credits' ? 'credits' : r.kind === 'code' || r.kind === 'exploit' ? (MATERIALS_BY_NAME[r.label] || 'materials') : 'item');
   const chip = (r) => `<span${r.rarity ? ` class="r-${r.rarity}"` : ''}>${glyph(ico(r))}${esc(r.kind === 'credits' ? r.qty.replace(/^\+/, '') : r.qty ? `${r.qty}` : r.label)}</span>`;
-  const tip = `Pack\nBanked\nBanked with the disconnect: ${gains.map((r) => r.text).join(', ')}.\n▸ It is in your bank now.`;
+  const tip = `Pack\nBanked\nBanked with the ${how}: ${gains.map((r) => r.text).join(', ')}.\n▸ It is in your bank now.`;
   return `<div class="rs kept" title="${esc(tip)}"><div class="rs-undone rs-kept"><span class="k-lead">${glyph('pack')}</span>${gains.map(chip).join('')}</div></div>`;
 }
 // The death recap folded behind one row: what took you out and what you took; open it for the cycles and the hits.
