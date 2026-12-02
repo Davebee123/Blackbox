@@ -151,6 +151,8 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // rank's pattern, and nothing lower replaces it while it plays. The cycle tick buzzes only when nothing else does.
 const BUZZ_RANK = { act: 7, bosswin: 6, lose: 6, win: 5, levelup: 5, break: 4, crit: 3, hurtcrit: 3, hurt: 2, hit: 1, cycle: -1 };
 const buzzLength = (p) => [].concat(p).reduce((a, b) => a + b, 0);
+// A touch screen (the pointer is a finger): the only place a buzz is felt.
+const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 export function buzzer(vibrate, clock = () => performance.now(), defer = queueMicrotask) {
   let held = null, pending = null;
   const commit = () => {
@@ -186,7 +188,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
 
   const buzzOne = buzzer((pattern) => { try { navigator.vibrate(pattern); } catch { /* not allowed yet */ } });
   function buzz(pattern, kind) {
-    if (!settings().haptics || !pattern || !navigator.vibrate) return;
+    if (!settings().haptics || !pattern || !navigator.vibrate || !coarse()) return; // a touch screen's: a desktop's browser logs the call as blocked
     buzzOne(kind, pattern);
   }
 
@@ -385,6 +387,6 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       if (nextFrame && now.length && !document.hidden) requestAnimationFrame(() => showSoon(now));
       else showSoon(now);
     },
-    canBuzz: () => typeof navigator !== 'undefined' && 'vibrate' in navigator,
+    canBuzz: () => typeof navigator !== 'undefined' && 'vibrate' in navigator && coarse(),
   };
 }

@@ -75,7 +75,8 @@ export function levelGains(arch, L, top = 0) {
   }
   return out;
 }
-// The next level after L that brings something beyond +4%: { level, gains } (skills: what newAtLevel names).
+// The next level after L that brings something beyond its power: { level, gains } (skills: what newAtLevel names), up to
+// LOADOUT.maxLevel (the demo's cap).
 export function nextGains(arch, L, top, skillsAt) {
   for (let l = L + 1; l <= LOADOUT.maxLevel; l++) {
     const g = [...skillsAt(l), ...levelGains(arch, l, Math.max(top, L))];

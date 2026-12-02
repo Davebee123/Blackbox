@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { fresh, command, hackerOf, gainXp, addLocation, SAVE_VERSION, disconnect } from './dist/combat.mjs';
 import { markOnce } from './dist/timeline.mjs';
 import { LOADOUT, FLOORS, floorFor, dealFloor, lastFloor } from './dist/data.mjs';
-import { DEMO_BUILD, LINKS, setDemo, version } from './dist/demo.mjs';
+import { DEMO_BUILD, LINKS, setDemo, version, endReady } from './dist/demo.mjs';
 import { graphOf, canDescend, floorsOf } from './dist/floors.mjs';
 import { mapMarkup, systemMarkup } from './dist/view.mjs';
 import { levelGains } from './dist/progression.mjs';
@@ -19,6 +19,8 @@ import { pageSave, SAVE_KEY, DEMO_KEY } from './dist/bench-key.mjs';
 import * as BU from './dist/backup.mjs';
 import * as TM from './dist/telemetry.mjs';
 import { endStats, endMarkup } from './dist/demo-view.mjs';
+import { levelUpGains, selectEncounter, resolveCycle } from './dist/combat.mjs';
+import { skillsTabMarkup } from './dist/skills-view.mjs';
 import { stats } from './tools/telemetry/stats.js';
 
 const mk = (level = 1) => { const s = fresh(); s.tutorialCompleted = true; s.netSeed = 977; s.profile = { handle: 'Tester.1', pwLen: 6, since: 1 }; hackerOf(s).level = level; return s; };
@@ -242,4 +244,76 @@ test('the demo sets aside the goals it cannot pay: Goals and Nearly there leave 
     assert.match(html, /data-ach="x-hubs"[^>]*>(?:(?!<\/li>).)*Full game/s);
     assert.doesNotMatch(html, /data-ach="x-floor-2"[^>]*>(?:(?!<\/li>).)*Full game/s);
   });
+});
+
+test("the end card waits for the last delivery's gain card, its pick, the finish card and any transmission", () => demo(() => {
+  const s = mk(14);
+  assert.equal(endReady(s), false, 'not before the demo is done');
+  s.demoDone = 1;
+  s.arcs = { offers: [{ floor: 2, step: 'boss' }] };
+  assert.equal(endReady(s), false, "Carrier's pick still waits");
+  s.arcs.offers = [];
+  assert.equal(endReady(s, { gain: true }), false, 'the delivery card is up');
+  s.finish = { id: 'x' };
+  assert.equal(endReady(s), false, 'the finish card is up');
+  s.finish = null; s.scenes = { now: { id: 'centrifuge-2' }, queue: [], seen: [] };
+  assert.equal(endReady(s), false, 'a transmission is up');
+  s.scenes.now = null;
+  assert.equal(endReady(s), true);
+  setDemo(null);
+  assert.equal(endReady(s), false, 'never in the game');
+}));
+
+test("at the cap nothing past it reads as reachable: no Next on 14's Firmware update, a Full game mark on later skills", () => {
+  const s = mk(14); s.archetype = 'breaker';
+  const outside = skillsTabMarkup(s, 'breaker');
+  assert.ok(!outside.includes('cls-later'), 'the game marks nothing');
+  assert.ok(levelUpGains('breaker', null, 14, 13).next, 'the game has a next level');
+  demo(() => {
+    assert.equal(levelUpGains('breaker', null, 14, 13).next, null);
+    assert.match(skillsTabMarkup(s, 'breaker'), /cls-later[^>]*>Full game</);
+  });
+});
+
+test("a save that won't load is copied aside before anything saves over it", () => {
+  const m = new Map(), store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
+  const now = Date.UTC(2026, 11, 2);
+  assert.equal(BU.keepBroken(store, DEMO_KEY, null, now), null, 'no save, nothing to keep');
+  assert.equal(BU.keepBroken(store, DEMO_KEY, '{bad', now), 'blackbox-demo-broken-2026-12-02');
+  assert.equal(m.get('blackbox-demo-broken-2026-12-02'), '{bad');
+  assert.equal(BU.keepBroken(store, DEMO_KEY, '{bad', now), 'blackbox-demo-broken-2026-12-02', 'the same text twice: one copy');
+  assert.equal(BU.keepBroken(store, DEMO_KEY, '{worse', now), 'blackbox-demo-broken-2026-12-02-2', 'another beside it, never over it');
+  assert.equal(m.get('blackbox-demo-broken-2026-12-02'), '{bad');
+  assert.equal(BU.keepBroken({ getItem: () => null, setItem: () => { throw new Error('blocked'); } }, DEMO_KEY, '{bad', now), null, 'a browser that refuses');
+  assert.match(BU.saveWarnMarkup('blocked'), /This browser isn't keeping your save\. Export it, or allow site storage\./);
+  assert.match(BU.saveWarnMarkup('broken'), /data-backup="broken"/);
+});
+
+test('at the cap a kill burns no Rested', () => demo(() => {
+  const kill = (s) => { selectEncounter(s, 'cryptjack', 7, { level: 14, mutation: null }); command(s, 'engage'); s.encounter.hardened = 0; for (const p of s.encounter.virus.parts) Object.assign(p, { armor: 0, integrity: 1 }); const ev = []; for (const p of s.encounter.virus.parts) if (s.encounter.phase === 'active') { command(s, 'spike ' + p.id); ev.push(...resolveCycle(s)); } return ev; };
+  const low = mk(13); low.rested = 500;
+  assert.ok(kill(low).some((e) => e.type === 'rested') && low.rested < 500, 'under the cap it doubles the kill');
+  const top = mk(14); top.rested = 500;
+  assert.ok(!kill(top).some((e) => e.type === 'rested'));
+  assert.equal(top.rested, 500, 'kept for the full game');
+}));
+
+test("the map's floor list marks what lies past floor 2 as the full game", () => {
+  const s = mk(14), lift = (h) => /<nav class="floor-lift"[\s\S]*?<\/nav>/.exec(h)[0];
+  assert.doesNotMatch(lift(mapMarkup(s)), / later|Full game/, 'the game marks nothing');
+  demo(() => {
+    const l = lift(mapMarkup(s));
+    assert.match(l, /fl-btn dark later[^>]*aria-label="Floor 3"><b class="fl-n">3<\/b><span class="fl-name">Full game</);
+    assert.equal((l.match(/ later/g) || []).length, 6, 'floors 3 to 8');
+    assert.equal((l.match(/Full game/g) || []).length, 1, 'marked once');
+  });
+});
+
+test('Settings opens on the Save strip: Export, Import and Feedback first on the page, Reset at its end', () => {
+  const html = systemMarkup(mk()), grid = html.slice(html.indexOf('settings-page'));
+  assert.match(grid, /^settings-page">\s*<section class="card save-card save-strip"><div class="save-bar"><h2>Save/, 'the first thing on the page');
+  const bar = /<div class="save-bar">[\s\S]*?<\/div>/.exec(grid)[0];
+  for (const k of ['export', 'import', 'feedback']) assert.match(bar, new RegExp(`data-backup="${k}"`), k);
+  assert.match(bar, /save-reset" data-run="reset game"/);
+  assert.equal((html.match(/save-card/g) || []).length, 1, 'once');
 });

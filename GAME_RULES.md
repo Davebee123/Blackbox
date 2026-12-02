@@ -2518,7 +2518,7 @@ minutes after you take it.
 
 A contract that points at a room marks it on that server's map (its address amber, the contract's mark), and so does any
 job a room's live virus would count for. The strip shows **Contract** and its progress (its tip has each one, a row each with
-its progress; the map's tracker keeps a row to one line, the rest in its tooltip), the map's card each contract on that server. While you're on a server the tracker sits in its map's top-left corner
+its progress; the map's tracker keeps a row to one line, the rest in its tooltip, and its head counts the slots in use, *3/6*, as Mail does), the map's card each contract on that server. While you're on a server the tracker sits in its map's top-left corner
 (this server's contracts lit; a done one turns in at a click, the rest stay put).
 
 **Goals** (`goals.mjs`) sit under the tracker: three rows, your pins first (an earned piece's, or an achievement's),
@@ -3220,7 +3220,7 @@ A page stays while it's true, an hour at most; the same news again replaces the 
 On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (a
 slider a bus: Master, Music, Radio, Ambience, Places, Effects; Sound's switch on Master's row, Music's and Radio's on
 theirs. Master moves everything at once; Radio carries the stray chatter, LANTERN's broadcasts and Tune's station),
-**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on phones that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
+**Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale; vibration on touch screens that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
 #net) and **Graphics**. Nothing plays before your first
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).
@@ -3434,17 +3434,21 @@ an achievement's reward; the stock look is the default and nothing changes how t
 Developer commands work only in tests, playtest pages, a test bench and with `?dev` in the address, never in the demo.
 
 - **The demo build** (`node scripts/build.mjs build --demo`, `demo.mjs`; docs/demo-plan.md): floors 1–2. XP stops at
-  level 14 (the bar stays full, its tooltip says the demo ends there) and level 13's floor line names the full game;
-  floor 2's exit card has **The full game** in place of Go down. Contracts, events, sites, runners and members' servers
-  are dealt on floor 2 at most (`dealFloor`). Goals and the Rig's *Nearly there* leave out what lies past floor 2 or
-  level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a set's top piece, level 50, the last daemon band),
-  or past what a run reaches by the end card (`demoReach`: the median run at the pace table's 7 hours to 14; boards
-  are the median boards a run has, won again every two-hour refill: 6 Hunter chases on floor 2, 12 Cascades, 16
-  Quarantines; 10 contracts, the most an earned piece at or under the cap asks; 99 uniques at or under 14; 22 servers
-  to trace). So *One Way*, *Turnout*, *Dray*, *Tailgate*, *On Retainer*, *Curator*, *Rack Down*, Quarantine's 25,
-  *Bloodhound* and *Squatter's Rights*
-  are out; an earned piece past its level is too (`pieceInBuild`). Their achievement rows and Ledger lines say *Full
-  game*, a pin on one is refused and an old pin sits out. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
+  level 14 (the bar stays full, its tooltip says *XP stops at 14 in the demo.*) and level 13's floor line names the
+  full game; 14's Firmware update has no Next. At 14 a kill burns no Rested and the Warm cache holds no XP. Loadout's
+  subclass skills past 14 sit behind a *Full game* mark, and the map's floor list shows floors 3–8 dark, the first
+  marked *Full game*. Floor 2's exit card has **The full game** in place of Go down. Contracts, events, sites, runners,
+  members' servers and home fights are dealt on floor 2 at most (`dealFloor`). Goals and the Rig's *Nearly there*
+  leave out what lies past floor 2 or level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a faction's hub
+  for its top tier and the five faction pieces, a set's top piece, level 50, the last daemon band, 4 daemon slots (15),
+  a subclass's whole kit (38)), co-op's *Drop-in*, or past what a run reaches by the end card (`demoReach`: the median
+  run at the pace table's 7 hours to 14; boards are the median boards a run has, won again every two-hour refill: 6
+  Hunter chases on floor 2, 12 Cascades, 16 Quarantines; 10 contracts, the most an earned piece at or under the cap
+  asks; 99 uniques at or under 14; 22 servers to trace; 2 classes to 10). So *One Way*, *Turnout*, *Dray*, *Tailgate*,
+  *On Retainer*, *Curator*, *Rack Down*, Quarantine's 25, *Bloodhound*, *Squatter's Rights*, *Full House*, *Five of a
+  Kind*, *Cantor*, *Polyglot*, *Full Repertoire* and *Drop-in* are out; an earned piece past its level is too
+  (`pieceInBuild`). Their achievement rows and Ledger lines say *Full game*, a pin on one is refused and an old pin sits
+  out. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits on Settings' Save card and in
   every report, *demo 0.1 · early build* in the power-up's corner, and the AI note adds *This is an early demo, so
   anything here may change before release.* Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
@@ -3452,7 +3456,10 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   and 2's 14; wick's sticky note once moth's entry about it is found; CENTRIFUGE's drop as found items marked *→ full
   game* with their datasheets on hover; *In the full game*, spelled out with an icon each: floors 3–8, levels to 50,
   Implants from level 15, subclass skills to 38 (`demo-view.mjs aheadOf`); *Your save carries over.*; Follow on
-  itch.io filled amber first, then the Discord, Feedback and Export save), which ends play.
+  itch.io filled amber first, then the Discord, Feedback and Export save). It waits until the delivery's card, its
+  pick, the finish card and any transmission are done (`demo.mjs endReady`), then ends play: no keys, no sound, and
+  nothing runs behind it. wick's goodbye opens Mail on *Carrier* while it waits to be delivered. `?practice` does
+  nothing in the demo.
 - **Telemetry** (the demo only, `telemetry.mjs`; off while `LINKS.telemetry` is empty: no question, no toggle): asked once after your first jack out, off until yes, a toggle on
   Settings' Save card. A random install id, never the handle. Sessions (start, length, the last screen), levels
   reached, bosses fought (won or lost, cycles, Integrity left), disconnects (where, by what) and the demo finished go
@@ -3510,10 +3517,17 @@ Checked by `node balance.mjs` (docs/BALANCE.md, `balance.test.mjs`), `farmsim.mj
 The save is `SAVE_VERSION` 69 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
 so it is safe to run twice; nothing a save held is lost.
 
+- **Settings → Save** is a strip across the top of Settings (its version, Export save, Import save, Feedback; Reset game
+  at its far end), so it shows on any screen.
 - **Backup** (Settings → Save, `backup.mjs`): **Export save** downloads `blackbox-<handle>-<date>.json`; **Import save**
   reads one through `restore`, asks (*Replace this game with …?*) and reloads onto it. A save from a newer
   `SAVE_VERSION` is refused. It is how a demo save reaches the full game. After the class pick the game asks the
-  browser once to keep its storage (`navigator.storage.persist()`).
+  browser once to keep its storage (`navigator.storage.persist()`). The game saves once the login is done; a reload
+  before Start resumes at the class pick (`s.picking`). A reloaded room or breach fight waits paused for an order.
+- **A save at risk** (`backup.mjs`): a save that won't load is copied aside as `<key>-broken-<date>` before anything
+  saves over it (`keepBroken`), and a line says so with *Export it*. A browser that refuses to store the save (itch's
+  frame with third-party storage blocked, a private window) gets one standing line: *This browser isn't keeping your
+  save. Export it, or allow site storage.*
 - **Feedback** (Settings → Save, the page-error card, the demo's end card) downloads a report (the build, the browser,
   the screen, your level and floor, the play timeline, the last 100 log lines and the save) and opens the Discord
   (`demo.mjs LINKS`). The timeline is minutes of logged-on play to each level, each boss's first kill, each floor, each

@@ -17,7 +17,7 @@
 import { noteFinish, tracked } from './finish.mjs';
 import { openUp } from './progression.mjs';
 import { emit, warn, hooks, defender, classOf, UNIQUES } from './combat.mjs';
-import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS, levelMinutes } from './data.mjs';
+import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS, levelMinutes, CONFIG, SERVER, unlockLevel } from './data.mjs';
 import { FLOOR } from './floors.mjs';
 import { floorCap, levelCap, DEMO } from './demo.mjs';
 import { FACTIONS, FACTION_IDS, REP_TIERS, hubFound, hubsOpen } from './factions.mjs';
@@ -27,7 +27,7 @@ import EARN from './content/earned.mjs';
 // An earned set (earned.mjs): its count is its goal already, so it gets no find-every-piece achievement of its own.
 const earnedSet = (x) => (x.pieces || []).every((p) => EARN[p]);
 import { titleById, myProfile } from './profile.mjs';
-import { masteredN, keyOnesN, kitBest } from './mastery.mjs';
+import { masteredN, keyOnesN, kitBest, kitOf } from './mastery.mjs';
 import { FURNITURE, furnitureFrom } from './content/furniture.mjs';
 
 const clock = () => hooks.now?.() ?? Date.now();
@@ -267,8 +267,14 @@ export function needOf(a) {
   if (id.startsWith('k-set-') || id.startsWith('cl-set-')) return { level: top(piecesOf(id.replace(/^(k|cl)-set-/, ''))) };
   if (CLASS_ACH[id.slice(3)]) return { level: 50 };
   if (id === 'd-all') return { level: DAEMON_BANDS.at(-1)[0] };
+  if (id === 'd-slots') return { level: SERVER.daemonSlotsAt[4 - CONFIG.daemonSlots - 2] }; // 4 slots: an Operator's first extra
+  if (id === 'k-pieces') return { floor: Math.max(...Object.keys(PIECES).map((f) => FLOOR.hubs[f] || 1)) }; // each sold at its hub
+  if (id.startsWith('f-') && FLOOR.hubs[id.slice(2)]) return { floor: FLOOR.hubs[id.slice(2)] };
+  if (id === 'cl-mastery-kit') return { level: Math.min(...Object.entries(ARCHETYPES).flatMap(([c, a]) => Object.keys(a.subs).map((sub) => Math.max(1, ...kitOf(c, sub).map((k) => unlockLevel(c, k, sub) || 1))))) }; // a subclass's last skill
   return {};
 }
+// Never in a demo: co-op is a developer's (app.js coop).
+const NOT_DEMO = new Set(['o-dropin']);
 // What a demo run reaches by the end card: the median run at the demo's pace (data.mjs levelMinutes, about 8 hours to
 // 14). A count past it can't be finished inside the demo, so it's set aside like a deeper floor. Boards: the median
 // boards of a kind on the demo's floors (demo-reach.test.mjs measures them), each won once and again every refill (a
@@ -286,12 +292,13 @@ export function demoReach(d = DEMO) {
     contracts: Math.max(0, ...Object.entries(EARN).filter(([id, e]) => e.on?.some((x) => x.kind === 'contract') && (UNIQUES[id]?.level || 1) <= d.level).map(([, e]) => e.n)),
     uniques: Object.values(UNIQUES).filter((u) => (u.level || 1) <= d.level).length,
     traced: FLOORS.slice(0, d.floor).reduce((n, f) => n + f.servers, 0),
+    tens: Math.floor(hoursTo(1, d.level) / hoursTo(1, 10)), // classes taken to 10, one after another
   };
 }
 // The counted achievements and what each counts against the reach: [kind, its target].
-export const REACH_OF = { 'x-hours': ['hours', 100], 'f-contracts': ['contracts', 25], 'k-collector': ['uniques', 25], 'k-curator': ['uniques', 100], 'x-cascade': ['cascade', 25], 'x-quarantine': ['quarantine', 25], 'x-traced': ['traced', 100] };
+export const REACH_OF = { 'x-hours': ['hours', 100], 'f-contracts': ['contracts', 25], 'k-collector': ['uniques', 25], 'k-curator': ['uniques', 100], 'x-cascade': ['cascade', 25], 'x-quarantine': ['quarantine', 25], 'x-traced': ['traced', 100], 'cl-ten': ['tens', 4] };
 const reachable = (kind, n) => { const r = demoReach(); return !r || r[kind] == null || n <= r[kind]; };
-export const inBuild = (a) => { const n = needOf(a); return (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1) && (!REACH_OF[a.id] || reachable(...REACH_OF[a.id])); };
+export const inBuild = (a) => { const n = needOf(a); return !(DEMO && NOT_DEMO.has(a.id)) && (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1) && (!REACH_OF[a.id] || reachable(...REACH_OF[a.id])); };
 // An earned piece this build pays: its floor in the build, its level at or under the cap, and its count within the
 // reach (contracts, chase boards).
 const PIECE_KIND = (e) => (e.on?.some((x) => x.kind === 'contract') ? 'contracts' : e.on?.some((x) => x.kind === 'puzzle' && BOARDS[x.id]) ? e.on.find((x) => x.kind === 'puzzle').id : null);

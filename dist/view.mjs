@@ -2565,9 +2565,9 @@ function contractTracker(s, sel = null, here = null, skip = null) {
     const tip = here && !j.ready ? j.tip.replace(/\n▸.*$/, '') : j.tip, tag = act ? 'button type="button"' : 'div';
     return `<${tag} class="ct-row${j.ready ? ' ready' : ''}${on ? ' on' : ''}${act ? '' : ' still'}" ${act} title="${esc(tip)}">${j.pay ? `<template class="tt-more">${j.pay}</template>` : ''}${ctInner(j)}</${tag.split(' ')[0]}>`;
   }).join('');
-  // The kicker counts the rows you see; how many of the board's slots they fill (story and floor jobs take none) is its tip.
+  // The kicker counts the board's slots in use, as Mail's Contracts does (story and floor jobs take none: its tip).
   const h = heldCount(s), slots = `${h} of ${MAIL.take} contract slots in use${list.length > h ? `; story and floor jobs don’t take a slot` : ''}.`;
-  return `<section class="ctrack" aria-label="Contracts"><h3 class="ct-head" title="${esc(slots)}">${glyph('contract')}Contracts<small>${list.length}</small></h3>${rows}</section>`;
+  return `<section class="ctrack" aria-label="Contracts"><h3 class="ct-head" title="${esc(slots)}">${glyph('contract')}Contracts<small>${h}/${MAIL.take}</small></h3>${rows}</section>`;
 }
 
 // The Path (arcs.mjs pathOf): the one thing the story wants next, over Contracts. Its head is the floor's flag (Mail's
@@ -2815,12 +2815,12 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
 function floorLift(s, n, path = null, onMap = false) {
   const F = floorsOf(s), L = hackerLevel(s), here = s.run ? (s.run.loc === CONFIG.zone.id ? 1 : s.locations.find((l) => l.id === s.run.loc)?.depth || null) : null;
   const rows = FLOORS.map((f, i) => {
-    const k = i + 1, [lo, hi] = f.band, open = k <= F.reached, next = k === F.reached + 1;
+    const k = i + 1, [lo, hi] = f.band, later = k > lastFloor(), open = k <= F.reached && !later, next = k === F.reached + 1 && !later; // later: past the demo's last floor (demo.mjs), dark, the first marked Full game
     const band = open || next ? `<small><b class="${conClass(lo - L)}">${lo}</b>–<b class="${conClass(hi - L)}">${hi}</b></small>` : '';
     const A = open ? AUTHORS[holderOf(s, k)] : null; // its holder (floors.mjs): a stripe in its colour
     const held = A ? `\nHeld by ${A.name}: it writes most of the servers here, with ${AUTHOR_FAMILIES[A.id].map(familyName).join(', ').replace(/, ([^,]*)$/, ' and $1')}.\n${A.style}` : '';
     const pf = path && !onMap && path.floor === k && (path.down || k !== n) ? `<span class="path-flag${path.down ? ' ahead' : ''}" aria-hidden="true">${k}</span>` : ''; // the Path's step is here
-    return `<button type="button" class="fl-btn ${open ? 'open' : next ? 'next' : 'dark'}${k === n ? ' on' : ''}${A ? ' held' : ''}"${A ? ` style="--hc:${A.colour}"` : ''} ${open ? `data-floor="${k}" title="${esc(`${f.name}\nFloor ${k}, levels ${lo}–${hi}.${held}${waypointOf(s, k) ? `\nWaypoint: ${waypointOf(s, k).name}.` : ''}`)}"` : 'disabled'} aria-label="Floor ${k}"><b class="fl-n">${k}</b><span class="fl-name">${open ? esc(f.name) : next ? '???' : ''}</span>${band}${here === k ? '<i class="fl-you" title="You are here"></i>' : ''}${pf}</button>`;
+    return `<button type="button" class="fl-btn ${open ? 'open' : next ? 'next' : 'dark'}${later ? ' later' : ''}${k === n ? ' on' : ''}${A ? ' held' : ''}"${A ? ` style="--hc:${A.colour}"` : ''} ${open ? `data-floor="${k}" title="${esc(`${f.name}\nFloor ${k}, levels ${lo}–${hi}.${held}${waypointOf(s, k) ? `\nWaypoint: ${waypointOf(s, k).name}.` : ''}`)}"` : 'disabled'} aria-label="Floor ${k}"><b class="fl-n">${k}</b><span class="fl-name">${open ? esc(f.name) : next ? '???' : later && k === lastFloor() + 1 ? 'Full game' : ''}</span>${band}${here === k ? '<i class="fl-you" title="You are here"></i>' : ''}${pf}</button>`;
   });
   return `<nav class="floor-lift" aria-label="Floors">${rows.join('')}</nav>`;
 }
@@ -3299,21 +3299,21 @@ function optionsCard(s, phone = false) {
     <div class="row"><button type="button" class="btn" data-run="tips replay"${tipAttrs('Replay tips: Every tip you have seen shows again, the next time you meet its thing.', 'Setting')}>Replay tips</button></div></section>`;
 }
 // The save: a file out and back in (backup.mjs), Feedback (a report and the Discord), the demo's telemetry, a new game.
+// A strip across the top of the page, so Export, Import and Feedback show on any screen.
 // importing: a save read from a file, waiting for yes ({ who: { handle, level, cls } }).
 function saveCard(s, importing) {
   const ask = importing ? `<p class="svc-line">Replace this game with <b>${esc(importing.who.handle)}</b> · Lv ${importing.who.level} ${esc(importing.who.cls)}?</p>
     <div class="row"><button type="button" class="btn primary" data-backup="load">Load it</button><button type="button" class="btn" data-backup="cancel">Cancel</button></div>` : '';
   const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: PLAY_DATA_TIP, kind: 'Setting' })}</div>` : '';
-  return `<section class="card save-card"><h2>Save <small class="save-ver">${esc(version())}</small></h2>
-    <div class="row"><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button></div>
-    ${ask}${tm}<div class="row"><button type="button" class="btn" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div></section>`;
+  return `<section class="card save-card save-strip"><div class="save-bar"><h2>Save <small class="save-ver">${esc(version())}</small></h2><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button><button type="button" class="btn save-reset" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div>
+    ${ask}${tm}</section>`;
 }
 export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', phone = false, importing = null } = {}) {
   if (tab !== 'dev' || !dev) tab = 'settings';
   const head = systemTabs(tab, dev);
   if (tab === 'dev') return head + devMarkup(s, coop);
-  return `${head}<div class="page-grid settings-page"><div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s, phone)}</div>
-    <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}${saveCard(s, importing)}</div></div>`;
+  return `${head}<div class="page-grid settings-page">${saveCard(s, importing)}<div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s, phone)}</div>
+    <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}</div></div>`;
 }
 
 // What a won fight gave you, as rows for the card over the virus picture.

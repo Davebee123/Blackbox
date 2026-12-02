@@ -53,7 +53,7 @@ import { openUp, isOpen } from './progression.mjs';
 import { warmUp, warmOf } from './visit.mjs';
 import { CREW } from './crew.mjs';
 import { hooks, emit, warn, active, selectEncounter, encounterVirus, command, maxSignal, hackerOf, hackerLevel, classOf, addItem, takeItem, overflowHeld, stashItem, gainXp, gainCode, xpFor, deedXpFor, rollDrop, fxPct, puzzleUnique } from './combat.mjs';
-import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf, floorFor } from './data.mjs';
+import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf, dealFloor } from './data.mjs';
 import { botTiers } from './talents.mjs';
 import { clearXp } from './sets.mjs';
 import { LOOT, vaultRarity, seeded, rollItem, itemLabel, protocolSlots, SLOT_KINDS, chaseStat, MATERIALS } from './gear.mjs';
@@ -190,7 +190,7 @@ export const FIGHTS = ['process', 'elite', 'guard', 'core', 'boss', 'socket', 'n
 export const LONG_REFILL = ['cache', ...PUZZLE_KINDS];
 export const counted = (x) => !x.nook && !x.optional && !LONG_REFILL.includes(x.kind);
 hooks.counted = counted; // for mail.mjs, which this module imports (its contracts read Rooms n/N)
-hooks.familiesAt = (L) => Object.keys(OPENS).filter((f) => openOn(f, L, floorFor(L))); // the virus families open at level L (a Grind contract's)
+hooks.familiesAt = (L) => Object.keys(OPENS).filter((f) => openOn(f, L, dealFloor(L))); // the virus families open at level L (a Grind contract's)
 // A hidden room stays off the map until it opens (revealSecret): no link, no fog, no path, no address, no chip.
 export const onMap = (x) => !x.concealed;
 export const HUNTERS = {
