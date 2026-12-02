@@ -1592,7 +1592,7 @@ function lossCard(e) {
   const fold = foldMarkup(e.recap, e.by);
   const rows = fold ? [] : [{ kind: 'lost', label: e.by ? `Taken out by ${e.by}` : (e.reason || 'Integrity lost'), qty: '', text: 'Integrity lost' }];
   const wait = waitNow();
-  if (wait > 0) rows.push({ kind: 'time', label: 'Reconnection possible in', qty: clock(wait), text: `Reconnection possible in ${clock(wait)}`, title: tipNow() });
+  if (wait > 0) rows.push({ kind: 'time', label: 'Reconnect in', qty: clock(wait), text: `Reconnect in ${clock(wait)}`, title: tipNow() });
   // Restore: credits for Integrity now (combat.mjs topUp), while you're short of what a connect needs.
   const cost = () => topUpCost(campaign), short = () => signalNow(campaign) < need && cost() > 0 && campaign.server.credits > 0;
   const buy = short() ? `<button type="button" class="btn sp-topup" data-command="restore" title="Restore: Rebuilds your server's Integrity now, for credits. Resting rebuilds it for free.">Restore ${glyph('credits')}<b>${cost()}</b></button>` : '';
@@ -2792,7 +2792,7 @@ function renderMeters() {
   $('level-value').textContent = 'Lv ' + h.level;
   const top = h.level >= LOADOUT.maxLevel, capped = top && DEMO ? ` The demo ends at level ${DEMO.level}.` : ''; // the demo's cap (demo.mjs): the bar stays full
   $('level-fill').style.width = (top ? 100 : (h.xp / V.xpNeeded(h.level)) * 100) + '%';
-  $('meter-level').title = `${V.className(cls)} level ${h.level} of ${LOADOUT.maxLevel}${!top ? ` · ${h.xp}/${V.xpNeeded(h.level)} XP to level ${h.level + 1}` : ' (max)'}. Each class levels on its own; every level adds 4% power.${capped}`;
+  $('meter-level').title = `Level: ${V.className(cls)} level ${h.level} of ${LOADOUT.maxLevel}${!top ? ` · ${h.xp}/${V.xpNeeded(h.level)} XP to level ${h.level + 1}` : ' (max)'}. Each class levels on its own; every level adds 4% power.${capped}`;
   // Top centre: who you are (handle · class · level), the class's XP as a thin bar under it.
   $('who-handle').textContent = campaign.profile?.handle || 'rookie';
   $('who-class').textContent = V.className(cls);
@@ -2891,7 +2891,7 @@ function renderMeters() {
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
   feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;
-  $('speed').title = `Speed: ${campaign.settings.speed || 'normal'}. Click for relaxed (12s) / normal (8s) / fast (5s). A fight plays the same at any speed; the world's clocks run in real time.`;
+  $('speed').title = `Speed: Seconds a cycle. A fight plays the same at any speed.\n▸ ${campaign.settings.speed || 'normal'}. Click for relaxed (12s), normal (8s) or fast (5s).`;
   casing();
   pagerUi();
   phoneUi();
@@ -4870,7 +4870,7 @@ function overflowMeter() {
 $('meter-overflow').addEventListener('click', () => { loadoutTab = 'protocols'; go('loadout'); });
 const TRAY_ICON = '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 9.5h3.2l1 2h4.6l1-2h3.2v4h-13z"/><rect x="5" y="2" width="6" height="5" rx=".8"/><path d="M8 7v2"/></svg>';
 function holdConnects(el) {
-  const tip = `Connect: ${ofShown} ${ofShown === 1 ? 'protocol waits' : 'protocols wait'} in your overflow. You can connect again once it is empty.\n▸ Make room in your stash: scrap or sell a protocol, or Make room.`;
+  const tip = `Connect: ${ofShown} ${ofShown === 1 ? 'protocol waits' : 'protocols wait'} in your overflow. You can connect again once it is empty.\n▸ Deconstruct or sell a protocol to make room.`;
   for (const b of el.querySelectorAll('button[data-command^="connect "], button[data-rooms="connect"]')) {
     b.removeAttribute('data-command'); b.removeAttribute('data-rooms'); b.removeAttribute('disabled');
     b.setAttribute('aria-disabled', 'true'); b.classList.add('of-held');

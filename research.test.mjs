@@ -18,7 +18,7 @@ import { tellsOf, tellSigint } from './dist/tells.mjs';
 import { TIPS } from './dist/tips.mjs';
 import { play } from './dist/run.mjs';
 import { matesOf } from './dist/crew.mjs';
-import { FRESH } from './dist/combat.mjs';
+import { FRESH, spikeName } from './dist/combat.mjs';
 
 CONFIG.enemyCrit = 0; CONFIG.misses = false; CONFIG.baseCrit = 0;
 FRESH.bonus = 0;
@@ -209,7 +209,7 @@ test('the perk: +3% from all your damage on that part only, in every preview on 
   // The board's numbers: the Spike readout on the row and the loss preview slice both say it.
   command(s, 'spike encryptor');
   assert.equal(forecast(s).parts.encryptor, d20, 'the loss preview');
-  assert.match(boardMarkup(s, null), new RegExp(`title="Target Encryptor: spike deals ${d20}"`), 'the row says it');
+  assert.match(boardMarkup(s, null), new RegExp(`title="Target Encryptor: ${spikeName(s)} deals ${d20}"`), 'the row says it');
   const was = p.integrity, ev = resolveCycle(s), dealt = ev.find((e) => e.type === 'damage' && e.target === 'encryptor')?.amount;
   assert.equal(dealt, d20, 'and the hit lands for what the preview said');
   assert.equal(was - p.integrity, d20);
