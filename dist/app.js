@@ -1462,6 +1462,34 @@ function warmSpark(sp, wait) {
     }, 640);
   }, wait);
 }
+// Losing's seams (the *Drop*): the hold before NO CARRIER has no word, NET stutters out and stays dark while the server
+// holds you off. When it opens, NET blinks amber, a ping line says so under Contracts, its Connect sweeps and New plays.
+let dropOf = null; // { id, name, until }: the server that holds you off
+function dropNet(now = Date.now()) {
+  const loc = currentLocation(campaign) || campaign.locations?.find((l) => (l.lockUntil || 0) > now);
+  const until = Math.max(now + SFX.stutterMs, loc?.lockUntil || 0);
+  sfx.until.drop = now; sfx.until.lost = until; markDirty();
+  dropOf = loc && loc.lockUntil > now ? { id: loc.id, name: loc.name, until } : null;
+}
+function dropCheck(now) {
+  if (!dropOf || now < dropOf.until) return;
+  const d = dropOf; dropOf = null;
+  sfx.until.open = now + SFX.blinkMs;
+  const list = commsOf(campaign);
+  list.unshift({ id: (campaign.commsSeq = (campaign.commsSeq || 0) + 1), t: now, seen: true, kind: 'net', label: 'Open', from: d.name, text: `${d.name} stopped tracing you.`, go: `map:${d.id}`, beep: false });
+  feel.say('new');
+  connSweep = d.id;
+  markDirty();
+}
+let connSweep = null; // a Connect to sweep once it's drawn
+function sweepConnect() {
+  if (!connSweep) return;
+  const b = [...document.querySelectorAll(`[data-run="connect ${CSS.escape(connSweep)}"], [data-mem-ask="${CSS.escape(connSweep)}"]`)].find((x) => x.offsetParent);
+  if (!b) return;
+  connSweep = null;
+  b.classList.remove('conn-sweep'); void b.offsetWidth; b.classList.add('conn-sweep');
+  setTimeout(() => b.classList.remove('conn-sweep'), 2000);
+}
 // A program's cue (routines.mjs CUES), the ways Settings' Cues keys allow: its voice, the screen's edge glinting in its
 // colour (red for a tell or low Integrity, amber for a drop), a buzz.
 const CUE_OUT = { tell: ['tell', { phase: 'announce', kind: 'charge' }, [6, 30, 6], 'var(--hot)'], low: ['low-cue', {}, [20, 40, 20], 'var(--hot)'], drop: ['drop', { rarity: 'custom' }, 12, 'var(--amber)'] };
@@ -1991,9 +2019,11 @@ function react(events) {
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
         if (e.fight) { flash('CAUGHT'); break; }
+        // The *Bar*: the spoils land as icon chips in the result bar under the board (puzzle-view.mjs), never a card
+        // over it; the board plays the win (pzFx.won), and the win plays Bonus.
         const rows = [...e.rows, ...V.spoilsOf(events.filter((x) => ['xp', 'fresh', 'level-up'].includes(x.type) && x.id < e.id))];
-        feel.beat(canMove() ? 700 : 0); feel.add(e.won ? 'earned' : 'pzfail', null); feel.beat(0);
-        setTimeout(() => showGain(e.head, PUZZLES[e.kind]?.name || '', rows, false), canMove() ? 800 : 0);
+        pzUi.spoils = null; feel.beat(canMove() ? 700 : 0); feel.add(e.won ? 'bonus' : 'pzfail', null); feel.beat(0);
+        setTimeout(() => { pzUi.spoils = { room: e.room, rows }; markDirty(); if (e.won) afterDraw.push(() => pzFx.won?.(e)); }, canMove() ? 800 : 0);
         break;
       }
       case 'world-event': lampBlink('net'); if (e.card === 'courier') feel.numbers(); break; // LANTERN on the radio (the pager carries the text)
@@ -2121,7 +2151,7 @@ function react(events) {
         ending = true; fightTipOff(); ended = e.mode || 'home'; endedAt = performance.now();
         setTimeout(() => { ending = false; }, delay(e) + 900);
         break;
-      case 'crashed': flash(e.mode === 'run' || e.mode === 'rooms' ? 'DISCONNECTED' : 'HELD AT 1'); feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
+      case 'crashed': if (e.mode === 'run' || e.mode === 'rooms') dropNet(); else flash('HELD AT 1'); // a disconnect's hold has no word: NET stutters out (the *Drop*) feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
       case 'cut': feel.add('cut', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, f?.text || (e.phase ? 'PHASE' : e.vent ? 'VENTED' : e.delay ? 'DELAYED' : 'INTERRUPTED'), { src }); break;
       case 'escaped': flash('UPLOAD COMPLETE'); feel.add('nope', null); fightTipOff(); setTimeout(() => { if (!active(campaign) && campaign.rooms) go('rooms', true); }, 1600); break; // a runner got away (the Exfil's upload completed): back to the rooms
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
@@ -2154,7 +2184,7 @@ function react(events) {
   pagerReact(events);
   shell.react(events);
   // XP earned away from a fight (a vault, a sweep, a dead drop, a decode): a quick card.
-  const carded = events.some((e) => ['takeover', 'root', 'streak', 'contract-done', 'bought', 'harvester', 'service-done', 'jacked-out'].includes(e.type)); // a jack out's Warm cache XP leads Banked, no toast
+  const carded = events.some((e) => ['takeover', 'root', 'streak', 'contract-done', 'bought', 'harvester', 'service-done', 'jacked-out', 'puzzle-end'].includes(e.type)); // a jack out's Warm cache XP leads Banked, no toast; a puzzle's XP is a chip in its bar (the *Bar*)
   const xpOut = !won && !ended && !active(campaign) && !carded && events.filter((e) => e.type === 'xp');
   if (campaign.rooms) roomsSay(events); // the rooms playtest has no tty: what happens on the server goes up as a notice
   if (xpOut?.length) {
@@ -4106,7 +4136,7 @@ function frame(now) {
   if (!realSave) stepLoop();
   coop?.tick();
   const rendered = dirty; // a turn's render: its effects show in the next frame (feel.flush)
-  if (dirty) { render(); LINE.keepCallouts(); tierClimb(); }
+  if (dirty) { render(); LINE.keepCallouts(); tierClimb(); sweepConnect(); }
   else tickUi();
   chipTick();
   scanner?.tick(Date.now());
@@ -4118,7 +4148,7 @@ function frame(now) {
   shell.caret();
   if (recalled) recallTick();
   if (now - lastSecond >= 1000) {
-    lastSecond = now; shell.second(module); services(); leanCheck(now);
+    lastSecond = now; shell.second(module); services(); leanCheck(now); dropCheck(now);
     if (peopleOn(campaign)) peopleUi(); // people move about (presence.mjs)
     channelUi(); // #net's latest line (channel.mjs)
     if (pruneComms(campaign)) { save(); markDirty(); } // handled comms clear out after 5 minutes

@@ -283,6 +283,13 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     paper-white named tab beside YOU and a With you row on the room's card);
   - the window: the *Lean back* (on an earned district or a minute idle on HOME, the monitor eases back to 80%, solid,
     over the whole window painted once, the district's name low; any key brings it back);
+  - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on
+    the board with Bonus; on a phone the bar sticks to the bottom; Log sweep's highlights amber, paper-white and
+    hatched amber; cipher letters 13 px);
+  - losing's seams: the *Drop* (the hold has no word and NET stutters out; when the server opens, NET blinks amber, a
+    ping line, Connect sweeps, New plays);
+  - wick's letter: the *Transmission* (dated, his bust beside his lines on the amber rule, signed with his key; the
+    retainer as icons; his face on his rows, LOWLIGHT once);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

@@ -28,6 +28,7 @@ export const SFX = {
   tearMs: { subtle: 180, medium: 280, bold: 440 },
   critMs: { subtle: 140, medium: 220, bold: 340 },
   blinkMs: 2400, // a one-off blink (a #net line, a daemon firing) lasts this long
+  stutterMs: 900, // a loss: NET stutters out over this long, then stays dark (the *Drop*)
 };
 
 // The eight floors' palettes (FLOORS in data.mjs, by index). Each replaces the structure colour (amber's job), the
@@ -119,6 +120,10 @@ export function lampsOf(s, { gate = null, now = Date.now(), until = {} } = {}) {
     : { cls: st === 'travel' ? 'low' : 'hot', blink: st === 'travel' ? '' : 'fast', title: `HOME: ${inv.name}${st === 'travel' ? ' on its way' : ' at HOME'}` };
   const events = (s.events || []).length, news = (until.net || 0) > now;
   L.net = { cls: s.run ? 'you' : events || news ? 'on' : '', blink: news ? 'once' : '', title: `NET: ${s.run ? 'connected' : 'the network'}${events ? ` · ${events} event${events === 1 ? '' : 's'} up` : ''}${news ? ' · news on #net' : ''}` };
+  // A loss (the *Drop*): NET stutters out and stays dark while the server you lost holds you off; when it opens, NET
+  // blinks amber (until: { drop, lost, open }, app.js).
+  if ((until.lost || 0) > now) { const st = now - (until.drop || 0) < SFX.stutterMs; L.net = { cls: st ? 'you' : '', blink: st ? 'stutter' : '', title: 'NET: connection lost' }; }
+  else if ((until.open || 0) > now) L.net = { cls: 'on', blink: 'once', title: 'NET: the server is open again' };
   const moving = (s.market?.transfers || []).filter((t) => t.landsAt > now).length;
   L.inst = { cls: s.install ? 'on' : moving ? 'on' : '', blink: s.install || moving ? 'busy' : '', title: `INST: ${s.install ? 'installing' : moving ? `${moving} transfer${moving === 1 ? '' : 's'} on the way` : 'installs and transfers (idle)'}` };
   const slotted = (s.daemons || []).length, firing = (until.dmn || 0) > now;

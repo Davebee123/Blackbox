@@ -215,12 +215,15 @@ with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). Loadout
 arrived since you last opened its tab (protocols on the Protocols tab), and that tab turns teal with **N new**.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
-it held are lost (Visits). The screen holds on the hit for 0.8 s, drops to static with **NO CARRIER** and the server's name, then clears
+it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
+lets you back), drops to static with **NO CARRIER** and the server's name, then clears
 onto the map: your signal runs home, HOME's outline draws itself round, and HOME lights with its bar at your Integrity
 (bootfx.mjs `playReboot`; a key skips each). Then the **No carrier** card: the Warm cache's stacks and held XP struck
 through (none, nothing struck), the banked pack as one line of chips under them (lost above, kept below); **Reconnect in** counts down live, rounded up, the longer of the server's wait and your Integrity
 resting to a connect's need (its tooltip names which holds you); short of what a connect
 needs, a **Restore** button with its credits fills your Integrity there (`restore`, as the top bar's **+**).
+When the server's wait ends, NET blinks amber, a ping line says so (*MOTHWELL-SPUR-43 stopped tracing you.*), the
+server's Connect sweeps and New plays.
 What took you out is one red row with what you took; open it for the **death recap** of the last 6 cycles (recap.mjs):
 your Integrity as a bar a cycle, the hits that did it (biggest first, at most 4, the last hit tagged **Last**), and
 **Taken**, **Healed** and **Shielded**; hover any of it for the sentence. A loss at home leaves you at 1 (Home).
@@ -1172,6 +1175,10 @@ farm have none.
 
 - Walking in opens its board over the map (**Play** on its card brings it back). A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
+- **Its end** (the *Bar*): the result bar under the board says it (CONTAINED, DECODED…) and the spoils land in it as icon
+  chips, each its line on hover; no card over the board. A win plays on the board (Quarantine's saved nodes light
+  outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's answer lines light) with
+  Bonus. On a phone the bar sticks to the bottom. A right Cryptogram letter drops into its slots.
 - **One rule for all:** played to its end, won or lost, the room is done until it refills (two hours, then a new
   board). It pays once, at its end: a win counts for a Solve contract and pays a kill's XP (Intel, not scaled), half one
   on Packet routing, Deadlock and Cryptogram. On The Sink and Bedrock a win on the first four and the Terminal also rolls
@@ -1185,7 +1192,7 @@ farm have none.
 | Ping sweep, *Find the cache* | A 7×7 dark room with a buried cache. **Ping** reads the steps to it and lights that ring; **Dig** digs. A budget of 5. | A cache's credits (its code as credits), a quarter more for each unspent action. | Two caches (budget 8), or four noisy cells that read one off |
 | Packet routing, *Get it through* | 7×5 wire tiles (straight, elbow, tee, empty). Click turns one clockwise, right-click back (a phone's tap: clockwise). Join the source to the sink within the fewest turns (9–14, by search) + 2; lit wire glows. Out of turns shows the fewest route. | Half a cache's code. | — |
 | Deadlock, *Let them all finish* | Six processes round a pool of free locks (A–D), each needing 2–3 and holding some. Give one a free lock it needs; one holding all it needs finishes and returns its locks. **Deadlocked** when none can finish from the pool. One can finish at the start, never more than two at once. | 3 components, as Cascade. | — |
-| Cryptogram, *Read wick's note* | A note of wick's in your own substitution key. Pick a cipher letter, then type or tap its letter: right fills every one, wrong is a strike (three lose). Solved letters stay in your key for every later note, won or lost; once no note has three left, wick changes the key. | The note. | — |
+| Cryptogram, *Read wick's note* | A note of wick's in your own substitution key (cipher letters at 13 px). Pick a cipher letter, then type or tap its letter: right fills every one, wrong is a strike (three lose). Solved letters stay in your key for every later note, won or lost; once no note has three left, wick changes the key. | The note. | — |
 | Terminal, *Name it* | The log sweep: an incident file (a breach log, a transfer log or a process list), its question and three suspects. Click a line to light every line sharing its value; filter the noise; name a suspect. A second wrong answer loses. | A cache's credits, half after a wrong answer; counts for a Sweep contract. | The trick: obvious on floor 2, a decoy on 3, the note at the log's top from 4 |
 
 ### Rogue servers
@@ -2400,6 +2407,10 @@ kill's deed XP, and a held server's respawned rooms count as Building XP.
 pays third-party crews to fight a turf war against them, and never asks how. You're an initiate of one of those crews,
 **LOWLIGHT** (your handler is `wick`). The rival crews are named for the viruses they run: **TOLLGATE** (ransomware),
 **SWARMLINE** (worms) and **PALEMASK** (ghostroot). **GLASSJAW** is a broker that works against Halcyon.
+
+**The inbox.** The retainer is two chips (its credits and the time to the next), the words in their tooltips; wick's
+face marks his rows, and LOWLIGHT shows once. **wick's letters** open as a Transmission (the quest window's): dated,
+his bust beside his lines on an amber rule, signed with his key. A letter's arrival plays News.
 
 ### Transmissions
 

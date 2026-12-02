@@ -74,6 +74,7 @@ import { heldOf as heldWarm, ladderHtml, WARM } from './visit.mjs';
 const WARM_MAX = WARM.max;
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
 import { fxCooldownOf, hotStrain, HOT, freshCap, freshReady, XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, classTrial, trialCarry, scrapYield, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
+import { portraitMarkup } from './portraits.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
 import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance, overflowHeld, makeRoomPick } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
@@ -1925,7 +1926,7 @@ export function sweepBlock(p, { solved = null, tries = 0, key = '', act = (a) =>
   const row = (x) => {
     const c = x.flag && sweepUi.flags.has(x.flag) ? ` flag${sweepUi.flags.get(x.flag)}` : '';
     const body = x.cells.map((v, i) => cell(v, i, x.tone)).join('');
-    return x.flag ? `<button type="button" class="sw-line${c}${x.tone === 'dim' ? ' dimmed' : ''}" ${grid} data-sweep-flag="${esc(x.flag)}">${body}</button>` : `<div class="sw-line quiet" ${grid}>${body}</div>`;
+    return x.flag ? `<button type="button" class="sw-line${c}${x.tone === 'dim' ? ' dimmed' : ''}${solved && x.flag === solved ? ' won' : ''}" ${grid} data-sweep-flag="${esc(x.flag)}">${body}</button>` : `<div class="sw-line quiet" ${grid}>${body}</div>`;
   };
   const filt = (id, label) => `<button type="button" class="sw-filter${f === id ? ' on' : ''}" data-sweep-filter="${id}">${esc(label)}</button>`;
   const suspects = p.suspects.map((a) => (solved ? `<span class="sw-suspect${a === solved ? ' guilty' : ' cleared'}">${esc(a)}</span>` : wrong.includes(a) ? `<span class="sw-suspect cleared">${esc(a)}</span>` : `<button type="button" class="sw-suspect" ${act(a)}>${esc(a)}</button>`)).join('');
@@ -2027,6 +2028,14 @@ function jobBox(s, c, now) {
     ${acts ? `<div class="row">${acts}</div>` : ''}
   </div>`;
 }
+// wick's letter (the *Transmission*): dated, his bust beside his lines on the amber rule, signed with his key, like the
+// quest window. His key is a fixed fingerprint of his handle.
+const WICK_KEY = (() => { let h = 2166136261; for (const c of 'wick · LOWLIGHT') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const x = h.toString(16).toUpperCase().padStart(8, '0'); return `${x.slice(0, 4)}·${x.slice(4)}`; })();
+const letterDate = (at) => { if (!at) return ''; const d = new Date(at); return `${d.getDate()} ${['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'][d.getMonth()]} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function wickLetter(item, body, at, job) {
+  return `<section class="card mread mread-wick"><div class="ml-kick"><h2>${esc(item.from)}</h2>${at ? `<time>${esc(letterDate(at))}</time>` : ''}</div><h1>${esc(item.subject)}</h1>
+    <div class="ml-tx">${portraitMarkup('wick', 'npc')}<div class="ml-lines">${body.filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="ml-sig"><small>Signed</small> <b>wick</b> <span>${WICK_KEY}</span></p></div></div>${job}</section>`;
+}
 export function mailMarkup(s, sel = null, now = Date.now()) {
   const letters = s.mail?.list || [], jobs = new Set((s.mail?.jobs || []).map((j) => j.id)), held = openContracts(s), board = [...mailOffers(s)].sort((a, b) => a.expiresAt - b.expiresAt);
   const pickSel = () => {
@@ -2042,7 +2051,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
   const open = pickSel();
   const isOpen = (k) => (open.letter && k === 'l' + open.letter.id) || (open.job && k === 'j' + open.job.id);
   // f: whose job it is, as a mark at the row's left edge. A letter or a LOWLIGHT job keeps the column empty, so rows line up.
-  const row = (k, from, subject, tag, cls, extra = '', unreadRow = false, f = null, c = null) => `<li><button type="button" class="mrow has-f${unreadRow ? ' unread' : ''}${isOpen(k) ? ' open' : ''}" data-mail="${k}">${f && FX[f] ? fIcon(f, 'mrow-f') : '<span class="mrow-f mrow-none" aria-hidden="true"></span>'}<span class="mfrom">${esc(from)}</span><span class="msubj">${c && !c.done ? jobLv(s, c) + esc(lvBare(s, c, subject)) : esc(subject)}</span>${tag ? `<span class="tag ${cls}">${tag}</span>` : extra}</button></li>`;
+  const row = (k, from, subject, tag, cls, extra = '', unreadRow = false, f = null, c = null) => `<li><button type="button" class="mrow has-f${unreadRow ? ' unread' : ''}${isOpen(k) ? ' open' : ''}" data-mail="${k}">${f && FX[f] ? fIcon(f, 'mrow-f') : /^wick\b/.test(from) ? `<span class="mrow-f mrow-wick" aria-hidden="true">${portraitMarkup('wick', 'npc', 'mrow-face')}</span>` : '<span class="mrow-f mrow-none" aria-hidden="true"></span>'}<span class="mfrom">${esc(/^wick\b/.test(from) && tag ? from.replace(/ · LOWLIGHT$/, '') : from)}</span><span class="msubj">${c && !c.done ? jobLv(s, c) + esc(lvBare(s, c, subject)) : esc(subject)}</span>${tag ? `<span class="tag ${cls}">${tag}</span>` : extra}</button></li>`;
   // A letter that came with a contract you took shows once: as that contract (Contracts or Completed).
   const taken = new Set((s.mail?.jobs || []).map((j) => j.id));
   const unreadJob = new Set(letters.filter((m) => m.job != null && taken.has(m.job) && !m.read).map((m) => m.job));
@@ -2057,7 +2066,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
   const cf = commissionOf(s), met = hubsOf(s).length ? FACTION_IDS.filter((f) => f !== cf && (f === 'halcyon' || hubFound(s, f) || (s.locations || []).some((l) => l.faction === f))) : [];
   const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nIt pays your retainer, set by your rep with it. Switch at any hub you've found.`)}">
       ${fIcon(cf)}<span class="st-name">${esc(FX[cf].name)}</span>${repPips(s, cf)}</div>
-    <p class="svc-line">Retainer ${retainer(s)} credits · next in <span id="pay-left">${fmtTime(nextPayIn(s, now))}</span></p>
+    <p class="svc-line ret-chips"><span class="ret-chip" title="${esc(`Retainer\nPay\n${FX[cf].name} pays you ${retainer(s)} credits each time, set by your rep with it.`)}">${glyph('credits')}<b>${retainer(s)}</b></span><span class="ret-chip" title="${esc('Next pay\nRetainer\nWhen the next one comes in.')}">${glyph('clock')}<b id="pay-left">${fmtTime(nextPayIn(s, now))}</b></span></p>
     ${met.length ? `<div class="reps">${met.map((f) => `<button type="button" class="rep-chip" style="--fc:${FX[f].color}" data-go="hub:${f}" title="${esc(repTip(s, f))}">${glyph('f-' + f)}${repPips(s, f, false)}</button>`).join('')}</div>` : ''}`;
   let reader = '<section class="card mread"><p class="quiet">No mail.</p></section>';
   const item = open.letter || open.job;
@@ -2066,6 +2075,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
     const j = open.job || (open.letter.job != null ? findJob(s, open.letter.job) : null);
     const body = item.body?.length ? item.body : letters.find((m) => m.job === item.id)?.body || []; // a contract reads as its letter
     if (j?.chain && j === item) reader = arcReader(s, j, jobBox(s, j, now)); // a floor job: the chain's page (arcs-view.mjs)
+    else if (/^wick\b/.test(item.from || '')) reader = wickLetter(item, body, letters.find((m) => m === item || m.job === item.id)?.at, j ? jobBox(s, j, now) : ''); // the *Transmission*
     else reader = `<section class="card mread"><h2>${esc(item.from)}</h2><h1>${esc(item.subject)}</h1><div class="mbody">${body.filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}</div>${j ? jobBox(s, j, now) : ''}</section>`;
   }
   return `<div class="page-grid mail-page"><section class="card inbox">${head}
@@ -3460,7 +3470,7 @@ const SPOIL_ICON = {
 };
 // A drop's OVERFLOW tag on the spoils card: it waits (combat.mjs addItem), or will when the pack banks.
 const OVER_TAG = 'Overflow: Your stash is full. This waits in your overflow, and Connect waits with it.\n▸ Make room at home to keep it.';
-const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
+export const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
 const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
 const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.to && r.to > r.n ? `<i>${r.n}→</i>${r.to}` : r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.over ? `<span class="of-tag" data-tt-kind="Stash ${STASH_CAP}/${STASH_CAP}" title="${esc(OVER_TAG)}">${glyph('tray')}overflow</span>` : r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${r.qtyHtml ?? esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
 

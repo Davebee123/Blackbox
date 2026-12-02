@@ -55,3 +55,21 @@ test('the Callouts: ls carries a tag a room, you first, then each room beside yo
   assert.equal(ls[0].id, s.rooms.at);
   for (const x of ls.slice(1)) assert.equal(typeof x.cost, 'number');
 });
+
+test('the Drop: NET stutters out on a loss and stays dark while the server holds you off, then blinks amber', async () => {
+  const { lampsOf, SFX } = await import('./dist/screenfx.mjs');
+  const s = fresh(), now = 10000;
+  assert.equal(lampsOf(s, { now, until: { drop: now - 100, lost: now + 9000 } }).net.blink, 'stutter');
+  assert.equal(lampsOf(s, { now, until: { drop: now - SFX.stutterMs - 1, lost: now + 9000 } }).net.cls, '');
+  const open = lampsOf(s, { now, until: { lost: now - 1, open: now + 1000 } }).net;
+  assert.deepEqual([open.cls, open.blink], ['on', 'once']);
+});
+
+test('the Transmission: wick\'s letter is dated, his bust beside his lines, signed with his key', async () => {
+  const { mailMarkup } = await import('./dist/view.mjs');
+  const s = fresh();
+  s.mail = { list: [{ id: 1, at: Date.UTC(2026, 10, 30, 12), read: false, from: 'wick · LOWLIGHT', subject: "you're in. mostly.", body: ['the job, in writing.'] }], jobs: [], next: 2 };
+  const html = mailMarkup(s, 'l1');
+  assert.match(html, /mread-wick[\s\S]*<time>30 nov · \d\d:\d\d<\/time>[\s\S]*q-face[\s\S]*ml-sig/);
+  assert.match(html, /<small>Signed<\/small> <b>wick<\/b> <span>[0-9A-F]{4}·[0-9A-F]{4}<\/span>/);
+});

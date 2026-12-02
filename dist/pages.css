@@ -179,3 +179,56 @@ body.no-flash #fx-back.tear .fx-tex, body.no-flash #fx-back.tear .fx-static { an
 .lean-name { position: fixed; z-index: 2147482000; left: 50%; bottom: 52px; transform: translateX(-50%); font: 600 11px var(--mono, monospace); letter-spacing: 4px; text-transform: uppercase; color: rgba(242, 220, 184, 0.7); opacity: 0; transition: opacity 0.6s ease 0.5s; pointer-events: none; text-shadow: 0 1px 3px #000; }
 html.leaning .lean-name { opacity: 1; }
 html:not(.leaning) .lean-name { transition: opacity 0.3s ease; }
+
+/* ---------- a puzzle's win: the *Bar* (puzzle-view.mjs resultOf, pzFx.won) ---------- */
+.pz-result .pz-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 3px; font: 600 13px var(--mono); color: var(--bright); background: rgba(0, 0, 0, 0.25); animation: pz-chip-in 0.32s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 90ms); }
+.pz-result .pz-chip .sp-ico { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; color: var(--amber); }
+.pz-result .pz-chip.k-lost .sp-ico { color: var(--hot); }
+.pz-result .pz-chip b { font: inherit; letter-spacing: 0.5px; text-transform: none; color: inherit; text-shadow: none; }
+.pz-result .pz-fresh { display: inline-flex; gap: 4px; font: 12px var(--mono); color: var(--muted); }
+@keyframes pz-chip-in { from { opacity: 0; transform: translateY(6px) scale(0.9); } to { opacity: 1; transform: none; } }
+.no-motion .pz-result .pz-chip { animation: none; }
+/* on a phone the bar sticks to the bottom of the board's card */
+[data-form='phone'] .pz-result { position: sticky; bottom: 0; z-index: 2; background: var(--panel-2); }
+[data-form='phone'] .pz-result.win { background: linear-gradient(var(--amber-wash), var(--amber-wash)), var(--panel-2); }
+/* the cipher letters read at 13 px */
+.cg-c i { font-size: 13px; }
+/* Log sweep's highlights in the game's colours: amber, paper-white, hatched amber (no teal or violet: they mean you and
+   daemons) */
+.sw-line.flag0, .sw-suspect.flag0 { background: rgba(241, 185, 47, 0.16); box-shadow: inset 3px 0 0 var(--amber); }
+.sw-line.flag1, .sw-suspect.flag1 { background: rgba(242, 234, 216, 0.1); box-shadow: inset 3px 0 0 #f2ead8; }
+.sw-line.flag2, .sw-suspect.flag2 { background: repeating-linear-gradient(45deg, rgba(241, 185, 47, 0.14) 0 5px, transparent 5px 10px); box-shadow: inset 3px 0 0 var(--amber); }
+.sw-line.won { background: rgba(241, 185, 47, 0.18); box-shadow: inset 3px 0 0 var(--amber); color: var(--bright); }
+
+/* ---------- losing's seams: the *Drop* (screenfx.mjs lampsOf, app.js dropNet) ---------- */
+/* NET stutters out: a dying flicker that ends dark */
+.lamp.blink-stutter i::before { animation: lamp-stutter-glow 0.9s steps(1) both; }
+.lamp.blink-stutter i::after { animation: lamp-stutter 0.9s steps(1) both; }
+@keyframes lamp-stutter { 0% { opacity: 0; } 12% { opacity: 0.85; } 22% { opacity: 0; } 38% { opacity: 0.9; } 46% { opacity: 0.2; } 60% { opacity: 1; } 70% { opacity: 0.4; } 82%, 100% { opacity: 1; } }
+@keyframes lamp-stutter-glow { 0% { opacity: 1; } 12% { opacity: 0; } 22% { opacity: 1; } 38% { opacity: 0; } 46% { opacity: 0.6; } 60%, 100% { opacity: 0; } }
+/* when the server opens: its Connect sweeps once */
+.btn.conn-sweep { position: relative; overflow: hidden; }
+.btn.conn-sweep::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(241, 185, 47, 0.35), transparent); transform: translateX(-100%); animation: conn-sweep 0.9s ease-out 2; pointer-events: none; }
+@keyframes conn-sweep { to { transform: translateX(100%); } }
+
+/* ---------- a letter: the *Transmission* (view.mjs wickLetter) ---------- */
+.mread-wick .ml-kick { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4, 12px); }
+.mread-wick .ml-kick time { font: 12px var(--mono); color: var(--dim); letter-spacing: 1px; }
+.mread-wick .ml-tx { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5, 16px); align-items: start; margin: var(--s4, 12px) 0; }
+.mread-wick .ml-tx .q-face { font-size: 5px; line-height: 5px; padding: var(--s3, 8px); }
+.mread-wick .ml-lines { border-left: 2px solid var(--amber); padding-left: var(--s5, 16px); }
+.mread-wick .ml-lines p { margin: 0 0 8px; font: 14px/1.6 var(--mono); color: var(--text); }
+.mread-wick .ml-sig { font: 12px var(--mono); color: var(--muted); }
+.mread-wick .ml-sig small { font: var(--label, 600 10px var(--mono)); letter-spacing: var(--label-track, 1.5px); text-transform: uppercase; color: var(--dim); }
+.mread-wick .ml-sig b { color: var(--bright); }
+.mread-wick .ml-sig span { color: var(--amber); }
+@media (max-width: 700px) { .mread-wick .ml-tx { grid-template-columns: 1fr; } .mread-wick .ml-tx .q-face { justify-self: start; } }
+/* the retainer as icons, its words in the tooltip */
+.ret-chips { display: flex; gap: 6px; }
+.ret-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; font: 600 13px var(--mono); color: var(--bright); cursor: help; }
+.ret-chip .glyph { color: var(--amber); margin: 0; }
+/* wick's face marks his rows */
+.mrow-wick { display: grid; place-items: center; overflow: hidden; }
+.mrow-face { margin: 0; font: 500 1.6px/1.6px var(--mono); white-space: pre; color: var(--amber-soft); opacity: 0.8; }
+.mrow-face .qf-r { display: block; }
+.mrow-face i { font-style: normal; }
