@@ -183,7 +183,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     the glyph, three ? fly out down the new links; Tone); the first trace away from the map the *Trace: Held* (a count
     on the Map tab, the Readout when it opens); a hub's first visit the *Hub: Label* (its name low on the page in its
     colour); a floor's first arrival the *Label* (its name low on its ground like the Horizon's word, higher where a
-    node would sit under it; the Plumb answered by a boom and a low brass fifth by depth; textspace.mjs);
+    node would sit under it; the Plumb answered by a boom and a low brass fifth by depth; a trace onto a new floor plays
+    the Label alone, no Readout; textspace.mjs);
   - text into space on the rooms map (textspace.mjs, the *Tone* sounds, quiet under the Bash): a first entry the *Unfold*
     (the Carrier's circle opens on the server's tree printed at your room, unseen rooms as ?; each branch swings out to
     its room carrying its folders, the threads becoming links; 2.75 s, a click or a key skips it); half cleared the

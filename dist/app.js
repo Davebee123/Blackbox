@@ -1648,9 +1648,7 @@ function locatedFx(e) {
     const from = mapFloor;
     afterDraw.push(() => {
       if (!newFloor) { if (!readoutNow(a)) feel.say('fresh'); return; }
-      const arr = TS.playArrival($('app'), e.floor, { from, to: e.floor });
-      feel.say('arrive', { from, to: e.floor });
-      if (!readoutNow(a, arr ? arr.settled : 0) && !arr) feel.say('fresh');
+      if (TS.playArrival($('app'), e.floor, { from, to: e.floor })) feel.say('arrive', { from, to: e.floor }); else feel.say('fresh'); // a new floor: its Label alone (the designer), no Readout
     });
     return true;
   }

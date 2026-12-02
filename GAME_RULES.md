@@ -1300,7 +1300,8 @@ from your network's seed, with its own level band, shape and size.
 - **A server traced** prints its route beside its ? (the hop before it, its name, its kind, level and the ?s past it),
   then folds into the map: the name and level into its label, the kind into its glyph, each new ? out down its link.
   The first one traced while you're away from the map waits for it: a count on the Map tab, the readout when you open
-  it. A floor reached for the first time lays its name low on its ground as the floor answers the lift's line.
+  it. A server on a floor reached for the first time plays no readout: the floor lays its name low on its ground as it
+  answers the lift's line.
 - **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it.
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
