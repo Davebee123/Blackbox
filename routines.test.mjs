@@ -1051,3 +1051,27 @@ test('a part only the Sync Window hurts (the Logger) is yours, routine or none: 
   assert.equal(R.decide(s).hold, true, 'the program holds');
   assert.match(boardMarkup(s), /Only a command fired in the Sync Window hurts this part/);
 });
+
+test('a tell chip\'s Rotation answers the tell (SIGINT on a cast included); the plain rotation never fires SIGINT', () => {
+  let answered = 0, plain = 0;
+  const won = hooks.runWon; hooks.runWon = null; // a bare sim run: no folders to list after a win
+  for (const family of FAMS) for (let seed = 1; seed <= 6 && !answered; seed++) {
+    const s = fresh();
+    FP.outfit(s, { cls: 'bastion', level: 30, sub: 'sysop' });
+    study(s, 15);
+    s.run = { loc: 'sim', cwd: '/', integrity: 5000, max: 5000, pack: [], visited: ['/'] };
+    selectEncounter(s, 'random', seed, { mode: 'run', room: '/sim', level: 30, zone: true, family, floor: 5, quiet: true });
+    s.encounter.soft = 1; // past SPRAWL's starter mercy: tells on
+    command(s, 'engage');
+    command(s, `program ${family} add anytell rotation that`);
+    for (let i = 0; i < 60 && active(s); i++) {
+      const d = R.decide(s);
+      if (d?.handler === 0 && /^sigint/.test(d.text)) answered++;
+      if (d?.handler === -1 && /^sigint/.test(d.text)) plain++;
+      resolveCycle(s);
+    }
+  }
+  hooks.runWon = won;
+  assert.ok(answered > 0, 'the handler fired SIGINT on a tell');
+  assert.equal(plain, 0, 'the rotation alone never does');
+});

@@ -125,6 +125,8 @@ December 2, 2026, from the designer (the programs audit, round 12).
 20. **A sync-only part is yours:** the program never syncs, so the Logger is always an exception and never lapses.
 21. **The rotation fires long cooldowns when ready** (SIGINT and once-a-fight skills stay a handler's); syncing stays
     yours.
+22. **A tell chip is the reading:** the Rotation it fires answers the tell, SIGINT included (the Sysop's gap was its
+    tells: its fights run longest, so the most land).
 
 ## Looked away, before and after (December 2026)
 

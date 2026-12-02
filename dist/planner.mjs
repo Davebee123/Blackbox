@@ -127,10 +127,12 @@ export function plannerWithout(s, no) {
 // virus: no tell (TELL.bots.answer off) and no gene's rule (every gene in GENE_BOTS.ignore, the Buffer's too). A
 // program's rotation (routines.mjs), and solved.mjs's kit player. read: genes it reads after all (a routine's beat
 // chip fires the rotation on a beat: the chip is the reading, so it goes quiet on it).
+const TELL_GENES = Object.keys(GENES).filter((g) => GENES[g].cat === 'tell');
 const UNREAD = new Set([...Object.keys(GENES), 'buffer', 'backlash', 'leave']); // a P4 boss's beat and its ♛ (acts.mjs)
 export function kitPlanner(s, no = null, read = null) {
   const answer = TELL.bots.answer, ignore = GENE_BOTS.ignore;
-  TELL.bots.answer = !!read?.length && answer; GENE_BOTS.ignore = read?.length ? new Set([...UNREAD].filter((g) => !read.includes(g))) : UNREAD;
+  const unread = read?.includes('tells') ? [...read, ...TELL_GENES] : read; // 'tells' (a routine's tell chip): every tell's gene read too
+  TELL.bots.answer = !!read?.length && answer; GENE_BOTS.ignore = read?.length ? new Set([...UNREAD].filter((g) => !unread.includes(g))) : UNREAD;
   try { return no ? plannerWithout(s, no) : planner(s); } finally { TELL.bots.answer = answer; GENE_BOTS.ignore = ignore; }
 }
 // The kit player aimed at one part (routines.mjs, the Rotation chip): it works on that part, and still sees the rest of

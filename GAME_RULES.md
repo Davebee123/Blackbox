@@ -1635,7 +1635,7 @@ its own from 10; Loadout → **Program** edits it.
   own plays its lineage's (a handler naming a lineage part names the strain's). A virus with none plays the **rotation**: your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading
   no tell and no part's rule. Answering those is what handlers are for.
 - **Handlers:** an ordered stack checked top to bottom each cycle; the first that fits fires. A handler is three chips:
-  **WHEN** (a condition), **DO** (a skill on your bar, **Rotation**, or from level 8 **Hold**) and **TARGET** (that
+  **WHEN** (a condition), **DO** (a skill on your bar, **Rotation** (under a tell chip it answers the tell, SIGINT included), or from level 8 **Hold**) and **TARGET** (that
   part, the soonest attacker, the lowest, a part with no ◆, the soonest with no beat, the **other parts**, or **the
   twins**). A handler naming a part whose skill is cooling still aims the rotation there.
 - **WHEN chips come from research:** decoded (3) a part's name and health (*on the board*, *under half*, *no ◆*), rule

@@ -516,7 +516,7 @@ function handlerMove(s, h, body) {
   // Rotation at no beat, with only beat parts left: at the beat's part (a beat chip's Rotation reads the beat anyway).
   const t = targetOf(s, h, ps) || (h.do === ROTATE.id && h.target === 'nobeat' && READS.has(w.id) ? ps[0] : null);
   if (!t) return null;
-  if (h.do === ROTATE.id) { const text = h.target === 'others' ? without(s, new Set((ps || []).map((p) => p.id)), () => rotation(s)) : aimed(s, t, READS.has(w.id) ? BEAT_GENES : null); return fires(s, text) ? { text } : null; }
+  if (h.do === ROTATE.id) { const text = h.target === 'others' ? without(s, new Set((ps || []).map((p) => p.id)), () => rotation(s)) : aimed(s, t, READS.has(w.id) ? BEAT_GENES : TELL_CHIP(w) ? [READ_TELLS] : null); return fires(s, text) ? { text } : null; }
   const text = `${h.do} ${t.id}`;
   if (!fires(s, text)) return null;
   return armorFirst(s, body) ? armorMove(s, h, ps, t, text) : { text };
@@ -540,9 +540,13 @@ function rotation(s) {
 }
 // A beat chip is the reading: the Rotation it fires reads the beat, and goes quiet on it (a shield, a strip, a burn).
 const BEAT_GENES = ['mimic', 'decoymirror'];
+// A tell chip is the reading too: the Rotation it fires answers the tell (a shield before a charge, SIGINT on a cast,
+// planner.mjs's answer), SIGINT included.
+const READ_TELLS = 'tells';
+const TELL_CHIP = (w) => w.id === 'anytell' || (w.kind === 'part' && ['tell', 'pretell'].includes(w.cond));
 // The rotation's move at one part (planner.mjs kitPlannerAt: it works on that part).
 function aimed(s, t, read = null) {
-  const plan = kitPlannerAt(s, t, unrotated, read);
+  const plan = kitPlannerAt(s, t, read?.includes(READ_TELLS) ? (id) => !!ABILITIES[id]?.once : unrotated, read);
   return plan && !toIntent(s, plan).error ? plan : `spike ${t.id}`;
 }
 // The board with some parts out of it (the ones that are yours): the program reads and plans as if they weren't there,
