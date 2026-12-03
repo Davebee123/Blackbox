@@ -121,7 +121,7 @@ export const GLOBAL_WHEN = {
   // Each beat's own chip (docs/puzzle-levers.md 7) reads the fact that decides it. dear copy, the Mimic's: the copy of
   // your rotation's move costs a tenth of your max or more (tells.mjs copyOf). bent onto a lever, the Decoy's: its beat
   // this cycle points at a part that must not take a hit (combat.mjs bendBad), and the board shows where.
-  dearcopy: { ram: 2, icon: 'echo', label: 'dear copy', tip: `On the Mimic's beat, the copy of your rotation's move costs ${Math.round(TELL.copy.dear * 100)}% of your max or more.`, open: (s) => beatKnown(s, (p) => !!p.mimic) },
+  dearcopy: { ram: 2, icon: 'echo', label: 'dear copy', tip: `On the Mimic's beat, the copy of your rotation's move costs ${Math.round(TELL.copy.dear * 100)}% of your max Integrity or more.`, open: (s) => beatKnown(s, (p) => !!p.mimic) },
   bent: { ram: 2, icon: 'echo', label: 'bent onto a lever', tip: 'The Decoy\'s beat this cycle points at a part that must not be hit now: the Decoy itself, or a part to break last.', open: (s) => beatKnown(s, (p) => !!p.reflect) },
   // SIGINT's lever (docs/puzzle-levers.md 3.6, 7): open at the rule tier, as any tell live is.
   dearer: { ram: 2, icon: 'interrupt', label: 'dearer', tip: 'The cast or charge SIGINT would stop now costs more than every other one on the board, or is the only one.', open: (s) => Object.keys(s.research || {}).some((k) => researchAt(s, k) >= TIER.rule) },
@@ -135,10 +135,10 @@ export const TARGETS = {
   that: { icon: 'part', label: 'that part', tip: 'The part the WHEN chip names (a tell: its part; fragments: the lowest).' },
   soonest: { icon: 'clock', label: 'soonest', tip: 'The part whose attack lands soonest, by the timers you can see.' },
   lowest: { icon: 'kill', label: 'lowest', tip: 'The part with the least Integrity left.' },
-  bare: { icon: 'cracker', label: 'no ◆', tip: 'The lowest part with no armor. None: the handler waits.' },
+  bare: { icon: 'cracker', label: 'no ◆', tip: 'The lowest part with no armor. If there is none, the handler waits.' },
   nobeat: { icon: 'echo', label: 'no beat', tip: 'The part whose attack lands soonest, of those with no beat on the board.' },
   twins: { icon: 'chain', label: 'the twins', tip: 'Whichever of a pair of twins has more of its Integrity left, so they break close together. No twins: the handler waits.' },
-  others: { icon: 'chain', label: 'other parts', tip: 'Any part but the ones the WHEN chip names: Rotation plays with them out of its sight. None left: the handler waits.' },
+  others: { icon: 'chain', label: 'other parts', tip: 'Any part but the ones the WHEN chip names. The rotation plays with them out of its sight. When none are left, the handler waits.' },
 };
 
 // ---------- the viruses ----------
@@ -368,7 +368,7 @@ export function presetsFor(s, body) {
     const ref = `${body}:${x.id}`, lever = leverOf(x);
     // A beat (docs/puzzle-levers.md 7): the Mimic's, hold when the copy of my move would be dear; the
     // Decoy's, when its beat points at a part that must not be hit, my moves fire nothing it can bend.
-    if (lever === 'beat' && x.mimic && holdOpen(s)) add(`beat:${x.id}`, 'Hold on a dear copy', 'echo', `On the ${x.name}'s beat, hold when the copy of my move would cost ${Math.round(TELL.copy.dear * 100)}% of your max or more.`, [{ when: 'dearcopy', do: HOLD.id, target: 'that' }], x.id);
+    if (lever === 'beat' && x.mimic && holdOpen(s)) add(`beat:${x.id}`, 'Hold on a dear copy', 'echo', `On the ${x.name}'s beat, hold when the copy of my move would cost ${Math.round(TELL.copy.dear * 100)}% of your max Integrity or more.`, [{ when: 'dearcopy', do: HOLD.id, target: 'that' }], x.id);
     else if (lever === 'beat' && x.reflect) add(`beat:${x.id}`, 'Quiet when bent', 'echo', `When the ${x.name}'s beat points at a part that must not be hit, my moves fire nothing it can bend: a shield, a buff or an area command.`, [{ when: 'bent', do: ROTATE.id, target: 'nobeat' }], x.id);
     else if (lever === 'beat') add(`beat:${x.id}`, 'Quiet on the beat', 'echo', `On the ${x.name}'s beat, my moves fire what costs least to have copied.`, [{ when: 'beat1', do: ROTATE.id, target: 'nobeat' }], x.id);
     // The order levers' reading presets (docs/puzzle-levers.md 7): the lever's chip first, then its plain answer.
