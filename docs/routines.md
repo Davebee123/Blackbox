@@ -164,6 +164,11 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     Test the *Dashed* (sim panes, dashed frames, a SIM plate). *Typed* (the order typing into the prompt) and the grey
     *Wire* virus were not picked. The Test fight's keys had dropped their icons: its Stop key made twelve, and the
     sized-down tray now drops an icon at 71 px (its icon sits under the keycap), not 79.
+34. **Writing it like code** (round 25): redaction *Decodes* (unopened phrases as still static, a phrase just opened
+    decoding once; the save's `opened`, `ref@tier` keys a fight's research adds), the dry run *Lines light* (build 1's
+    sample fight replayed down the lines, 330 ms a cycle), the *Compile* (a teal read on the line, its cells click) and
+    the *Status line* (`<virus>.rt`, a routine's `rev`, RAM, saved; the result's rev). *Blocks*, the *Dot*, the *Tape*
+    and *Deploy* were not picked.
 
 ## Looked away, before and after (December 2026)
 

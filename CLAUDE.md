@@ -289,6 +289,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     on, lit while it plays, a flick each cycle, amber blinking while a part is yours); its press the *Line tag* (its key
     down softer than yours, a dashed teal edge, the line that pressed it on the corner); Test the *Dashed* (sim panes,
     dashed frames, a SIM plate);
+  - writing a program (round 25): redaction *Decodes* (a phrase your research hasn't opened as still static, the part's
+    name readable; one just opened decodes once, teal); the dry run *Lines light* (build 1's sample fight down your
+    lines, the held lines dim, the firing one bright); the *Compile* (a teal read along the changed line, its RAM cells
+    click) and the *Status line* (`ransomware.rt · rev 7 · 5/6 RAM · saved`); *Deploy* was not picked;
   - the program in a fight (round 13): who plays *The row* (the You row and the strip read ⟳ Program while it plays, a
     phone's HUD line ⟳ and the move's icon); its next move *Pips* (the key's icon and the skill on one chip, its line a
     teal corner tag; the script as pips under You, each line's reason marked); an exception *Hand back* (YOURS │ 1 hit ⟳

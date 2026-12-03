@@ -61,6 +61,10 @@ export const tierLine = (name, tier) => (tier === TIER.decoded ? `${name} decode
   : tier === TIER.rule ? `${name} research ${tier}: its rule and answers are in the Codex.`
     : `${name} mastered: research ${tier}. It drops components ${Math.round((RESEARCH.perk.drop - 1) * 100)}% more often, and you deal ${Math.round((RESEARCH.perk.dmg - 1) * 100)}% more damage to it.`);
 
+// The phrases a tier just opened, until the Program page shows them (round 25's *Decodes*): 'ref@tier' keys, a short
+// list, optional on the save.
+export const OPENED_MAX = 24;
+export function opened(s, k) { const L = (s.opened ||= []); if (!L.includes(k)) L.push(k); if (L.length > OPENED_MAX) L.splice(0, L.length - OPENED_MAX); }
 // Research earned on a part in your fight: how (break, cut or tell). Returns the tier it reached, or 0. Reaching the
 // first tier decodes the part, and that pays its XP (combat.mjs DECODE_XP), as the first break always did.
 export function gainResearch(s, v, p, how) {
@@ -79,6 +83,7 @@ export function gainResearch(s, v, p, how) {
     emit(s, type, tierLine(p.name, t), { target: p.id, research: now, tier: t, how });
     if (t === TIER.decoded && s.encounter) gainXp(s, xpFor(s, v.level, DECODE_XP), `${p.name} decoded`, 'intel');
     if (s.encounter) contractDid(s, 'decode'); // a Decode contract counts each tier
+    opened(s, `${key}@${t}`);
   }
   return hit.at(-1) || 0;
 }
