@@ -2024,7 +2024,8 @@ Targets from kills, at about 150 an hour (`LOOT.killsPerHour`): a blue about eve
   time, so a faster or slower player sees the same drops a kill.
 - A good drop shows as a notice; whites drop quietly. **Deconstruct** (`deconstruct <id>`, `scrap`): white 1–2
   components, blue 2–3 + 1 code, yellow 5 + 2 code + 1 Exploit, gold 10 + 4 code + 3 Exploits (an Indemnified one gives
-  no Exploits); +1 component per 10 item levels; the code is the family it dropped from. A card lists what you got.
+  no Exploits); +1 component per 10 item levels; the code is the family it dropped from. No card: the row comes apart into rising 1s and 0s and its components fly
+  into Materials with a +N (the *Melt*).
 
 ### Sets
 
@@ -2128,6 +2129,11 @@ five slot kinds, so a general set's 2-piece can go beside it.
 - **The tooltip** reads in WoW's grammar under the piece's effect: its green line (set green once on, grey until then),
   the set's name and count (*Kestrel Clearance (2/3)*), its pieces (??? until found) and each bonus as *(2) Set: …*;
   what the set is for stays off the card (the *For* column above).
+  **Loading a protocol** (the *Rack*): the old piece slides out, the new one slides in from the rig's side and clicks
+  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen).
+  A unique's first time on draws its gold Rule down the slot under a sweep. A set piece's stash row reads **▲ n/4** in
+  set green when loading it turns a bonus on, and its datasheet names the bonus (*▲ (2) Set: …*); loading it ticks each
+  worn piece's count up in turn and slides the bonus into Set bonuses (the *Count*).
   The Loadout lists **Set bonuses**. **Set green** (`--r-set`) sits beside the rarity colours; a piece shows in set green too (its name, card, tile and glyph), whatever its rarity, and its kind line and drop line name its set where a unique's say Zero-day (*Catchment · Exploit · Lv 37*).
 
 ### Earned pieces

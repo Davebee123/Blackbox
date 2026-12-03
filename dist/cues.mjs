@@ -249,6 +249,90 @@ function coinOne(P, t) {
   P.take((K, o, t0, _, ctx) => COINS.land(K, trimmed(K, o, COIN_LEVEL.land), t0, { i: 3 }, ctx), t, {}, { level: 0 }, 2);
 }
 
+
+// ---------- handling gear (round 3): Seat, a unique's first time on, a set's click, the Melt ----------
+// Real-object foley for the physical (a module into its rack, a part melting into its bits), glitch resolving into tone
+// for a reward (a set clicking together), Trailer's weight for the big ones. dB levels measured against Bash.
+const GEAR_LEVEL = { seat: -2, unique: -4, set: 1.5, full: -2, scrap: -2.5 };
+const gearN = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const gLatch = (K, d, t, w = 1) => { K.S(d, t, 'relay', { gain: 0.5 * w, rate: 0.82 }); K.S(d, t + 0.003, 'metal-h', { gain: 0.14 * w, rate: 1.2, lp: 6500, dur: 0.1, fade: 0.04 }); K.crack(d, t, { peak: 0.1 * w, f: 4200, d: 0.012 }); };
+const gThud = (K, d, t, w = 1, low = 1) => { K.boom(K.g(1, d), t, { f0: 112 * low, f1: 46 * low, glide: 0.07, d: 0.22, peak: 0.36 * w, body: 0.22 }); K.thwack(d, t, { f: 380, d: 0.06, peak: 0.1 * w, tone: 130 * low }); };
+const gSlide = (K, d, t0, t1, g = 1) => { K.flight(d, t0, t1, { f0: 700, f1: 2400, q: 0.8, peak: 0.05 * g, color: 'pink' }); K.S(d, t0, 'scratch', { gain: 0.05 * g, rate: 1.5, hp: 1800, dur: Math.max(0.05, t1 - t0), fade: 0.03 }); };
+const gEject = (K, d, t) => { K.S(d, t, 'relay', { gain: 0.22, rate: 1.15 }); K.S(d, t + 0.01, 'tick', { gain: 0.08, rate: 1.3 }); };
+const gShine = (K, d, t, n) => { const m = [79, 86]; for (let i = 0; i < n; i++) { K.modes(d, t + i * 0.07, [[gearN(m[i]), 1, 0.5], [gearN(m[i]) * 2.01, 0.2, 0.25]], { peak: 0.07 }); K.S(d, t + i * 0.07, 'glassui', { gain: 0.12, rate: 1 + i * 0.12, lp: 7000 }); } };
+// Seat (B Rack): the old piece's latch letting go (swap), the slide in from the rig's side, the latch, the thud; a
+// glass note on top for blue, two for yellow. at: when it clicks home (s after t).
+function seatCue(P, t, { rarity = 'custom', at = 0.2, swap = true } = {}) {
+  const L = t + at;
+  P.play(t, (K, o) => {
+    if (swap) gEject(K, o.dry, t);
+    gSlide(K, o.dry, t + 0.02, L, rarity === 'stock' ? 0.7 : 1);
+    gLatch(K, o.dry, L, rarity === 'stock' ? 0.8 : 1);
+    gThud(K, o.room, L, rarity === 'stock' ? 0.55 : 1);
+    gShine(K, o.room, L + 0.03, rarity === 'tuned' ? 1 : rarity === 'stock' ? 0 : 2);
+  }, { gain: db(GEAR_LEVEL.seat), send: 0.18, hall: 0.35, far: 0.3, ring: 3 });
+}
+// A unique's first time on: Trailer's weight under the seat (a swell into a metal slam, a long boom, low brass, a bell).
+function seatUniqueCue(P, t, { at = 0.2, swap = true } = {}) {
+  const L = t + at;
+  P.play(t, (K, o) => {
+    if (swap) gEject(K, o.dry, t);
+    K.S(o.dry, 0, 'whoosh', { reverse: true, end: L, dur: Math.max(0.25, at + 0.1), gain: 0.16, rate: 0.7, lp: 2600 });
+    K.S(o.dry, 0, 'bell', { reverse: true, end: L, dur: 0.3, gain: 0.08, rate: 0.6, lp: 2400 });
+    gLatch(K, o.dry, L, 1.1);
+    K.S(o.dry, L, 'plate-l', { gain: 0.42, rate: 0.62, lp: 3200 });
+    K.S(o.dry, L + 0.002, 'metal-l', { gain: 0.3, rate: 0.7, lp: 3000 });
+    K.boom(K.g(1, o.room), L, { f0: 90, f1: 30, glide: 0.2, d: 0.85, peak: 0.5, body: 0.3 });
+    K.rumble(o.room, L + 0.02, { f: 120, d: 0.9, peak: 0.12 });
+    K.fm(o.room, L + 0.03, { fc: gearN(38), ratio: 1, i0: 2.5, i1: 0.6, dur: 1.1, peak: 0.12 });
+    K.fm(o.room, L + 0.05, { fc: gearN(45), ratio: 1, i0: 2.2, i1: 0.5, dur: 0.9, peak: 0.07 });
+    K.S(o.room, L + 0.06, 'bell', { gain: 0.22, rate: 1.0, lp: 6000 });
+    K.modes(o.room, L + 0.06, [[gearN(74), 1, 1.4], [gearN(74) * 2.76, 0.25, 0.6], [gearN(62), 0.5, 1.6]], { peak: 0.05 });
+  }, { gain: db(GEAR_LEVEL.unique), send: 0.2, hall: 0.65, far: 0.55, ring: 5 });
+}
+// A set clicking together (B Count): each worn piece's stuck glass climbing into its note (beats, s after t), then the
+// bonus (at) on FM bells and a held chord, a note a piece; the full set with Trailer's weight under it.
+const SET_CHORD = [62, 69, 66, 74];
+function setClickCue(P, t, { beats = [0, 0.14], at = 0.5, n = 2 } = {}) {
+  const full = n >= 4;
+  P.play(t, (K, o) => {
+    beats.forEach((b, i) => {
+      const x = t + b, m = SET_CHORD[i % SET_CHORD.length] + 12;
+      for (let k = 0; k < 3; k++) K.S(o.dry, x + k * 0.028, 'glassui', { gain: 0.1, rate: 0.9 + 0.12 * k + 0.08 * i, off: 0.05, dur: 0.03, fade: 0.006, jitter: 0 });
+      K.S(o.dry, x, 'pluck', { gain: 0.22, rate: Math.pow(2, (m - 72) / 12), lp: 6000 });
+      K.modes(o.room, x + 0.085, [[gearN(m), 1, 0.45], [gearN(m) * 2.0, 0.15, 0.2]], { peak: 0.06 });
+    });
+    const L = t + at;
+    SET_CHORD.slice(0, Math.max(2, n)).forEach((m, i) => {
+      K.fm(o.room, L + i * 0.018, { fc: gearN(m + 12), ratio: 3.5, i0: 2.2, i1: 0.2, dur: 0.7, peak: 0.05 });
+      K.tone(o.room, L + i * 0.018, { type: 'triangle', f0: gearN(m), a: 0.03, hold: full ? 0.5 : 0.25, d: full ? 1.4 : 0.9, peak: 0.045 });
+    });
+    K.S(o.dry, L, 'glassui', { gain: 0.16, rate: 1.0, lp: 8000 });
+    K.boom(K.g(1, o.room), L, { f0: 80, f1: 38, glide: 0.12, d: full ? 0.7 : 0.35, peak: full ? 0.42 : 0.22, body: 0.2 });
+    if (full) {
+      K.S(o.dry, 0, 'whoosh', { reverse: true, end: L, dur: 0.35, gain: 0.12, rate: 0.75, lp: 3000 });
+      K.S(o.dry, L, 'plate-l', { gain: 0.3, rate: 0.7, lp: 3000 });
+      K.fm(o.room, L + 0.02, { fc: gearN(38), ratio: 1, i0: 2.4, i1: 0.5, dur: 1.3, peak: 0.12 });
+      K.S(o.room, L + 0.05, 'bell', { gain: 0.16, rate: Math.pow(2, (62 - 69) / 12) * 1.19, lp: 5000 });
+    }
+  }, { gain: db(full ? GEAR_LEVEL.full : GEAR_LEVEL.set), send: 0.2, hall: 0.6, far: 0.5, ring: 5 });
+}
+// Scrap (A Melt): each row comes apart (crush, s after t) as a short stutter of its data falling away, its bits into the
+// tray; each part landing on Materials (parts) a counter step higher, the last a little bell.
+function meltCue(P, t, { crush = [0], parts = [0.45, 0.52, 0.59] } = {}) {
+  P.play(t, (K, o) => {
+    crush.forEach((c, i) => {
+      const x = t + c, w = i ? 0.75 : 1;
+      for (let k = 0; k < 4; k++) K.S(o.dry, x + k * 0.035, 'glitch', { gain: 0.07 * w, rate: 1.3 - k * 0.12, off: 0.1 + k * 0.1, dur: 0.03, fade: 0.008 });
+      K.hiss(o.dry, x, { type: 'bandpass', f0: 3000, f1: 900, glide: 0.18, q: 0.8, a: 0.004, d: 0.2, peak: 0.05 * w });
+      K.boom(K.g(1, o.room), x + 0.02, { f0: 90, f1: 40, glide: 0.1, d: 0.2, peak: 0.18 * w, body: 0.2 });
+      K.spray(x + 0.07, 4, 0.18, (y, j) => K.S(o.dry, y, j % 2 ? 'tin' : 'metal-h', { gain: 0.07 * w, rate: 1.4 + Math.random() * 0.5, hp: 1200, dur: 0.08, fade: 0.03 }));
+    });
+    parts.forEach((p, i) => { const y = t + p; K.S(o.dry, y, 'tick', { gain: 0.16, rate: 1 + i * 0.06 }); K.S(o.dry, y + 0.002, 'tin', { gain: 0.08, rate: 1.5 + i * 0.08, hp: 2000 }); });
+    K.modes(o.room, t + parts[parts.length - 1] + 0.05, [[gearN(84), 1, 0.35], [gearN(84) * 2.4, 0.2, 0.15]], { peak: 0.05 });
+  }, { gain: db(GEAR_LEVEL.scrap) * 2, send: 0.16, hall: 0.3, far: 0.25, ring: 3 }); // the melt has no press in it: brought up to the crush
+}
+
 // ---------- the new voices ----------
 // NO CARRIER's beats from its start (nocarrier.mjs): it clears at 1.7 s, gone at 2.05 s. The Reboot's (bootfx.mjs).
 export const NC = { hold: 0.8, clear: 1.7, gone: 2.05 };
@@ -1032,7 +1116,7 @@ export const CUES = {
   drop(P, t, { rarity = 'stock' } = {}) { const r = dropRarity(rarity), d = DROP[r]; P.take(SIGNAL[r], t + d.lead, {}, { level: d.level }); },
   // An achievement (opts.points): its stamp ACH_STAMP s from now.
   achievement(P, t, { points = 10 } = {}) { const g = achGrade(points); P.take(achSignal, t + ACH_STAMP, { g }, { level: ACH_LEVEL[g] }); },
-  coins: coinsFull, 'coins-short': coinsShort, coin: coinOne,
+  coins: coinsFull, 'coins-short': coinsShort, coin: coinOne, seat: seatCue, 'seat-unique': seatUniqueCue, 'set-click': setClickCue, melt: meltCue,
   pip(P, t) { P.take(pip, t, {}, { room: 0.06, hall: 0.05, level: 0 }); },
   'key-back'(P, t) { P.key(t, 'back'); },
   'hangup-far'(P, t) { P.voice('hangup', t, {}, -8, -0.5); },

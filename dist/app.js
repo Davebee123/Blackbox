@@ -1884,6 +1884,87 @@ function flyChip(html, from, to, dur = 620, lift = 60) {
   const at = (x, y, k) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`;
   f.animate([{ transform: at(from[0], from[1], 0.5), opacity: 0 }, { transform: at(from[0] + (to[0] - from[0]) * 0.25, from[1] - lift, 1.15), opacity: 1, offset: 0.35 }, { transform: at(to[0], to[1], 0.8), opacity: 0.95, offset: 0.92 }, { transform: at(to[0], to[1], 0.3), opacity: 0 }], { duration: dur, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' }).finished.then(() => f.remove(), () => f.remove());
 }
+// Handling gear (round 3). Each runs off the page as it was (react comes before the redraw), then plays on the new one.
+//   Seat, the *Rack*: the old piece slides out, the new one slides in from the rig's side and clicks home; its gains rise
+//   off the slot (off the row you pressed when the slot is off screen). A unique's first time on: its gold Rule draws
+//   down the slot and a sweep crosses it, Trailer's weight under the sound.
+//   A set bonus turning on, the *Count*: each worn piece's count ticks up in turn, a note each, and the bonus slides
+//   into Set bonuses with a sweep.
+//   Scrap, the *Melt*: the row comes apart into rising 1s and 0s and its components fly into Materials with a +N.
+const SET_BEAT = 0.14, SET_START = 0.22;
+function gearFx(e, events) {
+  const pv = $('page-view'), motion = canMove();
+  if (e.gains?.length) return meltFx(e, events);
+  if (!/ loaded in slot /.test(e.message || '')) { if (!events.some((x) => x.type === 'gear' && / loaded in slot /.test(x.message || ''))) feel.add('ack', null); return; } // unloads; a swap's 'back in the stash' rides the load
+  const it = (campaign.stash || []).find((x) => x.id === e.item); if (!it) return feel.add('ack', null);
+  const swapEv = events.find((x) => x.type === 'gear' && / back in the stash\./.test(x.message || '')), out = swapEv && campaign.stash.find((x) => x.id === swapEv.item);
+  const row = pv?.querySelector(`.silk-tile[data-pdetail="${CSS.escape(it.id)}"]`), kind = row?.dataset.kind;
+  const read = row?.querySelector('.set-chip'), n = read ? Number(/▲ (\d+)\//.exec(read.textContent)?.[1]) || 0 : 0;
+  const seen = (campaign.uniqOn ||= Object.fromEntries(loadedNow().filter((x) => x.unique && x.id !== it.id).map((x) => [x.unique, 1])));
+  const first = !!it.unique && !seen[it.unique] && !n; if (it.unique) seen[it.unique] = 1;
+  if (n) feel.say('set-click', { beats: Array.from({ length: n }, (_, i) => SET_START + i * SET_BEAT), at: SET_START + n * SET_BEAT, n });
+  else feel.say(first ? 'seat-unique' : 'seat', { rarity: V.shownRarityOf(it), swap: !!out, at: 0.2 });
+  if (!motion || !pv) return;
+  const ghost = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); if (!r.width) return null; const g = el.cloneNode(true); g.classList.add('gfx-ghost'); Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); return { g, r }; };
+  const oldFp = kind ? ghost(pv.querySelector(`.silk-fp[data-kind="${CSS.escape(kind)}"] .silk-pick`)) : null, rowG = ghost(row), rowR = row?.getBoundingClientRect();
+  const chips = V.seatChips(campaign, it, out);
+  afterDraw.push(() => {
+    const fp = pv.querySelector(`.silk-fp[data-pdetail="${CSS.escape(it.id)}"]`), pick = fp?.querySelector('.silk-pick'), fR = fp?.getBoundingClientRect();
+    const slotSeen = fR && fR.width && fR.bottom > 0 && fR.top < innerHeight, left = /\bat-l\b/.test(fp?.className || '');
+    const A = (el, kf, o) => el.animate(kf, { fill: 'both', ...o });
+    if (oldFp && slotSeen && out) { document.body.append(oldFp.g); Object.assign(oldFp.g.style, { left: fR.left + (oldFp.r.left - oldFp.r.left) + 'px', top: pick.getBoundingClientRect().top + 'px' }); A(oldFp.g, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${left ? -26 : 26}px)` }], { duration: 200, easing: 'cubic-bezier(.5,0,.9,.4)' }).finished.then(() => oldFp.g.remove(), () => oldFp.g.remove()); }
+    if (rowG) { document.body.append(rowG.g); A(rowG.g, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-14px)' }], { duration: 180, easing: 'ease-in' }).finished.then(() => rowG.g.remove(), () => rowG.g.remove()); }
+    if (pick && !n) A(pick, [{ opacity: 0, transform: `translateX(${left ? 30 : -30}px)` }, { opacity: 1, transform: 'translateX(-2px)', offset: 0.82 }, { opacity: 1, transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.3,.6,.4,1)' });
+    else if (pick) A(pick, [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'scale(1.02)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
+    const fx = (cls, r, css = {}) => { const d = document.createElement('div'); d.className = 'gfx ' + cls; Object.assign(d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }, css); document.body.append(d); return d; };
+    if (first && slotSeen) { // its gold Rule down the slot, a sweep across it
+      const rule = fx('gfx-rule', { left: fR.left + 1, top: fR.top + 6, width: 2, height: fR.height - 12 });
+      A(rule, [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.35 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.8 }, { transform: 'scaleY(1)', opacity: 0 }], { duration: 1500, delay: 200, easing: 'ease-out' }).finished.then(() => rule.remove(), () => rule.remove());
+      const box = fx('gfx-sweepbox', fR), sw = document.createElement('i'); box.append(sw);
+      A(sw, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 640, delay: 200, easing: 'ease-in-out' }).finished.then(() => box.remove(), () => box.remove());
+    }
+    if (n) { // the *Count*: each worn piece's count back one, then ticking up in turn; the bonus slides into Set bonuses
+      const counts = [...pv.querySelectorAll('.silk-fp .silk-set')].filter((c) => c.textContent.includes(`(${n}/`));
+      counts.forEach((c) => { c.textContent = c.textContent.replace(`(${n}/`, `(${n - 1}/`); });
+      counts.forEach((c, i) => setTimeout(() => { c.textContent = c.textContent.replace(`(${n - 1}/`, `(${n}/`); c.classList.add('gfx-pop'); A(c, [{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' }); }, (SET_START + i * SET_BEAT) * 1000));
+      const bonus = [...pv.querySelectorAll('.set-bonus-card .sb.on')].find((x) => x.textContent.trim().startsWith(`(${n})`));
+      if (bonus) { bonus.style.opacity = '0'; setTimeout(() => { bonus.style.opacity = ''; A(bonus, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out', fill: 'none' }); const br = bonus.getBoundingClientRect(), box = fx('gfx-sweepbox set', { left: br.left - 4, top: br.top - 2, width: br.width + 8, height: br.height + 4 }), sw = document.createElement('i'); box.append(sw); A(sw, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 700, easing: 'ease-in-out' }).finished.then(() => box.remove(), () => box.remove()); }, (SET_START + Math.max(1, counts.length) * SET_BEAT) * 1000); }
+      return;
+    }
+    // its gains rise off the slot, or where the row was when the slot is off screen (a phone)
+    const at = slotSeen ? [fR.left + fR.width / 2, fR.top + 6] : rowR ? [rowR.left + rowR.width / 2, rowR.top + 4] : null;
+    if (at && chips.length) setTimeout(() => {
+      const c = document.createElement('div'); c.className = 'gfx-chips'; c.innerHTML = chips.map(([t, k]) => `<span class="gfx-chip ${k}">${V.esc(t)}</span>`).join('');
+      Object.assign(c.style, { left: at[0] + 'px', top: at[1] + 'px' }); document.body.append(c);
+      A(c, [{ opacity: 0, transform: 'translate(-50%, -40%)' }, { opacity: 1, transform: 'translate(-50%, -100%)', offset: 0.18 }, { opacity: 1, transform: 'translate(-50%, -120%)', offset: 0.75 }, { opacity: 0, transform: 'translate(-50%, -140%)' }], { duration: 1700, delay: 40, easing: 'ease-out' }).finished.then(() => c.remove(), () => c.remove());
+    }, 200);
+  });
+}
+const loadedNow = () => V.loadedItems(campaign);
+// Scrap, the *Melt*: every row that went (react runs on the old page) comes apart into rising 1s and 0s; its
+// components fly into Materials, which takes a +N. No card.
+function meltFx(e) {
+  const pv = $('page-view'), have = new Set((campaign.stash || []).map((x) => x.id));
+  const rows = [...(pv?.querySelectorAll('.silk-tile[data-pdetail]') || [])].filter((r) => !have.has(r.dataset.pdetail) && r.getBoundingClientRect().width).slice(0, 8);
+  const comp = e.gains.reduce((n, r) => n + (r.label === 'Components' ? parseInt(r.qty, 10) || 0 : 0), 0) || parseInt(e.gains[0]?.qty, 10) || 0;
+  const crush = rows.slice(0, 4).map((_, i) => i * 0.06), parts = [0.45, 0.52, 0.59].map((t) => t + (crush.at(-1) || 0));
+  feel.say('melt', { crush: crush.length ? crush : [0], parts });
+  if (!canMove()) return;
+  const mat = $('meter-stores')?.getBoundingClientRect(), to = mat && mat.width ? [mat.left + mat.width / 2, mat.top + mat.height / 2] : null;
+  rows.forEach((row, i) => {
+    const r = row.getBoundingClientRect(), g = row.cloneNode(true); g.classList.add('gfx-ghost'); Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(g);
+    const d0 = crush[Math.min(i, crush.length - 1)] * 1000;
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: d0, fill: 'both', easing: 'ease-in' }).finished.then(() => g.remove(), () => g.remove());
+    for (let k = 0; k < 12; k++) { // the bits: 1s and 0s rising off the row, the way a broken part does
+      const b = document.createElement('span'); b.className = 'gfx-bit'; b.textContent = (k * 7 + i) % 3 ? '1' : '0';
+      const x = r.left + ((k + 0.5) / 12) * r.width, y = r.top + r.height * (0.3 + ((k * 5) % 7) / 10);
+      Object.assign(b.style, { left: x + 'px', top: y + 'px' }); document.body.append(b);
+      b.animate([{ opacity: 0, transform: 'translateY(0)' }, { opacity: 0.9, transform: 'translateY(-6px)', offset: 0.2 }, { opacity: 0, transform: `translateY(-${26 + (k % 4) * 8}px)` }], { duration: 700 + (k % 3) * 120, delay: d0 + (k % 4) * 30, fill: 'both', easing: 'ease-out' }).finished.then(() => b.remove(), () => b.remove());
+    }
+    if (to && i === 0) parts.forEach((t) => setTimeout(() => flyChip(glyph('materials'), [r.left + r.width / 2, r.top + r.height / 2], to, 520, 36), t * 1000 - 520));
+  });
+  if (to && comp) setTimeout(() => { const p = document.createElement('span'); p.className = 'gfx-plus'; p.textContent = `+${comp}`; Object.assign(p.style, { left: to[0] + 'px', top: mat.bottom + 2 + 'px' }); document.body.append(p); p.animate([{ opacity: 0, transform: 'translate(-50%, 4px)' }, { opacity: 1, transform: 'translate(-50%, 0)', offset: 0.2 }, { opacity: 1, transform: 'translate(-50%, -2px)', offset: 0.75 }, { opacity: 0, transform: 'translate(-50%, -6px)' }], { duration: 1400, fill: 'both' }).finished.then(() => p.remove(), () => p.remove()); }, parts.at(-1) * 1000);
+}
 // Losing a run, folded (recap.mjs): the Warm cache struck through (visit.mjs: all a disconnect loses); what took you out
 // as one row that opens on the death recap; and when you can go back.
 function lossCard(e) {
@@ -2182,7 +2263,7 @@ function react(events) {
       case 'miss': { const mf = missFloat(e); feel.add(mf.sign, e.target ? row(e.target) : '.bnow', mf.text); break; }
       case 'evaded': feel.add('evade', MINE, 'EVADED', { floatAt: BAR, home: 'bar' }); break;
       case 'overflow-clear': feel.add('ack', null); break; // the block lifts: Connect lights (overflowMeter)
-      case 'gear': feel.add(e.gains?.length ? 'pack' : 'ack', null); if (e.gains?.length) showGain('Deconstructed', e.name || '', e.gains, false); break;
+      case 'gear': gearFx(e, events); break; // handling gear (gearFx): the *Rack*, a unique's first time on, the set's *Count*, the *Melt*
       case 'code': if (!won && !hush) feel.add('pack', null); break;
       case 'service': feel.add('ack', null); break;
       case 'service-done': feel.add('earned', null); rewardCard('Installed', e, events, true); break;

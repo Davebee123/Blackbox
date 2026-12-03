@@ -82,3 +82,26 @@ test('a delivered contract opens its card with the Flight (no line comment swall
     assert.match(c, /break;/, `${k} breaks before its comment`);
   }
 });
+
+test('handling gear: the set Read (▲ n/4 and the bonus it turns on), the Seat chips, the voices and the wiring', async () => {
+  const { fresh, command } = await import('./dist/combat.mjs');
+  const { uniqueItem, seeded } = await import('./dist/gear.mjs');
+  const { setRead, seatChips, loadedItems } = await import('./dist/view.mjs');
+  const { SETS, piecesOf, bonusesOf } = await import('./dist/sets.mjs');
+  const { UNIQUES } = await import('./dist/combat.mjs');
+  const set = Object.values(SETS).find((x) => bonusesOf(x.id).some((b) => b.at === 2) && piecesOf(x.id).length >= 2 && piecesOf(x.id).every((p) => UNIQUES?.[p]));
+  assert.ok(set, 'a set with a 2-piece bonus');
+  const [a, b] = piecesOf(set.id).map((p, i) => ({ ...uniqueItem(UNIQUES[p], 50, seeded(1)), id: 'set-t' + i }));
+  const s = fresh(); s.tutorialCompleted = true; s.hackers = { [s.loadout.archetype]: { level: 50, xp: 0 } };
+  s.stash.push(a, b);
+  command(s, 'load ' + a.id);
+  assert.ok(loadedItems(s).some((x) => x.id === a.id), 'the first piece on');
+  const r = setRead(s, b);
+  assert.equal(r?.n, 2); assert.equal(r?.at, 2, 'loading the second turns on the (2) bonus');
+  assert.ok(Array.isArray(seatChips(s, b, null)));
+  const { CUES } = await import('./dist/cues.mjs');
+  for (const k of ['seat', 'seat-unique', 'set-click', 'melt']) assert.equal(typeof CUES[k], 'function', k);
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  assert.doesNotMatch(app, /showGain\('Deconstructed'/, 'a scrap opens no card (the Melt)');
+  assert.match(app, /feel\.say\(first \? 'seat-unique' : 'seat'/, 'the Rack, and Trailer\'s weight on a unique\'s first time on');
+});
