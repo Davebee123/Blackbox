@@ -1016,7 +1016,7 @@ export const TEST_BUSY = 'Finish the current fight first: a test runs between fi
 const sampled = new Map();
 const gearKey = (s) => `${hackerLevel(s)}|${subOf(s)}|${barKeys(s).map((x) => x[1]).join(',')}|${maxSignal(s)}|${gearFx(s).map((x) => `${x.id}:${x.fx?.value ?? ''}`).join(',')}|${ramFor(s)}`;
 // A copy of the save with nothing of the run, the fight or the logs: what a bench, a sample or a test plays on.
-export const benchCopy = (s) => JSON.parse(JSON.stringify({ ...s, logs: [], reports: [], encounter: null, run: null, breach: null, crew: null }));
+export const benchCopy = (s) => JSON.parse(JSON.stringify({ ...s, logs: [], reports: [], encounter: null, run: null, rooms: null, breach: null, crew: null })); // no visit: its fight's end can't touch a rooms map
 // Starts a fight against build seed of body on c (a copy) at level: as a fight would roll it.
 export function benchFight(c, body, seed, level, opts = {}) {
   const g = groupOf(body);
@@ -1039,6 +1039,7 @@ export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
     rt.lines = [...lines]; rt.confirmed = false; // the lines alone: nothing is left to you
     const mx = maxSignal(c);
     c.run = { loc: 'bench', cwd: '/', integrity: mx, max: mx, pack: [], visited: ['/'] };
+    const you = () => c.run?.integrity ?? 0; // a lost fight ends the copy's run
     if (!benchFight(c, body, SAMPLE.seeds[k], level)) return null;
     runCommand(c, 'engage');
     c.encounter.paused = false;
@@ -1057,15 +1058,15 @@ export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
     };
     for (let j = 0; j < SAMPLE.cycles && active(c); j++) {
       const hp = () => Object.fromEntries(e.virus.parts.map((p) => [p.id, Math.max(0, p.integrity)])), ar = () => Object.fromEntries(e.virus.parts.map((p) => [p.id, p.armor || 0]));
-      cur = { n: e.cycle, st: {}, line: null, text: '', you0: c.run.integrity, hp0: hp(), ar0: ar() };
+      cur = { n: e.cycle, st: {}, line: null, text: '', you0: you(), hp0: hp(), ar0: ar() };
       resolveCycle(c);
-      Object.assign(cur, { hp1: hp(), ar1: ar(), you1: c.run.integrity });
+      Object.assign(cur, { hp1: hp(), ar1: ar(), you1: you() });
       for (const p of e.virus.parts) if (!parts.some((x) => x.id === p.id)) parts.push({ id: p.id, name: p.name, ref: refOf(e.virus, p) }); // a fragment, a copy
       cyc.push(cur);
     }
     const rep = c.reports.at(-1), over = !active(c);
-    out = { name: e.virus.name, parts, cyc, youMax: c.run.max, played: cyc.filter((x) => x.line).length, end: Math.round(((cyc.at(-1)?.you1 ?? c.run.max) / c.run.max) * 100),
-      result: over && rep ? { win: rep.result === 'victory', cycles: rep.cycles, lost: Math.round(((c.run.max - c.run.integrity) / c.run.max) * 100) } : null };
+    out = { name: e.virus.name, parts, cyc, youMax: mx, played: cyc.filter((x) => x.line).length, end: Math.round(((cyc.at(-1)?.you1 ?? mx) / mx) * 100),
+      result: over && rep ? { win: rep.result === 'victory', cycles: rep.cycles, lost: Math.round(((mx - you()) / mx) * 100) } : null };
   } finally { BENCH_HOOKS.forEach((x, i) => { hooks[x] = keep[i]; }); hooks.program = hook; }
   if (sampled.size > 60) sampled.clear();
   sampled.set(key, out);
