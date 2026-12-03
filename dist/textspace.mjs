@@ -371,6 +371,11 @@ function cubic(x1, y1, x2, y2) {
 const padR = (t, n) => t + ' '.repeat(Math.max(0, n - t.length));
 const escT = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const OPEN_E = 'cubic-bezier(.55,0,.15,1)';
+// The point where the line from a room's centre toward p leaves its chip (p itself when p is inside it).
+function edge(b, p) {
+  const dx = p.x - b.cx, dy = p.y - b.cy, k = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
+  return k >= 1 ? { x: p.x, y: p.y } : { x: b.cx + dx * k, y: b.cy + dy * k };
+}
 // A thread from a to b (layer coords) following two moving points: frames of a 1px line scaled to its length.
 function thread(m, A, B, t0, t1, fadeIn, n = 18) {
   const th = document.createElement('div'); th.className = 'tsx-thread'; th.style.opacity = '0'; m.layer.append(th);
@@ -484,8 +489,6 @@ export function playDrawn(s, newIds, fromVb) {
   const CEN = Object.fromEntries(Object.entries(M.G).map(([id, gg]) => [id, roomBox(gg, o).body]));
   const newLinks = M.links.filter((k) => NEW.includes(k.a) || NEW.includes(k.b));
   const lk = newLinks.map((k) => { const fr = NEW.includes(k.a) && NEW.includes(k.b) ? (F[k.b]?.parent === k.a ? k.a : k.b) : NEW.includes(k.a) ? k.b : k.a; return { k, from: fr, to: k.a === fr ? k.b : k.a, h: liftLink(m, k, fr, CEN) }; });
-  // A drawn room a thread starts from stands over it (the thread starts at its centre), lifted above the layer's threads.
-  for (const id of new Set(lk.map((x) => x.from).filter((id) => !NEW.includes(id) && M.G[id]))) { const h = lift(M.G[id], m, { pad: 14 }); h.style.zIndex = '3'; h.style.opacity = '1'; }
   const pairs = newLinks.map((k) => [k.a, k.b]);
   const hold = (MM) => { for (const id of NEW) MM.G[id]?.classList.add('tsx-gone'); for (const k of MM.links) if (pairs.some(([a, b]) => (k.a === a && k.b === b) || (k.a === b && k.b === a))) k.g.classList.add('tsx-gone'); };
   hold(M); holds.add(hold);
@@ -543,7 +546,9 @@ export function playDrawn(s, newIds, fromVb) {
     lands.push({ t: (ta - 30) / 1000, pan: Math.max(-0.45, Math.min(0.45, ((CEN[id].cx + o.x) / innerWidth - 0.5) * 0.9)) });
   }
   for (const { from: f, to, h } of lk) {
-    const A = (t) => (pos[f] && pos[f].depth !== 0 ? at(f, t) : { x: CEN[f].cx, y: CEN[f].cy }), B = (t) => (pos[to] && pos[to].depth !== 0 ? at(to, t) : { x: CEN[to].cx, y: CEN[to].cy });
+    // A room already drawn holds its end of the thread at its edge, so the thread never crosses its chip.
+    const still = (id) => !(pos[id] && pos[id].depth !== 0), A0 = (t) => (still(f) ? { x: CEN[f].cx, y: CEN[f].cy } : at(f, t)), B0 = (t) => (still(to) ? { x: CEN[to].cx, y: CEN[to].cy } : at(to, t));
+    const A = (t) => (still(f) ? edge(CEN[f], B0(t)) : A0(t)), B = (t) => (still(to) ? edge(CEN[to], A0(t)) : B0(t));
     const tEnd = arrive[to] ?? t1;
     thread(m, A, B, t0, tEnd, t0 + 40, NS);
     wipe(m, h, h.way, tEnd - 100, 240);
