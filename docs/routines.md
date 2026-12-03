@@ -4,7 +4,7 @@
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
 benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19); the
 programs build (December 2026, *Decisions* 23–30): the routine in sentences, the Program page as a terminal, Test, the
-program in a fight, calm at speed, the Sweep. Left from R3: share codes, the run queue; from R2: RAM on uniques and sets,
+program in a fight, calm at speed, the Door and the Card (the Sweep was cut). Left from R3: share codes, the run queue; from R2: RAM on uniques and sets,
 the browser notification.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
@@ -146,17 +146,17 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
 28. **The program in a fight** (round 13): *The row* (⟳ Program on the You row and the strip while it plays), *Pips*
     (the next move named on one chip; the script as pips, each line's reason; `stackNow`), *Hand back* (YOURS │ 1 hit ⟳,
     then ⟳ BACK; a sync-only part stays yours after a hit, since the program can't sync), the *Chime* (one FM bell for
-    the three cues). YOURS is the board's word; the page and the log still say EXCEPTION.
+    the three cues). YOURS, *no line*, is the word on the board, the page and the log (the designer, December 3).
 29. **Calm at speed** (round 14, *Fit the cycle*; GAME_RULES *Calm at speed*): the effects' budget and the program's
     quieter moves, and the board fitted at Fast. The program's LOCKED CRYPTJACK, 30 s hands off, sampled 20 times a
     second, main → branch: 7 or more things moving at once, Normal 10–11% → 9%, Fast 18–19% → 16%, a crew of three with
     Fork Bomb at Fast 37–38% → 30% (effects in flight at most 3 → 2); per-frame change p95 (1280×800, 25 fps): the
     screen at Fast 1.0% → 0.8%, the picture at Fast 3.7–4.8% → 2.7–2.9%, with the crew 4.2–4.4% → 3.5–3.6%.
-30. **Away** (round 13): *Sweep* (⟳ on the run bar walks what you can see, a leg shown 1.5 s before it walks, danger a
-    hard stop, the auto jack-out required; sweep.mjs, its state on the save, `sweepLeg` for the sims), *Card* (*While
-    you were away*, from the visit's tally), *Door* (the held stop, `rooms.stop`, a card at the door). The hunter, a
-    rival or a virus screen stops a sweep too, a reason the prototype didn't meet. On SPRAWL-00 at Lv 20 the sim's sweep
-    wins its 12 fights and stops before the Core.
+30. **Away** (round 13): *Card* (*While you were away*, leading the auto jack-out's card; from the visit's tally since
+    your last order) and *Door* (a walk's held stop, `rooms.stop`, a card at the door). The *Sweep* (the program walking
+    the rooms) was built and cut (the designer, December 3): you navigate the rooms yourself.
+31. **A number you set costs 1 more RAM** (*under {n}%*, *{n}+ armor*) than the fixed reading (*under half*), unless
+    it's a chip's own number (*2+ fragments*).
 
 ## Looked away, before and after (December 2026)
 

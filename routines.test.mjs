@@ -203,7 +203,7 @@ test('a virus whose routine you never made or confirmed never throws, even with 
   const ev = cycle(s);
   assert.ok(!ev.some((e) => e.type === 'exception'));
   assert.match(mine(ev)[0].message, /^⟳ /, 'the rotation plays it all');
-  assert.doesNotMatch(boardMarkup(s), /m-exc|EXCEPTION/);
+  assert.doesNotMatch(boardMarkup(s), /m-exc|pg-yours/);
   // Confirmed (as it stands: no handlers), it throws.
   command(s, 'program ransomware confirm');
   assert.equal(R.confirmed(s, 'ransomware'), true);
@@ -238,9 +238,9 @@ test('an exception hands over only its part: the program plays the rest and neve
   const ev = cycle(s);
   const x = ev.filter((e) => e.type === 'exception');
   assert.equal(x.length, 1);
-  assert.match(x[0].message, /^EXCEPTION · no available handler: the Encryptor\.$/);
+  assert.match(x[0].message, /^YOURS · no line: the Encryptor\.$/);
   assert.equal(x[0].cue, true, 'the cue');
-  assert.match(logMarkup(s), /class="exc">EXCEPTION · no available handler/, 'its log line in the exception colour');
+  assert.match(logMarkup(s), /class="exc">YOURS · no line/, 'its log line in the exception colour');
   assert.notEqual(mine(ev)[0].target, 'encryptor', 'the program plays the others');
   // Nobody answers it for ROUTINES.lapse cycles: still marked, but the rotation plays it now (looking away is never fatal).
   for (let i = 1; i < R.ROUTINES.lapse && active(s); i++) for (const m of mine(cycle(s))) assert.notEqual(m.target, 'encryptor', 'never at the Encryptor while it waits');

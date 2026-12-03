@@ -87,7 +87,10 @@ const re = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 for (const x of [...ALL_SAY, ...SKILL_SAY, ...GEAR_SAY]) x.rx = new RegExp('^' + re(x.say).replace('\\{n\\}', '(\\d+)') + '$', 'i');
 export const fill = (t, n) => t.replace('{n}', n);
 // The RAM a phrase costs.
-const phraseRam = (x) => (x.tier ? TIER_RAM[x.tier] : x.ram || (x.chip ? R.GLOBAL_WHEN[x.chip]?.ram : 1) || 1);
+// A number you set (under {n}%, {n}+ armor) costs 1 more than the fixed reading, unless it's a chip's own number
+// (2 fragments out, 3 encryption): a free threshold is a sharper read.
+const tuned = (x, n) => (x.n != null && !(x.chipAt && x.chipAt[n ?? x.n]) ? 1 : 0);
+const phraseRam = (x, n = x.n) => (x.tier ? TIER_RAM[x.tier] : x.ram || (x.chip ? R.GLOBAL_WHEN[x.chip]?.ram : 1) || 1) + tuned(x, n);
 
 // ---------- one player's words for one virus ----------
 const skillName = (id) => ABILITIES[id]?.name || id;
@@ -144,7 +147,7 @@ function cond(s, V, line, a, b, tgt) {
     if (!m) continue;
     spans.push({ a, b, cls: 'k-fight' });
     const n = num(x, m, a), chip = x.chipAt ? x.chipAt[n] || null : x.chip || null;
-    const atom = { x, kind: 'fight', n, chip, say: fill(x.say, n), ram: phraseRam(x), points: !!x.points };
+    const atom = { x, kind: 'fight', n, chip, say: fill(x.say, n), ram: phraseRam(x, n), points: !!x.points };
     const lk = lockOf(x);
     return { atom, spans, err: lk ? { a, b, msg: cap(lk), lock: true } : null };
   }
@@ -154,7 +157,7 @@ function cond(s, V, line, a, b, tgt) {
     spans.push({ a, b: a + (startsAt(lo, 0, "i'm") ? 3 : 1), cls: 'k-me' });
     if (x.cls && x.cls !== V.cls) return { spans, err: { a, b, msg: `"${text}" is a Breaker's: Momentum is theirs.` } };
     const n = num(x, m, a), chip = x.chipAt ? x.chipAt[n] || null : x.chip || null;
-    const atom = { x, kind: 'me', n, chip, say: fill(x.say, n), ram: phraseRam(x) };
+    const atom = { x, kind: 'me', n, chip, say: fill(x.say, n), ram: phraseRam(x, n) };
     const lk = lockOf(x);
     return { atom, spans, err: lk ? { a, b, msg: cap(lk), lock: true } : null };
   }
@@ -183,7 +186,7 @@ function cond(s, V, line, a, b, tgt) {
     if (!m) continue;
     const n = x.n != null ? Number(m[1]) : null;
     if (x.n != null) { const k = rest.search(/\d/); spans.push({ a: base + k, b: base + k + m[1].length, cls: 'k-num' }); }
-    const chip = x.chipAt ? x.chipAt[n] || null : x.chip || null, ram = phraseRam(x);
+    const chip = x.chipAt ? x.chipAt[n] || null : x.chip || null, ram = phraseRam(x, n);
     let p = subj;
     if (subj === 'it') {
       if (!tgt) return { spans, err: { a, b, msg: 'It means the target, and this line has none. Name the part: the Encryptor is on the board.' } };

@@ -1672,12 +1672,12 @@ its own from 10; Loadout → **Program** edits it.
   and never runs. An error stays on its line (a did-you-mean for a typo) and never runs.
 - **RAM:** each routine has its own: class level (4 at level 1 to 10 at 50), Codex mastery of that virus (+1 for
   every 3 of its parts mastered, at most 6, +1 more with all of them), and gear's RAM stat (at most 3). A line costs
-  its different conditions' RAM (1 plain, 2 a rule's, 3 a mastered fact; at least 1); *every cycle* and *Otherwise* 1; a
+  its different conditions' RAM (1 plain, 2 a rule's, 3 a mastered fact, 1 more for a number you set: *under 30%*; at least 1); *every cycle* and *Otherwise* 1; a
   long-cooldown skill 1 more. Lines past the RAM never run; a line under one that always plays (*every cycle* or
   *Otherwise* with an action that never waits) is dead.
 - **The Program page** (Loadout → Program): the routine's file is the editor. Its head: ON, the file (each virus met,
   its lines and RAM), the RAM cells (their sources in the tooltip), builds 1 2 3 with the sample fight's result, Test, and
-  a drawer (the rails, Break ◆ first, the EXCEPTION lamp, Bench and its ledger). Tab suggests the next words, the best
+  a drawer (the rails, Break ◆ first, the YOURS lamp, Bench and its ledger). Tab suggests the next words, the best
   one dim after the caret; clicking a word (an action, a target, a condition) offers what can take its place; Ctrl K
   finds any phrase by a word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone
   against build 1, 2 or 3 of the virus at your level, 30 cycles at most, on a copy of your save, on the real engine).
@@ -1703,8 +1703,8 @@ its own from 10; Loadout → **Program** edits it.
 - **What it can't do:** fire SIGINT or a once-a-fight skill unless a line names it (a long cooldown it fires when
   it's ready; a line that names one picks the moment); sync (syncing is yours); read a tell.
 - **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
-  tier; the drawer's EXCEPTION lamp turns them off). A part you haven't decoded, a charge you haven't mastered, or a lever no line covers is yours to play: its
-  row is edged amber, its tag *YOURS │ 1 hit ⟳* (the log says *EXCEPTION · no available handler*), and a cue sounds once
+  tier; the drawer's YOURS lamp turns them off). A part you haven't decoded, a charge you haven't mastered, or a lever no line covers is yours to play: its
+  row is edged amber, its tag *YOURS │ 1 hit ⟳* (the log says *YOURS · no line*), and a cue sounds once
   a fight. The program plays the rest. Hit it once and the program takes it back (*⟳ BACK* for that cycle).
   Unanswered for **2 cycles**, it **lapses**: still marked, the rotation plays it. A part to break last with nothing else
   standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, your hit included, and never lapses: the program can't sync. A boss, a lair boss, a Resident
@@ -1718,16 +1718,11 @@ its own from 10; Loadout → **Program** edits it.
   on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
   lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
   pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
-- **⟳ Sweep** (the run bar, beside Wait): your program clears the rooms you can see: the nearest known fight, safe
-  cache (never a Mirror) or ?, and one rest once you're under half. Each leg shows for 1.5 s (a dashed teal line, its room
-  ringed) before it walks; a fight it starts plays unpaused and its spoils card closes itself. It never steps into danger:
-  every door into an elite, a boss, the Resident or a vault guard has a red bar, and it stops there. No vaults,
-  terminals, puzzles or threads. It needs the auto jack-out on (its line a red tick on the Integrity bar). The hunter, a
-  rival or a virus that finds you stops it too. Anything you do takes over. The sweep is on your save.
-- **The Door:** where it stopped, the room is ringed red and a card at its door names what holds it, with Walk in and
-  Jack out. It stays until you act.
-- **While you were away:** when a sweep that fought ends (a door, nothing left, your jack-out line), a card: fights won,
-  Integrity lost with a bar from where it was, XP, what went into your pack, and a red last row for why it stopped.
+- **The Door:** a walk you click that stops before danger holds the stop: the room ringed red, a bar across its door, a
+  card at the door naming what holds it, with Walk in and Jack out. It stays until you act.
+- **While you were away:** when the auto jack-out takes you out after fights your program played (since your last
+  order), its card leads with them: fights won, Integrity lost with a bar from where it was, XP, what went into your
+  pack, and a red row for the jack-out.
 - **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
   with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
   time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a

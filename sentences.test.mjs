@@ -42,15 +42,16 @@ test('every phrase parses, compiles and is said back in its own words, with its 
     return C;
   };
   const tierRam = { decoded: 1, rule: 2, mastered: 3 };
+  const tuned = (x) => (x.n != null && !(x.chipAt && x.chipAt[x.n]) ? 1 : 0); // a number you set costs 1 more
   // Each part phrase, on a part it fits (a lever's, on the part that carries it).
   for (const x of L.PART_SAY) {
     const p = V.parts.find((q) => (!x.fits || x.fits(q.spec)) && (!x.chip || x.fact || R.parseWhen(`${q.ref}:${x.chip}`)));
     if (!p) continue; // a lever no Ransomware part carries (each lever's own test is in levers-*.test.mjs)
-    ok(`Spike the ${p.name} when it ${say(x)}`, tierRam[x.tier]);
-    ok(`Spike the weakest part when the ${p.name} ${say(x)}`, tierRam[x.tier]);
+    ok(`Spike the ${p.name} when it ${say(x)}`, tierRam[x.tier] + tuned(x));
+    ok(`Spike the weakest part when the ${p.name} ${say(x)}`, tierRam[x.tier] + tuned(x));
   }
-  for (const x of L.ME_SAY) ok(`Spike the next to attack when ${say(x)}`, x.ram);
-  for (const x of L.FIGHT_SAY) ok(`Spike the next to attack when ${say(x)}`, x.ram || R.GLOBAL_WHEN[x.chip].ram);
+  for (const x of L.ME_SAY) ok(`Spike the next to attack when ${say(x)}`, x.ram + tuned(x));
+  for (const x of L.FIGHT_SAY) ok(`Spike the next to attack when ${say(x)}`, (x.ram || R.GLOBAL_WHEN[x.chip].ram) + tuned(x));
   for (const x of L.SKILL_SAY) ok(`Spike the next to attack when Overload ${x.say}`, 1);
   for (const x of L.GEAR_SAY) ok(`Spike the next to attack when Safe Mode ${x.say}`, 1);
   for (const t of L.TARGETS.filter((y) => !['that', 'twins'].includes(y.kind))) ok(`Spike ${t.say} every cycle`, 1);

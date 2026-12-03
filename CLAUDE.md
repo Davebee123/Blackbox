@@ -127,10 +127,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     the part; the breaking hit at least 2.1; BROKEN off the part's name; the ◆ jelly); contact timing stays as it was;
     a part's bar, hit, the *Trail* (round 11: its lost chunk holds white, then drains into the bar's new end, by the
     hit's size; an overlay scaled by transform, the bar's value at once); all of these under *Fit the cycle*;
-  - away (round 13): walking on the *Sweep* (⟳ Sweep on the run bar clears what you can see, each leg shown 1.5 s, every
-    door into danger a red bar, the jack-out line a red tick; sweep.mjs); coming back the *Card* (*While you were away*:
-    fights won, Integrity with its bar, XP, the pack, a red last row); a stop the *Door* (the room ringed red, a bar across
-    its door, a card at the door with Walk in and Jack out, held until you act);
+  - away (round 13): the auto jack-out's card the *Card* (*While you were away*: fights the program won, Integrity with
+    its bar, XP, the pack, a red last row, then the jack-out's own rows); a walk's stop the *Door* (the room ringed red, a
+    bar across its door, a card at the door with Walk in and Jack out, held until you act); the *Sweep* (the program
+    walking the rooms) was cut: you walk the rooms yourself;
   - calm at speed (round 14): *Fit the cycle* (calm.mjs; the *Budget*: two ability effects in flight, burns and hits
     under 10% of a part only their number, two numbers on one part within 0.65 s summed, a ◆ break 5 shards, one shake,
     strike, lash and Recoil at a time unless heavy; *Program quieter*: the program's own small moves play tier 1 and
@@ -241,7 +241,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     line paid out, its weight answering later and darker the deeper); a step the *Line* (the Plumb in miniature, in the
     floor's material); Enter the *Latch* (a relay catching under the key); a first launch's power-up the *Trailer*
     (a swell into a metal slam, the sides latching, a brass chord as the light leaks); NO CARRIER the *Snow*; the Reboot
-    the *Trace*, ending on Mend; the No carrier card *Quiet* (one soft knock); EXCEPTION *Over to you*; a crewmate hit
+    the *Trace*, ending on Mend; the No carrier card *Quiet* (one soft knock); YOURS (a part left to you) *Over to you*; a crewmate hit
     *Their line*; LANTERN's cancel round *Numbers*; the window's districts (*Yard*, *Cooling*, *Water*, *Up top*; the
     Sprawl keeps its street), movers (*Rails*, *Horn*, *Vent*), wind *Gusts* and fog *B* (a hush and a far foghorn).
   - music (docs/sound-map.md Music): into a fight and out the *Carry* (the theme swells in under the run track, bar 1 on

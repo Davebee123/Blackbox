@@ -69,7 +69,7 @@ export function headHtml(s, ui, P, tr) {
     <span class="pg-build" role="group" aria-label="Sample build"${tipAttrs('Sample build', `A ${bodyName(body)} at your level, played by your routine on the real engine.`, 'Build')}><small>build</small>${SAMPLE.seeds.map((x, k) => `<button type="button" data-pg-seed="${k}" aria-pressed="${ui.seed === k}">${k + 1}</button>`).join('')}<span class="pg-res">${res}</span></span>
     ${test}<button type="button" class="pg-gear${ui.drawer ? ' on' : ''}" data-pg-drawer aria-expanded="${!!ui.drawer}"${tipAttrs('Settings', 'The rails, Break ◆ first and exceptions.', 'Program')}>${glyph('config')}</button></header>${ui.drawer ? drawerHtml(s, body) : ''}`;
 }
-// The drawer (r14-layout B): the rails, then this routine's Break ◆ first and its EXCEPTION lamp.
+// The drawer (r14-layout B): the rails, then this routine's Break ◆ first and its YOURS lamp.
 function drawerHtml(s, body) {
   const P = programsOf(s), jo = P.rails.jackOut, armor = armorFirst(s, body), exc = confirmed(s, body);
   const lamp = (on, cmd, label, tip, kind, cls = '') => `<button type="button" class="pg-lamp${on ? ' on' : ''}${cls ? ' ' + cls : ''}" data-command="${esc(cmd)}" aria-pressed="${on}"${tipAttrs(label.replace(/<[^>]+>/g, ''), tip, kind)}><i></i>${label}</button>`;
