@@ -169,7 +169,7 @@ export function buzzer(vibrate, clock = () => performance.now(), defer = queueMi
   };
 }
 
-export function createFeel({ settings, reducedMotion, queued = () => {} }) {
+export function createFeel({ settings, reducedMotion, queued = () => {}, calm = null }) {
   let queue = [];
   let muting = false, wordless = false;
   let beatMs = 0;
@@ -199,7 +199,12 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   // (the Status column). Two words on one thing in one beat stack.
   // pop (your hit on a part): the Slam by its share of the part (0-1): a small one pops 1.3 and goes, a big one (45% or
   // more) drops onto the part and bounces before it rises; hold: a blow on you of 35% or more holds 1.5 s.
-  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '', pop = false, share = 0, hold = false, phone = false } = {}) {
+  // calm (calm.mjs): the program's small hit pops small; two numbers on one part sum into one.
+  function float(r, text, color, size = 0, o = {}) {
+    const q = !o.home && calm?.float(color, size, o);
+    return floatNow(r, text, color, size, q ? { ...o, ...q } : o);
+  }
+  function floatNow(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '', pop = false, share = 0, hold = false, phone = false } = {}) {
     if (!r?.width || !text) return;
     if (home) { floatHome(r, text, color, home, spot); return; }
     const f = document.createElement('div');
@@ -228,6 +233,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
     f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : Math.min(q, 3) * Math.round(26 * (size || 1)))}px`;
     document.body.appendChild(f);
+    calm?.floated(f, text, color, spot, '');
     setTimeout(() => f.remove(), 1600);
   }
 

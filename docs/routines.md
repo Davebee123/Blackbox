@@ -4,7 +4,7 @@
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
 benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19); the
 programs build (December 2026, *Decisions* 23–28): the routine in sentences, the Program page as a terminal, Test, the
-program in a fight. Left from that build: calm at speed, the sweep (its slices 5–6). Left from R3: share codes, the run
+program in a fight, calm at speed. Left from that build: the sweep (its slice 6). Left from R3: share codes, the run
 queue; from R2: RAM on uniques and sets, the browser notification.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
@@ -147,6 +147,11 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     (the next move named on one chip; the script as pips, each line's reason; `stackNow`), *Hand back* (YOURS │ 1 hit ⟳,
     then ⟳ BACK; a sync-only part stays yours after a hit, since the program can't sync), the *Chime* (one FM bell for
     the three cues). YOURS is the board's word; the page and the log still say EXCEPTION.
+29. **Calm at speed** (round 14, *Fit the cycle*; GAME_RULES *Calm at speed*): the effects' budget and the program's
+    quieter moves, and the board fitted at Fast. The program's LOCKED CRYPTJACK, 30 s hands off, sampled 20 times a
+    second, main → branch: 7 or more things moving at once, Normal 10–11% → 9%, Fast 18–19% → 16%, a crew of three with
+    Fork Bomb at Fast 37–38% → 30% (effects in flight at most 3 → 2); per-frame change p95 (1280×800, 25 fps): the
+    screen at Fast 1.0% → 0.8%, the picture at Fast 3.7–4.8% → 2.7–2.9%, with the crew 4.2–4.4% → 3.5–3.6%.
 
 ## Looked away, before and after (December 2026)
 
