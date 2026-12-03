@@ -9,7 +9,7 @@ import { said, active, hackerLevel } from './combat.mjs';
 import { entries } from './codex.mjs';
 import { researchOf } from './routine-lang.mjs';
 import { TIER } from './research.mjs';
-import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, armorFirst, live, preview, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
+import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, armorFirst, live, preview, stackNow, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const cap = (t) => String(t).replace(/^./, (c) => c.toUpperCase());
@@ -171,58 +171,133 @@ export function programMarkup(s) {
 }
 
 // ---------- the board ----------
-const excLabel = `<strong>${EXCEPTION.label}</strong><span> · ${EXCEPTION.phrase}</span>`;
-// In a Now cell, only the word (the full label sits on the part's tag line, the log and a boss fight's header).
-const excMark = (cls, tip, k = '') => `<div class="intent prog ${cls}"${k} title="${esc(`${EXCEPTION.label} · ${EXCEPTION.phrase}. ${tip}`)}"><strong>${EXCEPTION.label}</strong></div>`;
-// The program's next move, ghosted, in your row's Now cell; or, when all that's left is yours, that it's yours.
+// Who plays (r13-fight-who B · The row): the You row and the strip read ⟳ Program while it plays (it played the last
+// cycle), You when you type. The next move (r13-fight-move B · Pips): the ghost is the key's icon and the skill on one
+// chip, its line a teal corner tag (⟳ for my moves); under You, the script as pips, each line's reason marked. Yours
+// (r13-fight-yours B · Hand back): a part the program leaves to you wears YOURS │ 1 hit ⟳, then ⟳ BACK for the cycle
+// after your hit.
+const on = (s) => live(s) && active(s);
+const away = (s) => on(s) && !s.encounter.queue && !!programsOf(s).away;
+const AUTO = ['Autoplay', 'It plays each cycle you leave the timer to run out.', 'Your program', 'Type an order to take over. Leave the timer and it plays again.'];
+const YOU = ['Your move', 'You played the last cycle.', 'You', 'Leave the timer and your program plays the next.'];
+const tipOf = ([name, does, kind, answer]) => tipAttrs(name, does, kind, answer);
+// The strip's first cell (view.mjs): ⟳ Program while it plays, else what it said.
+export const progStrip = (s, said0) => (away(s) ? `<span class="ps-you pg-auto"${tipOf(AUTO)}>⟳ Program</span>` : `<span class="ps-you">${said0}</span>`);
+// The You row's name cell: who plays, then the pips.
+export function progYou(s) {
+  const who = away(s) ? `<span class="you-top pg-who"${tipOf(AUTO)}><b>⟳ Program</b></span>` : '<span class="you-top"><b>You</b></span>';
+  return who + (on(s) && !s.encounter.queue ? pipsHtml(s) : '');
+}
+// The next move: { id, name, icon, part, line }.
+function nextMove(s) {
+  if (!on(s) || s.encounter.queue) return null;
+  const d = preview(s);
+  if (!d || d.hold) return null;
+  const [id] = d.text.split(' '), a = ABILITIES[id];
+  return { id, name: skillName(s, id), icon: glyph(a?.verb || 'hit'), verb: a?.verb || 'hit', part: d.target ? s.encounter.virus.parts.find((p) => p.id === d.target)?.name || '' : '', line: d.line || 0, armor: d.armor, text: d.text };
+}
+const lineTag = (m) => `<small class="pg-hn${m.line ? '' : ' rot'}">${m.line || '⟳'}</small>`;
+const MARK = { when: '◌', yours: '◆', target: '—', spent: '—', blocked: '—', error: '!', ram: () => glyph('ram'), lock: () => glyph('lock'), locked: () => glyph('lock'), cooling: (r) => `${glyph('clock')}${r.left}` };
+const markOf = (r) => { const m = MARK[r.why]; return typeof m === 'function' ? m(r) : m || ''; };
+const REASON = {
+  fired: (r, m) => `It fires${m ? `: ${m.name}${m.part ? ` → ${m.part}` : ''}` : ''}.`,
+  when: () => 'Not now: its condition doesn\'t hold.',
+  yours: () => 'Its part is yours: the program leaves it to you.',
+  cooling: (r) => `Cooling: ready in ${r.left} ${r.left === 1 ? 'cycle' : 'cycles'}.`,
+  spent: () => 'Spent: once a fight.',
+  target: () => 'Nothing to hit.',
+  locked: (r) => `Locked: ${r.msg}.`,
+  lock: (r) => `Locked: ${r.msg.replace(/\.$/, '')}.`,
+  ram: () => 'Out of RAM: it never runs.',
+  error: () => 'It can\'t run as written.',
+  blocked: (r) => `${(r.msg || 'it can\'t act').replace(/^./, (c) => c.toUpperCase())}.`,
+  below: (r) => `Not reached: line ${r.by} fires first.`,
+};
+const SHORT = { when: 'not now', yours: 'its part is yours', cooling: (r) => `ready in ${r.left}`, spent: 'spent', target: 'nothing to hit', locked: 'locked', lock: 'locked', ram: 'out of RAM', error: 'can\'t run', blocked: (r) => r.msg || 'blocked' };
+const PIPS = 5; // the first few lines as pips; the rest fold into a count
+function pipsHtml(s) {
+  const st = stackNow(s);
+  if (!st) return '';
+  const m = nextMove(s), lit = (r) => r.why === 'fired';
+  const pip = (r) => `<i class="pg-pip w-${r.why}"${tipAttrs(`Line ${r.n}`, `“${r.text.trim()}” ${REASON[r.why]?.(r, m) || ''}`, 'Your program')}><b>${r.n}</b>${lit(r) || r.why === 'below' ? '' : `<u>${markOf(r)}</u>`}</i>`;
+  const shown = st.rows.slice(0, PIPS), more = st.rows.length - shown.length;
+  const rot = st.line === 0;
+  return `<span class="pg-pips">${shown.map(pip).join('')}${more > 0 ? `<i class="pg-pip more"${tipAttrs(`${more} more ${more === 1 ? 'line' : 'lines'}`, st.rows.slice(PIPS).map((r) => `${r.n} ${r.why === 'fired' ? 'fires' : typeof SHORT[r.why] === 'function' ? SHORT[r.why](r) : SHORT[r.why] || 'not reached'}`).join('. ') + '.', 'Your program')}>+${more}</i>` : ''}<i class="pg-pip rot ${rot ? 'w-fired' : 'w-below'}"${tipAttrs('My moves', rot ? 'No line fits, so my moves play it.' : 'Not reached: a line fires first.', 'When no line fits')}><b>⟳</b></i></span>`;
+}
+// The ghost's tooltip: what fires, then why the lines above it sat out.
+function whyText(s, m) {
+  const st = stackNow(s), rows = st ? st.rows.filter((r) => r.n < (m.line || Infinity) && r.why !== 'below') : [];
+  const head = m.line ? `Line ${m.line} fires: “${st?.rows.find((r) => r.n === m.line)?.text.trim() || ''}”.` : 'No line fits: my moves play it.';
+  const skip = rows.map((r) => `${r.n} ${typeof SHORT[r.why] === 'function' ? SHORT[r.why](r) : SHORT[r.why] || 'not reached'}`);
+  return `${head}${m.armor === 'break' ? ' It breaks ◆ first.' : ''}${skip.length ? ` Skipped: ${skip.join(', ')}.` : ''}`;
+}
+// The phone's HUD line (its You row is gone): ⟳ and the move's icon beside your bar. An <i>, never a span: the HUD's
+// update writes its number into the bar's first span.
+export function progHud(s) {
+  const m = nextMove(s);
+  return m ? `<i class="pg-hud"${tipAttrs(`${m.name}${m.part ? ` → ${m.part}` : ''}`, whyText(s, m), 'Your program\'s next move')}>⟳${m.icon}${lineTag(m)}</i>` : '';
+}
+const YOURS = 'Yours';
+const yoursMark = (cls, tip, k = '') => `<div class="intent prog ${cls}"${k} title="${esc(tip)}"><strong>${YOURS}</strong></div>`;
+// The program's next move in your row's Now cell; or, when all that's left is yours, that it's yours.
 export function progNow(s) {
-  if (!live(s) || !active(s) || s.encounter.queue) return null;
+  if (!on(s) || s.encounter.queue) return null;
   const d = preview(s);
   if (!d) return null;
-  if (d.hold) return excMark('mine exc', d.whole ? EXCEPTION.fight : `${EXCEPTION.tip} Nothing fires when the timer runs out.`, ` data-k="you@${s.encounter.cycle}"`);
-  const by = d.line ? `line ${d.line}${d.armor === 'break' ? ', breaking ◆ first' : d.armor === 'retarget' ? ', at a part with no ◆' : ''}` : 'my moves';
-  return `<div class="intent mine prog ghost" data-k="you@${s.encounter.cycle}" data-at="${esc(d.target || '')}" title="${esc(`Your program's next move (${by}). Type anything to override it this cycle.`)}">⟳ ${esc(said(s, d.text))}</div>`;
+  if (d.hold) return yoursMark('mine exc', `${YOURS}: ${d.whole ? EXCEPTION.fight : 'Your program has no line for what is left, so nothing fires when the timer runs out.'}`, ` data-k="you@${s.encounter.cycle}"`);
+  const m = nextMove(s);
+  return `<div class="intent mine prog ghost verb-${m.verb}" data-k="you@${s.encounter.cycle}" data-at="${esc(d.target || '')}"${tipAttrs(`${m.name}${m.part ? ` → ${m.part}` : ''}`, whyText(s, m), 'Your program\'s next move', 'Type anything to override it this cycle.')}><span class="pg-gi">${m.icon}</span><b>${esc(m.name)}</b>${lineTag(m)}</div>`;
 }
 // A boss, a lair's boss, a Resident or a crew boss: one mark on the fight's header, the whole fight is yours.
 export function progFight(s) {
-  if (!live(s) || !active(s) || !wholeFight(s)) return '';
-  return `<span class="tag rt-exc-tag" title="${esc(EXCEPTION.fight)}">${excLabel}</span>`;
+  if (!on(s) || !wholeFight(s)) return '';
+  return `<span class="tag rt-exc-tag pg-yours"${tipAttrs(YOURS, EXCEPTION.fight, 'No line')}><strong>${YOURS}</strong></span>`;
 }
 // The part the program will hit: its target (for the aim pip and the ghost on its row).
 export function progTarget(s) {
-  if (!live(s) || !active(s) || s.encounter.queue) return null;
+  if (!on(s) || s.encounter.queue) return null;
   const d = preview(s);
   return d && !d.hold ? d.target || null : null;
 }
 // The program's next move as a command ({ ability, target }): what the Mimic's beat cell previews (view.mjs).
 export function progMove(s) {
-  const d = live(s) && active(s) && !s.encounter.queue ? preview(s) : null;
+  const d = on(s) && !s.encounter.queue ? preview(s) : null;
   if (!d || d.hold) return null;
   const [ability, target] = d.text.split(' ');
   return { ability, target: target || null };
 }
 export function progText(s) {
-  const d = live(s) && active(s) && !s.encounter.queue ? preview(s) : null;
+  const d = on(s) && !s.encounter.queue ? preview(s) : null;
   return d && !d.hold ? '⟳ ' + said(s, d.text) : null;
 }
-// On a part's row: the ghosted command it's about to take, or the exception's mark (that part is yours to play).
+// On a part's row: the ghosted command it's about to take, or YOURS (that part is yours to play).
 export function progOnPart(s, p) {
-  if (!live(s) || !active(s)) return '';
+  if (!on(s)) return '';
   const x = exceptionsOf(s).find((y) => y.part === p.id);
-  if (x) return excMark('exc-mark', excTip(x, s));
+  if (x) return yoursMark('exc-mark', yoursTip(s, x));
   const d = s.encounter.queue ? null : preview(s);
   if (!d || d.hold || d.target !== p.id) return '';
   const [id] = d.text.split(' ');
   return `<div class="intent prog ghost-on" title="${esc(`Your program's next move: ${said(s, d.text)}.`)}">⟳ ${esc(skillName(s, id))}</div>`;
 }
-const excTip = (x, s) => `${x.sync ? EXCEPTION.sync : x.kind === 'tell' ? `${EXCEPTION.tip} Its ${x.tell} is on the board.` : x.kind === 'lever' ? leverTip(s, x) : EXCEPTION.tip}${lapsed(s, x) ? ` ${EXCEPTION.lapse}` : ''}`;
-// On a part's tag line (beside FALLBACK, SHIELDS …): the full label, when that part is yours to play.
-export function progTag(s, p) {
-  if (!live(s) || !active(s)) return '';
-  const x = exceptionsOf(s).find((y) => y.part === p.id);
-  return x ? `<span class="tag rt-exc-tag" title="${esc(excTip(x, s))}">${excLabel}</span>` : '';
+// Yours, in WoW's grammar: what has no line, that it's left to you, and that one hit hands it back (a sync-only part
+// stays yours). An unanswered part lapses to my moves after ROUTINES.lapse cycles: said here too.
+function yoursTip(s, x) {
+  const name = s.encounter.virus.parts.find((p) => p.id === x.part)?.name || 'part';
+  const what = x.sync ? EXCEPTION.sync : `Your program has no line for the ${name}${x.kind === 'tell' ? `'s ${x.tell}` : x.kind === 'lever' ? '\'s rule' : ''}, so it leaves ${x.kind === 'part' ? 'it' : 'this part'} to you.`;
+  const lapse = x.sync ? '' : lapsed(s, x) ? ` ${EXCEPTION.lapse}` : ` Left for ${ROUTINES.lapse} cycles, my moves play it.`;
+  return `${YOURS}: ${what}${lapse}${x.sync ? '' : '\n▸ Hit it once and your program takes it back.'}`;
 }
-export const progExc = (s, p) => !!live(s) && active(s) && exceptionsOf(s).some((x) => x.part === p.id);
+const yoursIcon = (s, x) => { const p = s.encounter.virus.parts.find((y) => y.id === x.part); return x.kind === 'tell' ? '⚠' : p?.lock || x.kind === 'lever' ? glyph('lock') : '◆'; };
+// On a part's tag line (beside FALLBACK, SHIELDS …): YOURS │ 1 hit ⟳ while it's yours, ⟳ BACK the cycle after your hit.
+export function progTag(s, p) {
+  if (!on(s)) return '';
+  const x = exceptionsOf(s).find((y) => y.part === p.id);
+  if (x) return `<span class="tag rt-exc-tag pg-yours" title="${esc(yoursTip(s, x))}" data-tt-kind="No line">${yoursIcon(s, x)}<strong>${YOURS}</strong>${x.sync ? '' : '<i class="pg-ret"><span class="pg-1h">1 hit</span><b>⟳</b></i>'}</span>`;
+  const n = s.encounter.program?.played?.[p.id];
+  return n != null && s.encounter.cycle - n <= 1 ? `<span class="tag pg-back"${tipAttrs('Back', 'You hit it: your program plays it from here.', 'Your program')}>⟳ Back</span>` : '';
+}
+export const progExc = (s, p) => !!on(s) && exceptionsOf(s).some((x) => x.part === p.id);
 
 // ---------- Test: a practice fight ----------
 // The board's head says it's a test (a teal tag: your program at practice).

@@ -271,6 +271,11 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     no log; a drawer for the rails and the bench; routine-lang.mjs, routines-ui.mjs;
     *B · Shell* lives on only as the `program` commands); Test a practice fight on the real fight screen, on a copy of
     the save, ending on a card in the spoils card's grammar (Again, Back to the program);
+  - the program in a fight (round 13): who plays *The row* (the You row and the strip read ⟳ Program while it plays, a
+    phone's HUD line ⟳ and the move's icon); its next move *Pips* (the key's icon and the skill on one chip, its line a
+    teal corner tag; the script as pips under You, each line's reason marked); an exception *Hand back* (YOURS │ 1 hit ⟳
+    in amber, ⟳ BACK in teal for the cycle after your hit); its cues the *Chime* (one FM bell on D6: struck twice, falling,
+    climbing);
   - the command line off a fight (build 6; prompt.mjs, prompt-view.mjs): a reply the *Callouts* (your line echoed in teal
     over the prompt, the answer in mono under it, the last exchange dimmed; ls's tags under the rooms it names);
     completion the *Ghost and column* (the rest of the best completion dim after the caret, the others in a column at

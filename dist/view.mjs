@@ -62,7 +62,7 @@ import { earnedOf, cellsOf, pinsOf, PIN_MAX } from './earned.mjs';
 import { logGo, homeOfUnique } from './collection.mjs';
 import { tellTip, gearLive, cycleGear, gearOnParts, partTip, partCue, partRead, partLinks, lockOf, wardOf, GEAR_ICON, DAMPED, answerLine, helperPlan, beatCopy } from './fightread.mjs';
 import { crossBy, BOSS_RULES, TICKS } from './interrupt.mjs';
-import { programMarkup, progNow, progTarget, progText, progMove, progOnPart, progExc, progFight, progTag, progTest } from './routines-view.mjs';
+import { programMarkup, progNow, progTarget, progText, progMove, progOnPart, progExc, progFight, progTag, progTest, progStrip, progYou, progHud } from './routines-view.mjs';
 import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.mjs';
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
@@ -356,7 +356,7 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong><span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
     <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
 }
 // Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
@@ -1042,7 +1042,7 @@ export function boardMarkup(s, selected, preview = null) {
   const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon faced" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}"><span class="dm-chipface">${spriteHtml(id, { size: 4, cls: 'still' })}</span>${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
   const cronCell = (c) => daemonCell(c);
   const you = () => fighting
-    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname"><span class="you-top"><b>You</b></span></div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
+    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname">${progYou(s)}</div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
     : `<div class="brow byou"><div class="bcell bname"><b>You</b></div><div class="bcell span4 quiet">${e.phase === 'alert' ? 'not engaged' : 'over'}</div></div>`;
   // Simulated crewmates (crew.mjs): a row each, with Integrity and what they'll do this cycle.
   const crew = fighting && e.mode === 'run' ? matesOf(s).filter((m) => m.encounter) : [];
@@ -1127,7 +1127,7 @@ export function boardMarkup(s, selected, preview = null) {
   const gone = broken.length ? `<div class="brow bbroken"><div class="bcell span5">Broken: ${broken.map((p) => esc(p.name)).join(', ')}</div></div>` : '';
   // Whose half is playing, across the top of the board (the board itself takes its colour: style.css).
   const ph = fighting ? phaseOf(s) : null, who = esc(e.virus.name.split('-')[0]);
-  const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus"><span class="ps-you">${ph === 'wait' ? 'Your move' : 'You'}</span><i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
+  const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus">${progStrip(s, ph === 'wait' ? 'Your move' : 'You')}<i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
   return strip + head + you() + backupRow(s) + raidRow(s) + escapeRow(s) + rows + gone + keep;
 }
 // The order levers' ghosts on a part's bar (order.mjs, docs/puzzle-levers.md 3.3 and 3.4), past this cycle's slice:

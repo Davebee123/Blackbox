@@ -741,7 +741,7 @@ function acted(s, q) {
   const T = s.encounter?.test?.cur;
   if (T) { T.line = -1; T.text = q.target ? `${q.ability} ${q.target}` : q.ability; } // a cycle you took yourself
   if (!q?.target || !live(s) || !active(s)) return;
-  if (exceptionsOf(s).some((x) => x.part === q.target)) progE(s.encounter).played[q.target] = s.encounter.cycle;
+  if (exceptionsOf(s).some((x) => x.part === q.target && !x.sync)) progE(s.encounter).played[q.target] = s.encounter.cycle; // a sync-only part stays yours
 }
 
 // ---------- a cycle ----------
@@ -776,7 +776,7 @@ export function decide(s, all = false) {
 // The same, for the board: nothing it reads may move the game's dice or log.
 export function preview(s) {
   if (!live(s) || !active(s)) return null;
-  const e = s.encounter, key = `${e.cycle}:${s.serial}:${e.queue?.text || ''}:${JSON.stringify(e.program?.played || {})}`;
+  const e = s.encounter, key = previewKey(s);
   if (cache.e === e && cache.key === key) return cache.out;
   const rng = s.rng, serial = s.serial, logs = s.logs.length;
   let out = null;
@@ -786,6 +786,41 @@ export function preview(s) {
   return out;
 }
 const cache = { e: null, key: '', out: null };
+const previewKey = (s) => { const e = s.encounter; return `${e.cycle}:${s.serial}:${e.queue?.text || ''}:${JSON.stringify(e.program?.played || {})}`; };
+// The script now, a row a line (the board's pips, r13-fight-move B): what each line would do this cycle, read the way
+// the sample fight's verdicts are. why: fired, when (its conditions don't hold), yours (it names a part that's yours),
+// cooling (left: cycles left), spent, locked, target (nothing to hit), blocked (msg), below (a line above fires), lock,
+// ram, error. No dice, no log; cached on preview's key. null when the program is off.
+export function stackNow(s) {
+  if (!live(s) || !active(s)) return null;
+  const e = s.encounter, key = previewKey(s);
+  if (stack.e === e && stack.key === key) return stack.out;
+  const rng = s.rng, serial = s.serial, logs = s.logs.length;
+  let d = null;
+  try { d = decide(s, true); } catch { d = null; } finally { s.rng = rng; s.serial = serial; s.logs.length = logs; }
+  const v = e.virus, mine = exceptionsOf(s).filter((x) => x.part && !lapsed(s, x)).map((x) => refOf(v, part(s, x.part) || { id: x.part }));
+  const yours = (L) => lineNames(L).some((w) => w.kind === 'part' && mine.some((ref) => sameRef(s, ref, w.ref)));
+  const rows = scriptOf(s, playBody(s)).rules.map((L) => {
+    const r = { n: L.n, text: L.text };
+    if (L.state === 'lock') return { ...r, why: 'lock', msg: L.lock };
+    if (L.state === 'ram' || L.state === 'error') return { ...r, why: L.state };
+    if (L.state === 'dead') return { ...r, why: 'below', by: L.deadBy };
+    const x = d?.st?.[L.n];
+    if (!x) return { ...r, why: d?.hold ? 'yours' : 'below' };
+    if (x.st === 'fired') return { ...r, why: 'fired' };
+    if (x.st === 'waits') return { ...r, why: 'below', by: x.behind };
+    if (x.st === 'false') return { ...r, why: yours(L) ? 'yours' : 'when' };
+    const id = (L.plays ||= lineHandler(L)).h.do;
+    if (/ cooling$/.test(x.why)) return { ...r, why: 'cooling', left: readyIn(s, id) || 1 };
+    if (/ spent$/.test(x.why)) return { ...r, why: 'spent' };
+    if (x.why === 'nothing to hit') return { ...r, why: 'target' };
+    return { ...r, why: /lock|shield/i.test(x.why) ? 'locked' : 'blocked', msg: x.why };
+  });
+  const out = { rows, line: d && !d.hold ? d.line : null };
+  Object.assign(stack, { e, key, out });
+  return out;
+}
+const stack = { e: null, key: '', out: null };
 // The engine's hook (combat.mjs playerPhase): the move, or a hold with its line.
 function programHook(s) {
   if (live(s) && active(s)) noteExceptions(s);
@@ -1148,9 +1183,9 @@ export const benchOf = (s, body) => { const b = routineOf(s, body).bench; return
 // a tell landing on you, your Integrity crossing under ROUTINES.cueLow, an item of yellow rarity or better dropping. The
 // elite ahead and a run's end already have their own (the rails, the loss). Each is its own voice (app.js plays it).
 export const CUES = {
-  tell: { voice: 'ping', name: 'A tell lands' },
-  low: { voice: 'zap', name: `Integrity under ${Math.round(ROUTINES.cueLow * 100)}%` },
-  drop: { voice: 'unlock', name: 'A rare drop' },
+  tell: { voice: 'chime-tell', name: 'A tell lands' }, // the Chime (cues.mjs): one bell struck twice,
+  low: { voice: 'chime-low', name: `Integrity under ${Math.round(ROUTINES.cueLow * 100)}%` }, // falling,
+  drop: { voice: 'chime-drop', name: 'A rare drop' }, // climbing
 };
 const RARE = new Set(['custom', 'zeroday', 'indemnified']);
 const landedIn = (e) => Object.values(e?.metrics?.tells || {}).reduce((n, x) => n + (x.landed || 0), 0);

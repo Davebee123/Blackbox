@@ -3,8 +3,8 @@
 **Status.** The plan for programs that play your moves when you look away. Built: R1, programs from level 5 with a
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
 benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19); the
-programs build (December 2026, *Decisions* 23–27): the routine in sentences, the Program page as a terminal, Test. Left
-from that build: the program in a fight, calm at speed, the sweep (its slices 4–6). Left from R3: share codes, the run
+programs build (December 2026, *Decisions* 23–28): the routine in sentences, the Program page as a terminal, Test, the
+program in a fight. Left from that build: calm at speed, the sweep (its slices 5–6). Left from R3: share codes, the run
 queue; from R2: RAM on uniques and sets, the browser notification.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
@@ -143,6 +143,10 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
 26. **Test is a real fight** (the designer, after round 24): a practice fight on the real screen, on a copy of the save.
 27. **The sample fight** is the routine alone against build 1, 2 or 3 (seeds 3, 11, 7) at your level, 30 cycles at
     most, on the real engine; each line shows what it did there.
+28. **The program in a fight** (round 13): *The row* (⟳ Program on the You row and the strip while it plays), *Pips*
+    (the next move named on one chip; the script as pips, each line's reason; `stackNow`), *Hand back* (YOURS │ 1 hit ⟳,
+    then ⟳ BACK; a sync-only part stays yours after a hit, since the program can't sync), the *Chime* (one FM bell for
+    the three cues). YOURS is the board's word; the page and the log still say EXCEPTION.
 
 ## Looked away, before and after (December 2026)
 

@@ -252,8 +252,45 @@
   .pg-findb kbd { display: none; }
 }
 
-/* ---------- the board ---------- */
-.intent.mine.prog.ghost { border-style: dashed; opacity: 0.9; background: rgba(127, 209, 199, 0.06); }
+/* ---------- the board ----------
+   The program is teal (it plays for you); what's yours to play is amber (--exception). */
+/* Who plays (r13-fight-who B · The row): the You row and the strip read ⟳ Program while it plays. */
+#board .phase-strip .ps-you.pg-auto { color: var(--you); background: rgba(127, 209, 199, 0.07); border: 1px solid color-mix(in srgb, var(--you) 70%, transparent); cursor: help; }
+.byou .pg-who b { color: var(--you); font-weight: 600; letter-spacing: 0.02em; }
+.byou .pg-who { cursor: help; }
+/* The next move (r13-fight-move B · Pips): the key's icon and the skill on one solid chip over the playhead, its line a
+   teal corner tag; the script as pips under You. */
+.intent.mine.prog.ghost { position: relative; z-index: 3; display: flex; align-items: center; gap: 5px; padding: 0 6px; min-height: 24px; height: 24px; box-sizing: border-box; white-space: nowrap; font-size: 12px; color: var(--you); background: #0d1312; border: 1px solid color-mix(in srgb, var(--you) 75%, transparent); overflow: visible; }
+.intent.mine.prog.ghost .pg-gi { display: inline-flex; flex: none; }
+.intent.mine.prog.ghost .pg-gi .glyph { width: 13px; height: 13px; }
+.intent.mine.prog.ghost b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pg-hn { min-width: 13px; height: 13px; padding: 0 2px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font: 800 10px/1 var(--mono); font-style: normal; color: #06110f; background: var(--you); border-radius: 2px; }
+.pg-hn.rot { color: var(--you); background: #0d1312; border: 1px solid color-mix(in srgb, var(--you) 70%, transparent); }
+.intent.mine.prog.ghost .pg-hn { position: absolute; top: -7px; right: -6px; }
+.byou .bname { flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; }
+.pg-pips { display: flex; gap: 3px; }
+.pg-pip { display: inline-flex; align-items: center; gap: 2px; height: 16px; min-width: 16px; padding: 0 3px; box-sizing: border-box; font: 700 9px/1 var(--mono); font-style: normal; color: var(--dim); border: 1px solid var(--line-strong); border-radius: 2px; cursor: help; }
+.pg-pip b { font-weight: 700; }
+.pg-pip u { display: inline-flex; align-items: center; gap: 1px; text-decoration: none; color: var(--muted); font-weight: 400; }
+.pg-pip u .glyph { width: 9px; height: 9px; }
+.pg-pip.w-fired { color: #06110f; background: var(--you); border-color: var(--you); }
+.pg-pip.w-below { opacity: 0.45; }
+.pg-pip.w-yours u { color: var(--exception); }
+/* The phone: its You row is gone, so ⟳, the move's icon and its line sit in the HUD line beside your bar. */
+.pg-hud { display: none; font-style: normal; }
+[data-form='phone'] body.ph-fight .hud .mine .bar-top { flex-wrap: nowrap; }
+[data-form='phone'] body.ph-fight .hud .mine .bar-top .pg-hud { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: 0 auto 0 4px; padding: 0 4px; height: 16px; font: 700 11px var(--mono); color: var(--you); border: 1px dashed color-mix(in srgb, var(--you) 70%, transparent); border-radius: 2px; background: rgba(127, 209, 199, 0.07); }
+.pg-hud .glyph { width: 12px; height: 12px; }
+.pg-hud .pg-hn { margin-left: 2px; }
+/* Yours (r13-fight-yours B · Hand back): YOURS │ 1 hit ⟳ in amber, then ⟳ BACK in teal for the cycle after your hit. */
+.rt-exc-tag.pg-yours { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; letter-spacing: 1px; }
+.rt-exc-tag.pg-yours .glyph { width: 10px; height: 10px; }
+.pg-ret { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; padding-left: 6px; border-left: 1px solid color-mix(in srgb, var(--exception) 45%, transparent); font-style: normal; font-weight: 500; letter-spacing: 0.5px; text-transform: none; color: var(--muted); }
+.pg-ret b { color: var(--you); font-weight: 700; }
+.tag.pg-back { color: var(--you); border-color: color-mix(in srgb, var(--you) 60%, transparent); }
+[data-form='phone'] .rt-exc-tag.pg-yours { letter-spacing: 0.5px; padding: 1px 4px; }
+[data-form='phone'] .pg-ret .pg-1h { display: none; }
+[data-form='phone'] .pg-ret { padding-left: 4px; }
 .intent.prog.exc, .intent.prog.exc-mark, .rt-exc-tag { border: 1px solid var(--exception); color: var(--exception); background: var(--exception-soft); cursor: help; }
 .rt-exc-tag { white-space: normal; max-width: 100%; height: auto; line-height: 1.3; }
 .rt-exc-tag strong { font-weight: 700; }

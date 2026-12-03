@@ -1538,7 +1538,8 @@ function sweepConnect() {
 }
 // A program's cue (routines.mjs CUES), the ways Settings' Cues keys allow: its voice, the screen's edge glinting in its
 // colour (red for a tell or low Integrity, amber for a drop), a buzz.
-const CUE_OUT = { tell: ['tell', { phase: 'announce', kind: 'charge' }, [6, 30, 6], 'var(--hot)'], low: ['low-cue', {}, [20, 40, 20], 'var(--hot)'], drop: ['drop', { rarity: 'custom' }, 12, 'var(--amber)'] };
+// Its voice is the Chime (cues.mjs, r13-fight-cues C): one bell, its contour the meaning.
+const CUE_OUT = { tell: ['chime-tell', {}, [6, 30, 6], 'var(--hot)'], low: ['chime-low', {}, [20, 40, 20], 'var(--hot)'], drop: ['chime-drop', {}, 12, 'var(--amber)'] };
 function cueOut(c) {
   const [voice, opts, buzz, color] = CUE_OUT[c] || [], on = V.cuesOf(campaign);
   if (!voice) return;

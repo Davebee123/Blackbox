@@ -309,15 +309,16 @@ function cancelNumbers(K, o, t) {
   for (let i = 0; i < 8; i++) K.S(o.dry, r0 + i * 0.085, 'relay', { gain: 0.3 + 0.03 * i, rate: 1.4 * Math.pow(0.93, i), lp: 3600, jitter: 0.01 });
   K.sub(o.dry, r0 + 7 * 0.085 + 0.01, { f0: 88, f1: 46, glide: 0.08, d: 0.14, peak: 0.2 });
 }
-// Low, A Crossing: your Integrity under the cue line, once: a dry knock, two soft low notes falling a fourth.
-function lowCrossing(K, o, t) {
-  const fx = K.echo(o.dry, { time: 0.11, fb: 0.16, wet: 0.22, lp: 1600 });
-  K.S(o.dry, t, 'relay', { gain: 0.14, rate: 0.9, lp: 2600 });
-  K.fm(fx, t + 0.012, { fc: N(62), ratio: 2, i0: 1.1, i1: 0.1, dur: 0.16, peak: 0.06 });
-  K.tone(o.dry, t + 0.012, { f0: N(50), a: 0.003, d: 0.18, peak: 0.05 });
-  K.fm(fx, t + 0.19, { fc: N(57), ratio: 2, i0: 1.0, i1: 0.1, dur: 0.45, peak: 0.06 });
-  K.tone(o.dry, t + 0.19, { f0: N(45), a: 0.003, d: 0.45, peak: 0.05 });
-}
+// Look back, C Chime (r13-fight-cues): while your program plays, one tubular FM bell (ratio 1.4, a timbre no other
+// cue uses) high on D6, its contour the meaning: struck twice for a tell, falling D6 B5 F♯5 for Low, climbing D6 F♯6 A6
+// for a rare drop.
+const bell = (K, out, t, m, peak = 0.05, dur = 0.6) => K.fm(out, t, { fc: N(m), ratio: 1.4, i0: 2.2, i1: 0.2, dur, peak });
+const CHIME = {
+  tell(K, o, t) { const fx = K.echo(o.dry, { time: 0.13, fb: 0.22, wet: 0.25, lp: 3800 }); bell(K, fx, t, 86, 0.05, 0.22); bell(K, fx, t + 0.16, 86, 0.055, 0.6); },
+  low(K, o, t) { const fx = K.echo(o.dry, { time: 0.13, fb: 0.22, wet: 0.25, lp: 3800 }); [86, 83, 78].forEach((m, i) => bell(K, fx, t + i * 0.14, m, 0.05, i === 2 ? 0.8 : 0.24)); },
+  drop(K, o, t) { const fx = K.echo(o.dry, { time: 0.11, fb: 0.28, wet: 0.3, lp: 5200 }); [86, 90, 93].forEach((m, i) => bell(K, fx, t + i * 0.1, m, 0.045, i === 2 ? 0.9 : 0.2)); },
+};
+const chime = (k) => (P, t) => P.take(CHIME[k], t, {}, { room: 0.08, hall: 0.1, level: 3 });
 // Tone, a pip (a puzzle's software reading resolves): a low FM pip on E, its octave under, one short dark repeat.
 function pip(K, o, t) {
   const e = K.echo(o.dry, { time: 0.12, fb: 0.18, wet: 0.3, lp: 1100 }), f = N(64);
@@ -925,7 +926,7 @@ export const CUES = {
   yours(P, t) { P.take(overToYou, t, {}, { room: 0.1, hall: 0.12, level: 3.8 }); },
   'crew-hit'(P, t, opts) { P.take(theirLine, t, opts, { room: 0.08, hall: 0.05, level: 2.9 }); },
   'cancel-round'(P, t) { P.take(cancelNumbers, t, {}, { room: 0.1, hall: 0.12, level: -5.3 }); },
-  'low-cue'(P, t) { P.take(lowCrossing, t, {}, { room: 0.08, hall: 0.1, level: 3.2 }); },
+  'chime-tell': chime('tell'), 'chime-low': chime('low'), 'chime-drop': chime('drop'), // Look back, C Chime
   'boss-toll'(P, t) { P.take(toll, t, {}, { room: 0.24, hall: 0.85, level: TOLL.level }, 7); },
   'boss-fall'(P, t) { P.take(resolve, t, {}, { room: 0.24, hall: 0.85, level: RESOLVE.level }, 8); },
   'sweep-lock'(P, t) { P.take(sweepLock, t, {}, { room: 0.06, hall: 0.05, level: -5 }); },

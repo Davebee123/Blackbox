@@ -1701,22 +1701,27 @@ its own from 10; Loadout → **Program** edits it.
   it's ready; a line that names one picks the moment); sync (syncing is yours); read a tell.
 - **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
   tier; the drawer's EXCEPTION lamp turns them off). A part you haven't decoded, a charge you haven't mastered, or a lever no line covers is yours to play: its
-  row is edged amber, *EXCEPTION · no available handler*, and a cue sounds once a fight. The program plays the rest.
+  row is edged amber, its tag *YOURS │ 1 hit ⟳* (the log says *EXCEPTION · no available handler*), and a cue sounds once
+  a fight. The program plays the rest. Hit it once and the program takes it back (*⟳ BACK* for that cycle).
   Unanswered for **2 cycles**, it **lapses**: still marked, the rotation plays it. A part to break last with nothing else
-  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, and never lapses: the program can't sync. A boss, a lair boss, a Resident
+  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, your hit included, and never lapses: the program can't sync. A boss, a lair boss, a Resident
   or a crew boss is wholly yours: the program holds, and the cue sounds again every 5 held cycles.
 - **Attention fights:** with the program on, an elite, the hunter, a feud or a bounty waits at its start for your first
   move (any order starts it; a cue). From then the program plays any cycle you leave.
 - **Away from the fight:** another page or a hidden tab doesn't pause a fight the program plays (a hidden tab runs it about
   once a second); a fight that's wholly yours pauses, as before.
-- **On the board** its next move sits ghosted in *You*'s Now cell (*⟳ crack encryptor*); anything you type overrides it.
-  A program's fight pays what yours does.
+- **On the board:** while it plays (it played the last cycle), the *You* row and the strip read *⟳ Program*; they read
+  *You* again once you type. Its next move is a chip in *You*'s Now cell, the key's icon and the skill, its line number
+  on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
+  lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
+  pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
 - **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
   with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
   time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a
   vault guard).
 - **Cues** (on: `program cues off`): while your program plays (the last move was its), a tell landing on you, your
-  Integrity crossing under 30% and a drop of yellow rarity or better each play their own sound. The elite ahead and a
+  Integrity crossing under 30% and a drop of yellow rarity or better each ring the *Chime*, one bell: struck twice for a
+  tell, falling for Low, climbing for a drop. The elite ahead and a
   run's end have theirs already (the rails, the loss).
 - `program on|off`; `program <virus> add <sentence>`, `set <n> <sentence>`, `move <n> <to>`, `remove <n>`, `clear`,
   `undo`, `preset <id>`, `confirm [off]`, `armor on|off`, `test [1–3]`, `bench`.

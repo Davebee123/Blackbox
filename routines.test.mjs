@@ -230,8 +230,9 @@ test('an exception hands over only its part: the program plays the rest and neve
   assert.deepEqual(R.exceptionsOf(s).map((x) => x.part), ['encryptor']);
   const html = boardMarkup(s);
   assert.match(html, /m-exc[^>]*data-target="encryptor"/, 'its row is marked');
-  assert.match(html, /rt-exc-tag" title="Your program has no handler for this part yet\. Play it yourself, or research it in fights\."><strong>EXCEPTION<\/strong><span> · no available handler<\/span>/, 'the full label on its tag line, with the tooltip');
-  assert.match(html, /intent prog exc-mark" title="EXCEPTION · no available handler\. Your program has no handler for this part yet\.[^"]*"><strong>EXCEPTION<\/strong><\/div>/, 'only the word in its Now cell');
+  // Hand back (r13-fight-yours B): YOURS │ 1 hit ⟳ on its tag line, its tooltip in WoW's grammar with the lapse.
+  assert.match(html, /rt-exc-tag pg-yours" title="Yours: Your program has no line for the Encryptor, so it leaves it to you\. Left for 2 cycles, my moves play it\.\n▸ Hit it once and your program takes it back\."[^>]*>◆<strong>Yours<\/strong><i class="pg-ret"><span class="pg-1h">1 hit<\/span><b>⟳<\/b><\/i>/, 'YOURS │ 1 hit ⟳ on its tag line, with the tooltip');
+  assert.match(html, /intent prog exc-mark" title="Yours: [^"]*"><strong>Yours<\/strong><\/div>/, 'only the word in its Now cell');
   assert.doesNotMatch(html, /program resume|rt-back/, 'no hand-back button');
   assert.match(html, /intent mine prog ghost[^>]*data-at="(?!encryptor)[a-z]+"/, 'the Now cell: its move on another part');
   const ev = cycle(s);
@@ -253,7 +254,7 @@ test('an exception hands over only its part: the program plays the rest and neve
   command(u, 'program ransomware confirm');
   for (const p of livingParts(u).filter((p) => p.id !== 'encryptor')) p.integrity = 0;
   assert.equal(R.decide(u).hold, true);
-  assert.match(boardMarkup(u), /intent prog mine exc"[^>]*title="EXCEPTION · no available handler\.[^"]*Nothing fires[^"]*"><strong>EXCEPTION<\/strong>/);
+  assert.match(boardMarkup(u), /intent prog mine exc"[^>]*title="Yours: [^"]*nothing fires[^"]*"><strong>Yours<\/strong>/);
   const held = cycle(u);
   assert.equal(mine(held).length, 0, 'nothing fires');
   assert.ok(held.some((e) => e.type === 'hold' && e.auto === 'program'));
@@ -327,7 +328,7 @@ test('a mutation is the program\'s; a rule part needs its rule; a lever needs a 
   command(b, 'engage');
   assert.deepEqual(R.exceptionsOf(b).map((x) => x.kind), ['fight'], 'the Resident: the whole fight');
   assert.equal(R.decide(b).whole, true);
-  assert.match(hudMarkup(b), /rt-exc-tag[^>]*><strong>EXCEPTION<\/strong><span> · no available handler/, 'the header mark');
+  assert.match(hudMarkup(b), /rt-exc-tag pg-yours[^>]*><strong>Yours<\/strong><\/span>/, 'the header mark');
   assert.doesNotMatch(boardMarkup(b), /exc-mark/, 'no mark on its parts');
   const ev = cycle(b);
   assert.equal(mine(ev).length, 0, 'nothing fires');
@@ -368,12 +369,47 @@ test('presets: ready-made routines from the virus\'s parts, each fitting its RAM
   assert.deepEqual(R.routineOf(s, 'ransomware').undo, ['Spike the next to attack every cycle'], 'a preset over a preset keeps your own lines one undo away');
 });
 
+test('in a fight: ⟳ Program while it plays, the pips with each line\'s reason, YOURS │ 1 hit ⟳ then ⟳ Back (round 13)', () => {
+  const s = fight();
+  for (const p of attackers(s)) p.attack.due = 999;
+  command(s, 'program ransomware add Overload the Encryptor when it is on the board');
+  command(s, 'program ransomware add Crack the Encryptor when it is under half');
+  command(s, 'program ransomware armor off'); // Overload as written, not Break ◆ first's Crack
+  assert.match(boardMarkup(s), /<span class="ps-you">[^<]*<\/span>[^]*<span class="you-top"><b>You<\/b>/, 'You before it has played');
+  R.cuesOf(s, cycle(s)); // it plays a cycle: who played the last one flips the mark
+  assert.equal(R.programsOf(s).away, true);
+  const html = boardMarkup(s), st = R.stackNow(s);
+  assert.match(html, /ps-you pg-auto"[^>]*>⟳ Program<\/span>/, 'the strip');
+  assert.match(html, /you-top pg-who" title="Autoplay: It plays each cycle you leave the timer to run out\.\n▸ Type an order to take over\. Leave the timer and it plays again\." data-tt-kind="Your program"><b>⟳ Program<\/b>/, 'the You row');
+  assert.deepEqual(st.rows.map((r) => r.why), ['cooling', 'when'], 'Overload cooling, the Encryptor not under half');
+  assert.equal(st.line, 0, 'my moves play it');
+  assert.match(html, new RegExp(`pg-pip w-cooling" title="Line 1: “Overload the Encryptor when it is on the board” Cooling: ready in ${st.rows[0].left} cycles?\\."[^>]*><b>1</b><u><svg[^]*?</svg>${st.rows[0].left}</u>`), 'a clock and the cycles left');
+  assert.match(html, /pg-pip w-when"[^>]*><b>2<\/b><u>◌<\/u><\/i><i class="pg-pip rot w-fired"/, 'not now; my moves lit');
+  assert.match(html, /prog ghost[^>]*title="[^"]*No line fits: my moves play it\. Skipped: 1 ready in \d, 2 not now\.[^"]*"[^]*?<small class="pg-hn rot">⟳<\/small>/, 'the ghost: why the lines sat out, ⟳ on its corner');
+  assert.match(hudMarkup(s), /<\/strong><i class="pg-hud"[^>]*>⟳<svg[^]*?<small class="pg-hn rot">⟳<\/small><\/i><span>/, 'the phone\'s HUD line: an <i> before the number\'s span');
+  command(s, 'spike pulse');
+  assert.doesNotMatch(boardMarkup(s), /pg-auto|pg-who|pg-pips/, 'you typed: You, no pips');
+  // A part that's yours: YOURS │ 1 hit ⟳; your hit hands it back, ⟳ Back for the cycle after.
+  const u = fight({ level: 6 });
+  u.research['ransomware:encryptor'] = 0;
+  command(u, 'program ransomware confirm');
+  for (const p of livingParts(u).filter(R.leverOf)) addH(u, 'ransomware', `${codexKey(u.encounter.virus, p)}:present`, 'spike', 'that');
+  assert.match(boardMarkup(u), /pg-yours"[^>]*>◆<strong>Yours<\/strong><i class="pg-ret">/);
+  command(u, 'spike encryptor');
+  cycle(u);
+  assert.match(boardMarkup(u), /<span class="tag pg-back" title="Back: You hit it: your program plays it from here\."[^>]*>⟳ Back<\/span>/, '⟳ Back');
+  cycle(u);
+  assert.doesNotMatch(boardMarkup(u), /pg-back|pg-yours/, 'for that cycle');
+});
+
 test('anything you type overrides the program for that cycle; the board shows its next move ghosted on its target', () => {
   const s = fight();
   for (const p of attackers(s)) p.attack.due = 999;
   addH(s, 'ransomware', 'ransomware:encryptor:present', 'crack', 'that');
   const html = boardMarkup(s);
-  assert.match(html, /intent mine prog ghost[^>]*data-at="encryptor"[^>]*>⟳ crack encryptor/, 'your row: the ghost');
+  // The ghost (r13-fight-move B): the key's icon and the skill on one chip, its line a corner tag; the pips under You.
+  assert.match(html, /intent mine prog ghost[^>]*data-at="encryptor"[^>]*title="Crack → Encryptor: Line 1 fires: “Crack the Encryptor when it is on the board”\.[^"]*"[^>]*><span class="pg-gi"><svg[^]*?<\/span><b>Crack<\/b><small class="pg-hn">1<\/small>/, 'your row: the ghost');
+  assert.match(html, /<span class="pg-pips"><i class="pg-pip w-fired"[^>]*><b>1<\/b><\/i><i class="pg-pip rot w-below"/, 'the pips: line 1 lit, my moves not reached');
   assert.match(html, /ghost-on[^>]*>⟳ Crack/, 'the part it will hit');
   command(s, 'spike pulse');
   assert.doesNotMatch(boardMarkup(s), /prog ghost/, 'a typed command replaces the ghost');
@@ -561,7 +597,7 @@ test('Break ◆ first, on by default: a big hit a ◆ would take becomes Crack w
   addH(s, 'ransomware', 'always', 'overload', 'lowest');
   assert.ok(armorTakesHit(s, 'overload', p) > 0, 'Overload would be absorbed');
   assert.deepEqual(R.decide(s), { text: `crack ${p.id}`, handler: 0, line: 1, armor: 'break' });
-  assert.match(boardMarkup(s), /title="Your program(&#39;|')s next move \(line 1, breaking ◆ first\)\.[^"]*">⟳ crack /, 'the ghost says so in its tooltip');
+  assert.match(boardMarkup(s), /prog ghost[^>]*title="Crack → [^"]*Line 1 fires[^"]*It breaks ◆ first\./, 'the ghost says so in its tooltip');
   const ev = cycle(s);
   assert.equal(mine(ev)[0].ability, 'crack');
   assert.equal(mine(ev)[0].target, p.id);
@@ -971,9 +1007,7 @@ test('an exception waits for you ROUTINES.lapse cycles, then the rotation plays 
   s.research[ref] = 0;
   command(s, 'program ransomware confirm');
   const x = () => R.exceptionsOf(s).find((y) => y.part === box.id);
-  assert.match(boardMarkup(s), /research its rule in fights to open its preset/, 'no preset yet: research it');
-  s.research[ref] = TIER.rule;
-  assert.match(boardMarkup(s), /pick its preset in the Program tab/, 'its rule known: its preset');
+  assert.match(boardMarkup(s), /Your program has no line for the [A-Za-z ]+(&#39;|')s rule, so it leaves this part to you\./, 'a lever: its rule has no line');
   s.research[ref] = 0;
   cycle(s);
   assert.ok(x() && !R.lapsed(s, x()));
@@ -1085,6 +1119,10 @@ test('a part only the Sync Window hurts (the Logger) is yours, routine or none: 
   assert.ok(!R.lapsed(s, x()), 'never lapses');
   assert.equal(R.decide(s).hold, true, 'the program holds');
   assert.match(boardMarkup(s), /Only a command fired in the Sync Window hurts this part/);
+  assert.match(boardMarkup(s), /pg-yours"[^>]*>◆<strong>Yours<\/strong><\/span>/, 'YOURS with no 1 hit ⟳: a hit never hands it back');
+  command(s, `spike ${log.id}`);
+  cycle(s);
+  assert.ok(x(), 'still yours after your hit');
 });
 
 test('a tell chip\'s Rotation answers the tell (SIGINT on a cast included); the plain rotation never fires SIGINT', () => {

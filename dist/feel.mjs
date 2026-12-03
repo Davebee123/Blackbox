@@ -121,9 +121,9 @@ export const SIGNS = {
   pzno: { voice: 'key-back', buzz: 14 },
   // Cues (routines.mjs CUES): while your program plays, when to look back. Sound and touch only: the tell's heartbeat
   // (one beat), Low's crossing, a yellow drop.
-  cuetell: { voice: 'tell', opts: { phase: 'announce', kind: 'charge' }, buzz: [6, 30, 6] },
-  cuelow: { voice: 'low-cue', buzz: [20, 40, 20] },
-  cuedrop: { voice: 'drop', opts: { rarity: 'custom' }, buzz: 12 },
+  cuetell: { voice: 'chime-tell', buzz: [6, 30, 6] }, // Look back, C Chime (cues.mjs)
+  cuelow: { voice: 'chime-low', buzz: [20, 40, 20] },
+  cuedrop: { voice: 'chime-drop', buzz: 12 },
   // One sound per meaning (cues.mjs, the palette), each with a good thing's look. detail carries a voice's options.
   ack: { flash: 'fx-good', float: 'you', voice: 'ack', buzz: 12 }, // your change took
   news: { flash: 'fx-good', float: 'you', voice: 'news', buzz: 12 }, // you learned something
