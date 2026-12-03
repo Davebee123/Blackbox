@@ -21,11 +21,8 @@
 //              fitting its RAM; first a lever's (Quiet on the beat, Tripwire last, Lockbox first) for each lever part
 //              whose rule you've researched. Picking one replaces the stack; an edited stack can be got back with
 //              program undo.
-//   break ◆    an option on each routine, on by default (armorFirst): before a handler fires a hit that a ◆ on its
-//   first      target would take (combat.mjs armorTakes), the program fires your best ready armor-breaker at that part
-//              instead (breakerFor: the skills whose data breaks ◆, strip or chits); none ready, the hit goes at a part
-//              with no ◆ if the TARGET chip allows one (soonest, lowest; that part: another the WHEN chip names), else
-//              it fires anyway. It costs ROUTINES.armorRam (0: free). The rotation strips ◆ first on its own.
+//   as written a line fires the skill it names, armor or not (a ◆ that takes the hit wastes it; Test shows you).
+//              My moves strips ◆ first on its own.
 //   can't      fire SIGINT or a once-a-fight skill unless a handler names it (long cooldowns it fires when ready); press Enter in
 //              the Sync Window (it fires when the timer runs out, so never synced); read what the board doesn't show
 //              (hidden timers, a veiled part's attack); read a tell (its moves count like auto-repeat: a tell's
@@ -41,7 +38,7 @@
 // Rewards: a program's fight pays exactly what the same fight pays you (nothing here touches XP or loot).
 //
 // State: s.programs = { on, focus, rails: { jackOut, danger }, by: { <class or subclass>: { routines: { <body>:
-// { handlers: [], confirmed, undo, armor } } } } } (armor: false when Break ◆ first is off; missing is on), made on
+// { handlers: [], confirmed, undo, armor } } } } } (armor: an old save's Break ◆ first switch, cut and ignored), made on
 // first use (an older save gets the defaults: no SAVE_VERSION change; an R1 save's single stack moves into its viruses'
 // routines, migrate). A fight's exceptions live on e.program.
 import { startLeave, hooks, emit, warn, gearStat, selectEncounter, command as runCommand, resolveCycle, active, alive, part, livingParts, intents, toIntent, said, classOf, subOf, hackerLevel, barKeys, cooldownOf, codexKey, defender, maxSignal, timersHidden, armorTakes, frontOf, buffed, frozenNow, packed, mirrorOn, bendOf, readyIn, momentumStacks, gearFx } from './combat.mjs';
@@ -74,7 +71,6 @@ export const ROUTINES = {
   lapse: 2, // cycles an exception waits for you before the rotation plays its part (the amber row and the cue stay)
   recue: 5, // a held fight's cue again every this many held cycles
   jackOutDefault: 30, // the auto jack-out line a save starts with
-  armorRam: 0, // what Break ◆ first costs a routine: free, since it's on by default (a cost would cut every routine's RAM, and push the last handler of a full one out)
 };
 export const LOCKED = `Routines unlock at level ${ROUTINES.unlockLevel}.`;
 export const unlocked = (s, arch = classOf(s)) => hackerLevel(s, arch) >= ROUTINES.unlockLevel;
@@ -293,9 +289,6 @@ export function routineOf(s, body = currentBody(s), key = programKey(s)) {
   return (R[body] ||= { lines: [] });
 }
 export const rails = (s) => programsOf(s).rails;
-// Break ◆ first: on unless you turned it off (a new routine, a preset and an older save's routine all have it on).
-export const armorFirst = (s, body = currentBody(s)) => routineOf(s, body).armor !== false;
-export const armorRam = (s, body = currentBody(s)) => (armorFirst(s, body) ? ROUTINES.armorRam : 0);
 // Your bar's skills (Spike, your slots, SIGINT): what a DO chip can be.
 export const barSkills = (s) => barKeys(s).map(([key, id]) => ({ key, id })).filter((x) => ABILITIES[x.id]);
 // Hold (docs/puzzle-fights.md 3.1): a DO chip that fires nothing that cycle, the routine's way to sit out a beat. Every
@@ -311,7 +304,7 @@ export const takesPart = (id) => id !== HOLD.id && (id === ROTATE.id || !['none'
 // cached on the save's serial and the words. lines: other words than the routine's (the page's while you type).
 const compiled = { key: '', out: null, s: null };
 export function scriptOf(s, body = currentBody(s), lines = routineOf(s, body).lines) {
-  const key = `${body}|${s.serial}|${classOf(s)}|${subOf(s)}|${hackerLevel(s)}|${armorFirst(s, body)}|${JSON.stringify(s.loadout?.equipped || null)}|${lines.join('\n')}`; // the bar's keys by what fills it (barKeys is dear)
+  const key = `${body}|${s.serial}|${classOf(s)}|${subOf(s)}|${hackerLevel(s)}|${JSON.stringify(s.loadout?.equipped || null)}|${lines.join('\n')}`; // the bar's keys by what fills it (barKeys is dear)
   if (compiled.s === s && compiled.key === key) return compiled.out;
   Object.assign(compiled, { s, key, out: compile(s, body, lines) });
   return compiled.out;
@@ -321,7 +314,7 @@ const runLines = (s, body) => scriptOf(s, body).rules.filter((L) => L.state === 
 // Whether the rotation's fallback is ever reached (no line that runs plays every cycle).
 export const elseReached = (s, body = currentBody(s)) => !scriptOf(s, body).lines.some((L) => L.state === 'ok' && (L.kind === 'else' || L.always) && covered(s, L));
 const covered = (s, L) => L.act.kind !== 'skill' || ((cooldownOf(s, L.act.id) || 0) <= 1 && (!L.act.takes || (!!L.tgt && !['part', 'that'].includes(L.tgt.kind))));
-export const ramUsed = (s, body = currentBody(s)) => armorRam(s, body) + scriptOf(s, body).used;
+export const ramUsed = (s, body = currentBody(s)) => scriptOf(s, body).used;
 // The RAM a stack of handlers takes (a preset's, an R1 save's).
 const stackRam = (s, hs) => hs.reduce((n, h) => n + handlerRam(s, h), 0);
 
@@ -351,7 +344,7 @@ const bestHit = (s) => partSkills(s).filter((id) => ABILITIES[id].verb === 'hit'
 const bestStrip = (s) => partSkills(s).filter((id) => ABILITIES[id].strip || ABILITIES[id].pierce).sort((a, b) => (ABILITIES[b].strip || 0) - (ABILITIES[a].strip || 0))[0] || null;
 const bestGuard = (s) => barSkills(s).map((x) => x.id).filter((id) => ABILITIES[id].verb === 'shield' && ABILITIES[id].target === 'none' && !isLong(s, id))[0] || null;
 export function presetsFor(s, body) {
-  const budget = ramFor(s, body) - ROUTINES.armorRam, hit = bestHit(s), strip = bestStrip(s), guard = bestGuard(s); // a preset comes with Break ◆ first on
+  const budget = ramFor(s, body), hit = bestHit(s), strip = bestStrip(s), guard = bestGuard(s);
   const specs = bodySpecs(body).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i);
   const at = (x, tier) => researchAt(s, `${body}:${x.id}`) >= tier;
   const sig = specs.find((x) => x.special && at(x, TIER.decoded)) || null;
@@ -394,14 +387,13 @@ export function presetsFor(s, body) {
     add(`seal:${sealer.id}`, 'Seal dear: strip it', 'cracker', `${ABILITIES[breaker].name} the ${sealer.name} when its seal lands within ${ROUTINES.sealOut} cycles while it still wears ${ROUTINES.sealDear} ◆ or more.`, [{ when: `${body}:${sealer.id}:sealdear`, do: breaker, target: 'that' }], sealer.id);
   }
   if (sig) {
-    // A preset comes with Break ◆ first on, so a skill that breaks ◆ needs no handler of its own (one at "on board"
-    // would spend it on the part once it's bare); a skill that goes through ◆ (Backdoor) keeps its handler.
+    // Its ◆ first: your hit once it's bare, before that a skill that goes through ◆ (Backdoor) or your best breaker.
     const ref = `${body}:${sig.id}`, through = strip && !breaks(strip) ? strip : null;
-    const crackFirst = !through && barSkills(s).some((x) => breaks(x.id) && !isLong(s, x.id));
+    const cracker = through ? null : barSkills(s).map((x) => x.id).filter((id) => breaks(id) && !isLong(s, id)).sort((a, b) => breaks(b) - breaks(a))[0] || null, crackFirst = !!cracker;
     add('signature', `${sig.name} first`, 'part', through
       ? `The ${sig.name} before anything else: ${ABILITIES[through].name} it while it wears ◆, ${ABILITIES[hit].name} it once it's bare.`
       : `The ${sig.name} before anything else: ${ABILITIES[hit].name} it${crackFirst ? ', its ◆ broken first' : ''}.`,
-      through ? [{ when: `${ref}:bare`, do: hit, target: 'that' }, { when: `${ref}:present`, do: through, target: 'that' }] : [{ when: `${ref}:present`, do: hit, target: 'that' }]);
+      through || cracker ? [{ when: `${ref}:bare`, do: hit, target: 'that' }, { when: `${ref}:present`, do: through || cracker, target: 'that' }] : [{ when: `${ref}:present`, do: hit, target: 'that' }]);
   }
   // Tells: my moves on the part whose tell can be answered (it cuts a charge or a cast on its cycle, strips a
   // sealing part, or breaks it). SIGINT on the dearer of a cast and a charge (docs/puzzle-levers.md 3.6, 7): its own
@@ -475,7 +467,7 @@ export function holds(s, w) {
 // last is a preset's job (docs/puzzle-fights.md 3.1: the program fits the trick), by handlers that name the parts.
 // When a part's next attack lands, by the timers the board shows (a hidden one counts as 2, no attack as last).
 const dueOf = (s, p) => shown(s).find((i) => i.source === p.id && !i.hidden && !i.tell)?.col ?? (p.attack ? 2 : 9);
-// ok: only parts it passes (Break ◆ first's no-◆ retarget); that part then picks among the parts the WHEN chip names.
+// ok: only parts it passes; that part then picks among the parts the WHEN chip names.
 function targetOf(s, h, ps, ok = null) {
   const live = (ok ? livingParts(s).filter(ok) : livingParts(s)).filter((p) => !frozenNow(s, p)); // a Cold Store still frozen: nothing reaches it
   if (h.target === 'that') return (ok ? (ps || []).filter(ok) : ps || []).filter((p) => !frozenNow(s, p))[0] || null;
@@ -490,31 +482,10 @@ function targetOf(s, h, ps, ok = null) {
 }
 const fires = (s, text) => !toIntent(s, text).error;
 
-// ---------- Break ◆ first ----------
+// ---------- ◆ ----------
 // The ◆ a skill breaks on an armored part, from its data: strip (Crack, Shaped Charge, Fork Bomb) or chits (Chain
 // Reaction, Bit Rot, Rate Limit, Reclaim, Blowback: 2). A skill that goes through ◆ (Backdoor) breaks none.
 export const breaks = (id) => { const a = ABILITIES[id]; return a && !a.pierce ? Math.max(a.strip || 0, a.chits > 1 ? a.chits : 0) : 0; };
-// Your best ready armor-breaker at p, as a command, or null: the one that breaks the most of its ◆, then the shortest
-// cooldown, then the first on your bar. Never a long cooldown (only a handler that names one fires it).
-export function breakerFor(s, p) {
-  const list = barSkills(s).map((x) => x.id).filter((id) => breaks(id) && !isLong(s, id))
-    .map((id, i) => ({ id, i, n: Math.min(breaks(id), p.armor), cd: cooldownOf(s, id), text: takesPart(id) ? `${id} ${p.id}` : id }))
-    .filter((x) => fires(s, x.text));
-  return list.sort((a, b) => b.n - a.n || a.cd - b.cd || a.i - b.i)[0]?.text || null;
-}
-// The part a hit at p lands on: a Front End wearing ◆ takes a command at its partner (combat.mjs hit), Sudo aside.
-const landsOn = (s, p) => (buffed(s.encounter, 'sudo') ? null : livingParts(s).find((x) => x.front && x !== p && (x.armor > 0 || x.exe) && frontOf(s, x) === p)) || p;
-// With Break ◆ first on: a hit a ◆ would take becomes your best breaker at that part; none ready, it goes at a part
-// with no ◆ its TARGET chip allows (soonest, lowest; that part: another the WHEN chip names); none, it fires anyway.
-function armorMove(s, h, ps, t, text) {
-  const at = landsOn(s, t);
-  if (!(armorTakes(s, h.do, at) > 0)) return { text };
-  const b = breakerFor(s, at);
-  if (b) return { text: b, armor: 'break' };
-  const alt = h.target === 'bare' ? null : targetOf(s, h, h.target === 'that' ? ps : null, (p) => !armorTakes(s, h.do, landsOn(s, p)));
-  if (alt && fires(s, `${h.do} ${alt.id}`)) return { text: `${h.do} ${alt.id}`, armor: 'retarget' };
-  return { text, armor: 'through' };
-}
 // The move a handler makes with its WHEN's parts in hand (ps): { text, armor? }, or null when it can't act (its skill
 // cooling or spent, nothing to hit). reads: the beat or the tell its conditions read (a Rotation it fires reads it too).
 function moveOf(s, h, ps, body, reads = {}) {
@@ -525,7 +496,7 @@ function moveOf(s, h, ps, body, reads = {}) {
   if (h.do === ROTATE.id) { const text = h.target === 'others' ? without(s, new Set((ps || []).map((p) => p.id)), () => rotation(s)) : aimed(s, t, reads.beat ? BEAT_GENES : reads.tell ? [READ_TELLS] : null); return fires(s, text) ? { text } : null; }
   const text = `${h.do} ${t.id}`;
   if (!fires(s, text)) return null;
-  return armorFirst(s, body) ? armorMove(s, h, ps, t, text) : { text };
+  return { text }; // as written: a ◆ that takes it is yours to see (Test)
 }
 // A handler (a preset's, an old stack's: { when, do, target }): its move now, or null.
 export function handlerMove(s, h, body = playBody(s)) {
@@ -872,7 +843,7 @@ export function walkStop(s, room) {
 
 // ---------- the command ----------
 // program [<virus>] · program on|off · program [<virus>] add <sentence> · set <n> <sentence> · move <n> <to> ·
-// remove <n> · clear · undo · preset <id> · confirm · armor on|off · test [1–3] · bench · program jackout off|10–50 ·
+// remove <n> · clear · undo · preset <id> · confirm · test [1–3] · bench · program jackout off|10–50 ·
 // program danger on|off · program cues on|off. A virus named picks it (the Program page opens on it); with none, the
 // one picked last (focusBody). A sentence is said back in its own words (routine-lang.mjs canon).
 const listed = (lines) => lines.map((x, i) => `${i + 1}. ${x}`).join(' ');
@@ -903,7 +874,7 @@ export function programCommand(s, text) {
   };
   const after = (i) => { const C = scriptOf(s, body).lines[i]; return C?.state === 'lock' ? ` Locked: ${C.lock}.` : C?.state === 'ram' ? ' Out of RAM: it never runs.' : C?.state === 'dead' ? ` Never reached: line ${C.deadBy} plays every cycle.` : ''; };
   const edited = () => { delete R.undo; if (R.confirmed !== false) R.confirmed = true; };
-  if (!verb) return emit(s, 'info', `${programName(s)} program: ${P.on ? 'on' : 'off'}. ${name}: ${ramUsed(s, body)}/${budget} RAM, break ◆ first ${armorFirst(s, body) ? 'on' : 'off'}. ${L.length ? listed(L) : 'No lines: my moves play.'}`);
+  if (!verb) return emit(s, 'info', `${programName(s)} program: ${P.on ? 'on' : 'off'}. ${name}: ${ramUsed(s, body)}/${budget} RAM. ${L.length ? listed(L) : 'No lines: my moves play.'}`);
   if (verb === 'on' || verb === 'off') { P.on = verb === 'on'; return emit(s, 'info', `Program ${verb}.${P.on ? '' : ' The timer repeats your last hit again.'}`); }
   if (verb === 'jackout') {
     const v = args[0] === 'off' ? 0 : Number(String(args[0]).replace('%', ''));
@@ -963,15 +934,8 @@ export function programCommand(s, text) {
     if (!p) return warn(s, `No preset ${args[0] || ''} for ${name}. Try: ${['rotation', ...presetsFor(s, body).map((x) => x.id)].join(', ')}.`);
     if (L.length && !presetNow(s, body)) R.undo = [...L]; // your own lines: program undo brings them back
     L.splice(0, L.length, ...p.lines);
-    delete R.armor; // a ready-made routine comes with Break ◆ first on
     R.confirmed = true;
     return emit(s, 'info', `${name}: ${p.name}.${R.undo ? ' program undo brings your own back.' : ''}`);
-  }
-  // Break ◆ first: a setting of the routine, not a line, so it doesn't make the routine yours (exceptions stay as they were).
-  if (verb === 'armor') {
-    if (!['on', 'off'].includes(args[0])) return warn(s, 'program [virus] armor on or off.');
-    if (args[0] === 'on') { if (R.armor === false && ramUsed(s, body) + ROUTINES.armorRam > budget) return warn(s, `That needs ${ramUsed(s, body) + ROUTINES.armorRam} RAM. ${name} has ${budget}.`); delete R.armor; } else R.armor = false;
-    return emit(s, 'info', `${name}: break ◆ first ${args[0]}.`);
   }
   if (verb === 'confirm') {
     if (args[0] === 'off') { R.confirmed = false; return emit(s, 'info', `${name}: exceptions off. My moves play every part it has no line for.`); }
@@ -985,7 +949,7 @@ export function programCommand(s, text) {
     R.confirmed = true;
     return emit(s, 'info', `${name}: your own lines are back.`);
   }
-  return warn(s, 'program [virus] [on|off|add|set|move|remove|clear|preset|undo|confirm|armor|test|bench|jackout|danger|cues].');
+  return warn(s, 'program [virus] [on|off|add|set|move|remove|clear|preset|undo|confirm|test|bench|jackout|danger|cues].');
 }
 
 
@@ -999,7 +963,7 @@ export function programCommand(s, text) {
 const BENCH_HOOKS = ['stepped', 'runWon', 'flee', 'jackOut', 'crewEngage', 'crewTurns', 'crewMates', 'crewAll', 'crewAllies', 'crewGuests']; // stepped: the browser's cycles play out in beats; a bench run plays them at once
 export const BENCH_BUSY = 'Finish the current fight first: the benchmark runs between fights.';
 export const benchable = (body) => ['family', 'strain', 'guard'].includes(groupOf(body)) && !ROOM_FAMILIES[body];
-export const benchSig = (s, body) => JSON.stringify([routineOf(s, body).lines, armorFirst(s, body), hackerLevel(s), ramFor(s, body)]);
+export const benchSig = (s, body) => JSON.stringify([routineOf(s, body).lines, hackerLevel(s), ramFor(s, body)]);
 // One fight at a time (benchRun(...).step()), so the page can run it in slices with a bar filling (app.js); benchmark()
 // runs them all at once. A routine you made plays as it would with you away: a part left to you is held until it
 // lapses (ROUTINES.lapse), then the rotation plays it.
@@ -1063,7 +1027,7 @@ export function benchFight(c, body, seed, level, opts = {}) {
 }
 export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
   if (!benchable(body)) return null;
-  const key = `${body}|${k}|${armorFirst(s, body)}|${gearKey(s)}|${lines.join('\n')}`;
+  const key = `${body}|${k}|${gearKey(s)}|${lines.join('\n')}`;
   if (sampled.has(key)) return sampled.get(key);
   const keep = BENCH_HOOKS.map((x) => hooks[x]), hook = hooks.program;
   BENCH_HOOKS.forEach((x) => { hooks[x] = null; });

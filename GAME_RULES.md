@@ -1677,7 +1677,7 @@ its own from 10; Loadout → **Program** edits it.
   *Otherwise* with an action that never waits) is dead.
 - **The Program page** (Loadout → Program): the routine's file is the editor. Its head: ON, the file (each virus met,
   its lines and RAM), the RAM cells (their sources in the tooltip), builds 1 2 3 with the sample fight's result, Test, and
-  a drawer (the rails, Break ◆ first, the YOURS lamp, Bench and its ledger). Tab suggests the next words, the best
+  a drawer (the rails, the YOURS lamp, Bench and its ledger). Tab suggests the next words, the best
   one dim after the caret; clicking a word (an action, a target, a condition) offers what can take its place; Ctrl K
   finds any phrase by a word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone
   against build 1, 2 or 3 of the virus at your level, 30 cycles at most, on a copy of your save, on the real engine).
@@ -1698,8 +1698,8 @@ its own from 10; Loadout → **Program** edits it.
   virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
   then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
   Integrity lost, the better cell teal. It runs in slices with a bar, and dims once you change the routine.
-- **Break ◆ first** (on by default, `program <virus> armor off`): before a hit armor would take, the program fires your
-  best ready armor-breaker at that part instead, or aims at a part with no ◆ if the target allows.
+- **As written:** a line fires the skill it names, armor or not; a ◆ that takes the hit wastes it (Test shows it). *My
+  moves* strips ◆ first on its own. A signature part's preset breaks its ◆ first with a line of its own.
 - **What it can't do:** fire SIGINT or a once-a-fight skill unless a line names it (a long cooldown it fires when
   it's ready; a line that names one picks the moment); sync (syncing is yours); read a tell.
 - **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
@@ -1732,7 +1732,7 @@ its own from 10; Loadout → **Program** edits it.
   tell, falling for Low, climbing for a drop. The elite ahead and a
   run's end have theirs already (the rails, the loss).
 - `program on|off`; `program <virus> add <sentence>`, `set <n> <sentence>`, `move <n> <to>`, `remove <n>`, `clear`,
-  `undo`, `preset <id>`, `confirm [off]`, `armor on|off`, `test [1–3]`, `bench`.
+  `undo`, `preset <id>`, `confirm [off]`, `test [1–3]`, `bench`.
 
 ## Items
 

@@ -157,6 +157,8 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     the rooms) was built and cut (the designer, December 3): you navigate the rooms yourself.
 31. **A number you set costs 1 more RAM** (*under {n}%*, *{n}+ armor*) than the fixed reading (*under half*), unless
     it's a chip's own number (*2+ fragments*).
+32. **A line fires as written** (the designer, December 3: "It should not protect you. That's why test mode exists"):
+    Break ◆ first is cut. *My moves* strips ◆ on its own; the signature preset has its own breaker line.
 
 ## Looked away, before and after (December 2026)
 

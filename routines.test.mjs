@@ -155,7 +155,6 @@ test('a handler fires on what the board shows: the first that fits, top to botto
   const s = fight();
   const pulse = part(s, 'pulse');
   for (const p of attackers(s)) p.attack.due = 999;
-  command(s, 'program ransomware armor off'); // the handlers as written (Break ◆ first has its own tests)
   addH(s, 'ransomware', 'ransomware:pulse:due', 'overload', 'that');
   addH(s, 'ransomware', 'ransomware:encryptor:present', 'crack', 'that');
   assert.deepEqual(R.decide(s), { text: 'crack encryptor', handler: 1, line: 2 }, 'the first line waits, the second fits');
@@ -191,7 +190,6 @@ test('the rotation fires a long cooldown when it\'s ready, never SIGINT or a onc
   assert.ok(!used.has('sigint'), 'never SIGINT');
   assert.ok(R.unrotated('sigint'));
   const s = fight();
-  command(s, 'program ransomware armor off'); // Flood itself, not a Crack first (Break ◆ first)
   addH(s, 'ransomware', 'always', 'flood', 'soonest');
   assert.equal(mine(cycle(s))[0].ability, 'flood');
 });
@@ -289,7 +287,6 @@ test('a broad TARGET does what it says; a lever\'s preset leaves a Hotspot for l
   assert.ok(hot, 'a Hotspot in the fight');
   assert.equal(R.leverOf(hot), 'last');
   for (const p of livingParts(s)) if (p !== hot) p.integrity = Math.max(hot.integrity + 1, p.integrity);
-  command(s, 'program ransomware armor off'); // the TARGET alone (Break ◆ first would crack it)
   addH(s, 'ransomware', 'always', 'spike', 'lowest');
   assert.deepEqual(R.exceptionsOf(s).map((x) => [x.part, x.kind]), [[hot.id, 'lever']], 'a lever no handler names is yours');
   R.routineOf(s, 'ransomware').lines.unshift(said(`ransomware:${hot.id}:low`, 'spike', 'that')); // a line that names it, above the one that always plays
@@ -374,7 +371,6 @@ test('in a fight: ⟳ Program while it plays, the pips with each line\'s reason,
   for (const p of attackers(s)) p.attack.due = 999;
   command(s, 'program ransomware add Overload the Encryptor when it is on the board');
   command(s, 'program ransomware add Crack the Encryptor when it is under half');
-  command(s, 'program ransomware armor off'); // Overload as written, not Break ◆ first's Crack
   assert.match(boardMarkup(s), /<span class="ps-you">[^<]*<\/span>[^]*<span class="you-top"><b>You<\/b>/, 'You before it has played');
   R.cuesOf(s, cycle(s)); // it plays a cycle: who played the last one flips the mark
   assert.equal(R.programsOf(s).away, true);
@@ -560,7 +556,7 @@ test('the Program page: a host on the Loadout, the routine\'s file as an editor 
   assert.match(loadoutMarkup(s, null, 'program'), /<div class="pg-host" data-pg-host="ransomware"><\/div>/, 'the page lives in a host the redraws leave alone');
   assert.match(loadoutMarkup(s, null, 'program'), /data-ltab="program"/);
   const html = page(s, 'ransomware', { menu: true, drawer: true });
-  for (const k of ['PROGRAM', 'pg-on on', 'data-command="program off"', '<b>Ransomware</b><span aria-hidden="true">▾</span>', 'pg-ram', 'data-pg-seed="2"', 'data-pg-test', 'data-pg-drawer', 'program jackout 30', 'program danger off', 'program ransomware armor off', 'program ransomware confirm off', 'class="pg-ta"', 'pg-status', 'data-pg-find', 'pg-ghost', 'program ransomware bench']) assert.ok(html.includes(k), k);
+  for (const k of ['PROGRAM', 'pg-on on', 'data-command="program off"', '<b>Ransomware</b><span aria-hidden="true">▾</span>', 'pg-ram', 'data-pg-seed="2"', 'data-pg-test', 'data-pg-drawer', 'program jackout 30', 'program danger off', 'program ransomware confirm off', 'class="pg-ta"', 'pg-status', 'data-pg-find', 'pg-ghost', 'program ransomware bench']) assert.ok(html.includes(k), k);
   assert.match(html, /data-pg-file="ransomware" aria-current="true">[\s\S]*?Ransomware<i class="pg-excm"[\s\S]*?1 line<\/small>/, 'the menu: each virus met, its lines, its exceptions mark');
   assert.match(html, /data-pg-file="ghostroot" aria-current="false">[\s\S]*?0 lines/);
   assert.doesNotMatch(html, /data-pg-file="trojan"/, 'not met: not listed');
@@ -591,172 +587,26 @@ function armored({ level = 14, seed = 7, family = 'ransomware' } = {}) {
 }
 const absorbedHits = (ev) => ev.filter((e) => e.type === 'armor' && e.absorbed);
 
-test('Break ◆ first, on by default: a big hit a ◆ would take becomes Crack when it\'s ready, then the hit lands', () => {
+test('a line fires as written: a big hit a ◆ would take still fires (Break ◆ first was cut); the signature preset breaks its ◆ first', () => {
   const { s, p } = armored();
-  assert.equal(R.armorFirst(s, 'ransomware'), true, 'on for a new routine');
   addH(s, 'ransomware', 'always', 'overload', 'lowest');
   assert.ok(armorTakesHit(s, 'overload', p) > 0, 'Overload would be absorbed');
-  assert.deepEqual(R.decide(s), { text: `crack ${p.id}`, handler: 0, line: 1, armor: 'break' });
-  assert.match(boardMarkup(s), /prog ghost[^>]*title="Crack → [^"]*Line 1 fires[^"]*It breaks ◆ first\./, 'the ghost says so in its tooltip');
-  const ev = cycle(s);
-  assert.equal(mine(ev)[0].ability, 'crack');
-  assert.equal(mine(ev)[0].target, p.id);
-  assert.equal(absorbedHits(ev).length, 0, 'nothing absorbed');
-  assert.equal(p.armor, 0);
-  const next = mine(cycle(s))[0];
-  assert.equal(next.ability, 'overload', 'the hit itself, now that it lands');
-  assert.equal(next.target, p.id);
-  // The breaker is the best one ready, from the ability data: the most of its ◆, then the shortest cooldown.
-  const { s: t, p: q } = armored();
-  q.armor = 5;
-  assert.equal(R.breakerFor(t, q), `shaped-charge ${q.id}`, '5 ◆: Shaped Charge breaks them all');
-  q.armor = 2;
-  assert.equal(R.breakerFor(t, q), `crack ${q.id}`, '2 ◆: Crack, the shorter cooldown');
-  t.encounter.readyAt.crack = t.encounter.cycle + 2;
-  assert.equal(R.breakerFor(t, q), 'fork-bomb', 'Crack cooling: Fork Bomb (cooldown 4) before Shaped Charge (5); it takes no target');
-  for (const [id, a] of Object.entries(ABILITIES)) {
-    const want = a.pierce ? 0 : Math.max(a.strip || 0, a.chits > 1 ? a.chits : 0);
-    assert.equal(R.breaks(id), want, id);
-  }
-  assert.ok(R.breaks('crack') && R.breaks('fork-bomb') && R.breaks('chain-reaction') && R.breaks('rate-limit'));
-  assert.ok(!R.breaks('overload') && !R.breaks('spike') && !R.breaks('backdoor') && !R.breaks('shatter'));
+  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0, line: 1 });
+  assert.match(warning(command(s, 'program ransomware armor off')) || '', /^program \[virus\]/, 'the switch is gone');
+  const sig = R.presetsFor(fight(), 'ransomware').find((x) => x.id === 'signature');
+  assert.equal(sig.handlers[0].when, 'ransomware:encryptor:bare', 'your hit once it\'s bare');
+  assert.equal(sig.handlers[1].when, 'ransomware:encryptor:present', 'before that, its ◆');
+  assert.ok(sig.handlers[1].do !== sig.handlers[0].do);
 });
 
-test('Break ◆ first on a sleeping Spare: its 3 ◆ would take the hit, so the program breaks them first', () => {
-  const s = fight({ family: 'worm', opts: { genes: ['spare'] } });
-  for (const p of attackers(s)) p.attack.due = 999;
-  const sp = part(s, 'spare');
-  for (const x of livingParts(s)) if (x !== sp) x.integrity = x.max = 500;
-  assert.equal(sp.armor, 3);
-  addH(s, 'worm', 'always', 'overload', 'lowest');
-  assert.ok(armorTakesHit(s, 'overload', sp) > 0, 'Overload would be absorbed');
-  assert.equal(R.decide(s).armor, 'break');
-  assert.match(R.decide(s).text, new RegExp(`^(crack|shaped-charge) ${sp.id}$|^fork-bomb$`));
-});
 test('Break ◆ first off: the old behaviour, the hit goes into the ◆', () => {
   const { s, p } = armored();
   addH(s, 'ransomware', 'always', 'overload', 'lowest');
-  command(s, 'program ransomware armor off');
   assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0, line: 1 });
   const ev = cycle(s);
   assert.equal(mine(ev)[0].ability, 'overload');
   assert.equal(absorbedHits(ev).length, 1, 'absorbed');
   assert.equal(p.armor, 1, 'a heavy hit breaks 2');
-});
-
-test('Break ◆ first with no breaker ready: soonest and lowest go at a part with no ◆, that part fires anyway', () => {
-  const { s, p } = armored();
-  const e = s.encounter;
-  for (const { id } of R.barSkills(s)) if (R.breaks(id)) e.readyAt[id] = e.cycle + 3;
-  const bare = livingParts(s).find((x) => x !== p);
-  bare.armor = 0;
-  addH(s, 'ransomware', 'always', 'overload', 'lowest');
-  assert.equal(R.breakerFor(s, p), null, 'nothing ready');
-  assert.deepEqual(R.decide(s), { text: `overload ${bare.id}`, handler: 0, line: 1, armor: 'retarget' }, 'lowest: the lowest with no ◆');
-  setH(s, 'ransomware', [{ when: 'always', do: 'overload', target: 'soonest' }]);
-  assert.equal(R.decide(s).text, `overload ${bare.id}`, 'soonest: the same');
-  // That part names the part: the hit goes in anyway.
-  setH(s, 'ransomware', [{ when: `${codexKey(e.virus, p)}:present`, do: 'overload', target: 'that' }]);
-  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0, line: 1 });
-  // Every part armored: a broad TARGET has nowhere else to go, so it fires anyway.
-  for (const x of livingParts(s)) x.armor = Math.max(2, x.armor);
-  setH(s, 'ransomware', [{ when: 'always', do: 'overload', target: 'lowest' }]);
-  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0, line: 1 });
-  assert.equal(absorbedHits(cycle(s)).length, 1);
-});
-
-test('Break ◆ first is free: it costs no RAM, so a routine keeps all its handlers; a cost, if the designer sets one, shows and counts', () => {
-  const { s } = armored({ level: 6 });
-  assert.equal(R.ROUTINES.armorRam, 0);
-  const budget = R.ramFor(s, 'ransomware');
-  for (let i = 0; i < budget; i++) addH(s, 'ransomware', `ransomware:${livingParts(s)[0].id}:present`, 'spike', 'that');
-  assert.equal(R.ramUsed(s, 'ransomware'), budget, 'a full routine, the option on');
-  assert.ok(rows(s, 'ransomware').every((r) => r.state === 'ok'), 'every line runs');
-  command(s, 'program ransomware armor off');
-  assert.equal(R.ramUsed(s, 'ransomware'), budget, 'off: the same RAM');
-  command(s, 'program ransomware armor on');
-  // At 1 RAM it would count against the routine (the last handler sits out) and show as 1R.
-  R.ROUTINES.armorRam = 1;
-  try {
-    assert.equal(R.ramUsed(s, 'ransomware'), budget);
-    assert.equal(rows(s, 'ransomware').at(-1).state, 'ram', 'the last line sits out');
-    command(s, 'program ransomware armor off');
-    assert.match(warning(command(s, 'program ransomware armor on')), /needs \d+ RAM/, 'no room: refused');
-    for (const p of R.presetsFor(s, 'ransomware')) assert.ok(p.handlers.reduce((n, h) => n + R.handlerRam(s, h), 0) + 1 <= budget, `${p.name} fits with it`);
-  } finally { R.ROUTINES.armorRam = 0; }
-});
-
-test('the ready-made routines no longer waste hits on ◆: Focus the lowest and Before it hits in seeded fights', () => {
-  const count = (preset, armor) => {
-    const out = { hits: 0, absorbed: 0 };
-    for (const family of FAMS) for (let seed = 1; seed <= 12; seed++) {
-      const s = fight({ seed, family, opts: { classic: false } });
-      for (const p of s.encounter.virus.parts) s.research[codexKey(s.encounter.virus, p)] = TIER.mastered;
-      command(s, `program ${family} preset ${preset}`);
-      if (R.presetNow(s, family) !== preset) continue;
-      if (!armor) command(s, `program ${family} armor off`);
-      for (let i = 0; i < 60 && active(s); i++) {
-        const d = R.preview(s), ev = cycle(s);
-        if (!(d?.handler >= 0)) continue; // the preset's own handlers (the rotation plays your kit, blind to the virus)
-        out.hits += ev.filter((e) => e.type === 'resolved' && e.auto === 'program' && e.ability === 'overload').length;
-        out.absorbed += ev.filter((e) => e.type === 'armor' && e.absorbed && e.ability === 'overload').length;
-      }
-    }
-    return out;
-  };
-  for (const preset of ['lowest', 'hits']) {
-    const off = count(preset, false), on = count(preset, true);
-    assert.ok(on.hits > 0 && off.hits > 0, `${preset}: Overloads fired`);
-    assert.ok(off.absorbed > 0, `${preset} off: some absorbed (${off.absorbed} of ${off.hits})`);
-    assert.ok(on.absorbed * 4 <= off.absorbed, `${preset} on: ${on.absorbed} of ${on.hits} absorbed, against ${off.absorbed} of ${off.hits}`);
-  }
-  // Their own handlers don't fight it: the signature first is just your best hit at it, the option breaks its ◆ (a
-  // Crack handler at "on board" would spend Crack on it once it's bare).
-  const s = fight();
-  const sig = R.presetsFor(s, 'ransomware').find((p) => p.id === 'signature');
-  assert.deepEqual(sig.handlers, [{ when: 'ransomware:encryptor:present', do: 'overload', target: 'that' }]);
-  assert.match(sig.tip, /Overload it, its ◆ broken first\./);
-});
-
-test('the toggle: a lamp button by the RAM meter, its command, saved per routine; it never makes a routine yours', () => {
-  const s = fight({ level: 14 });
-  const html = page(s, 'ransomware', { drawer: true });
-  const btn = html.match(/<button[^>]*class="pg-lamp on"[^>]*armor off[\s\S]*?<\/button>/)?.[0];
-  assert.ok(btn, 'on, by default: a lamp in the drawer');
-  assert.ok(html.indexOf('pg-drawer') > html.indexOf('pg-head'), 'the drawer opens under the head');
-  assert.match(btn, /aria-pressed="true"/);
-  assert.match(btn, /data-command="program ransomware armor off"/);
-  assert.match(btn, /title="Break ◆ first: Before a hit that armor would take, your program breaks the armor first\."/);
-  assert.match(btn, /Break <span class="pg-dia">◆<\/span> first/);
-  const ev = command(s, 'program ransomware armor off');
-  assert.equal(ev.find((e) => e.type === 'info').message, 'Ransomware: break ◆ first off.');
-  assert.equal(R.armorFirst(s, 'ransomware'), false);
-  assert.equal(R.routineOf(s, 'ransomware').armor, false);
-  assert.equal(R.armorFirst(s, 'worm'), true, 'each routine its own');
-  assert.equal(R.confirmed(s, 'ransomware'), false, 'a setting, not a handler: nothing is left to you for it');
-  assert.match(page(s, 'ransomware', { drawer: true }), /class="pg-lamp"[^>]*data-command="program ransomware armor on" aria-pressed="false"/);
-  assert.match(command(s, 'program').find((e) => e.type === 'info').message, /break ◆ first off/);
-  assert.match(warning(command(s, 'program ransomware armor maybe')), /armor on or off/);
-  // Saved, and carried to a subclass's first program.
-  const back = restore(JSON.parse(JSON.stringify(s)));
-  assert.equal(R.armorFirst(back, 'ransomware'), false);
-  command(s, 'program armor on'); // no virus named: the one picked last
-  assert.equal(R.armorFirst(s, 'ransomware'), true);
-  command(s, 'program ransomware armor off');
-  const t = fight({ level: 5 });
-  addH(t, 'ransomware', 'always', 'spike', 'soonest');
-  command(t, 'program ransomware armor off');
-  FP.outfit(t, { cls: 'breaker', level: 14 });
-  assert.equal(R.armorFirst(t, 'ransomware'), false, 'a subclass starts from its class\'s routine');
-  // A ready-made routine comes with it on.
-  command(s, 'program ransomware preset lowest');
-  assert.equal(R.armorFirst(s, 'ransomware'), true);
-  // An older save's routines keep their handlers, with it on.
-  const old = JSON.parse(JSON.stringify(fight({ level: 14 })));
-  old.programs = { on: true, rails: { jackOut: 0, danger: true }, by: { demolitionist: { routines: { ransomware: { handlers: [{ when: 'always', do: 'overload', target: 'lowest' }], confirmed: true } } } } };
-  const o = restore(old);
-  assert.deepEqual(R.routineOf(o, 'ransomware').lines, ['Overload the weakest part every cycle'], 'said as a line');
-  assert.equal(R.armorFirst(o, 'ransomware'), true);
 });
 
 test('a part whose own id ends in a number keeps it (the C2 Node); only a second copy answers as the first', () => {
@@ -798,7 +648,6 @@ test('Wait opens at level 8 and My moves is always there: actions with no skill 
 // to the next line. A handler used to aim the rotation at its part instead.
 test('a line that can\'t act passes to the next line; any other part keeps the named part out of its sight', () => {
   const s = fight({ level: 14 });
-  command(s, 'program ransomware armor off');
   setH(s, 'ransomware', [{ when: 'ransomware:encryptor:present', do: 'overload', target: 'that' }, { when: 'always', do: 'spike', target: 'lowest' }]);
   s.encounter.readyAt.overload = s.encounter.cycle + 3;
   const d = R.decide(s, true);
