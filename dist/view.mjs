@@ -2224,9 +2224,10 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
 // The *Wire*: an invasion's road from its server to HOME, drawn once as it sets out (dotted red ahead of the invader, a
 // faint solid line behind it), and a red notch on HOME's halo where it will hit. The draw, HOME's flash as it lands and
 // a chip's bite run once, timed from when they happened (a negative delay), so a redraw never plays them again.
+const ago = (ms, run) => -(ms > run ? 99999 : Math.round(ms)); // an animation's delay: once it has run, a fixed one (the markup holds still and the map isn't redrawn)
 function wireSvg(s, w) {
   const inv = s.invasion, L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y), f1 = (v) => v.toFixed(1);
-  const since = inv.state === 'travel' ? inv.total - inv.left : inv.total + (inv.homeFor || 0), at = (ms) => `animation-delay:${-Math.round(ms)}ms`;
+  const since = inv.state === 'travel' ? inv.total - inv.left : inv.total + (inv.homeFor || 0), at = (ms) => `animation-delay:${ago(ms, 700)}ms`;
   const done = L * w.p;
   return `<g class="wire" aria-hidden="true"><g transform="translate(${f1(w.a.x)} ${f1(w.a.y)}) rotate(${f1(w.ang)})"><g class="wire-draw" style="${at(since)}">`
     + (done > 0.5 ? `<line class="wire-done" x1="0" y1="0" x2="${f1(done)}" y2="0"/>` : '') + (done < L - 0.5 ? `<line class="wire-ahead" x1="${f1(done)}" y1="0" x2="${f1(L)}" y2="0"/>` : '')
@@ -2794,7 +2795,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     }
     if (n.kind === 'invader') {
       const inv = n.inv, kind = inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() : 'invasion', travel = inv.state === 'travel';
-      const docked = travel ? '' : `<circle r="13" class="burst" style="animation-delay:${-Math.round(inv.homeFor || 0)}ms"/>`; // it rings twice as it lands, then holds still
+      const docked = travel ? '' : `<circle r="13" class="burst" style="animation-delay:${ago(inv.homeFor || 0, 2200)}ms"/>`; // it rings twice as it lands, then holds still
       const eta = travel ? `<text class="eta" y="-16" text-anchor="middle">${fmtLeft(inv.left)}</text>` : '';
       return `<g class="mnode invader ${inv.state} f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="invader" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Invasion: ${esc(inv.name)}"><circle r="18" class="mhit"/>${docked}<path class="vbody" d="M0 -9.5 L2.3 -3.8 L8.1 -4.6 L4.3 0 L8.1 4.6 L2.3 3.8 L0 9.5 L-2.3 3.8 L-8.1 4.6 L-4.3 0 L-8.1 -4.6 L-2.3 -3.8 Z"/><circle r="2.6" class="vcore"/>${eta}${pick}${label({ ...n, angle: undefined }, 7, inv.name, travel ? kind : `${kind} · at HOME`, travel ? '' : 'hot')}</g>`;
     }
@@ -2956,7 +2957,7 @@ const rotLine = (s, l) => {
 // A world event's mark (the *Ring*): its antenna in amber, drawn in once and then still, and two amber rings the server
 // throws once as it lands. Timed from when it landed (a negative delay), so a redraw never plays them again.
 const evRing = (ev, r = 16) => { const age = Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)); return age > 3000 ? '' : `<circle class="ev-ring" r="${r}" style="animation-delay:${-age}ms"/><circle class="ev-ring" r="${r}" style="animation-delay:${380 - age}ms"/>`; };
-export const antenna = (ev, at = 12, r = 16) => `${ev ? evRing(ev, r) : ''}<g class="dropmark" transform="translate(${at} ${-at}) scale(1.4)"><g class="dm-in" style="animation-delay:${ev ? 120 - Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)) : -9999}ms"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g></g>`;
+export const antenna = (ev, at = 12, r = 16) => `${ev ? evRing(ev, r) : ''}<g class="dropmark" transform="translate(${at} ${-at}) scale(1.4)"><g class="dm-in" style="animation-delay:${ev ? 120 + ago(Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)), 700) : -99999}ms"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g></g>`;
 const dropMark = (s, l) => { const evs = eventsAt(s, l.id), fd = evs.find((e) => e.card === 'feud'); return evs.length ? `${antenna(evs[evs.length - 1])}${fd ? feudMark(fd) : ''}` : ''; };
 // A feud's tug-of-war under the antenna: its bar in the two factions' colours.
 const feudMark = (ev) => { const [a, b] = ev.sides, w = 18, x = (w * feudShare(ev, a)).toFixed(1); return `<g class="feudmark" transform="translate(3 -33)"><title>${esc(ev.sides.map((f) => `${FX[f].short} ${Math.round(feudShare(ev, f) * 100)}%`).join(', '))}</title><rect width="${x}" height="3" style="fill:${FX[a].color}"/><rect x="${x}" width="${(w - x).toFixed(1)}" height="3" style="fill:${FX[b].color}"/></g>`; };

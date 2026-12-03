@@ -4237,7 +4237,7 @@ function frame(now) {
     // and a phone's lamp flashes.
     const inv = campaign.invasion;
     if (inv?.state === 'travel' && inv.left <= inv.total / 2 && halfOf !== inv.id) {
-      if (inv.left > inv.total / 2 - 3000) { for (const p of document.querySelectorAll('.ping.threat.unseen:has(.pi-left)')) p.animate([{ opacity: 1, transform: 'translateX(-66.667%)' }, { opacity: 1, transform: 'none', offset: 0.8 }, { opacity: 0, transform: 'none' }], { duration: 1100, easing: 'ease-in-out', pseudoElement: '::after' }); document.querySelector('#pager .led')?.animate([{ transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 500, easing: 'ease-out', iterations: 2 }); }
+      if (inv.left > inv.total / 2 - 3000) { for (const p of document.querySelectorAll('.ping.threat.unseen:has(.pi-left)')) p.animate([{ opacity: 1, transform: 'translateX(-66.667%)' }, { opacity: 1, transform: 'none', offset: 0.8 }, { opacity: 0, transform: 'none' }], { duration: 1100, easing: 'ease-in-out', pseudoElement: '::after' }); document.querySelector('#pager .led')?.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], { duration: 500, easing: 'ease-out', iterations: 2 }); }
       halfOf = inv.id;
     }
     if (module === 'consortium') markDirty(); // its timers count down

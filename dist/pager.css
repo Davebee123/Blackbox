@@ -6,8 +6,8 @@
 .pager button:focus-visible { outline: 1px solid var(--amber); outline-offset: 1px; }
 .pager .led { width: 7px; height: 7px; border-radius: 50%; background: #3a2c14; flex: none; }
 .pager .led.on { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-.pager .led.blink { animation: pagerflash 0.5s ease-out 2; } /* a new fact: the lamp flashes once (the *On news*) */
-@keyframes pagerflash { from { transform: scale(1.8); } }
+.pager .led.blink { animation: pagerflash 0.5s ease-out 2; } /* a new fact: the lamp flashes (the *On news*) */
+@keyframes pagerflash { 50% { opacity: 0.25; } }
 .pager .led.alert { background: var(--hot); box-shadow: 0 0 6px var(--hot); }
 .no-motion .pager .led { animation: none; }
 .pg-lamp { display: flex; align-items: center; padding: 6px 4px; background: none; border: 0; cursor: pointer; }
