@@ -26,6 +26,103 @@ tooltip on several screens count once. **1,054 unique tooltips.** Median 15 word
 | Lower case after the name | 101 |
 | Cryptic labels (hand-checked) | 12 |
 | Errors and mismatches (hand-checked) | 5 |
+| **Grammar errors** | **82** (35 errors, 47 lower-case starts) |
+
+## Grammar
+
+Each tooltip was proofread for grammar only. That means agreement, missing or wrong words, typos, punctuation, capitalization and fragments, but not length or style. **82 findings.** They are flags only, and nothing has been changed. The IDs are internal to this audit.
+
+### Grammar errors (35)
+
+| Phrase | Problem | Suggested | Shown on |
+|---|---|---|---|
+| 8 cycle cooldown. | compound modifier needs hyphen | 8-cycle cooldown. | Loadout › Routines |
+| their cooldowns tick 1 cycle | missing word; meaning unclear | their cooldowns tick down 1 extra cycle | Loadout › Skills card |
+| when broken while the others stand, they go loud | dangling modifier: "when broken" attaches to "they" (the others), not the Tripwire | When it is broken while the others stand, they go loud | Fight › part rule tag |
+| your commands' in Contact | stray possessive apostrophe with no noun; garbled list | your commands in Contact | dist/genes.mjs |
+| Pointing at itself, half of a hit bounces back at you. | dangling modifier: "Pointing at itself" attaches to "half of a hit" | When it points at itself, half of a hit bounces back at you. | dist/genes.mjs |
+| pays 585 XP, an item of level 3, 35 credits. | missing "and" before last list item | pays 585 XP, an item of level 3 and 35 credits. | Server map |
+| heals you for 4 Integrity, or 4 Integrity at home. | redundant/duplicated phrasing (both values identical) | heals you for 4 Integrity. | Loadout › Skills card |
+| Rm -rf: | command name wrongly capitalized (T33 has "rm -rf") | rm -rf: | Loadout › Routines |
+| drawn at 25 frames a second (Full), 8 (Slow) or Still. | faulty parallelism: "drawn at ... or Still" | drawn at 25 frames a second (Full) or 8 (Slow), or held still (Still). | Settings |
+| Each 3 of this virus's parts you master add 1 | subject-verb agreement ("Each ... add") | Every 3 of this virus's parts you master adds 1 | div.rt-top > div.rt-ram > span.rt-srcs > span.rt-src |
+| Rotation plays with them out of its sight. | missing article (elsewhere "the rotation") | The rotation plays with them out of its sight. | Loadout › Routines |
+| Root at a faction you stand highest with. | indefinite article with superlative | Root at the faction you stand highest with. | Rig › Terminal |
+| Rotation plays with them out of its sight. | missing article (elsewhere "the rotation") | The rotation plays with them out of its sight. | dist/routines.mjs |
+| Nohup: | command name wrongly capitalized (T151 has "nohup") | nohup: | Loadout › Routines |
+| no routine, the rotation plays. | lower case after "Name:"; fragment joined by comma | No routine; the rotation plays. | section.cls-col > div.cls-tree > div.cls-row > button.cls-tn |
+| no routine, the rotation plays. | lower case after "Name:"; fragment joined by comma | No routine; the rotation plays. | li.rt-vg > ul > li > button.rt-v |
+| no routine, the rotation plays. | lower case after "Name:"; fragment joined by comma | No routine; the rotation plays. | li.rt-vg > ul > li > button.rt-v |
+| falls under a half | stray article | falls below half | div > section.card > div.set-checks > label.set-check |
+| Switch at any hub you've found. | no object after "Switch" | Switch it at any hub you've found. | dist/view.mjs:2067 |
+| Switch at any hub you've found. | no object after "Switch" | Switch it at any hub you've found. | dist/view.mjs:2067 |
+| Asleep, off the timeline, until you carry any debuff. | fragment presented as a sentence | It sleeps, off the timeline, until you carry any debuff. | dist/genes.mjs |
+| costs 10% of your max or more | missing noun after "max" | costs 10% of your max Integrity or more | dist/routines.mjs |
+| 4 at level 1 to 10 at 50 | missing "from" | from 4 at level 1 to 10 at 50 | div.rt-top > div.rt-ram > span.rt-srcs > span.rt-src |
+| hides its timers while it wears ◆. | lower case after "Name:"; missing subject | It hides its timers while it wears ◆. | Fight › part rule tag |
+| gains 1 ◆ at the end of this cycle | lower case after "Name:"; missing subject | It gains 1 ◆ at the end of this cycle | dist/view.mjs:730 |
+| how DEADBOLT's ticks work. | lower case after "Name:"; fragment | How DEADBOLT's ticks work. | Server map |
+| 1700px wide and more | wrong conjunction | 1700px wide or wider | #page-view > section.card > nav.cs-rail > button |
+| each enemy damage attack | wrong word form | each damaging enemy attack | Stat sheet |
+| Your handle at the title you show. | wrong preposition | Your handle with the title you show. | Rig › Terminal |
+| The parts numbers | missing possessive apostrophe | The parts' numbers | dist/bench.mjs |
+| join your run fights and follow you on runs | redundant phrasing (run … runs) | join your fights and follow you on runs | dist/view.mjs:2113 |
+| components, code and Exploits | inconsistent capitalization within list | Components, Code and Exploits | dist/view.mjs:1553 |
+| clear the rack within these. | sentence starts lower case after "Name: "; "these" has no clear referent | Clear the rack within this many taps. | dist/puzzle-view.mjs:287 |
+| next attack is 50% stronger | lower-case start, missing article and end period | Your next attack is 50% stronger. | dist/view.mjs:216 |
+| rolls once more | lower-case start and missing end period after "Name: " | Rolls once more. | dist/floorplan-view.mjs:223 |
+
+### Lower case after the name (47)
+
+The sentence after "Name: " starts lower case. The style guide wants a whole sentence.
+
+- Jack out: you leave the fight in 2 cycles. — Fight › key tray
+- Tripwire: when broken while the others stand, they go loud — Fight › part rule tag
+- Trace: how loud this break-in has been. — Run page
+- Free to try: until a class reaches level 5, — Loadout › class tabs
+- Ratchet: from cycle 5, deals damage to you every cycle — Fight › part rule tag
+- Integrity: your health, carried from fight to fight — Server map
+- Cues: while your program plays, — div.page-grid > div > section.card > div.set-cues
+- Tick at 50%: take the Cipher Block across it — Fight › part rule tag
+- Tick at 25%: take the Cipher Block across it — Fight › part rule tag
+- Hot: when your command hits it, — Fight › part rule tag
+- Sync Window: fire your command while the bar is here — div.brow > div.bcell > div.cyclebar > #sync-win
+- Keys: each opens its vault, this visit only. — dist/floorplan-view.mjs:694
+- an elite, built for a party. — dist/view.mjs:1897
+- a cue glints the screen's edge — section.card > div.set-cues > span.keys > button.set-key
+- before a big hit would be absorbed by armor — Settings
+- fragments deal 100% more damage — Fight › part rule tag
+- while it stands, every part hides its timers — dist/view.mjs:747
+- each floor's and hub's own sound — div.page-grid > div > section.card > div.vol-row
+- rain, thunder, the street — div.page-grid > div > section.card > div.vol-row
+- the hunter and any file you escort take a step. — Server map
+- Blink: the cursor blinks while it waits. — Rig › Terminal
+- ◆: each hit that lands breaks one — dist/codex-view.mjs:82
+- Strikes: a wrong letter costs one. — dist/puzzle-view.mjs:299
+- Crashed: their server is on the map — dist/view.mjs:3102
+- None: the handler waits. — Loadout › Routines
+- Radio: stray transmissions — div.page-grid > div > section.card > div.vol-row
+- Effects: hits, keys, alerts — div.page-grid > div > section.card > div.vol-row
+- None: the handler waits. — dist/routines.mjs
+- ICE: its rule shows as a tag in the fight — dist/codex-view.mjs:121
+- New: opened by your rep tier — dist/view.mjs:3753
+- Buzz: a cue vibrates the phone. — section.card > div.set-cues > span.keys > button.set-key
+- Turns: join the source to the sink — dist/puzzle-view.mjs:293
+- Reset: takes back every pick. — div.lo-main > div.cls > header.cls-top > button.btn
+- Developer panel: each button types — dist/app.js:5386
+- Seed: the same seed is the same fight — dist/bench.mjs:251
+- Uninstall: half its components and code come back. — dist/floorplan-view.mjs:970
+- Wait (space): stay put; — dist/puzzle-view.mjs:285
+- Merge: reach their servers — dist/view.mjs:2148
+- Music: the soundtrack — div.page-grid > div > section.card > div.vol-row
+- free to cross again. — dist/prompt-view.mjs:97
+- keeps this bar under a name. — dist/skills-view.mjs:220
+- a cue plays its voice. — section.card > div.set-cues > span.keys > button.set-key
+- shows every line. — #workspace > #combat-view > section.log > #log-more
+- just out of sight. — Server map
+- everything the game plays. — div.page-grid > div > section.card > div.vol-row
+- just out of sight. — Server map
+- inject it now. — dist/floorplan-view.mjs:983
 
 ## 1. Errors and mismatches (fix first)
 
