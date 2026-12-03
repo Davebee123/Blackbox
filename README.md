@@ -288,6 +288,8 @@ comment saying what it does.
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
 | `dist/app.js` `snapOut` | Jacking out mid-fight: the *Snap* (`SNAP`), then the Jacked out card (`jackedOutCard`). |
+| `dist/paid.mjs`, `dist/paid.css` | Pay between fights: the *Plate* (`payOf`: a pay's plate and Log line; `createPaid`: the queue at calm moments), the credits meter's *Count up*, the contract card's *Flight*, a sale's lot into In transfer. |
+| `dist/view.mjs` `pillarOrder` | Drops by rarity, the *Pillar*: the spoils card's best drop last after its beat (`PILLAR`), its pillar and wash (style.css). |
 | `dist/app.js` `partTrail` | A part's bar, hit: the *Trail* (`trailOf`), its lost chunk draining into the bar's new end. |
 | `dist/keysfx.mjs` | The keys' answer in a fight: a press, the order's kick and its teal outline, a nope, the cooldown's drain and a key's pop back (`drainOf`), where the playhead runs in a Now cell (`bandAt`). |
 | `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion, sound and buzz (one vibration at a time, by rank: `buzzer`), its look put up in one batch a frame (a turn's render, the frame after). |

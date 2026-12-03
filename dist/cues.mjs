@@ -244,6 +244,11 @@ function coinsShort(P, t) {
   }, t, {}, { level: 0 }, 4);
 }
 
+// The meter counting up (paid.mjs, the *Count up*): one coin as it settles on the pile, at the card's level.
+function coinOne(P, t) {
+  P.take((K, o, t0, _, ctx) => COINS.land(K, trimmed(K, o, COIN_LEVEL.land), t0, { i: 3 }, ctx), t, {}, { level: 0 }, 2);
+}
+
 // ---------- the new voices ----------
 // NO CARRIER's beats from its start (nocarrier.mjs): it clears at 1.7 s, gone at 2.05 s. The Reboot's (bootfx.mjs).
 export const NC = { hold: 0.8, clear: 1.7, gone: 2.05 };
@@ -1027,7 +1032,7 @@ export const CUES = {
   drop(P, t, { rarity = 'stock' } = {}) { const r = dropRarity(rarity), d = DROP[r]; P.take(SIGNAL[r], t + d.lead, {}, { level: d.level }); },
   // An achievement (opts.points): its stamp ACH_STAMP s from now.
   achievement(P, t, { points = 10 } = {}) { const g = achGrade(points); P.take(achSignal, t + ACH_STAMP, { g }, { level: ACH_LEVEL[g] }); },
-  coins: coinsFull, 'coins-short': coinsShort,
+  coins: coinsFull, 'coins-short': coinsShort, coin: coinOne,
   pip(P, t) { P.take(pip, t, {}, { room: 0.06, hall: 0.05, level: 0 }); },
   'key-back'(P, t) { P.key(t, 'back'); },
   'hangup-far'(P, t) { P.voice('hangup', t, {}, -8, -0.5); },

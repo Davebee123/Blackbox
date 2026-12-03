@@ -234,3 +234,17 @@ test('an empty routine\'s example line, and what research opens', () => {
   const und = who({ research: 0 });
   assert.ok(L.researchOf(und, 'ransomware').every((p) => p.name === null), 'undecoded parts stay ???');
 });
+
+test('a sample fight the routine loses reports the loss (a lost fight ends the copy\'s run), on a run too', async () => {
+  const { play } = await import('./dist/run.mjs');
+  const FP = await import('./dist/floorplan.mjs');
+  const C = await import('./dist/combat.mjs');
+  const s = C.fresh();
+  FP.outfit(s, { cls: 'breaker', level: 15 });
+  play(s, 'connect sprawl');
+  const tr = R.sampleFight(s, 'ransomware', 0, ['Wait every cycle']);
+  assert.equal(tr.result.win, false);
+  assert.equal(tr.result.lost, 100);
+  assert.equal(tr.end, 0);
+  assert.ok(s.run && s.rooms, 'your own run untouched');
+});

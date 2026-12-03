@@ -1050,6 +1050,9 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
   m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **Drops by rarity** (the *Pillar*): the spoils card's best drop, yellow or better, lands last of its drops after a
+  beat (0.38 s for a yellow, 0.56 s for a unique or a set piece), and a pillar of its colour rises behind its row and
+  fades, short for a yellow and tall for a unique or a set piece. A set piece shows set green; a unique glows gold.
 - **Progress** counts rooms cleared at least once and never goes down: **Rooms n/N** on the strip and the map card. At
   all of them the server is **Mapped**: an item two levels over it and one lump of XP (5 kills plus half of each fight
   room's kill, an elite's three times and the Core's four, times the deed scale: about 40 kills of your level on a
@@ -2245,6 +2248,16 @@ You start with 0. About 300 credits an hour come in to level 10 and 500–900 an
 contracts): run caches a bit over half, contracts about a third, the Halcyon retainer the rest. No credits come from
 kills. `node econ.mjs` measures it.
 
+- **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
+  come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
+  calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
+  the components to Materials; the rest are chips: each faction moved in its colour, an achievement's title and
+  rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
+  a pay still to fly in is held off it, so it never jumps ahead. The Contract delivered card's credits row counts up
+  from +0 as its coins fly into the meter (the *Flight*). A pay's Log line wears its glyph (credits, the cage's crate,
+  the medal, the house), a short sentence and the Plate's chips. Selling on a market folds the ticket and the lot
+  drops into **In transfer**, in view (Ack).
+
 - **Health is the everyday sink.** Integrity rests back 20% of max a minute at home (half that while an invasion is
   contested or breaching), offline too. Or pay now: a full bar costs 8 + 1.5 × your level; less missing costs less. Click
   the meter's **+**, or `restore [n]` (`repair` and `top up` are the same). Short of credits, you get what they buy. On a run a Shop's
@@ -2689,8 +2702,8 @@ first.
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
   the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
-  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card, and a supply order's card,
-  show a row for every faction it moved, a crossed tier named. A tier up waits at the hub marked New (its tier tag, a
+  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
+  faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing
   with your rep, and its menu as tokens). Each choice opens a window beside it: **Market**, **Shop** (Shops), **Work**, **Commission**, **Receipts** (at your commission's hub, while you keep one), **Their
@@ -2777,7 +2790,7 @@ map's Fit, so the view eases out once to hold them (the *Widen*). `developer run
 | **Surge room** | a fight room ringed violet, SURGE, a bar | Walk in and waves of the room's family hold it, one fight after another. After 3 kills a guardian (an elite) holds it; beat it and the surge ends. Step back between fights | Each wave: its kill's pay and (40 + 12L) / 3 credits' worth of components; the guardian an elite's |
 | **Escort** | a courier at the entry, a violet dotted route, DROP on the farthest room | It walks a room each time you move or wait, never into a room something holds. In a fight in its room or the one it waits to walk into, it's a Backup (*Objectives*) with Integrity 60% of your max Integrity, carried fight to fight. At 0 it's lost | At the drop: a Custom protocol |
 | **Hunter pack** | a room ringed red, PACK ×3, a red dashed way to you | An elite of the server's family and 2 runners, starting 3 rooms or more from you (somewhere it can reach you), a room toward you for each of your moves; never into the Core, the entry or a rest room. On you, the fight starts | An elite's kill |
-| **Open vault** | the vault through the fog, two hatched red doors closing over it an eighth a move; OPEN VAULT 8 on the strip | Only on a server whose vault is shut. The vault opens with no key for 8 of your moves (walking or waiting), then locks as usual | Twice its files: its credits and code doubled, and a second roll of each kit |
+| **Open vault** | the vault through the fog, two hatched red doors closing over it an eighth a move; OPEN VAULT 8 on the strip | Only on a server whose vault is shut. The vault opens with no key for 8 of your moves (walking or waiting), then locks as usual | Twice its files: a second copy of each (a kit rolled again) |
 
 The history (below) lists each, ending *won*, *taken* (a surge you fought in, left), *gone* (the courier lost) or *missed*.
 

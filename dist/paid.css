@@ -1,0 +1,32 @@
+/* Pay between fights (paid.mjs): the *Plate*, the coins' *Flight*, the meter's *Count up* and the Log's chips. */
+.plates { position: fixed; z-index: 48; zoom: var(--ui, 1); left: calc(50vw / var(--ui, 1)); transform: translateX(-50%); width: min(340px, calc((100vw - 32px) / var(--ui, 1))); display: grid; pointer-events: none; }
+.plate { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 14px 10px 10px; overflow: hidden; pointer-events: auto;
+  background: linear-gradient(180deg, rgba(23, 16, 6, .98), rgba(12, 8, 4, .98)); border: 1px solid var(--line-strong); border-top: 2px solid var(--amber); box-shadow: 0 8px 24px rgba(0, 0, 0, .6), 0 0 28px rgba(241, 185, 47, .1); }
+.plate.go { cursor: pointer; }
+.pl-sq { display: grid; justify-items: center; align-content: center; gap: 1px; height: 52px; color: var(--amber); border: 1px solid var(--amber-deep); background: var(--amber-wash); border-radius: 3px; font: 600 14px var(--mono); font-variant-numeric: tabular-nums; }
+.pl-sq .glyph { width: 18px; height: 18px; }
+.pl-body { display: grid; gap: 1px; min-width: 0; }
+.pl-kick { font: 600 10px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--amber); }
+.pl-name { font: 600 16px var(--sans); color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-rw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.pl-sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 228, 165, .16) 50%, transparent 70%); transform: translateX(-100%); }
+/* reward chips on the Plate and the Log (style.css .rw, a step smaller): a faction's rep in its colour, a title dashed */
+:is(.pl-rw, .pchips) .rw { height: 20px; padding: 0 6px; gap: 4px; white-space: nowrap; }
+:is(.pl-rw, .pchips) .rw .glyph { width: 13px; height: 13px; }
+:is(.pl-rw, .pchips) .rw b { font-size: 12px; font-variant-numeric: tabular-nums; }
+.rw.rep .glyph, .rw.rep b { color: var(--fc); }
+.rw.title { border-style: dashed; border-color: var(--line-strong); } .rw.title b { font: italic 500 12px var(--sans); color: var(--amber); }
+.rw.word b { font: 500 12px var(--sans); color: var(--text); }
+.pchips { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: -4px; margin-left: 2px; }
+.pchips .rw { height: 18px; padding: 0 5px; } .pchips .rw b { font-size: 11px; } .pchips .rw .glyph { width: 12px; height: 12px; }
+/* a coin, or a glyph into Materials */
+.pay-fly { position: fixed; z-index: 60; left: 0; top: 0; color: var(--amber); pointer-events: none; will-change: transform, opacity; }
+.pay-fly.coin i { display: block; font: 700 13px var(--mono); font-style: normal; color: var(--amber); text-shadow: 0 0 6px rgba(241, 185, 47, .6); }
+.pay-fly .glyph { display: block; width: 16px; height: 16px; }
+/* the meter: its number bumps (transform), +N rises off it */
+#vault-value { display: inline-block; transform-origin: 70% 50%; }
+.meter:has(> #vault-value) { position: relative; }
+.cr-plus { position: absolute; right: 0; top: 100%; margin-top: 2px; font: 600 11px var(--mono); color: var(--amber); pointer-events: none; white-space: nowrap; }
+@media (max-width: 640px) { .plates { width: calc((100vw - 32px) / var(--ui, 1)); } }
+.pay-fly.lot .rw { white-space: nowrap; }
+.pay-ring { position: fixed; z-index: 59; border: 1px solid var(--amber); border-radius: 3px; pointer-events: none; opacity: 0; }
