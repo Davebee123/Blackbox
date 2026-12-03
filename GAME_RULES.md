@@ -1052,6 +1052,10 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
   m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
+  alone, in gold; the Pulled card waits for Enter with it on top.
+- **The first win** of the game (the *On the card*): its spoils card carries the contract the kill counts toward, its
+  bar filling after the XP bar's, and holds Continue until it has.
 - **Drops by rarity** (the *Pillar*): the spoils card's best drop, yellow or better, lands last of its drops after a
   beat (0.38 s for a yellow, 0.56 s for a unique or a set piece), and a pillar of its colour rises behind its row and
   fades, short for a yellow and tall for a unique or a set piece. A set piece shows set green; a unique glows gold.
@@ -2718,6 +2722,8 @@ first.
   card shows it, with what the money was for (*a month's rent*), and five stamps: File (Halcyon), Seal (Kestrel), Sell (GLASSJAW), Settle (LANTERN),
   Roll back (NULL CHOIR). A stamp pays +10 rep with its faction (the ripples too) and one receipt toward its piece; 3 make
   a part. No credits. **Later** keeps it in your files, to hand in at your commission's hub (`receipt <id> <faction>`).
+  A stamp's ink lands on the receipt in its faction's colour and its next pip fills before the card closes; a full
+  tally's part lifts off the stamp and flies to Loadout, its rep rising (the *Then the part*).
 
 ## Events (events.mjs)
 

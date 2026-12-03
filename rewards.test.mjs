@@ -62,3 +62,23 @@ test('the Dot: what is new on a tab, one by one, until you point at it', async (
   const css = (await import('node:fs')).readFileSync('dist/paid.css', 'utf8');
   assert.match(css, /\.mk-dot \{[^}]*background: var\(--amber\)/, 'amber, never teal');
 });
+
+test('the receipt stamp, the vault unique and the first win are wired (app.js)', async () => {
+  const fs = await import('node:fs'), app = fs.readFileSync('dist/app.js', 'utf8'), fx = fs.readFileSync('dist/roomfx.mjs', 'utf8');
+  assert.match(app, /function stampFx\(btn\)[\s\S]*feel\.say\('ack', null, 240\)[\s\S]*feel\.say\('pack'\), 1800\)/, 'the ink with Ack; a full tally\'s part to Loadout with Pack');
+  assert.match(fx, /if \(uq\) fly\(mouth\(c\), '\.fp-packstat', CHIP, 'var\(--r-zeroday\)'/, 'a vault\'s unique flies last, alone, in gold');
+  assert.match(app, /showGain\('Pulled', '', \[uq, \.\.\.e\.gains\.filter\(\(r\) => r !== uq\)\], false\)/, 'and the card waits for Enter, the unique on top');
+  assert.match(app, /campaign\.pace\?\.kills === 1[\s\S]*kind: 'contract'/, 'the first win carries its contract');
+  assert.match(app, /performance\.now\(\) < spoilsHold\) return;/, 'and holds Enter till its beats are done');
+});
+
+test('a delivered contract opens its card with the Flight (no line comment swallows the case)', async () => {
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  const line = app.split('\n').find((l) => l.includes("case 'contract-done':"));
+  const code = line.slice(0, line.indexOf(' // '));
+  assert.match(code, /paid\.hold\(e\.credits\)[\s\S]*showGain\('Contract delivered'[\s\S]*break;/);
+  for (const k of ['supply', 'transfer-in', 'achievement', 'site', 'rooms-good', 'transfer-out']) {
+    const l = app.split('\n').find((x) => x.includes(`      case '${k}':`)), c = l.slice(0, l.indexOf(' // ') < 0 ? l.length : l.indexOf(' // '));
+    assert.match(c, /break;/, `${k} breaks before its comment`);
+  }
+});

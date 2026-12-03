@@ -7,6 +7,8 @@ import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIn
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
 import { createPaid, payOf, payLine } from './paid.mjs';
+import { STAMPS, RECEIPT, tallyOf } from './receipts.mjs';
+import { PIECES } from './faction-gear.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
 import { glyphMotion } from './protocol-glyphs.mjs';
 import { glyph } from './glyphs.mjs';
@@ -29,7 +31,7 @@ import { createScreenFx, screenState, screenFxCommand, SFX, boardFxOf, migrateEf
 import { play, runSuggestions, nextActions, currentLocation, signalNow, crewWander } from './run.mjs';
 import { tickNetwork, awayText } from './invasion.mjs';
 import { consortiumOf, alertsOf } from './consortium.mjs';
-import { nextPayIn, boardOpen, storyAt, openContracts, ready } from './mail.mjs';
+import { nextPayIn, boardOpen, storyAt, openContracts, ready, title as titleOf } from './mail.mjs';
 import { hubsOf, hubFound, hubTraceOf, FACTIONS } from './factions.mjs';
 import { WARES } from './market.mjs';
 import { logComms, commsOf, seeAll, markDone, pruneComms } from './comms.mjs';
@@ -1417,7 +1419,11 @@ function showSpoils(events) {
   const rows = V.spoilsOf(events);
   const e = campaign.encounter;
   if (!rows.length || !e) return hideSpoils();
-  { const at = rows.findIndex((r) => r.kind === 'held'); rows.splice(at < 0 ? rows.length : at, 0, ...researchRows(e.research)); } // each part researched, its bar filling (the picked *On the card*); the Warm cache's row stays last
+  { const at = rows.findIndex((r) => r.kind === 'held'); rows.splice(at < 0 ? rows.length : at, 0, ...researchRows(e.research)); }
+  // The first win of the game (the picked *On the card*): the card carries the contract the kill counts toward, its row
+  // filling (Ack, after the XP bar's Bonus), and holds Enter till its beats are done.
+  const first = campaign.pace?.kills === 1 && ended !== 'test' ? openContracts(campaign).find((c) => (c.type === 'kill' || c.type === 'strain') && c.got >= 1 && c.count) : null;
+  if (first) rows.push({ kind: 'contract', sico: 'lead', label: titleOf(campaign, first), qty: `${first.got}/${first.count}`, from: Math.round(((first.got - 1) / first.count) * 1000) / 10, pct: Math.round((first.got / first.count) * 1000) / 10, text: `${first.got}/${first.count} ${titleOf(campaign, first)}` }); // each part researched, its bar filling (the picked *On the card*); the Warm cache's row stays last
   const gained = events.filter((x) => x.type === 'xp').reduce((n, x) => n + x.amount, 0);
   const leveled = events.some((x) => x.type === 'level-up');
   const h = hackerOf(campaign), need = xpToNext(h.level);
@@ -1440,7 +1446,13 @@ function showSpoils(events) {
     if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach((n) => decode(n, node.classList.contains('best') ? (node.classList.contains('r-custom') ? 34 : 46) : 28)); }, at);
   });
   if (motion) decode(el.querySelector('.sp-name'));
+  if (first) { // the XP bar's Bonus, then the contract's Ack as its bar fills; Continue lights when they're done
+    const go = el.querySelector('.sp-go'), i = Number(el.querySelector('.sp-row.k-contract')?.style.getPropertyValue('--i')) || rows.length;
+    feel.say('bonus', null, 600); feel.say('ack', null, Math.max(900, i * 110 + 400));
+    spoilsHold = performance.now() + Math.max(1500, i * 110 + 1000); go?.classList.add('held'); setTimeout(() => go?.classList.remove('held'), spoilsHold - performance.now());
+  }
 }
+let spoilsHold = 0; // performance.now() until the first win's card takes Enter
 // Scramble a label, then let it settle left to right.
 function decode(node, ms = 28) {
   if (!node) return;
@@ -1834,6 +1846,44 @@ function receiptCard(e, events) {
   const name = campaign.locations?.find((l) => l.id === e.location)?.name || '';
   showGain(`${name} · Taken over`, '', V.spoilsOf(events.filter((x) => ['xp', 'fresh', 'code'].includes(x.type) && x.id > e.id - 6)), false, V.receiptLead(campaign, e.receipt), false);
 }
+// A receipt stamped (the picked *Then the part*): the ink lands on the receipt in the faction's colour (Ack), the next pip
+// fills on its stamp, and the card closes a beat later. A full tally pays: the pips flash, the part lifts off the stamp
+// and flies to Loadout (Pack), the rep rises in the faction's colour. Transform and opacity only.
+function stampFx(btn) {
+  const card = btn.closest('.sp-card'), f = btn.dataset.gainCmd.split(' ')[2], S = STAMPS[f], color = FACTIONS[f]?.color || 'var(--amber)';
+  const before = tallyOf(campaign, f), piece = PIECES[f]?.name;
+  run(btn.dataset.gainCmd);
+  const full = !!piece && tallyOf(campaign, f) < before + 1; // the tally paid a part and started over
+  card?.classList.add('stamped'); // the other stamps and Later wait for the card to go
+  const motion = canMove(), A = (el, kf, o) => el.animate(kf, { fill: 'both', ...o });
+  const block = card?.querySelector('.rc-block');
+  if (block && motion) {
+    const ink = document.createElement('span'); ink.className = 'rc-ink'; ink.style.setProperty('--fc', color); ink.innerHTML = `<b>${V.esc(S.done.toUpperCase())}</b><small>${V.esc(FACTIONS[f].short)}</small>`; block.append(ink);
+    A(ink, [{ opacity: 0, transform: 'rotate(-8deg) scale(1.9)' }, { opacity: 1, transform: 'rotate(-8deg) scale(.95)', offset: 0.55 }, { opacity: 0.92, transform: 'rotate(-8deg) scale(1)' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.3,.9,.3,1.15)' });
+  }
+  feel.say('ack', null, 240);
+  const pips = [...btn.querySelectorAll('.rc-pips i')], pip = pips[Math.min(before, pips.length - 1)];
+  if (pip) setTimeout(() => { pip.classList.add('on'); if (motion) A(pip, [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 260, fill: 'none' }); }, 450);
+  let close = 1400;
+  if (full) {
+    const tab = document.querySelector('.modules [data-module="loadout"]:not([hidden])') || document.querySelector('#ph-tabs [data-module="loadout"]');
+    setTimeout(() => { if (motion) A(btn.querySelector('.rc-pips'), [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 500, fill: 'none' }); }, 800);
+    setTimeout(() => {
+      const r = btn.getBoundingClientRect(), from = [r.left + r.width / 2, r.top + r.height / 2], t = tab?.getBoundingClientRect();
+      if (motion && t) flyChip(`<span class="rw">${glyph('part')}<b>${V.esc(piece)}</b></span>`, from, [t.left + t.width / 2, t.top + t.height / 2], 900, 70);
+      if (motion) { const rep = document.createElement('div'); rep.className = 'pay-fly'; rep.innerHTML = `<span class="rw rep" style="--fc:${color}">${glyph('f-' + f)}<b>+${RECEIPT.rep}</b></span>`; document.body.append(rep); const at = (y) => `translate(${from[0]}px, ${y}px) translate(-50%, -50%)`; A(rep, [{ transform: at(from[1] - 10), opacity: 0 }, { transform: at(from[1] - 46), opacity: 1, offset: 0.3 }, { transform: at(from[1] - 56), opacity: 0 }], { duration: 1500 }).finished.then(() => rep.remove(), () => rep.remove()); }
+    }, 950);
+    setTimeout(() => feel.say('pack'), 1800);
+    close = 2400;
+  }
+  setTimeout(() => { card?.classList.remove('stamped'); hideGain(); }, close);
+}
+// A chip or a glyph flying from one point to another: lifts, carries in an arc, settles and goes (paid.css .pay-fly).
+function flyChip(html, from, to, dur = 620, lift = 60) {
+  const f = document.createElement('div'); f.className = 'pay-fly lot'; f.innerHTML = html; document.body.append(f);
+  const at = (x, y, k) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`;
+  f.animate([{ transform: at(from[0], from[1], 0.5), opacity: 0 }, { transform: at(from[0] + (to[0] - from[0]) * 0.25, from[1] - lift, 1.15), opacity: 1, offset: 0.35 }, { transform: at(to[0], to[1], 0.8), opacity: 0.95, offset: 0.92 }, { transform: at(to[0], to[1], 0.3), opacity: 0 }], { duration: dur, easing: 'cubic-bezier(.45,0,.3,1)', fill: 'both' }).finished.then(() => f.remove(), () => f.remove());
+}
 // Losing a run, folded (recap.mjs): the Warm cache struck through (visit.mjs: all a disconnect loses); what took you out
 // as one row that opens on the death recap; and when you can go back.
 function lossCard(e) {
@@ -1894,6 +1944,8 @@ function markFx(e, mate) {
 // fight (a guard's key) waits for the map to come back.
 let roomFxLater = [];
 const ROOM_VOICE = { vault: 'vault', cache: 'cache', bait: 'bait', rest: 'rest', entry: 'files', key: 'key', socket: 'socket' };
+// A vault's unique among its files (the *Gold last*): its row, or null.
+const vaultUnique = (e) => (e.gains || []).find((r) => r.kind === 'item' && (r.rarity === 'zeroday' || r.rarity === 'set')) || null;
 function roomFxOf(fx) {
   if (module !== 'rooms') { roomFxLater.push(fx); return; }
   feel.add(ROOM_VOICE[fx.kind], null, null, { n: fx.n });
@@ -2041,7 +2093,7 @@ function react(events) {
   const roomFx = events.filter((e) => e.fx); // a room's verb (roomfx.mjs): its sound and its motion on the map, in place of the pickup
   for (const e of events) {
     feel.beat(delay(e));
-    if (e.fx) roomFxOf(e.fx);
+    if (e.fx) { if (e.fx.kind === 'vault' && vaultUnique(e)) e.fx.uq = true; roomFxOf(e.fx); } // a vault's unique flies last, in gold (*Gold last*)
     feel.mute(voiced.has(e) || incoming.voiced.has(e));
     const fc = famCue.get(e);
     if (fc) feel.add(() => feel.familyShot(fc.family, fc.kind));
@@ -2140,7 +2192,7 @@ function react(events) {
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': if (!firstEntry(e)) feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch; a first entry's Unfold has its own sound)
       case 'jacked-out': { if (events.some((x) => x.type === 'fled')) { snapOut(e, events); break; } feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); const away = awayRows(); if (away || e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain(away ? 'While you were away' : 'Banked', name, [...(away || []), ...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
-      case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs)
+      case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); const uq = e.fx?.uq && vaultUnique(e); if (uq) { const at = canMove() && fxLevel() !== 'minimal' ? VAULT.files + (Math.max(1, Math.min(4, e.fx.n || 1)) - 1) * VAULT.gap + VAULT.uq + VAULT.uqFly : 0; if (at) feel.say('pack', null, at); setTimeout(() => showGain('Pulled', '', [uq, ...e.gains.filter((r) => r !== uq)], false), at); } else showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs); its unique last and in gold, the card waiting for Enter with it on top (*Gold last*)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
         if (e.fight) { flash('CAUGHT'); break; }
@@ -2212,7 +2264,7 @@ function react(events) {
       case 'intrusion': feel.add('hurt', null); break;
       // Mail: contracts and the Halcyon retainer.
       // Mail, the board, contracts ready, the retainer and flags go to the pager (see pagerReact).
-      case 'contract-done': feel.add('coins', null); if (e.credits) paid.hold(e.credits); // the *Flight*: the card's credits fly in (showGain) { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Contract delivered', e.name || '', reps.length ? [...(e.gains || []).filter((r) => r.kind !== 'rep'), ...reps] : e.gains || [], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // every faction it moved (the picked *Rows*); a tier up: New
+      case 'contract-done': feel.add('coins', null); if (e.credits) paid.hold(e.credits); { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Contract delivered', e.name || '', reps.length ? [...(e.gains || []).filter((r) => r.kind !== 'rep'), ...reps] : e.gains || [], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // every faction it moved (the picked *Rows*); a tier up: New The *Flight*: its credits held off the meter till they fly in (showGain).
       case 'supply': { const p = payOf(campaign, e, events); paid.plate(p.plate); break; } // the *Plate* (paid.mjs): the pay counts in its square, the coins fly to the meter, each faction it moved a chip
       // Threads (threads.mjs): found, a step on, a temporary server raised or dark, the end, the reward taken.
       case 'thread-talk': feel.add('news', null); break;
@@ -4381,10 +4433,10 @@ document.querySelector('.modules').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && V.daemonUi.sel && document.querySelector('.dm-panel.open')) { V.daemonUi.sel = null; markDirty(); } }); // the Daemons tab's panel, where it closes
 document.addEventListener('click', (e) => {
   if (tip && !e.target.closest('#tip') && (e.target.closest(tip.cur.at) || (tip.cur.also && e.target.closest(tip.cur.also)))) advanceTip();
-  if (e.target.closest('[data-spoils-go]')) { if (ended) leaveFight(); else hideSpoils(); return; }
+  if (e.target.closest('[data-spoils-go]')) { if (performance.now() < spoilsHold) return; if (ended) leaveFight(); else hideSpoils(); return; } // the first win's card holds till its beats are done
   if (e.target.closest('[data-gain-go]')) { hideGain(); return; }
   const gc = e.target.closest('[data-gain-cmd]');
-  if (gc) { run(gc.dataset.gainCmd); hideGain(); return; } // a takeover card's stamp, or Later
+  if (gc) { if (gc.classList.contains('rc-stamp') && !gc.closest('.stamped')) return stampFx(gc); run(gc.dataset.gainCmd); hideGain(); return; } // a takeover card's stamp (the *Then the part*), or Later
   const pick = e.target.closest('[data-mk-pick]');
   if (pick) { const w = pick.dataset.mkPick; setMkOrder(mkOrder?.w === w && mkOrder.f === hubSel ? null : { f: hubSel, w, side: w === 'salvage' || (campaign.materials?.[w] || 0) > 0 ? 'sell' : 'buy', n: 1 }); return; }
   const side = e.target.closest('[data-mk-side]');
@@ -4560,7 +4612,7 @@ $('command-form').addEventListener('submit', (e) => {
     // Empty Enter in a fight: stop waiting and resolve this cycle now.
     if (realSave) return; // a co-op guest: the cycle turns when everyone's in, or on the host's timer
     if (active(campaign) && !campaign.encounter.paused) { if (turnLocked()) return bufferPress(''); react(turnNow(true)); save(); markDirty(); }
-    else if (module === 'combat' && ended && !$('spoils').hidden && performance.now() - endedAt > 1200) leaveFight();
+    else if (module === 'combat' && ended && !$('spoils').hidden && performance.now() - endedAt > 1200 && performance.now() >= spoilsHold) leaveFight();
     return;
   }
   if (/^(connect|mail)\b/.test(value.trim().toLowerCase()) || (active(campaign) && isOrder(value.trim().toLowerCase()))) LINE.exec(input, value.trim()); // the *Exec*: a teal read along the line

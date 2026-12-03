@@ -798,6 +798,7 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .rfx-cart { position: absolute; border: 2px solid currentColor; background: var(--rfx-fill); border-radius: 2px; will-change: transform, opacity; }
 .rfx-fly { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 41; opacity: 0; will-change: transform, opacity; }
 .rfx-fly svg { display: block; }
+.rfx-fly.uq svg { width: 26px; height: 26px; fill: rgba(212, 166, 74, 0.18); stroke: var(--r-zeroday); stroke-width: 1.5; filter: drop-shadow(0 0 4px rgba(212, 166, 74, 0.9)); } /* a vault's unique, last and alone (the *Gold last*) */
 .rfx-bit { font: 700 12px var(--mono); }
 .fp-packstat, .fp-keys { transform-origin: 50% 50%; }
 

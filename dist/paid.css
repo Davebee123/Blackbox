@@ -44,3 +44,13 @@
 @keyframes mk-in { from { opacity: 0; transform: scale(2.2); } }
 @keyframes mk-out { to { opacity: 0; transform: scale(0); } }
 .no-motion :is(.is-new, .was-new)::after { animation: none; } .no-motion .was-new::after { opacity: 0; }
+/* A receipt stamped (the *Then the part*): the ink in the faction's colour, over the receipt's block */
+.rc-block { position: relative; }
+.rc-ink { position: absolute; right: 18px; top: calc(50% - 22px); display: grid; justify-items: center; gap: 1px; padding: 3px 12px 4px; color: var(--fc); border: 2px solid var(--fc); outline: 1px solid color-mix(in srgb, var(--fc) 45%, transparent); outline-offset: 2px; border-radius: 3px; background: color-mix(in srgb, var(--fc) 8%, transparent); pointer-events: none; opacity: 0; }
+.rc-ink b { font: 700 20px/1.1 var(--mono); letter-spacing: 4px; }
+.rc-ink small { font: 500 9px var(--mono); letter-spacing: 1px; opacity: .8; }
+.stamped .rc-stamp, .stamped .rc-later { pointer-events: none; }
+/* The first win (the *On the card*): the contract the kill counts toward, its bar filling in amber; Continue held */
+.sp-row.k-contract .sp-ico { color: var(--amber-soft); }
+.sp-row.k-contract .sp-bar.lead .sp-now { background: var(--amber); box-shadow: none; }
+.sp-go.held { pointer-events: none; }
