@@ -49,3 +49,16 @@ test('the Plate: an achievement carries its points, its title and the house floo
   assert.ok(p.plate.chips.some((c) => c[0] === 'architecture' && c[1] === 'Loft'), 'the floor as a chip');
   assert.equal(payOf({}, { id: 3, type: 'house', floors: ['loft', 'cellar', 'shack'] }).line, 'Three floors open.', 'never an and-chain');
 });
+
+test('the Dot: what is new on a tab, one by one, until you point at it', async () => {
+  const { freshOn, seeOne, newOn } = await import('./dist/view.mjs');
+  const s = { daemonLv: { fuzzer: 1 }, stash: [] };
+  newOn(s, 'daemons'); // a save without marks starts seen
+  assert.deepEqual(freshOn(s, 'daemons'), []);
+  s.daemonLv.canary = 1; s.daemonLv.fuzzer = 2;
+  assert.deepEqual(freshOn(s, 'daemons').sort(), ['canary:1', 'fuzzer:2']);
+  seeOne(s, 'daemons', 'canary:1');
+  assert.deepEqual(freshOn(s, 'daemons'), ['fuzzer:2'], 'pointing at one clears it alone');
+  const css = (await import('node:fs')).readFileSync('dist/paid.css', 'utf8');
+  assert.match(css, /\.mk-dot \{[^}]*background: var\(--amber\)/, 'amber, never teal');
+});

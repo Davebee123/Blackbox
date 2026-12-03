@@ -330,6 +330,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     supply order, a sale landing, a cage, an achievement); the credits meter the *Count up* (+N rising, the Log's pay
     lines a glyph each, a short sentence and the Plate's chips); the contract payout the *Flight* (its credits row
     counts up, the coins fly into the meter);
+  - what's new: the *Dot* (one amber dot on the tab, on the page's own tab and on each new thing; pointing at the thing
+    clears it, the tabs with the last one; amber, since teal is only ever you);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

@@ -1487,7 +1487,7 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
   .mail-page > :not(.inbox) { position: sticky; top: 0; max-height: 100cqh; overflow-y: auto; scrollbar-width: thin; }
 }
 @media (max-width: 900px) { .mail-page { grid-template-columns: 1fr; } }
-.modules .count.new { background: var(--you); }
+.modules .count.new { position: absolute; top: 4px; right: 5px; width: 7px; height: 7px; min-width: 0; padding: 0; margin: 0; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px rgba(9, 6, 3, .9); font-size: 0; } /* one mark for what's new (the *Dot*): amber, what you use; teal is only ever you */
 .modules .tab-up { margin-left: 4px; color: var(--amber); font-size: 10px; vertical-align: middle; } /* an upgrade in the stash (view.mjs isUpgrade) */
 .modules .count { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 6px; border-radius: 8px; background: var(--amber); color: var(--bg); font: 600 10px/16px var(--mono); text-align: center; vertical-align: middle; }
 .mnode.hidden .qmark { fill: var(--muted); font: 600 13px var(--mono); }
@@ -1904,9 +1904,7 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template
 .ltabs { display: flex; gap: 4px; margin: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .ltabs button { font: 600 12px var(--sans); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; margin-bottom: -1px; cursor: pointer; }
 .ltabs button[aria-selected='true'] { color: var(--amber); border-bottom-color: var(--amber); }
-.ltabs button.ltab-new:not([aria-selected='true']) { color: var(--you); }
 .ltabs .ltab-n { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 6px; border-radius: 8px; background: var(--amber); color: var(--bg); font: 600 10px/16px var(--mono); letter-spacing: 0; text-align: center; vertical-align: middle; }
-.ltabs button.ltab-new .ltab-n { background: var(--you); }
 .ltabs button:hover { color: var(--text); }
 
 /* The Sync Window: a slice of the cycle bar; it lights while the bar is inside it. */

@@ -215,8 +215,10 @@ Operator). An Operator runs at most 6 helpers at once.
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an
 empty line goes back. **Fast kills:** each class keeps your usual pace (cycles per 100 Integrity); from your sixth kill
-with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). Loadout carries a teal count of what's
-arrived since you last opened its tab (protocols on the Protocols tab), and that tab turns teal with **N new**.
+with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). What's new carries **one mark**, an amber
+dot (the *Dot*): on the top bar's tab (a phone's tab, or More), on the page's own tab and on each new thing (a skill's
+tile, a daemon's row, a Codex entry met or with a part newly decoded). Pointing at the thing clears it, and the tabs clear
+with the last one under them. New protocols clear when you open Protocols; the Rig's rewards when you open their tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
 it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server

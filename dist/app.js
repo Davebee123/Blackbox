@@ -1498,6 +1498,28 @@ function deliverGets(e) {
   }, i * 220));
   setTimeout(() => feel.say('fresh'), chips.length * 220 + 600);
 }
+// One mark for what's new (the picked *Dot*, view.mjs freshOn): an amber dot on the tab, on the page's own tab and on
+// each new thing. Pointing at the thing clears it; the tabs clear with the last one under them.
+const FRESH = [
+  { tab: 'skills', sel: (k) => `[data-mark="${CSS.escape(k)}"]` },
+  { tab: 'daemons', sel: (k) => `[data-dmn-sel="${CSS.escape(k.split(':')[0])}"]` },
+  { tab: 'codex', sel: (k) => `.cx-row[data-codex="${CSS.escape(k.split('@')[0])}"]` },
+];
+function markFresh() {
+  const view = $('page-view');
+  for (const f of FRESH) for (const k of V.freshOn(campaign, f.tab)) view?.querySelectorAll(f.sel(k)).forEach((el) => { if (!el.classList.contains('is-new')) { el.classList.add('is-new'); el.dataset.fresh = `${f.tab}|${k}`; } });
+  const codex = V.freshOn(campaign, 'codex').length > 0;
+  document.querySelectorAll('.modules [data-module="codex"], .ph-row[data-module="codex"], [data-codex-tab="codex"]').forEach((el) => el.classList.toggle('has-new', codex));
+  const ph = $('ph-tabs'); if (ph) { const lo = !$('new-loadout').hidden; ph.querySelector('[data-module="loadout"]')?.classList.toggle('has-new', lo); ph.querySelector('[data-phone="more"]')?.classList.toggle('has-new', codex || rigNew(campaign) > 0); }
+  document.querySelector('.ph-row[data-module="rig"]')?.classList.toggle('has-new', rigNew(campaign) > 0);
+}
+document.addEventListener('pointerover', (e) => {
+  const el = e.target.closest?.('.is-new[data-fresh]');
+  if (!el) return;
+  const [tab, key] = el.dataset.fresh.split('|');
+  V.seeOne(campaign, tab, key); el.classList.replace('is-new', 'was-new'); delete el.dataset.fresh;
+  save(); markDirty();
+});
 // The Rig tab's New count (achievements.mjs rigNew): up to n of what just landed counted in, as each arrives.
 function rigCount(n = Infinity) {
   const tab = document.querySelector('.modules [data-module="rig"]');
@@ -3138,12 +3160,10 @@ function renderMeters() {
   const need = alertsOf(campaign).length + (campaign.consortiumInvite && !consortiumOf(campaign) ? 1 : 0);
   $('con-count').hidden = !need;
   $('con-count').textContent = need;
-  if (module === 'loadout' && loadoutTab === 'daemons') V.sawTab(campaign, 'daemons'); // daemons are a Loadout tab
-  if (module === 'loadout' && loadoutTab !== 'daemons') V.sawTab(campaign, 'skills'); // new skills: seen once you open Loadout
   for (const t of ['loadout']) {
     if (module === t && loadoutTab === 'protocols') V.sawTab(campaign, t); // new protocols: seen once you open the Protocols tab
     const n = V.newOn(campaign, t) + (t === 'loadout' ? V.newOn(campaign, 'daemons') + V.newOn(campaign, 'skills') : 0), el = $('new-' + t);
-    el.hidden = !n;
+    el.hidden = !n; // the *Dot* (markFresh): a new skill or daemon clears when you point at it; protocols when you open them
     el.textContent = n;
     el.title = `${n} new`;
   }
@@ -3582,6 +3602,7 @@ function render(force = false) {
   placeTip();
   pingFades();
   if (module === 'rooms') TS.reholdMap(); // what a moment keeps hidden, on the map just drawn
+  markFresh(); // the *Dot* on each new thing drawn, and on the tabs over it
   for (const fn of afterDraw.splice(0)) fn();
   if (liftRide) { const r = liftRide; liftRide = null; playLift($('app'), r.held, r.from, r.to, { phone: F.isPhone() }); } // the floor lift's ride, on the floor just drawn
   dirty = false;
@@ -4903,7 +4924,7 @@ function phoneUi() {
   document.body.classList.toggle('ph-map', on && module === 'map'); // the map: full bleed
   if (!on) { if (phMore) closeSheet(); return; }
   const unread = (campaign.mail?.list || []).filter((m) => !m.read).length, due = openContracts(campaign).filter((c) => ready(campaign, c)).length;
-  const counts = { mail: unread, ready: due, loadout: Number($('new-loadout').textContent) || 0, consortium: !$('tab-consortium').hidden ? Number($('con-count').textContent) || 0 : 0 };
+  const counts = { mail: unread, ready: due, loadout: 0, consortium: !$('tab-consortium').hidden ? Number($('con-count').textContent) || 0 : 0 };
   put('ph-tabs', PH.tabBarMarkup(campaign, { module, active: active(campaign), counts, moreOpen: phMore }));
   if (phMore) { const html = phMoreMarkup(); if (html !== phMoreHtml) { phMoreHtml = html; const b = sheetBody(); if (b) b.innerHTML = html; } }
   phListDraw();
