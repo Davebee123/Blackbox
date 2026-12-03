@@ -50,6 +50,7 @@ const OPTS = { drop: [{ rarity: 'stock' }, { rarity: 'tuned' }, { rarity: 'custo
   'ts-mapped': [{ reads: [0.2, 0.24, 0.28], ticks: [{ t: 0.8, i: 0, pan: 0 }, { t: 0.9, i: 1, pan: 0.2 }], stamp: 2, n: 2 }],
   'ts-hidden': [{ reads: [0.1, 0.15, 0.2], lock: [0.6, 1.1], drop: 1.2, land: 1.5, pan: 0.2 }],
   arrive: [{ from: 1, to: 2 }, { from: 7, to: 8 }],
+  threat: ['depart', 'arrive', 'wake', 'lost', 'vault', 'seal', 'radio'].map((what) => ({ what })).concat([0, 1, 2, 3].flatMap((dist) => [{ what: 'step', dist }, { what: 'pack', dist }]), [3, 2, 1].map((left) => ({ what: 'tick', left }))),
   tell: ['announce', 'turn', 'windup', 'land', 'off'].flatMap((phase) => TELL_KINDS.map((kind) => ({ phase, kind, left: 1 }))) };
 
 test('every picked voice plays: its sources start at real times, from the samples and the synth', () => {
@@ -111,6 +112,13 @@ test('the tell\'s heartbeat quickens over its race and can be called off', () =>
   h.cut();
   assert.ok(P.log.cut);
   assert.equal(CUES.tell(fakePlayer(), 1, { phase: 'nonsense' }), undefined);
+});
+
+test('the threat outside fights: a step is quieter and duller the further off; the Open vault\'s clunks come nearer', () => {
+  const gain = (o) => { const P = fakePlayer(); CUES.threat(P, 1, o); return P.log.plays[0].opts.gain; };
+  for (const what of ['step', 'pack']) for (const d of [1, 2, 3]) assert.ok(gain({ what, dist: d }) < gain({ what, dist: d - 1 }), `${what} ${d}`);
+  assert.ok(gain({ what: 'tick', left: 1 }) > gain({ what: 'tick', left: 3 }));
+  assert.equal(CUES.threat(fakePlayer(), 1, { what: 'nonsense' }), undefined);
 });
 
 test('the window: a bed for each district but the Sprawl, its street a little further off, the movers', () => {

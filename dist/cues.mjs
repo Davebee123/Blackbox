@@ -397,6 +397,117 @@ export const TELL = {
   off(P, t, { kind = 'charge' } = {}) { P.play(t, (K, o) => { const x = CARRIER.bus(K, o); CARRIER.off(K, o, x, t, kind); }, { ...THREAT, gain: db(TELL_LEVEL.off), ring: 5 }); },
 };
 
+// ---------- the threat outside fights (feel pass build 7): Wire and Carrier ----------
+// The world acting on you, in the tell's language: it hums, it thuds, it comes through walls. Distance (rooms; 0 = in
+// sight next door) sets the cut-off through the walls, the level and the hall. Levels: a knock about −19.5 LUFS, a far
+// beat −29, steps −34 far to −23 in sight, a wake −24, losing you −30, the pack's step about a step's, the vault taken
+// −30, the Open vault's clunks −31 to −28 and its seal −23, the radio's squelch −31 (the prototypes', on this chain).
+const muffle = (K, o, f) => ({ dry: K.f('lowpass', f, 0.7, o.dry), room: K.f('lowpass', f, 0.7, o.room) });
+const FAR = { 3: { lp: 300, dB: -11, hall: 1.1, far: 1 }, 2: { lp: 560, dB: -7, hall: 0.9, far: 0.8 }, 1: { lp: 1200, dB: -3.5, hall: 0.7, far: 0.6 }, 0: { lp: 6000, dB: 0, hall: 0.5, far: 0.4 } };
+const farOf = (d) => FAR[Math.max(0, Math.min(3, Math.round(d)))];
+export const THREAT_LEVEL = { depart: -12.7, arrive: -9.9, step: -7.5, wake: -8, lost: -9.9, pack: -8.5, vault: -14, tick: -15, seal: -11.5, radio: 3 };
+const carrierStep = (K, m, x, t, dist, p) => {
+  const w = dist >= 3 ? 0.8 : 1;
+  CARRIER.lub(K, m, x, t, w, p);
+  if (dist <= 1) CARRIER.dub(K, m, x, t + 0.19, w * 0.85, p, 'charge');
+  if (dist === 0) sagging(K, x.b, t + 0.3, 3, 0.05, 'glitch', { rate: 0.5, gain: 0.3, lp: 1400 });
+};
+export const THREAT_OUT = {
+  // An invasion sets out: one far beat, muffled, deep in the hall.
+  depart(P, t) {
+    P.play(t, (K, o) => { const m = muffle(K, o, 380), x = CARRIER.bus(K, m); CARRIER.lub(K, m, x, t, 1, 0.95); CARRIER.dub(K, m, x, t + 0.21, 0.85, 0.95, 'charge'); K.hum(x.fx, t, { f: 44, f1: 41, d: 0.9, a: 0.25, peak: 0.07, bright: 400 }); },
+      { gain: db(THREAT_LEVEL.depart), send: 0.3, hall: 1.1, far: 1, ring: 5 });
+  },
+  // It reaches HOME: the knock. The carrier comes up the line (t) and lands 0.42 s later.
+  arrive(P, t) {
+    P.play(t, (K, o) => {
+      const x = CARRIER.bus(K, o), hit = t + 0.42;
+      K.hum(x.fx, t, { f: 44, f1: 55, d: 0.46, a: 0.4, peak: 0.13, bright: 520 });
+      CARRIER.lub(K, o, x, hit, 1.25, 1); CARRIER.dub(K, o, x, hit + 0.2, 1.05, 1, 'charge');
+      K.S(x.b, hit, 'punch-h', { gain: 0.45, rate: 0.48, lp: 600 });
+      K.S(o.room, hit, 'plate-l', { gain: 0.32, rate: 0.3, lp: 700, jitter: 0 });
+      K.boom(K.g(1, o.dry), hit + 0.01, { f0: 58, f1: 24, glide: 0.6, d: 1.1, peak: 0.6, body: 0.35 });
+      sagging(K, x.b, hit + 0.22, 4, 0.055, 'glitch', { rate: 0.5, gain: 0.3, lp: 1300 });
+      dropout(K, x.fx, hit + 0.5, 1.1, { f: 52, f1: 46, peak: 0.08, bright: 560 }); // it holds at the door, dim
+      K.rumble(o.room, hit + 0.08, { f: 110, d: 1.2, peak: 0.14, a: 0.1 });
+    }, { gain: db(THREAT_LEVEL.arrive), send: 0.2, hall: 0.7, far: 0.6, ring: 6 });
+  },
+  // A step (the hunter's, a rival's): a lone low beat far off, lub-dub close, a stuck slice in sight. opts.dist.
+  step(P, t, { dist = 3 } = {}) {
+    const d = farOf(dist), p = 0.97 + Math.random() * 0.06;
+    P.play(t, (K, o) => { const m = muffle(K, o, d.lp); carrierStep(K, m, CARRIER.bus(K, m), t, dist, p); }, { gain: db(THREAT_LEVEL.step + d.dB), send: 0.2, hall: d.hall, far: d.far, ring: 4 });
+  },
+  // A Tracker wakes: its carrier rising out of the floor, a latch, then its first weight.
+  wake(P, t, { dist = 1 } = {}) {
+    const d = farOf(dist), p = 0.97 + Math.random() * 0.06;
+    P.play(t, (K, o) => {
+      const m = muffle(K, o, Math.max(900, d.lp)), x = CARRIER.bus(K, m);
+      K.hum(x.fx, t, { f: 36, f1: 55, d: 0.9, a: 0.7, peak: 0.13, bright: 600 });
+      K.S(x.b, t + 0.62, 'relay', { gain: 0.35, rate: 0.45, lp: 1600 });
+      sagging(K, x.b, t + 0.66, 3, 0.05, 'glitch', { rate: 0.48, gain: 0.26, lp: 1300 });
+      carrierStep(K, m, x, t + 0.7, dist, p);
+    }, { gain: db(THREAT_LEVEL.wake + d.dB * 0.5), send: 0.2, hall: d.hall, far: d.far, ring: 5 });
+  },
+  // It loses you: the carrier falls away.
+  lost(P, t) {
+    P.play(t, (K, o) => { const m = muffle(K, o, 700), x = CARRIER.bus(K, m); dropout(K, x.fx, t, 0.9, { f: 55, f1: 26, peak: 0.16, bright: 700 }); K.boom(K.g(1, m.dry), t + 0.02, { f0: 46, f1: 22, glide: 0.6, d: 0.9, peak: 0.35, body: 0.3 }); },
+      { gain: db(THREAT_LEVEL.lost), send: 0.25, hall: 1, far: 0.9, ring: 5 });
+  },
+  // A hunter pack's step: three bodies, the lub three times, ragged, the elite first and heaviest. opts.dist.
+  pack(P, t, { dist = 3 } = {}) {
+    const d = farOf(dist), p = 0.97 + Math.random() * 0.06;
+    P.play(t, (K, o) => {
+      const m = muffle(K, o, d.lp), x = CARRIER.bus(K, m);
+      [[0, 1, 1], [0.085 + Math.random() * 0.02, 0.62, 1.07], [0.19 + Math.random() * 0.03, 0.72, 1.02]].forEach(([dt, w, q]) => CARRIER.lub(K, m, x, t + dt, w * (dist >= 3 ? 0.85 : 1), p * q));
+      if (dist <= 1) CARRIER.dub(K, m, x, t + 0.36, 0.7, p, 'charge');
+      if (dist === 0) sagging(K, x.b, t + 0.42, 3, 0.05, 'glitch', { rate: 0.5, gain: 0.3, lp: 1400 });
+    }, { gain: db(THREAT_LEVEL.pack + d.dB), send: 0.2, hall: d.hall, far: d.far, ring: 4 });
+  },
+  // A rival takes the vault: the knock, far off and through the walls.
+  vault(P, t) {
+    P.play(t, (K, o) => {
+      const m = muffle(K, o, 520), x = CARRIER.bus(K, m), hit = t + 0.3;
+      K.hum(x.fx, t, { f: 44, f1: 55, d: 0.34, a: 0.3, peak: 0.1, bright: 420 });
+      CARRIER.lub(K, m, x, hit, 1.1, 0.96); CARRIER.dub(K, m, x, hit + 0.2, 0.95, 0.96, 'seal');
+      K.S(m.room, hit, 'plate-l', { gain: 0.3, rate: 0.28, lp: 520, jitter: 0 });
+      K.boom(K.g(1, m.dry), hit + 0.01, { f0: 52, f1: 24, glide: 0.6, d: 1, peak: 0.5, body: 0.35 });
+    }, { gain: db(THREAT_LEVEL.vault), send: 0.3, hall: 1.1, far: 1, ring: 6 });
+  },
+  // The Open vault's last three moves (opts.left: 3, 2, 1): a bulkhead's clunk in the walls, a little nearer each time.
+  tick(P, t, { left = 3 } = {}) {
+    const near = 3 - Math.max(1, Math.min(3, left));
+    P.play(t, (K, o) => {
+      const m = muffle(K, o, 420 + near * 260), e = K.echo(m.dry, { time: 0.13, fb: 0.32, wet: 0.35, lp: 700 });
+      K.S(e, t, 'plate-l', { gain: 0.6, rate: 0.34, lp: 900, jitter: 0.01 });
+      K.S(e, t + 0.008, 'metal-l', { gain: 0.32, rate: 0.42, lp: 1200 });
+      K.boom(K.g(1, m.dry), t + 0.005, { f0: 66, f1: 32, glide: 0.1, d: 0.3, peak: 0.45, body: 0.3 });
+      K.S(m.dry, t + 0.11, 'relay', { gain: 0.22, rate: 0.48, lp: 1300 });
+    }, { gain: db(THREAT_LEVEL.tick + near * 1.5), send: 0.25, hall: 0.9, far: 0.8, ring: 3 });
+  },
+  // It seals: two heavy plates meeting, the latch, a boom, the carrier cut under it.
+  seal(P, t) {
+    P.play(t, (K, o) => {
+      const m = muffle(K, o, 1100), x = CARRIER.bus(K, m);
+      K.hum(x.fx, t - 0.02, { f: 52, f1: 40, d: 0.5, a: 0.04, peak: 0.12, bright: 600 });
+      K.S(m.room, t + 0.04, 'plate-l', { gain: 0.6, rate: 0.26, lp: 900, jitter: 0 });
+      K.S(m.dry, t + 0.05, 'metal-l', { gain: 0.4, rate: 0.36, lp: 1500 });
+      K.boom(K.g(1, m.dry), t + 0.05, { f0: 56, f1: 23, glide: 0.5, d: 1, peak: 0.6, body: 0.35 });
+      K.S(m.dry, t + 0.2, 'relay', { gain: 0.3, rate: 0.42, lp: 1500 });
+      K.rumble(m.room, t + 0.08, { f: 100, d: 0.8, peak: 0.12, a: 0.06 });
+    }, { gain: db(THREAT_LEVEL.seal), send: 0.25, hall: 0.8, far: 0.7, ring: 5 });
+  },
+  // A world event on the air: a squelch, two pips (the roger beep a step up), the squelch's tail, like a set across the room.
+  radio(P, t) {
+    P.play(t, (K, o) => {
+      const band = K.f('highpass', 380, 0.7, K.f('lowpass', 3400, 0.7, o.dry));
+      K.hiss(band, t, { type: 'bandpass', f0: 2100, f1: 1400, q: 0.8, glide: 0.12, a: 0.004, d: 0.13, peak: 0.16 });
+      K.tone(band, t + 0.16, { type: 'sine', f0: 1180, d: 0.07, peak: 0.08, a: 0.004 });
+      K.tone(band, t + 0.27, { type: 'sine', f0: 1480, d: 0.09, peak: 0.08, a: 0.004 });
+      K.hiss(band, t + 0.4, { type: 'bandpass', f0: 1600, f1: 900, q: 0.9, glide: 0.2, a: 0.002, d: 0.22, peak: 0.1 });
+    }, { gain: db(THREAT_LEVEL.radio), send: 0.15, hall: 0.25, far: 0.2, ring: 3 });
+  },
+};
+
 // ---------- the floor lift: B Plumb ----------
 // A lead line: the catch lets go, the reel clicks as the line pays out (longer the deeper), the weight hits bottom far
 // below with a dull thud and the plate, its echo back up the shaft. The deeper the floor the later the answer, the
@@ -936,6 +1047,8 @@ export const CUES = {
   'ts-ping': world('ping'), 'ts-ring': world('ring'), 'ts-unseal': world('unseal'), 'hub-label': world('label'), arrive,
   // The tell's heartbeat (opts.phase: announce, turn, windup, land, off). The race returns a handle to cut it short.
   tell(P, t, opts = {}) { return TELL[opts.phase]?.(P, t, opts); },
+  // The threat outside fights (opts.what: depart, arrive, step, wake, lost, pack, vault, tick, seal, radio; opts.dist, opts.left).
+  threat(P, t, opts = {}) { return THREAT_OUT[opts.what]?.(P, t, opts); },
 };
 // How long each cue rings (s), for the buses' release; the rest ring under 8 s.
 export const RING = { coins: 9, 'coins-short': 8, 'cancel-round': 10, arrive: 9 };

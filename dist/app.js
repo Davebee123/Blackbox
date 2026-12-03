@@ -31,7 +31,7 @@ import { consortiumOf, alertsOf } from './consortium.mjs';
 import { nextPayIn, boardOpen, storyAt, openContracts, ready } from './mail.mjs';
 import { hubsOf, hubFound, hubTraceOf, FACTIONS } from './factions.mjs';
 import { WARES } from './market.mjs';
-import { logComms, commsOf, unseenAlert, seeAll, markDone, pruneComms } from './comms.mjs';
+import { logComms, commsOf, seeAll, markDone, pruneComms } from './comms.mjs';
 import { nextTip, markSeen, settleTips, tourCount, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
 import { createIntro } from './intro.mjs';
 import { coldOpen } from './coldopen.mjs';
@@ -151,7 +151,7 @@ if (DEV && scanner) window.__scan = scanner; // dev only: the needle and the str
 let module = playtest === 'story' ? 'mail' : playtest === 'rooms' ? 'rooms' : 'map';
 let selected = null;
 let mapSel = 'server';
-let nag = {}; // when the pager last shook for an alert, and the breach last pinged
+let halfOf = null; // the invasion whose halfway the pager has told
 let wasCooling = new Set(); // abilities on cooldown at the last render (the tray flashes the ones that come back)
 const readyAt = new Map(); // when each one's flash plays (performance.now()), kept through a redraw
 let readyVoiced = -1e9; // when the last key back's Glint was set to play: one a turn
@@ -278,7 +278,7 @@ function load() {
     if (pz) { s.rooms.at = FP.neighbours(s.rooms.graph, pz.id)[0]; s.rooms.visit.walked[s.rooms.at] = true; FP.go(s, pz.id); }
     if (params.has('seen')) for (const id of Object.keys(s.rooms.graph.rooms)) s.rooms.seen[id] = 'kind'; // &seen: every room discovered
     if (params.has('rival')) spawnRival(s, seed, params.get('rival')); // &rival=<handle> (or any): a rival this visit (rivals.mjs)
-    if (RUN_CARDS[params.get('card')]) dealCard(s, params.get('card'), seed); // &card=surge|escort|pack: a run card this visit (runcards.mjs)
+    if (RUN_CARDS[params.get('card')]) dealCard(s, params.get('card'), seed); // &card=surge|escort|pack|vault: a run card this visit (runcards.mjs)
     return s;
   }
   if (playtest) {
@@ -1611,6 +1611,20 @@ document.addEventListener('keydown', (e) => {
 // covering the room (on a phone it spans the map, so below or above). Measured again only when the room, the map's
 // size or the card's size changes, so a scroll or a redraw never moves it.
 let fpPopAt = null;
+let widenFrom = null; // the view as it stood before a race or a pack widened the Fit
+// The *Widen*: the room map eases from the view it showed to the wider one, transform only (the new view starts drawn as
+// the old and settles); a phone, whose map sits in the page's flow, cross-fades. Not while you've zoomed in.
+function easeRooms({ vb: [x0, y0, w0, h0], W, H }) {
+  const svg = [...$('page-view').querySelectorAll('.fp-svg')].find((x) => getComputedStyle(x).display !== 'none');
+  if (!svg || svg.classList.contains('zoomed')) return;
+  const [x1, y1, w1, h1] = (svg.getAttribute('viewBox') || '').split(' ').map(Number);
+  if (!(w1 > 0) || (Math.abs(x1 - x0) < 0.5 && Math.abs(y1 - y0) < 0.5 && Math.abs(w1 - w0) < 0.5 && Math.abs(h1 - h0) < 0.5)) return;
+  if (svg.classList.contains('tall')) { svg.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); return; }
+  const z = 1.3, s0 = Math.min(W / w0, H / h0, z), s1 = Math.min(W / w1, H / h1, z), k = s0 / s1;
+  const dx = ((x1 + w1 / 2) - (x0 + w0 / 2)) * s0, dy = ((y1 + h1 / 2) - (y0 + h0 / 2)) * s0;
+  svg.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.7,.2,1)' });
+}
+const swells = []; // the rings of what just stepped (the hunter at your fog's edge, a rival, a pack): each swells once
 let fpWas = {}; // where you and the hunter stood at the last redraw, on which visit: a step plays its travel (travelfx.mjs)
 let fpFresh = []; // rooms seen or discovered since the last redraw of the rooms page: they resolve on it
 function placeRoomsPop() {
@@ -2050,7 +2064,7 @@ function react(events) {
       case 'service': feel.add('ack', null); break;
       case 'service-done': feel.add('earned', null); rewardCard('Installed', e, events, true); break;
       // Invasions: one line each, and only when something changes.
-      case 'invader': if (!e.quiet) notice(e.message); break;
+      case 'invader': if (!e.quiet) { notice(e.message); feel.add('channel', null, null, { voice: 'threat', what: 'depart' }); } break; // the *Wire*: one far beat as it sets out
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': if (!firstEntry(e)) feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch; a first entry's Unfold has its own sound)
@@ -2066,8 +2080,8 @@ function react(events) {
         setTimeout(() => { pzUi.spoils = { room: e.room, rows }; markDirty(); if (e.won) afterDraw.push(() => pzFx.won?.(e)); }, canMove() ? 800 : 0);
         break;
       }
-      case 'world-event': lampBlink('net'); if (e.card === 'courier') feel.numbers(); break; // LANTERN on the radio (the pager carries the text)
-      case 'wall-breach': feel.add('hurt', '#meter-integrity', 'INVASION'); notice(e.message, true); ledRing(); break;
+      case 'world-event': lampBlink('net'); feel.add('channel', null, null, { voice: 'threat', what: 'radio' }); break; // the *Ring*: a squelch and two pips across the room as its server throws its rings (the pager carries the text)
+      case 'wall-breach': feel.add('channel', null, null, { voice: 'threat', what: 'arrive' }); notice(e.message, true); ledRing(); break; // the knock as it lands on HOME, then silence
       case 'invasion-cleared': if (!won && !e.quiet && !e.lost) { feel.add(e.blocked ? 'good' : 'win', MINE); notice(e.message); } break;
       case 'rebooted': feel.add('mend', MINE); notice(e.message); break;
       // The Encryptor's attack: a tendril of hex, and locks over your bar; each tick of it after: the locks only.
@@ -3022,7 +3036,6 @@ function renderMeters() {
   $('meter-integrity').classList.toggle('noted', !!note);
   $('integrity-note').textContent = note;
   $('integrity-note').className = 'meter-note ' + (inv?.state || '');
-  $('meter-integrity').classList.toggle('breaching', !onIt && inv?.state === 'breach'); // a breach: the meter itself flashes
   // Click the meter when it isn't full to pay for the rest (topUp in combat.mjs); the hover says what it costs. Short of
   // credits it fills what you can pay for; with none there's nothing to click.
   const meterBuy = (el, cmd, cost, base) => {
@@ -3337,7 +3350,32 @@ function render(force = false) {
     if (was.seen && R?.mapped && !was.mapped && canMove()) roomsLater.mapped = true;
     if (module === 'rooms' && !active(campaign)) roomsMoments();
     fpFresh.push(...fresh.filter((id) => !drawn.includes(id)));
-    fpWas = { visit, at, hAt, hSeen, seen, drawn: !!R?.drawn, mapped: !!R?.mapped, vb };
+    // The hunter heard (the *Carrier*): its waking, each step by how far off it is (next door in sight: lub-dub and a
+    // stuck slice), and losing you. Out of sight, the ring at the fog's edge swells once with each step.
+    const awake = !!h && !h.down && (h.kind !== 'track' || (h.awake && !h.returning));
+    if (h && was.visit === visit && R?.at) {
+      if (h.kind === 'track' && h.awake && was.awake === false && !h.returning) feel.add('channel', null, null, { voice: 'threat', what: 'wake', dist: 1 });
+      else if (h.returning && was.returning === false) feel.add('channel', null, null, { voice: 'threat', what: 'lost' });
+      else if (awake && hAt && was.hAt && hAt !== was.hAt) { const d = FP.distances(R.graph, R.at)[hAt] ?? 9; feel.add('channel', null, null, { voice: 'threat', what: 'step', dist: d <= 1 ? 0 : Math.min(3, d) }); swells.push('.fp-near'); }
+    }
+    // A rival's steps and a pack's (the *Widen*'s sound): Carrier's footstep by how far off it is, the pack's three bodies;
+    // a rival taking the vault, the knock far off through the walls.
+    const rvAt = R?.visit?.rival?.at, pkAt = R?.visit?.card?.kind === 'pack' && R.visit.card.state === 'on' ? R.visit.card.at : null, far = (x) => { const d = FP.distances(R.graph, R.at)[x] ?? 9; return d <= 1 ? 0 : Math.min(3, d); };
+    if (R?.at && was.visit === visit) {
+      if (R.visit.rival?.vault && was.rvVault === false) feel.add('channel', null, null, { voice: 'threat', what: 'vault' });
+      else if (rvAt && was.rvAt && rvAt !== was.rvAt && ['loose', 'on'].includes(R.visit.rival.state)) { feel.add('channel', null, null, { voice: 'threat', what: 'step', dist: far(rvAt) }); swells.push('.fp-rv-ring'); }
+      const ov = R.visit.card?.kind === 'vault' ? R.visit.card : null; // an Open vault: a bulkhead's clunk in its last three moves, then the seal
+      if (ov?.sealed && was.ovLeft != null && was.ovSealed === false) feel.add('channel', null, null, { voice: 'threat', what: 'seal' });
+      else if (ov?.state === 'on' && was.ovLeft != null && ov.left < was.ovLeft && ov.left <= 3) feel.add('channel', null, null, { voice: 'threat', what: 'tick', left: ov.left });
+      if (pkAt && was.pkAt && pkAt !== was.pkAt) { feel.add('channel', null, null, { voice: 'threat', what: 'pack', dist: far(pkAt) }); swells.push('.fp-card-ring.pack'); }
+    }
+    // *Widen*: a rival's race or a hunter pack shows, and the Fit takes it in: the view eases out to it once (easeRooms).
+    const rvNow = R?.visit?.rival, pkNow = R?.visit?.card, wk = R?.at ? `${rvNow && ['loose', 'on'].includes(rvNow.state) ? 'rv' : ''}${pkNow?.kind === 'pack' && pkNow.state === 'on' ? 'pk' : ''}` : '';
+    if (wk && was.visit === visit && was.wk != null && wk !== was.wk && module === 'rooms' && canMove() && vb) {
+      const sc = $('page-view').querySelector('.fp-scroll'), r = sc?.getBoundingClientRect(), cs = sc && getComputedStyle(sc);
+      if (r?.width) widenFrom = { vb: vb.split(' ').map(Number), W: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H: r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
+    }
+    fpWas = { visit, at, hAt, hSeen, seen, drawn: !!R?.drawn, mapped: !!R?.mapped, vb, awake: !!h?.awake, returning: !!h?.returning, wk, rvAt, rvVault: !!R?.visit?.rival?.vault, pkAt, ovLeft: R?.visit?.card?.kind === 'vault' ? R.visit.card.left : null, ovSealed: !!R?.visit?.card?.sealed };
   }
   queueMicrotask(roomFxBack); // a key won in the fight, once the map is drawn
   if (force) cache.clear();
@@ -3435,6 +3473,8 @@ function render(force = false) {
       row?.querySelector('.silk-pick')?.focus({ preventScroll: true });
     }
     pdDrawn();
+    if (widenFrom) { easeRooms(widenFrom); widenFrom = null; }
+    for (const sel of swells.splice(0)) for (const r of $('page-view').querySelectorAll(sel)) r.classList.add('swell'); // a threat's ring swells once a step, then holds still
     if (module === 'rooms') { for (const id of fpFresh.splice(0)) for (const g of $('page-view').querySelectorAll(`.fp-room[data-room="${CSS.escape(id)}"]`)) g.classList.add('resolve'); } // a room just seen resolves
     if (module === 'rooms') { applyFpZoom(); fillClocks($('page-view')); placeRoomsPop(); pzFx.mounted(); renderOffer(); } // the countdowns tick in place: the markup only changes with the server
     // The Mail page opens the first unread item by itself: showing it in full counts as reading it.
@@ -3823,7 +3863,7 @@ function services() {
   if (events.length) { react(events); save(); }
   // A siege or breach took a bite: the meter says so.
   const bite = hp - chipped.integrity;
-  if (bite > 0) feel.add('chip', '#meter-integrity', `−${bite}`);
+  if (bite > 0 && campaign.invasion?.state !== 'breach') feel.add('chip', '#meter-integrity', `−${bite}`); // an invader's chip is silent: a red bite off HOME's bar on the map (the *Wire*)
   // An invader on the move, a siege or a breach: the map, the Server page and the Integrity meter change a little
   // every second.
   if (campaign.invasion) {
@@ -4193,11 +4233,13 @@ function frame(now) {
     channelUi(); // #net's latest line (channel.mjs)
     if (pruneComms(campaign)) { save(); markDirty(); } // handled comms clear out after 5 minutes
     // Unanswered alerts shake the pager every 10 s; a breach pings every 15 s.
-    const tickNow = Date.now();
-    if (unseenAlert(campaign) && !commsOpen && tickNow - (nag.pager || 0) >= 10000) { nag.pager = tickNow; for (const p of [$('pager'), ...document.querySelectorAll('.ping.threat.unseen')]) { p.classList.remove('fx-pager'); void p.offsetWidth; p.classList.add('fx-pager'); } }
-    const inv = campaign.invasion, breached = inv?.state === 'breach' && !(active(campaign) && campaign.encounter.invader === inv.id);
-    if (breached && tickNow - (nag.breach || 0) >= 15000) { nag.breach = tickNow; feel.add('prewarn', '#meter-integrity'); feel.flush(); }
-    if (!breached) nag.breach = 0;
+    // The *On news*: no nag on a clock. An invasion halfway down its road is a new fact: its unseen line sweeps once
+    // and a phone's lamp flashes.
+    const inv = campaign.invasion;
+    if (inv?.state === 'travel' && inv.left <= inv.total / 2 && halfOf !== inv.id) {
+      if (inv.left > inv.total / 2 - 3000) { for (const p of document.querySelectorAll('.ping.threat.unseen:has(.pi-left)')) p.animate([{ opacity: 1, transform: 'translateX(-66.667%)' }, { opacity: 1, transform: 'none', offset: 0.8 }, { opacity: 0, transform: 'none' }], { duration: 1100, easing: 'ease-in-out', pseudoElement: '::after' }); document.querySelector('#pager .led')?.animate([{ transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 500, easing: 'ease-out', iterations: 2 }); }
+      halfOf = inv.id;
+    }
     if (module === 'consortium') markDirty(); // its timers count down
     // Crewmates off on their own move every few seconds (run.mjs crewWander).
     if (campaign.run && ++wanderTick % 4 === 0 && Object.values(campaign.run.crew || {}).some((c) => c.link !== 'you')) { const ev = crewWander(campaign); if (ev.length) react(ev); save(); markDirty(); }
@@ -4619,7 +4661,7 @@ document.addEventListener('visibilitychange', () => {
 // mid-fight); news only goes on the list. The lamp opens Comms: the pages with their buttons, the news folded.
 let commsOpen = false;
 function pagerReact(events) {
-  const added = logComms(campaign, events).filter(PG.isPage);
+  const added = logComms(campaign, events).filter(PG.isPage).filter((c) => !(c.label === 'Invasion' && c.from === 'HOME')); // an invasion's pages are heard as the *Wire* (react)
   if (!added.length) { save(); return; }
   const alert = added.some((c) => c.alert);
   const fighting = active(campaign) && module === 'combat';

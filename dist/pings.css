@@ -2,7 +2,7 @@
    fading in steps (--o). Names amber (red on a threat), yours teal. A plain line fades out at the end of its 30 s
    (ping-life, its delay set by app.js from when it came in). A new line arrives to catch the eye: it slides in from
    the left at full brightness before settling to its step, its icon flares and a light sweeps across it twice (--since: how long ago it came in, so a redraw
-   never replays it). A line that waits on you and hasn't been seen sweeps again every few seconds. */
+   never replays it). */
 .pings { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font: 12px/1.4 var(--sans); color: var(--text); text-shadow: 0 1px 2px #000; pointer-events: none; }
 .ping { opacity: var(--o, 1); transition: opacity 0.2s; }
 .ping:hover { opacity: 1; }
@@ -33,12 +33,15 @@
 .ping { position: relative; overflow-x: clip; animation: ping-arrive 3.5s ease-out var(--since, 0ms) both; }
 .ping::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: 0; width: 300%; pointer-events: none; opacity: 0; background-image: linear-gradient(100deg, transparent 35%, rgba(255, 228, 165, 0.6) 50%, transparent 65%); background-repeat: no-repeat; mix-blend-mode: screen; animation: ping-sweep 1.1s ease-in-out var(--since, 0ms) 2; }
 .ping.threat::after { background-image: linear-gradient(100deg, transparent 35%, rgba(255, 120, 90, 0.6) 50%, transparent 65%); }
-.ping.stays.unseen::after { animation: ping-sweep 1.1s ease-in-out var(--since, 0ms) 2, ping-nag 4s ease-in-out 2.2s infinite; }
+/* The *On news*: a page sweeps twice as it lands and once more for each new fact (an invasion halfway: app.js), then
+   holds still; a red dot before an unseen threat until you look. */
+.pings .ping { padding-left: 10px; }
+.ping.threat.unseen::before { content: ''; position: absolute; left: 1px; top: 6px; width: 5px; height: 5px; border-radius: 50%; background: var(--hot); }
+.pi-left { font: 600 11px var(--mono); color: var(--hot); margin-left: 4px; }
 .ping .pi-ico { animation: ping-flare 0.9s ease-out var(--since, 0ms) both; }
 @keyframes ping-arrive { 0% { opacity: 0; transform: translateX(-24px); } 10% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: var(--o, 1); } }
 @keyframes ping-flare { 0% { transform: scale(1.9); filter: drop-shadow(0 0 6px currentColor); } 60% { filter: drop-shadow(0 0 4px currentColor); } 100% { transform: none; filter: none; } }
 @keyframes ping-sweep { 0% { opacity: 1; transform: translateX(-66.667%); } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } } /* the band three lines wide, slid across */
-@keyframes ping-nag { 0% { opacity: 1; transform: translateX(-66.667%); } 28% { opacity: 1; transform: none; } 32%, 100% { opacity: 0; transform: none; } }
 .no-motion .ping, .no-motion .ping::after { animation: none; }
 @keyframes ping-life { 0% { opacity: 0; } 1.3% { opacity: 1; } 93% { opacity: 1; } 100% { opacity: 0; } }
 

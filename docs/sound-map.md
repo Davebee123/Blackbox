@@ -29,6 +29,12 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | A boss's fall | A Resolve on the winning break (your class's flourish over it), in the break's and the blackout clip's place | −12.5 |
 | A fight's opening read | B Sweep: a lock-on on each tell's chip, a tick on each other chip | lock-on about Opening's level |
 | An announced tell | C Carrier: a beat at IN 3, more to NOW, the race over its last 1.5 s, lands or lets go | a beat about 12 dB under Bash |
+| An invasion sets out, lands on HOME | Wire: one far beat; the knock (chips are silent) | −29; −19.5 |
+| A Tracker wakes, a hunter's or a rival's step, it loses you | B Carrier: by distance, a lone low beat far off, lub-dub close, a stuck slice in sight | −24; −34 far to −23 in sight; −30 |
+| A hunter pack's step | Carrier's lub three times, ragged | about a step's |
+| A rival takes the vault | Wire's knock, far off through the walls | −30 |
+| An Open vault's last three moves, its seal | a bulkhead's clunk, nearer each time; plates meeting, the carrier cut | −31 to −28; −23 |
+| A world event lands | A Ring: a squelch and two pips, across the room (the numbers station no longer plays) | −31 |
 | A floor change on the map | B Plumb | −25 (floor 2) to −30 (floor 8) |
 | A step into a room | C Line, the floor's material | −36 |
 | Enter | Latch | −31 |

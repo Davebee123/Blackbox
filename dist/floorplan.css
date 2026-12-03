@@ -168,7 +168,19 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 /* you: a soft glow and a pulsing outline */
 .fp-you-glow { fill: none; stroke: var(--you); stroke-width: 6; opacity: 0.25; pointer-events: none; }
 .fp-you-ring { fill: none; stroke: var(--you); stroke-width: 2; pointer-events: none; }
-.fp-near { fill: none; stroke: var(--hot); stroke-width: 2; opacity: 0.7; pointer-events: stroke; cursor: help; }
+.fp-near { fill: none; stroke: var(--hot); stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.55; pointer-events: stroke; cursor: help; }
+/* Each step the hunter takes out of sight, a rival or a pack takes: its red ring swells once, then holds still (app.js). */
+.fp-near.swell { transform-box: fill-box; transform-origin: center; animation: fp-near-step 0.8s ease-out; }
+:is(.fp-rv-ring, .fp-card-ring.pack).swell { transform-box: fill-box; transform-origin: center; animation: fp-ring-swell 0.8s ease-out; }
+@keyframes fp-ring-swell { 0% { transform: scale(1.14); opacity: 1; } 100% { transform: none; } }
+.no-motion :is(.fp-rv-ring, .fp-card-ring.pack).swell { animation: none; }
+@keyframes fp-near-step { 0% { opacity: 1; transform: scale(1.12); } 100% { opacity: 0.55; transform: none; } }
+.no-motion .fp-near.swell { animation: none; }
+/* How close it is: three red bars on the strip, lit as it nears (floorplan-view.mjs huntLit). */
+.fp-hbars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.fp-hbars i { width: 4px; background: var(--hot); opacity: 0.18; border-radius: 1px; transition: opacity 0.25s; }
+.fp-hbars i:nth-child(1) { height: 5px; } .fp-hbars i:nth-child(2) { height: 8px; } .fp-hbars i:nth-child(3) { height: 12px; }
+.fp-hbars i.on { opacity: 1; }
 /* what you can click: a room you can walk into, a room you've seen */
 .fp-room.reach, .fp-room[data-fp-sel] { cursor: pointer; }
 .fp-room.reach:hover .fp-body, .fp-room[data-fp-sel]:hover .fp-body, .fp-room:focus-visible .fp-body { filter: brightness(1.45); }
@@ -241,7 +253,7 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .fp-svg .flow { display: inline; } /* the flowing dashes (flowfx.mjs) draw the live links and the routes */
   .fp-link.live, .fp-route { stroke: none; } /* the route's path keeps its arrowhead */
-  .fp-you-ring, .fp-near { animation: fp-ring 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  .fp-you-ring { animation: fp-ring 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
   .fp-live { animation: fp-blink 1.6s ease-in-out infinite; }
   .fp-bits text { animation: fp-bit var(--t, 2.6s) linear infinite; animation-delay: var(--d, 0s); }
 }
@@ -264,7 +276,7 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-pkt-jit { animation: fp-jit 0.24s steps(1, end) infinite; } /* a hop's packet jitters off the curve */
 @keyframes fp-jit { 0% { transform: translate(1px, 1px); } 17% { transform: translate(-2px, -2px); } 33% { transform: translate(1.5px, 1.5px); } 50% { transform: translate(-1px, -1px); } 67% { transform: translate(2px, 2px); } 83% { transform: translate(-1.5px, -1.5px); } }
 /* Ambient motion off (.no-ambient on any container): the map holds still */
-.no-ambient .fp-bits text, .no-ambient .fp-you-ring, .no-ambient .fp-near, .no-ambient .fp-live, .no-ambient .fp-pkt-jit { animation: none; }
+.no-ambient .fp-bits text, .no-ambient .fp-you-ring, .no-ambient .fp-live, .no-ambient .fp-pkt-jit { animation: none; }
 
 /* ---- the pop-up: the room you're in, a room you clicked, home ---- */
 .fp-map .fp-pop { z-index: 5; width: 320px; }
@@ -755,6 +767,19 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-pk-route { fill: none; stroke: var(--hot); stroke-width: 3; stroke-dasharray: 8 6; opacity: 0.85; pointer-events: none; }
 .fp-cardstat.surge .lbl, .fp-cardstat.surge b { color: var(--daemon); }
 .fp-cardstat.pack .lbl, .fp-cardstat.pack b { color: var(--hot); }
+.fp-cardstat.pack .fp-ic { color: var(--hot); }
+/* An Open vault (the *Shutters*): hatched red doors closing over the vault from its sides, an eighth a move; they meet
+   and the vault locks (runcards.mjs). */
+.fp-shut { pointer-events: none; }
+.fp-shut .door { fill: url(#fp-hatch-hot); transform-box: fill-box; transform: scaleX(var(--k)); animation: fp-shut 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fp-shut .door.l { transform-origin: left center; } .fp-shut .door.r { transform-origin: right center; }
+@keyframes fp-shut { from { transform: scaleX(var(--k0)); } }
+.fp-shut .edge { stroke: var(--hot); stroke-width: 2.5; animation: fp-shut-l 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.fp-shut .edge.l { transform: translateX(calc(var(--e) * var(--k))); } .fp-shut .edge.r { transform: translateX(calc(var(--e) * var(--k) * -1)); animation-name: fp-shut-r; }
+@keyframes fp-shut-l { from { transform: translateX(calc(var(--e) * var(--k0))); } }
+@keyframes fp-shut-r { from { transform: translateX(calc(var(--e) * var(--k0) * -1)); } }
+.fp-shut.sealed :is(.door, .edge) { animation: none; }
+.no-motion .fp-shut :is(.door, .edge) { animation: none; }
 .fp-cardbar { display: inline-block; width: 56px; height: 7px; margin: 0 6px; vertical-align: middle; border: 1px solid var(--daemon); background: linear-gradient(90deg, var(--daemon) calc(var(--f, 0) * 100%), transparent 0); }
 #tray .ability.flee { border-color: var(--hot); }
 #tray .ability.flee .ico { background: var(--hot); }

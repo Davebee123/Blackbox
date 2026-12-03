@@ -117,6 +117,34 @@ test('pack: starts three rooms off or more, walks toward you, never into the ent
   assert.equal(c.state, 'won');
 });
 
+test('open vault: the vault stands open with no key and twice its files for 8 moves, then locks as usual', () => {
+  const s = onServer({ seed: 7 }), R = s.rooms, g = R.graph, v = g.vaults[0], c = RC.dealCard(s, 'vault', 5);
+  assert.equal(c.room, v); assert.equal(c.left, RC.RUNCARD.vault.moves);
+  assert.ok(R.seen[v], 'the vault shows through the fog');
+  assert.match(roomsMarkup(s), /Open vault<\/span><b>8</);
+  assert.match(roomsMarkup(s), /fp-shut/);
+  walkTo(s, v);
+  assert.equal(R.at, v); assert.equal(c.state, 'on', 'reached with moves to spare');
+  {
+    const items = R.pack.length;
+    FP.act(s, 'open');
+    assert.ok(FP.opened(s, g.rooms[v]), 'opened without its key');
+    assert.equal(c.state, 'won');
+    assert.equal(R.pack.length - items, RC.RUNCARD.vault.files, 'twice its files');
+  }
+  // Ignored: 8 moves and it locks as usual; nothing is lost.
+  const t = onServer({ seed: 7 }), d = RC.dealCard(t, 'vault', 5);
+  for (let i = 0; i < 8; i++) FP.wait(t);
+  assert.equal(d.left, 0); assert.ok(d.sealed); assert.equal(d.state, 'gone');
+  assert.ok(!RC.openVaultAt(t, d.room));
+  t.rooms.at = FP.neighbours(t.rooms.graph, d.room)[0]; FP.go(t, d.room);
+  FP.act(t, 'open');
+  assert.ok(!FP.opened(t, t.rooms.graph.rooms[d.room]), 'locked again: its key is with the elite');
+  // Never on a vault that's already open.
+  const u = onServer({ seed: 7 }); u.rooms.opened[u.rooms.graph.vaults[0]] = 1;
+  assert.equal(RC.dealCard(u, 'vault', 5), null);
+});
+
 test('leaving ends a live card: missed, or taken for a surge you fought in', () => {
   const s = onServer(), c = RC.dealCard(s, 'pack', 2);
   FP.jackOut(s);

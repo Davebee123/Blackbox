@@ -74,7 +74,7 @@ import { PROGRAMS, SOCKET, buildProgram, uninstallProgram, programCost, buildBlo
 import { PUZZLES, PUZZLE_KINDS, isPuzzle, cipherOf, cgOpen, newPuzzle, puzzleMove, puzzleScore, puzzleStarted, cellOf, boardLines, moveLine } from './puzzles.mjs';
 import { spawnRival, rivalOf, rivalAt, rivalMove, rivalMeet, rivalLeave, rivalFight, rivalArm, rivalWon, rivalLost, rivalLine } from './rivals.mjs';
 import { meetingOf, pulledOut, know, runnerOf } from './runners.mjs';
-import { dealCard, cardLeave, surgeAt, surgeScreen, surgeFight, surgeWon, escortMove, escortArm, escortAfter, packAt, packMove, packFight, packWon } from './runcards.mjs';
+import { dealCard, cardLeave, surgeAt, surgeScreen, surgeFight, surgeWon, escortMove, escortArm, escortAfter, packAt, packMove, packFight, packWon, openVaultAt, vaultTaken, vaultMove } from './runcards.mjs';
 
 // ---------- tuning ----------
 export const ROOMS = {
@@ -1144,7 +1144,7 @@ function step(s, room, opts) {
   R.inSince = nowOf();
   if (R.world && s.run) { s.run.cwd = room.path; for (const c of Object.values(s.run.crew || {})) if (c.link === 'you') c.cwd = room.path; } // the run (and your crew) where you are
   R.visit.walked[room.id] = true;
-  R.visit.moves++; R.stats.moves++;
+  R.visit.moves++; R.stats.moves++; vaultMove(s); // an Open vault counts your moves (runcards.mjs)
   say(s, `→ ${room.path}${cost ? ` (−${cost} Integrity)` : ''}`, 'rooms-cmd');
   look(s);
   const h = hunterOf(s);
@@ -1165,7 +1165,7 @@ export function wait(s, opts = {}) {
   const R = s.rooms, first = s.serial;
   settle(s);
   if (!R?.at || active(s) || (R.screen && !R.screen.slipped)) { deny(s, R?.screen ? 'Finish what is in front of you first.' : 'Nothing to wait for.'); return out(s, first); }
-  R.visit.moves++; R.stats.moves++;
+  R.visit.moves++; R.stats.moves++; vaultMove(s);
   say(s, 'wait', 'rooms-cmd');
   if (hunterMove(s)) meet(s, hereOf(s), opts);
   else if (rivalMove(s)) rivalMeet(s, hereOf(s), opts);
@@ -1366,7 +1366,7 @@ function takePurse(s, room) {
 function openVault(s, room, force) {
   const R = s.rooms;
   if (opened(s, room)) return deny(s, 'The vault is already open.');
-  const has = R.visit.keys.indexOf(room.id), may = R.world ? ask('canOpen', s, room) : undefined;
+  const has = R.visit.keys.indexOf(room.id), may = openVaultAt(s, room.id) ? true : R.world ? ask('canOpen', s, room) : undefined; // an Open vault needs no key (runcards.mjs)
   if (may === false) return deny(s, room.locked || 'It won\'t open yet.');
   if (!force && has < 0 && !may) return deny(s, `No key. It's in ${roomList(s).find((x) => x.key === room.id)?.path || 'an elite'}, or force the door for ${Math.round(R.max * ROOMS.force)} Integrity.`);
   const packed = () => (R.world ? s.run?.pack?.length : R.pack.length) || 0, was = packed();
@@ -1377,9 +1377,11 @@ function openVault(s, room, force) {
   ev.fx = { kind: 'vault', room: room.id }; // the Dial on the map (roomfx.mjs), its files counted below
   R.opened[room.id] = nowOf();
   if (R.world) openUp(s, 'rivals'); // your first vault: rivals from now on (progression.mjs)
-  const v = room.loot || { kind: 'gear', rarity: 'tuned' };
+  const v = room.loot || { kind: 'gear', rarity: 'tuned' }, twice = vaultTaken(s, room);
+  R.visit.fileMult = twice;
   if (R.world && ask('vault', s, room)) { /* the server's own vault: its files go in the pack (netrooms.mjs) */ }
-  else { const it = addItem(s, rollItem(rnd(R, 5), { level: R.level, rarity: v.rarity, cls: classOf(s) }), 'Vault: '); if (it) { if (R.world) ask('packItem', s, it); else R.pack.push(it.id); say(s, `${itemLabel(it)} goes in your pack.`, 'rooms-good'); } }
+  else for (let i = 0; i < twice; i++) { const it = addItem(s, rollItem(rnd(R, 5 + i * 11), { level: R.level, rarity: v.rarity, cls: classOf(s) }), 'Vault: '); if (it) { if (R.world) ask('packItem', s, it); else R.pack.push(it.id); say(s, `${itemLabel(it)} goes in your pack.`, 'rooms-good'); } }
+  delete R.visit.fileMult;
   ev.fx.n = packed() - was;
   clear(s, room);
   if (room.id === R.graph.vaults[0] && coreOpen(s)) say(s, 'The Core unseals.', 'rooms-bad'); // not a rack's: it stays sealed (sites.mjs)

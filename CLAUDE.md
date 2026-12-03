@@ -293,6 +293,15 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - the cold open's frame: *Lights down* (the room goes dark over the bezel before it, and comes back up before the login);
   - First light: the *Badge* (Start in the class's own rhythm over a boom; the class's square flies into the top bar and
     becomes the Level chip, then the map comes up, SPRAWL-00 rings, then wick);
+  - the threat outside fights (build 7; cues.mjs THREAT_OUT): an invasion the *Wire* (a red road drawn from its server
+    to HOME, the invader riding it with its time left, a red notch on HOME's halo; one far beat as it sets out, one
+    knock as it lands, then silence, each chip a red bite off HOME's bar); the hunter *Carrier* (its waking, each step by
+    distance, losing you; three red bars on the strip lit as it nears; the fog's edge a dashed ring swelling once a
+    step); a rival's race and a hunter pack's way the *Widen* (the Fit takes them in, eased once; Carrier steps, the
+    pack's three ragged lubs, a far knock as a rival takes the vault); a world event the *Ring* (two amber rings once,
+    the antenna amber and still; a squelch and two pips); an unseen page *On news* (one sweep a new fact, the time left
+    in place, a red dot until seen; nothing on a clock); the Open vault run card the *Shutters* (hatched red doors closing
+    an eighth a move; a bulkhead's clunk in the last three, then the seal);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

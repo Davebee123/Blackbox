@@ -995,7 +995,10 @@ when you walk into a room next to it (a discovered one wears **WAKES**); it foll
 walks home. Either moves a room for every two of your moves (a Lab's awake Tracker every move), only when you walk or
 wait. It shows its next room with a red dashed arrow and never enters the entry or the rest room. You see it in your
 room, next to you (an Infiltrator two off) or in a discovered room; within two rooms but out of sight, the room at the
-fog's edge pulses red. Meet it and you fight it (two levels over the server); beat it and it is down
+fog's edge wears a dashed red ring that swells once with each step it takes. Three red bars on the strip light as it
+nears (one far off, two at two rooms, three next door). You hear it (the *Carrier*): its waking, each step by how far
+it is (a lone low beat far off, lub-dub close, a stuck slice in sight) and losing you. A rival's steps and a hunter
+pack's (three bodies) are heard the same way, a rival taking the vault as a far knock. Meet it and you fight it (two levels over the server); beat it and it is down
 for the visit. An Infiltrator can `slip` past it (one of their two slips).
 
 ### Rivals (rivals.mjs)
@@ -2687,7 +2690,8 @@ on your floor at your level + 2 or under (the floor's lowest when none is), at t
 wall takes that lowest level. Off your floor's list, any traced server. Lairs keep their slot's level.
 
 Your network's two favoured cards come up 2.5 times as often, and couriers', bounties' and outbreaks' families follow
-its lean. A server with an event wears an antenna on the map, and its card shows the event as a small panel: a strip
+its lean. A server with an event wears an amber antenna on the map, drawn in once as it lands while the server throws
+two amber rings, with a squelch and two pips (the *Ring*); and its card shows the event as a small panel: a strip
 with its icon, name and a ring of time left, then its picture with the action built in (the card's sentence is the
 strip's tooltip). An event you're fighting waits for you; losing leaves it up. `developer event [courier|bounty|choir|
 outbreak|leak|darknet|feud|hunt|spotter|call]`. The Market shock is retired (the ticker took its place): an old save's
@@ -2726,13 +2730,15 @@ nothing. `developer blip [cache|flicker|rumour|sighting]`.
 When you connect to a traced server (not SPRAWL-00, a rogue server, a lair, the farm or a temporary server), the director
 deals a **run card** into the run one time in four, from level 3 (a new character: from the first such run), never the same kind twice running and never beside a
 rival, on dice of its own (docs/director.md 4, `runcards.mjs`). Its rooms show through the fog; the strip shows how it's
-going. Jack out and it ends; missing one costs nothing. `developer runcard [surge|escort|pack]`.
+going. Jack out and it ends; missing one costs nothing. A rival's race and a hunter pack's way count as found for the
+map's Fit, so the view eases out once to hold them (the *Widen*). `developer runcard [surge|escort|pack|vault]`.
 
 | Card | On the map | What it is | What you get |
 |---|---|---|---|
 | **Surge room** | a fight room ringed violet, SURGE, a bar | Walk in and waves of the room's family hold it, one fight after another. After 3 kills a guardian (an elite) holds it; beat it and the surge ends. Step back between fights | Each wave: its kill's pay and (40 + 12L) / 3 credits' worth of components; the guardian an elite's |
 | **Escort** | a courier at the entry, a violet dotted route, DROP on the farthest room | It walks a room each time you move or wait, never into a room something holds. In a fight in its room or the one it waits to walk into, it's a Backup (*Objectives*) with Integrity 60% of your max Integrity, carried fight to fight. At 0 it's lost | At the drop: a Custom protocol |
 | **Hunter pack** | a room ringed red, PACK ×3, a red dashed way to you | An elite of the server's family and 2 runners, starting 3 rooms or more from you (somewhere it can reach you), a room toward you for each of your moves; never into the Core, the entry or a rest room. On you, the fight starts | An elite's kill |
+| **Open vault** | the vault through the fog, two hatched red doors closing over it an eighth a move; OPEN VAULT 8 on the strip | Only on a server whose vault is shut. The vault opens with no key for 8 of your moves (walking or waiting), then locks as usual | Twice its files: its credits and code doubled, and a second roll of each kit |
 
 The history (below) lists each, ending *won*, *taken* (a surge you fought in, left), *gone* (the courier lost) or *missed*.
 
@@ -2883,7 +2889,11 @@ it is and what it pays (`invasions` in the terminal).
   one half. A virus of that server's family **at its level** (Volatile and an Amplifier +2, a Lockdown −2) and floor
   grade, maybe a strain, maybe mutated (from level 4). The very first is a plain raider.
 - **Travel:** 2 minutes from a floor-1 server, a minute more a floor down, times its kind's; half that from Backbone.
-- **At HOME** it chips 1% of your max Integrity a minute (a run's own bar while you're out), never below 1. Left alone 15 minutes it leaves, its bounty
+- **On the map** (the *Wire*): its road draws itself red from its server to HOME as it sets out, with one far beat; it
+  rides the road with its time left over it, toward a red notch on HOME's halo. It docks with one knock, HOME flashing
+  red once; then silence.
+- **At HOME** it chips 1% of your max Integrity a minute (a run's own bar while you're out), never below 1, each chip a
+  red bite off HOME's bar on the map. Left alone 15 minutes it leaves, its bounty
   unpaid, your streak ended, and the next one is scheduled. The card's At HOME bar drains toward that, and the
   map's threat rail counts it down (its bounty in the row's tooltip).
 - **Quirks:** a raider, pack or champion carries its server's quirk three times in ten: from a **Hoard** it's Armored
@@ -3228,14 +3238,15 @@ A page stays while it's true, an hour at most; the same news again replaces the 
   the older fading in steps; names amber, red on a threat, yours teal. In the map's left column under Contracts; on a
   server's rooms map over its lower-left corner; on other pages above the prompt (in a fight, threats only). A plain line fades after 30 s; a threat, a contract to turn
   in, an unread letter and an invite stay until dealt with. Its tooltip: the name, the line, ▸ what a click does.
-  An unseen threat glows every 10 s until you hover it. **One click** does the page's thing (**Deliver**, **Read**, **Jack in**, **Show**…); mid-fight or on a run, anything that would start a
+  A threat sweeps once for each new fact (an invasion sets out, is halfway, lands; its time left on the line, changing
+  in place) and wears a red dot until you look; nothing nags on a clock. **One click** does the page's thing (**Deliver**, **Read**, **Jack in**, **Show**…); mid-fight or on a run, anything that would start a
   fight shows you where it is instead. A page that takes on a task (an offer, a world event's fight) shows its quest
   first, in the quest window's look, with **Take** (or **Intercept**, **Hunt**…) and **Cancel**.
   A page with a place on the map whose click does something else (an offer, a courier) has an **eye** after it: **Show on map**.
-- **On a phone, the lamp** (in the strip, with the count): dark with nothing to do, lit while pages wait, blinking while one is new, red for a threat; click it for
+- **On a phone, the lamp** (in the strip, with the count): dark with nothing to do, lit while pages wait, flashing once with each new fact, red for a threat; click it for
   **Comms** (the pages, then the news folded under **News**, then the director's **History**).
-- **Sound:** a new page chirps; a letter and a contract ready play News (a contract ready even mid-fight), an offer News
-  a step quieter; mid-fight nothing else but a breach. A breach also flashes the Integrity meter with BREACH.
+- **Sound:** a new page chirps (an invasion's are heard as its far beat and knock instead); a letter and a contract ready
+  play News (a contract ready even mid-fight), an offer News a step quieter. A breach marks the Integrity meter BREACH.
 
 ### Settings
 
