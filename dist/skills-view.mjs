@@ -83,7 +83,7 @@ function tile(p, x, sub, mineLine) {
   const badge = k ? `<span class="cls-k">${k}</span>` : '';
   const lv = !own && at > p.lvl ? `<span class="cls-at">${at}</span>` : '';
   const inner = `<span class="cls-fr"${own ? ` data-pick-class="${p.id}"` : ''}>${skIco(x)}${lv}${own ? FX : ''}</span>${badge}<b>${esc(skillName(x))}</b>`;
-  return own ? `<button type="button" class="cls-ab ${cls}" data-toolkit="${p.id}"${abilityTip(p, x, { at, own })}>${inner}</button>`
+  return own ? `<button type="button" class="cls-ab ${cls}" data-toolkit="${p.id}" data-mark="${p.id}:${x}"${abilityTip(p, x, { at, own })}>${inner}</button>`
     : `<span class="cls-ab ${cls}" tabindex="0"${abilityTip(p, x, { at, own })}>${inner}</span>`;
 }
 

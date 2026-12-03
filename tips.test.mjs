@@ -233,15 +233,15 @@ test('the sync window tip pauses the fight the first time a window shows; the le
   assert.equal(paceOf(level, 'map'), 'free', 'no wait for a calm screen');
 });
 
-test('the Protocols tab says what is new in your stash, teal, until you open it', async () => {
+test('the Protocols tab says what is new in your stash, an amber dot (the Dot), until you open it', async () => {
   const { sawTab } = await import('./dist/view.mjs');
   const s = fresh();
   sawTab(s, 'loadout');
   s.stash = [...(s.stash || []), { id: 'zz-new', name: 'New thing' }];
   const tabOf = (html) => html.match(/<button[^>]*data-ltab="protocols"[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
-  assert.match(tabOf(loadoutMarkup(s, 'breaker')), /class="ltab-new"[\s\S]*<span class="ltab-n" title="1 new.">1<\/span>/);
+  assert.match(tabOf(loadoutMarkup(s, 'breaker')), /class="ltab-new"[\s\S]*<i class="mk-dot" title="1 new."><\/i>/);
   sawTab(s, 'loadout');
-  assert.doesNotMatch(tabOf(loadoutMarkup(s, 'breaker')), /ltab-new|ltab-n/);
+  assert.doesNotMatch(tabOf(loadoutMarkup(s, 'breaker')), /ltab-new|mk-dot/);
 });
 
 test('a fresh save\'s rooms tour starts at its first step, and no runner waits in SPRAWL-00\'s first ring meanwhile', async () => {

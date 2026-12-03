@@ -30,3 +30,42 @@
 @media (max-width: 640px) { .plates { width: calc((100vw - 32px) / var(--ui, 1)); } }
 .pay-fly.lot .rw { white-space: nowrap; }
 .pay-ring { position: fixed; z-index: 59; border: 1px solid var(--amber); border-radius: 3px; pointer-events: none; opacity: 0; }
+/* One mark for what's new (the *Dot*, app.js markFresh): a 7px amber dot with a dark ring, on the tab, the page's own
+   tab and each new thing (a tile's corner, a row's gutter); it shrinks into its thing when you point at it. */
+.mk-dot { display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px rgba(9, 6, 3, .9); vertical-align: 2px; }
+.has-new, .is-new, .was-new { position: relative; }
+.has-new::after, .is-new::after, .was-new::after { content: ''; position: absolute; z-index: 2; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 2px rgba(9, 6, 3, .9); pointer-events: none; }
+.has-new::after { top: 4px; right: 5px; }
+.ph-tab.has-new::after { top: 8px; right: calc(50% - 16px); }
+.ph-row.has-new::after { top: calc(50% - 3.5px); right: 22px; }
+.is-new::after { top: 5px; right: 6px; animation: mk-in .3s cubic-bezier(.2, .9, .3, 1.2) both; }
+.cx-row.is-new::after, .cx-row.was-new::after, [data-dmn-sel].is-new::after, [data-dmn-sel].was-new::after { top: calc(50% - 3.5px); right: auto; left: -11px; }
+.was-new::after { animation: mk-out .22s ease-in both; }
+@keyframes mk-in { from { opacity: 0; transform: scale(2.2); } }
+@keyframes mk-out { to { opacity: 0; transform: scale(0); } }
+.no-motion :is(.is-new, .was-new)::after { animation: none; } .no-motion .was-new::after { opacity: 0; }
+/* A receipt stamped (the *Then the part*): the ink in the faction's colour, over the receipt's block */
+.rc-block { position: relative; }
+.rc-ink { position: absolute; right: 18px; top: calc(50% - 22px); display: grid; justify-items: center; gap: 1px; padding: 3px 12px 4px; color: var(--fc); border: 2px solid var(--fc); outline: 1px solid color-mix(in srgb, var(--fc) 45%, transparent); outline-offset: 2px; border-radius: 3px; background: color-mix(in srgb, var(--fc) 8%, transparent); pointer-events: none; opacity: 0; }
+.rc-ink b { font: 700 20px/1.1 var(--mono); letter-spacing: 4px; }
+.rc-ink small { font: 500 9px var(--mono); letter-spacing: 1px; opacity: .8; }
+.stamped .rc-stamp, .stamped .rc-later { pointer-events: none; }
+/* The first win (the *On the card*): the contract the kill counts toward, its bar filling in amber; Continue held */
+.sp-row.k-contract .sp-ico { color: var(--amber-soft); }
+.sp-row.k-contract .sp-bar.lead .sp-now { background: var(--amber); box-shadow: none; }
+.sp-go.held { pointer-events: none; }
+/* Handling gear (app.js gearFx): ghosts of the page as it was, the unique's gold Rule and sweep, its gains rising, the
+   set's read (set green), the Melt's bits and its +N. Transform and opacity only, each once. */
+.gfx-ghost { position: fixed; z-index: 45; margin: 0; pointer-events: none; list-style: none; }
+.gfx { position: fixed; z-index: 46; pointer-events: none; }
+.gfx-rule { background: var(--r-zeroday); transform-origin: 50% 0; }
+.gfx-sweepbox { overflow: hidden; } .gfx-sweepbox i { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--r-zeroday) 40%, transparent) 50%, transparent 75%); transform: translateX(-100%); }
+.gfx-sweepbox.set i { background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--r-set) 40%, transparent) 50%, transparent 75%); }
+.gfx-chips { position: fixed; z-index: 47; display: flex; gap: 5px; pointer-events: none; white-space: nowrap; }
+.gfx-chip { padding: 1px 6px; font: 600 11px var(--mono); border: 1px solid var(--line); border-radius: 3px; background: var(--inset); color: var(--you); }
+.gfx-chip.down { color: var(--hot); }
+.gfx-pop { display: inline-block; transform-origin: 0 50%; }
+.gfx-bit { position: fixed; z-index: 46; font: 600 11px var(--mono); color: var(--amber-soft); pointer-events: none; }
+.gfx-plus { position: fixed; z-index: 47; font: 600 11px var(--mono); color: var(--amber); pointer-events: none; }
+.set-chip { display: inline-block; margin-left: 6px; padding: 0 4px; font: 600 10px/16px var(--mono); font-style: normal; color: var(--r-set); border: 1px solid color-mix(in srgb, var(--r-set) 50%, transparent); border-radius: 2px; vertical-align: 1px; }
+.ptip-vs .set-up { color: var(--r-set); }

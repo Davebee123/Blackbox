@@ -49,3 +49,64 @@ test('the Plate: an achievement carries its points, its title and the house floo
   assert.ok(p.plate.chips.some((c) => c[0] === 'architecture' && c[1] === 'Loft'), 'the floor as a chip');
   assert.equal(payOf({}, { id: 3, type: 'house', floors: ['loft', 'cellar', 'shack'] }).line, 'Three floors open.', 'never an and-chain');
 });
+
+test('the Dot: what is new on a tab, one by one, until you point at it', async () => {
+  const { freshOn, seeOne, newOn } = await import('./dist/view.mjs');
+  const s = { daemonLv: { fuzzer: 1 }, stash: [] };
+  newOn(s, 'daemons'); // a save without marks starts seen
+  assert.deepEqual(freshOn(s, 'daemons'), []);
+  s.daemonLv.canary = 1; s.daemonLv.fuzzer = 2;
+  assert.deepEqual(freshOn(s, 'daemons').sort(), ['canary:1', 'fuzzer:2']);
+  seeOne(s, 'daemons', 'canary:1');
+  assert.deepEqual(freshOn(s, 'daemons'), ['fuzzer:2'], 'pointing at one clears it alone');
+  const css = (await import('node:fs')).readFileSync('dist/paid.css', 'utf8');
+  assert.match(css, /\.mk-dot \{[^}]*background: var\(--amber\)/, 'amber, never teal');
+});
+
+test('the receipt stamp, the vault unique and the first win are wired (app.js)', async () => {
+  const fs = await import('node:fs'), app = fs.readFileSync('dist/app.js', 'utf8'), fx = fs.readFileSync('dist/roomfx.mjs', 'utf8');
+  assert.match(app, /function stampFx\(btn\)[\s\S]*feel\.say\('ack', null, 240\)[\s\S]*feel\.say\('pack'\), 1800\)/, 'the ink with Ack; a full tally\'s part to Loadout with Pack');
+  assert.match(fx, /if \(uq\) fly\(mouth\(c\), '\.fp-packstat', CHIP, 'var\(--r-zeroday\)'/, 'a vault\'s unique flies last, alone, in gold');
+  assert.match(app, /showGain\('Pulled', '', \[uq, \.\.\.e\.gains\.filter\(\(r\) => r !== uq\)\], false\)/, 'and the card waits for Enter, the unique on top');
+  assert.match(app, /campaign\.pace\?\.kills === 1[\s\S]*kind: 'contract'/, 'the first win carries its contract');
+  assert.match(app, /performance\.now\(\) < spoilsHold\) return;/, 'and holds Enter till its beats are done');
+});
+
+test('a delivered contract opens its card with the Flight (no line comment swallows the case)', async () => {
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  const line = app.split('\n').find((l) => l.includes("case 'contract-done':"));
+  const code = line.slice(0, line.indexOf(' // '));
+  assert.match(code, /paid\.hold\(e\.credits\)[\s\S]*showGain\('Contract delivered'[\s\S]*break;/);
+  for (const k of ['supply', 'transfer-in', 'achievement', 'site', 'rooms-good', 'transfer-out']) {
+    const l = app.split('\n').find((x) => x.includes(`      case '${k}':`)), c = l.slice(0, l.indexOf(' // ') < 0 ? l.length : l.indexOf(' // '));
+    assert.match(c, /break;/, `${k} breaks before its comment`);
+  }
+});
+
+test('handling gear: the set Read (▲ n/4 and the bonus it turns on), the Seat chips, the voices and the wiring', async () => {
+  const { fresh, command } = await import('./dist/combat.mjs');
+  const { uniqueItem, seeded } = await import('./dist/gear.mjs');
+  const { setRead, seatChips, loadedItems } = await import('./dist/view.mjs');
+  const { SETS, piecesOf, bonusesOf } = await import('./dist/sets.mjs');
+  const { UNIQUES } = await import('./dist/combat.mjs');
+  const set = Object.values(SETS).find((x) => bonusesOf(x.id).some((b) => b.at === 2) && piecesOf(x.id).length >= 2 && piecesOf(x.id).every((p) => UNIQUES?.[p]));
+  assert.ok(set, 'a set with a 2-piece bonus');
+  const [a, b] = piecesOf(set.id).map((p, i) => ({ ...uniqueItem(UNIQUES[p], 50, seeded(1)), id: 'set-t' + i }));
+  const s = fresh(); s.tutorialCompleted = true; s.hackers = { [s.loadout.archetype]: { level: 50, xp: 0 } };
+  s.stash.push(a, b);
+  command(s, 'load ' + a.id);
+  assert.ok(loadedItems(s).some((x) => x.id === a.id), 'the first piece on');
+  const r = setRead(s, b);
+  assert.equal(r?.n, 2); assert.equal(r?.at, 2, 'loading the second turns on the (2) bonus');
+  assert.ok(Array.isArray(seatChips(s, b, null)));
+  const { CUES } = await import('./dist/cues.mjs');
+  for (const k of ['seat', 'seat-unique', 'set-click', 'melt']) assert.equal(typeof CUES[k], 'function', k);
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  assert.doesNotMatch(app, /showGain\('Deconstructed'/, 'a scrap opens no card (the Melt)');
+  assert.match(app, /feel\.say\(first \? 'seat-unique' : 'seat'/, 'the Rack, and Trailer\'s weight on a unique\'s first time on');
+});
+
+test('the Dot costs nothing in a fight and is memoized on the log and the page', async () => {
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  assert.match(app, /function markFresh\(\) \{\n  if \(module === 'combat'\) return;[\s\S]*if \(key === freshKey/);
+});

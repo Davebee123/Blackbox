@@ -215,8 +215,10 @@ Operator). An Operator runs at most 6 helpers at once.
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an
 empty line goes back. **Fast kills:** each class keeps your usual pace (cycles per 100 Integrity); from your sixth kill
-with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). Loadout carries a teal count of what's
-arrived since you last opened its tab (protocols on the Protocols tab), and that tab turns teal with **N new**.
+with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). What's new carries **one mark**, an amber
+dot (the *Dot*): on the top bar's tab (a phone's tab, or More), on the page's own tab and on each new thing (a skill's
+tile, a daemon's row, a Codex entry met or with a part newly decoded). Pointing at the thing clears it, and the tabs clear
+with the last one under them. New protocols clear when you open Protocols; the Rig's rewards when you open their tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
 it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
@@ -1050,6 +1052,10 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
   m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
+  alone, in gold; the Pulled card waits for Enter with it on top.
+- **The first win** of the game (the *On the card*): its spoils card carries the contract the kill counts toward, its
+  bar filling after the XP bar's, and holds Continue until it has.
 - **Drops by rarity** (the *Pillar*): the spoils card's best drop, yellow or better, lands last of its drops after a
   beat (0.38 s for a yellow, 0.56 s for a unique or a set piece), and a pillar of its colour rises behind its row and
   fades, short for a yellow and tall for a unique or a set piece. A set piece shows set green; a unique glows gold.
@@ -2018,7 +2024,8 @@ Targets from kills, at about 150 an hour (`LOOT.killsPerHour`): a blue about eve
   time, so a faster or slower player sees the same drops a kill.
 - A good drop shows as a notice; whites drop quietly. **Deconstruct** (`deconstruct <id>`, `scrap`): white 1–2
   components, blue 2–3 + 1 code, yellow 5 + 2 code + 1 Exploit, gold 10 + 4 code + 3 Exploits (an Indemnified one gives
-  no Exploits); +1 component per 10 item levels; the code is the family it dropped from. A card lists what you got.
+  no Exploits); +1 component per 10 item levels; the code is the family it dropped from. No card: the row comes apart into rising 1s and 0s and its components fly
+  into Materials with a +N (the *Melt*).
 
 ### Sets
 
@@ -2122,6 +2129,11 @@ five slot kinds, so a general set's 2-piece can go beside it.
 - **The tooltip** reads in WoW's grammar under the piece's effect: its green line (set green once on, grey until then),
   the set's name and count (*Kestrel Clearance (2/3)*), its pieces (??? until found) and each bonus as *(2) Set: …*;
   what the set is for stays off the card (the *For* column above).
+  **Loading a protocol** (the *Rack*): the old piece slides out, the new one slides in from the rig's side and clicks
+  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen).
+  A unique's first time on draws its gold Rule down the slot under a sweep. A set piece's stash row reads **▲ n/4** in
+  set green when loading it turns a bonus on, and its datasheet names the bonus (*▲ (2) Set: …*); loading it ticks each
+  worn piece's count up in turn and slides the bonus into Set bonuses (the *Count*).
   The Loadout lists **Set bonuses**. **Set green** (`--r-set`) sits beside the rarity colours; a piece shows in set green too (its name, card, tile and glyph), whatever its rarity, and its kind line and drop line name its set where a unique's say Zero-day (*Catchment · Exploit · Lv 37*).
 
 ### Earned pieces
@@ -2716,6 +2728,8 @@ first.
   card shows it, with what the money was for (*a month's rent*), and five stamps: File (Halcyon), Seal (Kestrel), Sell (GLASSJAW), Settle (LANTERN),
   Roll back (NULL CHOIR). A stamp pays +10 rep with its faction (the ripples too) and one receipt toward its piece; 3 make
   a part. No credits. **Later** keeps it in your files, to hand in at your commission's hub (`receipt <id> <faction>`).
+  A stamp's ink lands on the receipt in its faction's colour and its next pip fills before the card closes; a full
+  tally's part lifts off the stamp and flies to Loadout, its rep rising (the *Then the part*).
 
 ## Events (events.mjs)
 
