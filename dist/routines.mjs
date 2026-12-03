@@ -855,8 +855,12 @@ export function writeLines(s, body, lines) {
   R.lines = next;
   delete R.undo;
   if (R.confirmed !== false) R.confirmed = true;
+  bumpRev(R);
   return true;
 }
+// A routine's rev (the Program page's status line, round 25): 1 until its first saved change, then one more each.
+export const revOf = (R) => R?.rev || 1;
+export const bumpRev = (R) => { R.rev = revOf(R) + 1; };
 export function programCommand(s, text) {
   if (!unlocked(s)) return warn(s, LOCKED);
   const raw = text.trim().split(/\s+/);
@@ -873,7 +877,7 @@ export function programCommand(s, text) {
     return said == null ? { err: C.errs.find((e) => !e.lock)?.msg || 'That line can\'t run.' } : { said, lock: C.lock };
   };
   const after = (i) => { const C = scriptOf(s, body).lines[i]; return C?.state === 'lock' ? ` Locked: ${C.lock}.` : C?.state === 'ram' ? ' Out of RAM: it never runs.' : C?.state === 'dead' ? ` Never reached: line ${C.deadBy} plays every cycle.` : ''; };
-  const edited = () => { delete R.undo; if (R.confirmed !== false) R.confirmed = true; };
+  const edited = () => { delete R.undo; if (R.confirmed !== false) R.confirmed = true; bumpRev(R); };
   if (!verb) return emit(s, 'info', `${programName(s)} program: ${P.on ? 'on' : 'off'}. ${name}: ${ramUsed(s, body)}/${budget} RAM. ${L.length ? listed(L) : 'No lines: my moves play.'}`);
   if (verb === 'on' || verb === 'off') { P.on = verb === 'on'; return emit(s, 'info', `Program ${verb}.${P.on ? '' : ' The timer repeats your last hit again.'}`); }
   if (verb === 'jackout') {
@@ -925,7 +929,7 @@ export function programCommand(s, text) {
   if (verb === 'remove') { const i = n(args[0]); if (i < 0) return warn(s, `No line ${args[0] || ''}.`.replace(' .', '.')); L.splice(i, 1); edited(); return emit(s, 'info', `${name}: line ${i + 1} removed.`); }
   if (verb === 'clear' || (verb === 'preset' && args[0] === 'rotation')) {
     if (L.length && !presetNow(s, body)) R.undo = [...L];
-    L.length = 0;
+    L.length = 0; bumpRev(R);
     R.confirmed = true;
     return emit(s, 'info', `${name}: no lines, my moves play.`);
   }
@@ -933,7 +937,7 @@ export function programCommand(s, text) {
     const p = presetsFor(s, body).find((x) => x.id === args[0]);
     if (!p) return warn(s, `No preset ${args[0] || ''} for ${name}. Try: ${['rotation', ...presetsFor(s, body).map((x) => x.id)].join(', ')}.`);
     if (L.length && !presetNow(s, body)) R.undo = [...L]; // your own lines: program undo brings them back
-    L.splice(0, L.length, ...p.lines);
+    L.splice(0, L.length, ...p.lines); bumpRev(R);
     R.confirmed = true;
     return emit(s, 'info', `${name}: ${p.name}.${R.undo ? ' program undo brings your own back.' : ''}`);
   }
@@ -944,7 +948,7 @@ export function programCommand(s, text) {
   }
   if (verb === 'undo') {
     if (!R.undo) return warn(s, `Nothing to undo for ${name}.`);
-    L.splice(0, L.length, ...R.undo);
+    L.splice(0, L.length, ...R.undo); bumpRev(R);
     delete R.undo;
     R.confirmed = true;
     return emit(s, 'info', `${name}: your own lines are back.`);
@@ -1077,14 +1081,16 @@ export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
 // a copy of your save (benchCopy: nothing it gives or takes is kept; combat.mjs finish pays nothing for e.test, and
 // research.mjs researches nothing). Your routine plays every cycle; you can take any cycle yourself. Its cycles are kept
 // as a sample fight's are (testTrace), so the page can show its log when you come back.
-export function startTest(s, body, k = 0) {
+// lines: another routine to play in yours' place (a found one's Test it, routine-finds.mjs).
+export function startTest(s, body, k = 0, lines = null) {
   if (!benchable(body) || active(s)) return null;
   const level = hackerLevel(s), c = benchCopy(s), P = programsOf(c);
   P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
+  if (lines) Object.assign(routineOf(c, body), { lines: [...lines], confirmed: false });
   const mx = maxSignal(c);
   c.run = { loc: 'bench', cwd: '/', integrity: mx, max: mx, pack: [], visited: ['/'] };
   if (!benchFight(c, body, SAMPLE.seeds[k], level)) return null;
-  c.encounter.test = { body, k, cyc: [], parts: [] };
+  c.encounter.test = { body, k, cyc: [], parts: [], ...(lines ? { lines: [...lines] } : {}) };
   runCommand(c, 'engage');
   c.encounter.paused = false; // no wait for your first move
   testOpen(c);

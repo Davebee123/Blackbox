@@ -40,6 +40,7 @@ import { consortiumSockets } from './consortium.mjs';
 import { owned, rootOf, ROOT, ROOT_PERKS } from './root.mjs';
 import { earnEvent } from './earned.mjs';
 import { journalFor, findJournal } from './journals.mjs';
+import { routineFor, findRoutine } from './routine-finds.mjs';
 import { contractTakeover, contractBounty, contractRooms, contractMapped, contractConnect, contractInstall, contractStood, contractExfil, payloadFor, roomMarks, jobsOn } from './mail.mjs';
 import { arcChallenge, jobBossAt } from './arcs.mjs';
 import { TABLE, moveTable, clearOddsMult } from './table.mjs';
@@ -578,6 +579,9 @@ WORLD_hook('vault', (s, room) => {
   setDrop(s, { kind: 'vault', floor: loc.depth || 1 }, levelOf(loc), `${loc.name}'s vault`, { pack: true, path: `vault/#set-${s.serial}` }); // Cold Storage's and Deep Archive's pieces (sets.mjs)
   if (loc.member) { R.cleared[R.graph.core] ||= now(); }
   if (loc.site) siteVault(s, loc); // a rack's cage: its own, after the usual files (sites.mjs)
+  // A runner's routine (routine-finds.mjs): read at once, kept under yours on the Program page; never in the pack.
+  const taken = ((loc.state ||= {}).taken ||= {});
+  if (!taken['vault/#routine']) { const f = routineFor(s, loc); taken['vault/#routine'] = true; if (f) findRoutine(s, f.id, `${room.path || 'Vault'}, ${loc.name}`, now()); }
   return true;
 });
 WORLD_hook('pull', (s, room) => {

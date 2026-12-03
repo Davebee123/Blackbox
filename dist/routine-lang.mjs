@@ -370,7 +370,7 @@ export function condItems(s, V, tgt, { here = new Set(), all = false } = {}) {
       if (x.fits && !x.fits(p.spec)) continue;
       if (x.chip && !x.fact && !R.parseWhen(`${p.ref}:${x.chip}`)) continue;
       const label = `${who} ${fill(x.say, x.n)}`, ram = phraseRam(x), lock = researchAt(s, p.ref) < TIERS[x.tier] ? cap(TIER_SAY[x.tier](p.name)) : null;
-      add(label, x, { kind: far ? 'part' : who === 'it' ? `the ${p.name}` : 'in this fight', ram, icon: 'part', cls: who === 'it' ? 'k-me' : 'k-part', far, lock, doc: [label, `Condition · the ${p.name}`, x.does(`The ${p.name}`, x.n), ansOf(ram)] });
+      add(label, x, { kind: far ? 'part' : who === 'it' ? `the ${p.name}` : 'in this fight', ram, icon: 'part', cls: who === 'it' ? 'k-me' : 'k-part', far, lock, opens: `${p.ref}@${TIERS[x.tier]}`, doc: [label, `Condition · the ${p.name}`, x.does(`The ${p.name}`, x.n), ansOf(ram)] });
     }
   };
   if (tgt?.kind === 'part') partRows(tgt.p, 'it', 'k-me', false);

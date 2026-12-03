@@ -228,11 +228,12 @@ comment saying what it does.
 | `dist/skills-view.mjs` | Loadout → Skills and talents (the class page, where you choose your subclass) and the Toolkit (key T). |
 | `dist/routines.mjs` | Routines: a program per virus that plays your moves when you don't; its lines played each cycle, RAM, exceptions and their lapse, the rails (the forecast jack-out, the attention fights' wait), the sample fight, Test's practice fight, the sliced benchmark and cues. |
 | `dist/routine-lang.mjs` | A routine's sentences: the phrases, parsing, RAM, locks, dead lines, the did-you-mean, old handlers said as lines, and what the page suggests. |
-| `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program page (round 24's terminal: the editor, its suggestions and Find, the console), Test's card, and the program in a fight (who plays, the next move and the pips, YOURS). |
+| `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program page (round 24's terminal: the editor, its suggestions and Find with redacted and decoding phrases, the dry run, compile's read, the status line), Test's card, and the program in a fight (who plays, the next move and the pips, YOURS, its press on your key), Test's sim frame. |
 | `dist/levelup-view.mjs`, `dist/levelup-ui.mjs`, `dist/levelup.css` | The level-up: a firmware update under the top bar. |
 | `dist/codex.mjs`, `dist/codex-view.mjs`, `dist/codex.css` | The Codex: every virus you can meet, and what you know of it. |
 | `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger; a Hall of Fame's or head start's odds, `tierOdds`). |
 | `dist/journals.mjs`, `dist/journals-view.mjs`, `dist/content/journals.mjs` | Journals: the 51 entries, the vault's find and its save, the Ledger's Journals entry and the first find's card. |
+| `dist/routine-finds.mjs` | Routines you find: runners' routines in vaults (moth's `cryptjack.rt`), their find and save; the card and the file under yours are in `routines-view.mjs`. |
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). What the demo can pay (`inBuild`, `pieceInBuild`, `demoReach`). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
 | `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel; who's online and your friends. |
@@ -265,7 +266,7 @@ comment saying what it does.
 | `dist/style.css` | Tokens and every shared component (docs/ui.md). Each page has its own stylesheet beside its view. |
 | `dist/shell.mjs`, `dist/poweron.mjs` | The CRT shell, boot lines and status line; the power-up. Its grain (`settings.grain`, off by default on a phone) is style.css `#crt::after`. |
 | `dist/warm.mjs` | The loading screen's warm-ups (docs/performance-plan.md batch 6), run under the power-up's Trace: the samples (`sound.mjs` warmBank), the hall, noises and fight music's reverb (warmTextures), the chip effects' defs. |
-| `dist/screenfx.mjs`, `dist/screenfx.css` | Screen effects: light on the glass around the game, never on it. |
+| `dist/screenfx.mjs`, `dist/screenfx.css` | Screen effects: light on the glass around the game, never on it; the casing's lamps (`lampsOf`, PRG among them). |
 | `dist/graphics.mjs` | The Graphics settings: presets (Auto by device), the rows that cost looks, `settings.graphics` and its migration. |
 | `dist/bootfx.mjs`, `dist/bootfx.css` | A new fight: the screen boots into it, the virus first; leaving a won one, a channel cut; connecting to a server, the carrier; jacking out, the carrier backwards; a disconnect, your server rebooting on the map. |
 | `dist/worldfx.mjs` | The map between fights, moving: the floor lift's ride. |
@@ -289,7 +290,7 @@ comment saying what it does.
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
 | `dist/app.js` `snapOut` | Jacking out mid-fight: the *Snap* (`SNAP`), then the Jacked out card (`jackedOutCard`). |
 | `dist/app.js` `partTrail` | A part's bar, hit: the *Trail* (`trailOf`), its lost chunk draining into the bar's new end. |
-| `dist/keysfx.mjs` | The keys' answer in a fight: a press, the order's kick and its teal outline, a nope, the cooldown's drain and a key's pop back (`drainOf`), where the playhead runs in a Now cell (`bandAt`). |
+| `dist/keysfx.mjs` | The keys' answer in a fight: a press, the order's kick and its teal outline, the program's softer press with its line's tag (`GHOST`), a nope, the cooldown's drain and a key's pop back (`drainOf`), where the playhead runs in a Now cell (`bandAt`). |
 | `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion, sound and buzz (one vibration at a time, by rank: `buzzer`), its look put up in one batch a frame (a turn's render, the frame after). |
 | `dist/daemonfx.mjs` | Daemons in violet on the board: a face on each chip and number, a badge by your bar, a streak to what one hits. |
 | `dist/callouts.mjs` | A research tier on the row (the breaking part's name holds and its tag punches in), and a fight's opening read (the playhead's sweep). |

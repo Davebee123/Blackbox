@@ -168,6 +168,11 @@ test('a handler fires on what the board shows: the first that fits, top to botto
   assert.match(r.message, /^⟳ /, 'its move carries ⟳ in the log');
   assert.equal(r.auto, 'program');
   assert.match(logMarkup(s), /⟳ Overload pulse|⟳ overload pulse/i);
+  assert.equal(r.line, 1, 'its event names the line that pressed it (the key\'s Line tag, round 25)');
+  for (const p of livingParts(s)) if (p.attack) p.attack.due = 999;
+  R.routineOf(s, 'ransomware').lines = [];
+  const rot = mine(cycle(s))[0];
+  assert.equal(rot.auto, 'program'); assert.equal(rot.line, 0, 'my moves: line 0 (⟳ on the key)');
 });
 
 test('the program never takes the Sync Window: its move fires when the timer runs out, unsynced', () => {
@@ -996,4 +1001,95 @@ test('a tell chip\'s Rotation answers the tell (SIGINT on a cast included); the 
   hooks.runWon = won;
   assert.ok(answered > 0, 'the handler fired SIGINT on a tell');
   assert.equal(plain, 0, 'the rotation alone never does');
+});
+
+test('the Program page you can see (round 25): redacted words, a fresh phrase decodes once, the dry run, the status line and its rev', async () => {
+  const V = await import('./dist/routines-view.mjs');
+  const { gainResearch } = await import('./dist/research.mjs');
+  // Redacted: still static from a seed on the text, the part's name and the spaces kept.
+  const r = V.redact('the Encryptor is about to seal', ['Encryptor', 'Mutex']);
+  assert.equal(r, V.redact('the Encryptor is about to seal', ['Encryptor', 'Mutex']), 'the same every time');
+  assert.ok(r.startsWith('the Encryptor '), r);
+  assert.deepEqual([...r].map((c) => c === ' '), [...'the Encryptor is about to seal'].map((c) => c === ' '), 'spaces kept');
+  assert.ok([...r.slice(14)].every((c) => c === ' ' || V.STATIC.includes(c)), r);
+  const s = fight({ research: 4 });
+  const c = L.complete(s, 'ransomware', 'Overload the Encryptor when it ', 'Overload the Encryptor when it '.length);
+  const due = c.items.find((x) => x.label === 'it attacks this cycle'), seen = c.items.find((x) => !x.lock && x.opens);
+  assert.ok(due?.lock && due.opens === 'ransomware:encryptor@15', JSON.stringify(due));
+  const html = V.popHtml({ items: [due] }, { popIx: 0 }, { names: ['Encryptor'] });
+  assert.doesNotMatch(html.split('pg-lockp')[0], /about to attack/, 'its words are static, in the row and the note');
+  assert.match(html, /pg-lockp">[\s\S]*The Encryptor&#39;s rule is read/, 'what opens it stays readable');
+  // A tier crossed in a fight goes on the save's short list; the page decodes it once (a practice fight opens nothing).
+  const v = s.encounter.virus, p = v.parts.find((x) => x.id === 'encryptor');
+  s.research['ransomware:encryptor'] = 14; delete s.opened;
+  gainResearch(s, v, p, 'break');
+  assert.deepEqual(s.opened, ['ransomware:encryptor@15']);
+  assert.match(V.popHtml({ items: [{ ...due, lock: null }] }, { popIx: 0 }, { dec: { 'ransomware:encryptor@15': 0 } }), /pg-dec">.*--d:0ms.*<b>i<\/b>/, 'decoding: a letter at a time');
+  assert.doesNotMatch(V.popHtml({ items: [{ ...due, lock: null }] }, { popIx: 0 }), /pg-dec|pg-red/, 'then plain');
+  s.encounter.test = { body: 'ransomware' }; delete s.opened; s.research['ransomware:encryptor'] = 59;
+  gainResearch(s, v, p, 'break');
+  assert.equal(s.opened, undefined, 'a practice fight researches nothing');
+  assert.ok(seen, 'an open part phrase knows its tier');
+  // The rev: 1 until the routine's first saved change, one more each.
+  const t = fight();
+  const R0 = R.routineOf(t, 'ransomware');
+  assert.equal(R.revOf(R0), 1);
+  command(t, 'program ransomware add Overload the Encryptor when it is on the board');
+  assert.equal(R.revOf(R0), 2);
+  assert.equal(R.writeLines(t, 'ransomware', [...R0.lines]), false); assert.equal(R.revOf(R0), 2, 'no change, no rev');
+  R.writeLines(t, 'ransomware', [...R0.lines, 'Spike the Mutex when it is on the board']); assert.equal(R.revOf(R0), 3);
+  t.encounter = null;
+  const ui = { body: 'ransomware', lines: R0.lines, seed: 0, cur: 1, rev: 3, trRev: 2 };
+  const pg = programPage(t, { ...ui, tr: R.sampleFight(t, 'ransomware', 0) });
+  assert.match(pg, /<span class="pg-stl"><b>ransomware\.rt<\/b><span>rev 3<\/span><span>\d+\/\d+ RAM<\/span><span class="ok">saved<\/span><\/span>/);
+  assert.match(pg, /data-pg-dry title="Dry run: Replays build 1&#39;s sample fight down your lines: what each cycle read, and which line fired\."[^>]*>▸ Dry run<\/button><button[^>]*data-pg-test/, 'Dry run before Test');
+  assert.match(pg, /class="pg-rev" title="Build 1 ran on rev 2: your file has changed since\.">rev 2</);
+  // The dry run's words: the line and its move, my moves, or nothing.
+  const tr = R.sampleFight(t, 'ransomware', 0);
+  assert.equal(V.dryText(t, { line: 2, text: 'overload encryptor' }, tr), 'line 2 fires · Overload → Encryptor');
+  assert.match(V.dryText(t, { line: 0, text: 'spike mutex' }, tr), /^my moves · \w+ → Mutex$/);
+  assert.equal(V.dryText(t, { line: null, text: 'hold' }, tr), 'nothing fires');
+  assert.ok(tr.cyc.some((x) => Object.values(x.st).some((y) => y.st === 'fired')), 'each cycle says which lines held and which fired');
+});
+
+test('routines you find (round 25): moth\'s cryptjack.rt in a vault on The Sink, its card, then under yours with ‹ on each line that runs', async () => {
+  const F = await import('./dist/routine-finds.mjs');
+  const V = await import('./dist/routines-view.mjs');
+  const s = fight({ level: 15, research: 4 });
+  s.research['ransomware:cipherblock'] = 20; s.research['ransomware:encryptor'] = 60;
+  const f = F.FOUND_BY['moth-cryptjack'];
+  assert.equal(f.file, 'cryptjack.rt'); assert.equal(f.author, 'moth'); assert.equal(f.body, 'ransomware'); assert.equal(f.floor, 7);
+  const C = L.compile(s, f.body, f.lines);
+  assert.ok(C.lines.every((x) => x.kind === 'blank' || !x.errs.some((e) => !e.lock)), 'every line is valid in the language');
+  // Placed: the first unfound of its floor, in any vault there; found once.
+  assert.equal(F.routineFor(s, { depth: 6 }), null);
+  assert.equal(F.routineFor(s, { depth: 7 })?.id, f.id);
+  assert.equal(F.findRoutine(s, f.id, 'Vault 2, VANTA-SINK-36', 5), true);
+  assert.deepEqual(s.foundRt[f.id], { at: 5, where: 'Vault 2, VANTA-SINK-36' });
+  assert.equal(s.foundCard, f.id);
+  assert.equal(F.findRoutine(s, f.id, 'elsewhere'), false, 'once');
+  assert.equal(F.routineFor(s, { depth: 7 }), null);
+  // The card: the journal card's grammar, the file in the editor's colours, a line that can't run struck with what opens it.
+  const card = V.foundCardMarkup(s);
+  assert.match(card, /<p class="pz-kick">Found · routine<\/p><h1>cryptjack\.rt<\/h1><p class="jr-by"><span><i>moth<\/i> · Runner · LOWLIGHT<\/span><span>C\+28 · Vault 2, VANTA-SINK-36<\/span>/);
+  assert.match(card, /rf-fl locked"[^>]*title="Locked: [^"]+"/);
+  assert.match(card, /\d+\/\d+ RAM for you<\/span><span>Ransomware<\/span>/);
+  assert.match(card, /data-rf-done>Continue <kbd>Enter<\/kbd><\/button><button type="button" class="btn" data-rf-open>Programs ›<\/button>/);
+  // Under yours: a ribbon, ‹ on each line that runs (none on a comment or a locked line); × folds it, the menu brings it back.
+  s.encounter = null;
+  const pane = V.foundPaneHtml(s, 'ransomware'), runs = C.lines.filter((x) => x.kind !== 'blank' && x.state === 'ok').length;
+  assert.equal((pane.match(/data-rf-take=/g) || []).length, runs);
+  assert.match(pane, /<div class="rf-rib"><b>cryptjack\.rt<\/b><span><i>moth<\/i> · C\+28 · Vault 2, VANTA-SINK-36<\/span><span class="rf-rr">\d+\/\d+ RAM<\/span><button[^>]*data-rf-test="moth-cryptjack"[^>]*>Test it<\/button><button[^>]*data-rf-shut="moth-cryptjack"/);
+  assert.equal(V.foundPaneHtml(s, 'worm'), '', 'only under its own virus');
+  F.shut(s, f.id);
+  assert.equal(V.foundPaneHtml(s, 'ransomware'), '');
+  assert.match(page(s, 'ransomware', { menu: true }), /data-rf-unshut="moth-cryptjack"/);
+  F.shut(s, f.id, false);
+  assert.match(page(s, 'ransomware'), /class="pg-found"><section class="rf-pane"/);
+  // Test it plays her lines in the practice fight, on a copy: yours stay as they were.
+  const mine = [...R.routineOf(s, 'ransomware').lines];
+  const c = R.startTest(s, 'ransomware', 0, f.lines);
+  assert.deepEqual(R.routineOf(c, 'ransomware').lines, f.lines);
+  assert.deepEqual(c.encounter.test.lines, f.lines);
+  assert.deepEqual(R.routineOf(s, 'ransomware').lines, mine);
 });

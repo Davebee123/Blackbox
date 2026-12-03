@@ -159,6 +159,22 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     it's a chip's own number (*2+ fragments*).
 32. **A line fires as written** (the designer, December 3: "It should not protect you. That's why test mode exists"):
     Break ◆ first is cut. *My moves* strips ◆ on its own; the signature preset has its own breaker line.
+33. **The program you can see** (round 25): the PRG lamp *Calls you* (dim on, lit playing, a flick a cycle, amber while
+    a part is yours), its press the *Line tag* (its key down softer than yours, a dashed edge, the line on the corner),
+    Test the *Dashed* (sim panes, dashed frames, a SIM plate). *Typed* (the order typing into the prompt) and the grey
+    *Wire* virus were not picked. The Test fight's keys had dropped their icons: its Stop key made twelve, and the
+    sized-down tray now drops an icon at 71 px (its icon sits under the keycap), not 79.
+34. **Writing it like code** (round 25): redaction *Decodes* (unopened phrases as still static, a phrase just opened
+    decoding once; the save's `opened`, `ref@tier` keys a fight's research adds), the dry run *Lines light* (build 1's
+    sample fight replayed down the lines, 330 ms a cycle), the *Compile* (a teal read on the line, its cells click) and
+    the *Status line* (`<virus>.rt`, a routine's `rev`, RAM, saved; the result's rev). *Blocks*, the *Dot*, the *Tape*
+    and *Deploy* were not picked.
+35. **Routines you find** (round 25, *Under yours*): a runner's routine is a file in a vault, placed and kept the way a
+    journal is (docs/journals.md): the first vault taken on its floor holds the first unfound one (`routine-finds.mjs`,
+    `s.foundRt`, the card while `s.foundCard`). One ships: moth's *cryptjack.rt* for the Ransomware, on The Sink. Its
+    card, then her file under yours (‹ takes a line, Test it plays hers, × folds it away). *Card* (Copy all) and
+    *Read-only file* were not picked. Open for the designer: how many, from whom and where; whether they join the
+    Ledger beside the journals.
 
 ## Looked away, before and after (December 2026)
 

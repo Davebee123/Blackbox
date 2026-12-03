@@ -1684,6 +1684,19 @@ its own from 10; Loadout → **Program** edits it.
   Under the editor, **Research**: each part in the build with three pips (decoded, rule, mastered), its tooltip what each
   tier lets you say of it, a click its Codex card. An empty routine shows a dim example line built from the virus's
   parts (Tab writes it); presets open from the file's menu. The first visit, wick walks the page through.
+- **Writing it:** a phrase your research hasn't opened shows as still static, the part's name readable (its lock says
+  what opens it); one a fight just opened decodes, left to right, the first time the list shows it. When you stop
+  typing, the line you changed gets a teal read as it compiles and its RAM cells click in the head; hovering a line
+  outlines its cells. The status bar reads like an editor's (*ransomware.rt · rev 7 · 5/6 RAM · saved*); the rev goes
+  up with each saved change, and the build's result carries the rev it ran on. **▸ Dry run** (before Test) replays
+  build 1's sample fight down your lines, a cycle each third of a second: the lines whose condition held light dim, the
+  one that fires bright, the status bar naming the cycle and the move; any edit stops it.
+- **Routines you find** (`routine-finds.mjs`): a runner's own routine for a virus, a file in a vault on the floor it
+  names (one so far: moth's *cryptjack.rt*, the Ransomware, The Sink). Opening that floor's first vault reads it: a
+  document card (*Found · routine*, its author, date and place, the file with each line's RAM, a line you can't run struck
+  with what opens it, its RAM for you), **Continue** (Enter) or **Programs ›**. From then it sits under your routine on
+  that virus's Program page: **‹** on a line takes it into yours, **Test it** plays hers in a practice fight, **×** folds it
+  away (the file menu brings it back). No pack, no credits, no stats.
 - **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
@@ -1693,7 +1706,8 @@ its own from 10; Loadout → **Program** edits it.
   the build picked, on the real fight screen, your routine playing every cycle (type to take one yourself). It runs on
   a copy of your save: nothing it gives or takes is kept (XP, drops, research, Integrity, kills, achievements), and a
   loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, whose lines then
-  say what they did in it.
+  say what they did in it. It reads as a sim: the panes' titles say *proc/sim*, *sim* and
+  *var/log/sim*, their frames dashed, a SIM plate on the picture.
 - **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
   virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
   then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
@@ -1718,6 +1732,10 @@ its own from 10; Loadout → **Program** edits it.
   on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
   lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
   pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
+- **Its press:** when the timer runs out and it plays, its key goes down by itself, softer than yours, with a dashed teal
+  edge and the line that pressed it on the key's corner (⟳ for my moves).
+- **PRG** (the casing's seventh lamp): off while the program is off, dim teal while it's on and you play, lit while it
+  plays your fights, a flick each cycle it acts; amber and blinking fast while a part is yours to play.
 - **The Door:** a walk you click that stops before danger holds the stop: the room ringed red, a bar across its door, a
   card at the door naming what holds it, with Walk in and Jack out. It stays until you act.
 - **While you were away:** when the auto jack-out takes you out after fights your program played (since your last
