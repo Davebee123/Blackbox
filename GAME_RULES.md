@@ -2248,6 +2248,16 @@ You start with 0. About 300 credits an hour come in to level 10 and 500–900 an
 contracts): run caches a bit over half, contracts about a third, the Halcyon retainer the rest. No credits come from
 kills. `node econ.mjs` measures it.
 
+- **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
+  come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
+  calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
+  the components to Materials; the rest are chips: each faction moved in its colour, an achievement's title and
+  rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
+  a pay still to fly in is held off it, so it never jumps ahead. The Contract delivered card's credits row counts up
+  from +0 as its coins fly into the meter (the *Flight*). A pay's Log line wears its glyph (credits, the cage's crate,
+  the medal, the house), a short sentence and the Plate's chips. Selling on a market folds the ticket and the lot
+  drops into **In transfer**, in view (Ack).
+
 - **Health is the everyday sink.** Integrity rests back 20% of max a minute at home (half that while an invasion is
   contested or breaching), offline too. Or pay now: a full bar costs 8 + 1.5 × your level; less missing costs less. Click
   the meter's **+**, or `restore [n]` (`repair` and `top up` are the same). Short of credits, you get what they buy. On a run a Shop's
@@ -2692,8 +2702,8 @@ first.
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
   the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
-  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card, and a supply order's card,
-  show a row for every faction it moved, a crossed tier named. A tier up waits at the hub marked New (its tier tag, a
+  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
+  faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing
   with your rep, and its menu as tokens). Each choice opens a window beside it: **Market**, **Shop** (Shops), **Work**, **Commission**, **Receipts** (at your commission's hub, while you keep one), **Their

@@ -325,6 +325,11 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     an eighth a move; a bulkhead's clunk in the last three, then the seal);
   - drops by rarity: the *Pillar* (the best drop, yellow and up, lands last after a beat, and a pillar of its colour
     rises behind its row and fades: tall for a unique or a set piece; a set piece set green, a unique's glow gold);
+  - pay between fights: the *Plate* (round 1 and 6: a plate under the top bar for 5 s at a calm moment, the pay
+    counting in its square as its coins fly to the meter, the rest as chips: rep, a title, the house floor opened; a
+    supply order, a sale landing, a cage, an achievement); the credits meter the *Count up* (+N rising, the Log's pay
+    lines a glyph each, a short sentence and the Plate's chips); the contract payout the *Flight* (its credits row
+    counts up, the coins fly into the meter);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

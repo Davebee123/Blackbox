@@ -6,6 +6,7 @@ import * as V from './view.mjs';
 import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, wordAbility, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
+import { createPaid, payOf, payLine } from './paid.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
 import { glyphMotion } from './protocol-glyphs.mjs';
 import { glyph } from './glyphs.mjs';
@@ -740,6 +741,13 @@ const lu = createLevelUpUi({
   feel, keys: () => barKeys(campaign), motion: () => canMove(), queued: () => wakeTick(),
   fighting: () => active(campaign),
   calm: () => luCalm({ fighting: active(campaign), ended: !!ended || ending, spoils: !$('spoils').hidden, gainModal: gainOpen(), booting: !!shell.booting || introOn || !!tk || connecting() || !$('tip').hidden }),
+});
+// Pay between fights (paid.mjs): the *Plate* under the top bar at the level-up's calm moments, the credits meter's
+// *Count up*, and the contract card's *Flight*.
+const paid = createPaid({
+  meterEl: () => $('vault-value'), matEl: () => $('meter-stores'), motion: () => canMove(), go: (w) => { goTo(w); markDirty(); },
+  say: (n, d, ms = 0) => feel.say(n, d, ms),
+  calm: () => !lu.showing() && lu.pending() === 0 && luCalm({ fighting: active(campaign), ended: !!ended || ending, spoils: !$('spoils').hidden, gainModal: gainOpen(), booting: !!shell.booting || introOn || !!tk || connecting() || !$('tip').hidden }),
 });
 const pzFx = createPuzzleFx({ canMove: () => canMove(), sound: (sign, ms) => { feel.beat(ms); feel.add(sign, null); feel.beat(0); }, play: (arg) => { if (module === 'rooms' && campaign.rooms) roomsClick('play', arg); }, redraw: () => { feel.key('click'); markDirty(); } });
 // The immersive shell (CRT, boot, status line). `?shell=plain` or `shell plain` turns it off.
@@ -1790,6 +1798,7 @@ function showGain(kicker, name, rows, toast, lead = '', go = !toast) {
     if (!toast && !lost) rowVoice(el, node, 260 + i * 110, 'cycle');
     if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach((n) => decode(n)); }, 260 + i * 110);
   });
+  if (kicker === 'Contract delivered') { const r = rows.find((x) => x.kind === 'credits'); paid.cardFlight(el, Number(String(r?.qty || '').replace(/\D/g, '')) || 0); } // the *Flight* (paid.mjs)
   if (toast) gainTimer = setTimeout(() => { el.classList.add('out'); gainTimer = setTimeout(hideGain, 400); }, 2600);
 }
 // A reward outside a fight: the event's own line, plus whatever XP and Fresh came with it in the same batch.
@@ -2181,8 +2190,8 @@ function react(events) {
       case 'intrusion': feel.add('hurt', null); break;
       // Mail: contracts and the Halcyon retainer.
       // Mail, the board, contracts ready, the retainer and flags go to the pager (see pagerReact).
-      case 'contract-done': feel.add('coins', null); { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Contract delivered', e.name || '', reps.length ? [...(e.gains || []).filter((r) => r.kind !== 'rep'), ...reps] : e.gains || [], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // every faction it moved (the picked *Rows*); a tier up: New
-      case 'supply': feel.add('paid', null); { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Supply order filled', FACTIONS[e.faction]?.short || '', [{ label: `${e.n} ${e.name}`, qty: '', kind: 'found', text: `${e.n} ${e.name}` }, { label: 'Credits', qty: `+${e.credits}`, kind: 'credits', text: `${e.credits} credits` }, ...reps], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // the same card as a contract's
+      case 'contract-done': feel.add('coins', null); if (e.credits) paid.hold(e.credits); // the *Flight*: the card's credits fly in (showGain) { const reps = V.repRows(events.filter((x) => x.id > e.id)); showGain('Contract delivered', e.name || '', reps.length ? [...(e.gains || []).filter((r) => r.kind !== 'rep'), ...reps] : e.gains || [], false); if (reps.some((r) => r.repMove.cross && r.repMove.up)) feel.say('fresh', null, 900); break; } // every faction it moved (the picked *Rows*); a tier up: New
+      case 'supply': { const p = payOf(campaign, e, events); paid.plate(p.plate); break; } // the *Plate* (paid.mjs): the pay counts in its square, the coins fly to the meter, each faction it moved a chip
       // Threads (threads.mjs): found, a step on, a temporary server raised or dark, the end, the reward taken.
       case 'thread-talk': feel.add('news', null); break;
       case 'thread-start': feel.add('fresh', null); break;
@@ -2202,19 +2211,19 @@ function react(events) {
       case 'standing-down': feel.add('nope', null); break;
       case 'contract-taken': feel.add('ack', null); notice(e.message); break;
       // The rest of the sound map (docs/sound-map.md): what was silent, in its meaning's voice.
-      case 'achievement': if (e.gets?.length) setTimeout(() => deliverGets(e), 700); if (e.achievements?.length) { feel.add('achievement', null, null, { points: Math.max(...e.achievements.map((id) => achById(id)?.pts || 5)) }); if (e.titles?.length) { feel.beat(delay(e) + 1600); feel.add('news', null); } } break; // a title is news once its achievement has rung
+      case 'achievement': if (e.gets?.length) setTimeout(() => deliverGets(e), 700); { const p = payOf(campaign, e, events); if (p?.plate) paid.plate(p.plate); } break; // the *Plate* (paid.mjs): medal and points, the name, its title, rewards and the house floor it opened as chips; its Signal when it shows
       case 'journal': feel.add('news', null); break;
       case 'house': feel.add('fresh', null); break;
       case 'info': if (e.house && !/put away/.test(e.message)) feel.add('ack', null); else if (e.runner && 'fee' in e) feel.add('fresh', null); break; // a piece set down; a runner hired
       case 'daemon-set': feel.add('ack', null); break;
-      case 'transfer-out': feel.add('ack', null); break; // the order took; what it buys comes when it lands
+      case 'transfer-out': if (/^Sending /.test(e.message) && mkSent && Date.now() - mkSent.at < 2000) { const m = mkSent; mkSent = null; setMkOrder(null); setTimeout(() => paid.lot(m.from, [...document.querySelectorAll('.mk-xfers .mk-tr')].at(-1), m.html), 60); } else feel.add('ack', null); break; // the order took (a sale: the ticket folds and the lot drops into In transfer, paid.mjs lot); what it buys comes when it lands
       case 'back': { const rows = V.backRows(e, events.filter((x) => x.type === 'transfer-in')); if (rows.length) { showGain(`Back · ${awayText(e.away || 0)}`, '', rows, false); if (e.credits) feel.say('coins', null, 260 + 110); } break; } // back from away (the picked *Card*): Continue clears it
-      case 'transfer-in': feel.add(/ credits for /.test(e.message) ? 'paid' : 'pack', null); break; // a sale's credits land, or the goods
+      case 'transfer-in': { const p = payOf(campaign, e, events); if (p?.plate) paid.plate(p.plate); else feel.add('pack', null); break; } // a sale's credits land on the *Plate*, or the goods
       case 'retainer': feel.add('paid', null); break;
       case 'sold': feel.add('paid', null); break; // a protocol sold at a hub (store.mjs sellAt)
       case 'ticker': feel.add('news', null); break;
       case 'table-cancel': feel.add('hangup', null, null, { voice: 'cancel-round' }); break;
-      case 'site': if (e.phase === 'up') feel.add('news', null); else if (e.phase === 'won') { if (won) feel.beat(delay(e) + 1200); feel.add('pack', null); } break; // a site settles a beat after the win
+      case 'site': if (e.phase === 'up') feel.add('news', null); else if (e.phase === 'won') { const p = payOf(campaign, e, events); if (p?.plate) paid.plate(p.plate); else { if (won) feel.beat(delay(e) + 1200); feel.add('pack', null); } } break; // a site settles a beat after the win; a cage's pay on the *Plate*
       case 'bought': feel.add('pack', null); rewardCard('Bought', e, events, true); break;
       case 'relay': { // a relay's ping (*Ping: Readout*): its readout beside each ? it reaches, on the map
         notice(e.message);
@@ -2835,6 +2844,9 @@ function pickHub(key) {
 // The market's order ticket: which ware, Sell or Buy, how many (the slider). Dragging updates the
 // ticket's numbers in place, and the page doesn't redraw under your pointer until you let go.
 let mkOrder = null, mkDrag = false;
+// A sale's Sell press: where the lot leaves from and what it looks like (the 'transfer-out' event flies it).
+let mkSent = null;
+document.addEventListener('click', (e) => { const b = e.target.closest?.('.mk-go'); if (!b || mkOrder?.side !== 'sell') return; const r = b.getBoundingClientRect(); mkSent = { at: Date.now(), from: [r.left + r.width / 2, r.top + r.height / 2], html: `<span class="rw">${glyph(V.GLYPH_OF_GOOD[mkOrder.w] || 'crate')}<b>×${mkOrder.n}</b></span>` }; }, true);
 function setMkOrder(o) { mkOrder = o; V.setOrder(o); markDirty(); }
 function ticketLive() {
   if (!mkOrder) return;
@@ -3096,7 +3108,7 @@ function renderMeters() {
     meterBuy($('meter-integrity'), 'restore', run ? 0 : topUpCost(campaign),
       `Integrity ${hp}/${max}\nYour health. It regenerates slowly at home${resting ? ` (${f < toConnect ? `${Math.ceil(max * toConnect)} to connect` : 'full'} in ${eta.textContent})` : ''}.`);
   }
-  $('vault-value').textContent = srv.credits;
+  paid.sync(srv.credits); // the *Count up* (paid.mjs): up counts with +N rising; a pay still flying in is held off it
   $('meter-stores').setAttribute('aria-expanded', String(storesOpen));
   $('stores-panel').hidden = !storesOpen;
   if (storesOpen) put('stores-panel', V.storesMarkup(campaign));
@@ -4265,6 +4277,7 @@ function frame(now) {
   chipTick();
   scanner?.tick(Date.now());
   lu.tick();
+  paid.tick();
   phPops();
   feel.flush(rendered && module === 'combat');
   attackGo(); // the virus's strikes and sounds count from the same moment as its numbers
@@ -4736,8 +4749,12 @@ document.addEventListener('visibilitychange', () => {
 // tray on the top bar is a lamp and one icon per page; tap one to do its thing. A new page chirps (only a threat
 // mid-fight); news only goes on the list. The lamp opens Comms: the pages with their buttons, the news folded.
 let commsOpen = false;
+// The event a comms entry came from (logComms keeps no link): the same message.
+const comLine = (c, e) => c.text && e.message && (e.message === c.text || e.message.endsWith(c.text) || e.message.includes(c.text));
 function pagerReact(events) {
+  const seq0 = campaign.commsSeq || 0;
   const added = logComms(campaign, events).filter(PG.isPage).filter((c) => !(c.label === 'Invasion' && c.from === 'HOME')); // an invasion's pages are heard as the *Wire* (react)
+  for (const c of commsOf(campaign).filter((x) => x.id > seq0)) { const e = events.find((x) => comLine(c, x)); const d = e && payLine(payOf(campaign, e, events)); if (d) c.pay = d; } // the *Count up*'s Log lines (paid.mjs): a glyph each kind, a short sentence, the Plate's chips
   if (!added.length) { save(); return; }
   const alert = added.some((c) => c.alert);
   const fighting = active(campaign) && module === 'combat';

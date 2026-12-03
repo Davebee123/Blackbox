@@ -16,3 +16,36 @@ test('the Pillar: the best drop (yellow and up) lands last of the drops after it
   assert.match(html, /class="sp-row k-item r-custom best" style="--i:\d+;--hold:380ms;--ph:90px"><i class="pillar"><\/i><i class="wash"><\/i>/);
   assert.match(html, /class="sp-go"[^>]*--hold:380ms/, 'Continue waits for the beat');
 });
+
+test('the Plate: a pay between fights is a plate (its number, kind and who, chips) and a short Log line with the chips', async () => {
+  const { payOf, payLine, countSteps, plateMarkup } = await import('./dist/paid.mjs');
+  const s = { locations: [{ id: 'l1', name: 'VANTA-SINK-36' }] };
+  const sup = { id: 1, type: 'supply', faction: 'kestrel', credits: 756, n: 20, name: 'Kernel code' };
+  const rep = { id: 2, type: 'rep-up', faction: 'kestrel', from: 10, rep: 14, tier: 1, wasTier: 1 };
+  const p = payOf(s, sup, [sup, rep]);
+  assert.equal(p.plate.kick, 'Supply order · Kestrel'); assert.equal(p.plate.credits, 756);
+  assert.deepEqual(p.plate.chips.map((c) => c[1]), ['+4'], 'the rep as a chip');
+  assert.match(payLine(p).html, /^Supply order filled for <b>Kestrel<\/b>\.$/);
+  assert.match(payLine(p).chips, /\+756[\s\S]*\+4/);
+  assert.match(plateMarkup(p.plate), /<b class="pl-n">0<\/b>/, 'a credits pay counts up from 0');
+  const sale = payOf(s, { id: 3, type: 'transfer-in', faction: 'glassjaw', row: { kind: 'credits', qty: '+11', sub: '1 Cipher sold' } });
+  assert.equal(sale.plate.credits, 11); assert.equal(sale.line, 'Transfer from <b>GLASSJAW</b>: 1 Cipher.');
+  assert.equal(payOf(s, { id: 4, type: 'transfer-in', faction: 'glassjaw', row: { kind: 'code', qty: '+3' } }), null, 'goods keep their line');
+  const cage = payOf(s, { id: 5, type: 'site', phase: 'won', kind: 'rack', faction: 'kestrel', location: 'l1', components: 14, receipts: ['a', 'b'] });
+  assert.equal(cage.plate.mat, 14); assert.equal(cage.line, 'Cage on <b>VANTA-SINK-36</b> emptied.');
+  const steps = countSteps(756);
+  assert.equal(steps.length, 6); assert.equal(steps.at(-1).n, 756); assert.equal(steps.at(-1).t, 600);
+  assert.ok(steps.every((x, i) => !i || x.t > steps[i - 1].t), 'easing out over 0.6 s');
+});
+
+test('the Plate: an achievement carries its points, its title and the house floor its points opened', async () => {
+  const { payOf } = await import('./dist/paid.mjs');
+  const { achievements } = await import('./dist/achievements.mjs');
+  const a = achievements().find((x) => x.reward?.title);
+  const ach = { id: 1, type: 'achievement', achievements: [a.id], titles: [a.reward.title], gets: [] };
+  const p = payOf({}, ach, [ach, { id: 2, type: 'house', floors: ['loft'] }]);
+  assert.equal(p.plate.num, a.pts); assert.equal(p.plate.kick, 'Achievement');
+  assert.ok(p.plate.chips.some((c) => c[2]?.cls === 'title'), 'its title, dashed');
+  assert.ok(p.plate.chips.some((c) => c[0] === 'architecture' && c[1] === 'Loft'), 'the floor as a chip');
+  assert.equal(payOf({}, { id: 3, type: 'house', floors: ['loft', 'cellar', 'shack'] }).line, 'Three floors open.', 'never an and-chain');
+});
