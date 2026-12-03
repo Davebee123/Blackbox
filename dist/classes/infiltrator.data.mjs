@@ -17,37 +17,37 @@ export const abilities = {
     cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Wormable', target: 'part', damage: 0, tick: 8, ticks: 4, cooldown: 3, icon: 'mutation',
     short: 'Burn 8 ×4; spreads Inject',
     help: 'wormable <part> — Burns the target for 8 damage every cycle for 4 cycles, spreading to one more part each cycle. Your Inject on the target spreads with it.',
-    desc: 'Releases a burn that finds its own way through the virus. Every cycle the original ticks, it copies itself onto a part with no Wormable on it yet, with the time it has left. It carries your Inject on the target along with it. An Inject it carries onto a part that already has one refreshes it. The copies burn but do not spread.',
+    desc: 'Releases a burn that spreads through the virus. Each cycle the original ticks, it copies itself onto a part without Wormable, with its remaining time. Each copy carries your Inject on the target with it. A carried Inject refreshes one already on that part. Copies burn but do not spread.',
   },
   skim: {
     cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Skim', target: 'part', damage: 0, tick: 9, ticks: 4, drain: 4, cooldown: 3, icon: 'clear',
     short: 'Burn 9 ×4; heals 4 a tick',
     help: 'skim <part> — Burns the target for 9 damage every cycle for 4 cycles, healing you for 4 with each tick.',
-    desc: 'Skims a little off the top. Burns the target for 9 damage every cycle for 4 cycles, and each tick that deals damage heals you for 4 Integrity, or 4 Integrity at home.',
+    desc: 'Skims the target, burning it for 9 damage every cycle for 4 cycles. Each tick that deals damage heals you for 4 Integrity.',
   },
   polymorph: {
     cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Polymorph', target: 'part', damage: 0, tick: 14, bareTick: 14, scales: ['bareTick'], ticks: 3, cooldown: 3, icon: 'mutation',
     short: 'Burn 14 ×3, ignores ◆',
     help: 'polymorph <part> — Burns the target for 14 damage every cycle for 3 cycles, ignoring armor.',
-    desc: 'Releases a burn that rewrites itself every cycle, so armor never learns to stop it. Its ticks ignore ◆. Detonate and Keepalive reach it only on a part with an ordinary burn as well, and Propagate and Backdoor do not count it. Tag, Thrash, IRQ Storm and Bloom all work on it.',
+    desc: 'Releases a burn that rewrites itself every cycle. Its ticks ignore ◆. Detonate and Keepalive reach it only on a part that also has an ordinary burn. Propagate and Backdoor do not count it. Tag, Thrash, IRQ Storm and Bloom all work on it.',
   },
   thrash: {
     cls: 'infiltrator', sub: 'payload', verb: 'debuff', name: 'Thrash', target: 'part', damage: 0, cycles: 3, cooldown: 5, icon: 'overload',
     short: 'Burns on it tick twice',
     help: 'thrash <part> — For 3 cycles, every burn on the target ticks twice per cycle, whoever applied it.',
-    desc: 'Forces the target to page its own memory in and out until it chokes. For 3 cycles, every burn on it ticks twice per cycle, yours and your crew\'s alike, and the extra tick does not use up the burn.',
+    desc: 'Forces the target to page its memory in and out. For 3 cycles, every burn on it ticks twice per cycle, yours and your crew\'s alike. The extra tick does not use up the burn.',
   },
   'irq-storm': {
     cls: 'infiltrator', sub: 'payload', verb: 'hit', name: 'IRQ Storm', target: 'none', damage: 0, cooldown: 4, icon: 'event-warning',
     short: 'Every burn ticks now',
     help: 'irq-storm — Every burn you have running ticks once immediately. Each part it reaches counts it as a hit from you, calling off a charge or counting toward interrupting a cast.',
-    desc: 'Floods the virus with interrupts. Every burn you have running ticks once immediately, on every part at once, and none of them runs out any sooner. Each part the storm reaches counts it as a hit from you. It calls off a charge winding up on a burning part, or counts toward interrupting a cast.',
+    desc: 'Floods the virus with interrupts. Every burn you have running, on every part, ticks once immediately. None runs out any sooner. Each part it reaches counts it as a hit from you. This calls off a charge winding up on a burning part, or counts toward interrupting a cast.',
   },
   fuzz: {
     cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Fuzz', target: 'part', damage: 12, tick: 8, ticks: 3, counts: 2, cooldown: 4, icon: 'event-warning',
     short: '12 + burn 8; 2 hits vs tells',
     help: 'fuzz <part> — Deals 12 damage and burns the target for 8 every cycle for 3 cycles. Its hit counts twice toward the burst that calls off a charge, and as two hits against a cast.',
-    desc: 'Throws malformed input at the target until something breaks, dealing 12 damage and burning it for 8 every cycle for 3 cycles. The garbage counts as two hits against a tell, so one Fuzz interrupts a cast or calls off an elite\'s charge.',
+    desc: 'Throws malformed input at the target, dealing 12 damage and burning it for 8 every cycle for 3 cycles. Counts as two hits against a tell. One Fuzz interrupts a cast or calls off an elite\'s charge.',
   },
   'logic-trap': {
     cls: 'infiltrator', sub: 'payload', verb: 'shield', name: 'Logic Trap', target: 'none', damage: 0, cut: 0.5, cooldown: 6, icon: 'mutation',
@@ -59,20 +59,20 @@ export const abilities = {
     cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Outbreak', target: 'none', damage: 0, tick: 20, ticks: 4, cycles: 4, cooldown: 10, icon: 'mutation',
     short: 'Injects every part',
     help: 'outbreak — Applies Inject to every part (20 damage every cycle for 4 cycles), refreshing any already there. For 4 cycles, your burns cannot be removed.',
-    desc: 'Lets it loose. Applies Inject to every part at once, refreshing an Inject already there, and for 4 cycles nothing the virus does can remove your burns. A Leech cannot feed them away, and a Patchwork cannot patch them out.',
+    desc: 'Applies Inject to every part, refreshing any Inject already there. For 4 cycles, nothing the virus does can remove your burns. A Leech cannot feed them away, and a Patchwork cannot patch them out.',
   },
   // Phantom: crits, decoys and getting out clean.
   backstab: {
     cls: 'infiltrator', sub: 'phantom', verb: 'hit', name: 'Backstab', target: 'part', damage: 32, cooldown: 2, icon: 'behavior',
     short: '32 damage; crits busy parts',
     help: 'backstab <part> — Deals 32 damage to the target. Always critically strikes a part that is winding up a charge, compiling a cast, sealing or recording.',
-    desc: 'Strikes while the target is looking the other way, dealing 32 damage. Always critically strikes a part busy with a tell, whether it is winding up a charge, compiling a cast, sealing or recording. The hit counts as your answer to the tell.',
+    desc: 'Strikes the target, dealing 32 damage. Is always a critical strike if the target is winding up a charge, compiling a cast, sealing or recording. The hit counts as your answer to the tell.',
   },
   'shadow-copy': {
     cls: 'infiltrator', sub: 'phantom', verb: 'shield', name: 'Shadow Copy', target: 'none', ally: true, damage: 0, cooldown: 5, icon: 'behavior',
     short: 'A decoy takes the next hit',
     help: 'shadow-copy [name] — A decoy takes the next hit aimed at you and makes Opening usable. In a crew, can target a crewmate.',
-    desc: 'Leaves a copy of your session where the virus expects you. The next attack aimed at you, or at the crewmate you name, hits the copy instead and deals no damage. While the virus is busy with the copy, Opening becomes usable.',
+    desc: 'Leaves a copy of your session where the virus expects you. The next attack aimed at you, or at the crewmate you name, hits the copy and deals no damage. Opening becomes usable while the virus is busy with the copy.',
   },
   fingerprint: {
     cls: 'infiltrator', sub: 'phantom', verb: 'hit', name: 'Fingerprint', target: 'part', damage: 15, cooldown: 3, icon: 'weakness',
@@ -96,7 +96,7 @@ export const abilities = {
     cls: 'infiltrator', sub: 'phantom', verb: 'hit', name: 'Unmask', target: 'part', damage: 26, pierce: true, cycles: 4, crit: 25, cooldown: 4, icon: 'weakness',
     short: '26 ignoring ◆; +25% crit',
     help: 'unmask <part> — Deals 26 damage to the target, ignoring armor, and unmasks it for 4 cycles. Your hits against an unmasked part have a 25% higher chance to critically strike, and its timer shows through a veil. An unmasked Decoy or Mimic cannot copy you on its next beat.',
-    desc: 'Pulls the mask off the target, dealing 26 damage and ignoring armor. For 4 cycles, your hits against it have a 25% higher chance to critically strike, and its timer shows through a veil. A Decoy or Mimic you unmask has nothing of you to copy on its next beat.',
+    desc: 'Pulls the mask off the target, dealing 26 damage and ignoring armor. For 4 cycles, your hits against it have a 25% higher chance to critically strike. Its timer also shows through a veil. An unmasked Decoy or Mimic has nothing of yours to copy on its next beat.',
   },
   vanish: {
     cls: 'infiltrator', sub: 'phantom', verb: 'shield', name: 'Vanish', target: 'none', damage: 0, misses: 2, cooldown: 12, icon: 'behavior',
@@ -108,7 +108,7 @@ export const abilities = {
     cls: 'infiltrator', sub: 'phantom', verb: 'buff', name: 'Log Wipe', target: 'none', damage: 0, cooldown: 6, icon: 'clear',
     short: 'Weak Spot fresh; hit half',
     help: 'log-wipe — Refreshes Weak Spot on every part, and the next hit against you deals half damage. The Mimic\'s next beat has nothing to copy.',
-    desc: 'Clears every trace of you from the virus\'s logs. It forgets you have hit anything, so your next hit on each part is a critical strike again, and the next attack against you deals half damage. The Mimic\'s next beat has nothing to copy.',
+    desc: 'Clears every trace of you from the virus\'s logs. Your next hit on each part is a critical strike again. The next attack against you deals half damage. The Mimic\'s next beat has nothing to copy.',
   },
 };
 

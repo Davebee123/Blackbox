@@ -13,7 +13,7 @@ const lit = (html) => [...html.matchAll(/<b class="hi">(.*?)<\/b>/g)].map((m) =>
 const plain = (html) => html.replace(/<\/?b[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
 test('the key facts of a rule are lit: numbers with what they count, multipliers, all its ◆', () => {
-  const shaped = 'Blows the casing off the target, breaking all its ◆ at once. The target lashes out, and its next attack comes 1 cycle sooner, so use it while that attack is still far off. Against a target with no armor, deals 30 damage instead.';
+  const shaped = 'Breaks all its ◆ at once. Its next attack comes 1 cycle sooner. Against a target with no armor, deals 30 damage instead.';
   assert.deepEqual(lit(ruleHtml(shaped)), ['all its ◆', '1 cycle sooner', '30 damage']);
   assert.deepEqual(lit(ruleHtml('Deals 15 damage and leaves the target Exposed for 2 cycles.')), ['15 damage', 'Exposed', '2 cycles']);
   assert.deepEqual(lit(ruleHtml('Increases all damage you deal by 3% per rank.')), ['3% per rank']);
@@ -59,7 +59,7 @@ test('the Skills and talents page keeps its rules in plain-text tooltips; the cl
   const s = breaker(12, 'demolitionist');
   const html = loadoutMarkup(s, 'breaker', 'skills');
   assert.doesNotMatch(html, /class="hi"/);
-  assert.match(html, /title="Shaped Charge: [^"<]*all its ◆/);
+  assert.match(html, /title="Shaped Charge: [^"<]*all the target&#39;s ◆/);
   assert.match(html, /<span class="tag stag status sk-status" title="Exposed: [^"<]*"/, 'a tooltip stays plain text');
   assert.match(classPickMarkup(), /<small>[^<]*<b class="hi">/, 'and the class picker’s');
 });
