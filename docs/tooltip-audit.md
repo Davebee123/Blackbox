@@ -43,13 +43,13 @@ Each tooltip was proofread for grammar only. That means agreement, missing or wr
 | Pointing at itself, half of a hit bounces back at you. | dangling modifier: "Pointing at itself" attaches to "half of a hit" | When it points at itself, half of a hit bounces back at you. | dist/genes.mjs |
 | pays 585 XP, an item of level 3, 35 credits. | missing "and" before last list item | pays 585 XP, an item of level 3 and 35 credits. | Server map |
 | heals you for 4 Integrity, or 4 Integrity at home. | redundant/duplicated phrasing (both values identical) | heals you for 4 Integrity. | Loadout › Skills card |
-| Rm -rf: | command name wrongly capitalized (T33 has "rm -rf") | rm -rf: | Loadout › Routines |
+| Rm -rf: | command name wrongly capitalized (elsewhere "rm -rf") | rm -rf: | Loadout › Routines |
 | drawn at 25 frames a second (Full), 8 (Slow) or Still. | faulty parallelism: "drawn at ... or Still" | drawn at 25 frames a second (Full) or 8 (Slow), or held still (Still). | Settings |
 | Each 3 of this virus's parts you master add 1 | subject-verb agreement ("Each ... add") | Every 3 of this virus's parts you master adds 1 | div.rt-top > div.rt-ram > span.rt-srcs > span.rt-src |
 | Rotation plays with them out of its sight. | missing article (elsewhere "the rotation") | The rotation plays with them out of its sight. | Loadout › Routines |
 | Root at a faction you stand highest with. | indefinite article with superlative | Root at the faction you stand highest with. | Rig › Terminal |
 | Rotation plays with them out of its sight. | missing article (elsewhere "the rotation") | The rotation plays with them out of its sight. | dist/routines.mjs |
-| Nohup: | command name wrongly capitalized (T151 has "nohup") | nohup: | Loadout › Routines |
+| Nohup: | command name wrongly capitalized (elsewhere "nohup") | nohup: | Loadout › Routines |
 | no routine, the rotation plays. | lower case after "Name:"; fragment joined by comma | No routine; the rotation plays. | section.cls-col > div.cls-tree > div.cls-row > button.cls-tn |
 | no routine, the rotation plays. | lower case after "Name:"; fragment joined by comma | No routine; the rotation plays. | li.rt-vg > ul > li > button.rt-v |
 | no routine, the rotation plays. | lower case after "Name:"; fragment joined by comma | No routine; the rotation plays. | li.rt-vg > ul > li > button.rt-v |
