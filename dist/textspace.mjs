@@ -484,6 +484,8 @@ export function playDrawn(s, newIds, fromVb) {
   const CEN = Object.fromEntries(Object.entries(M.G).map(([id, gg]) => [id, roomBox(gg, o).body]));
   const newLinks = M.links.filter((k) => NEW.includes(k.a) || NEW.includes(k.b));
   const lk = newLinks.map((k) => { const fr = NEW.includes(k.a) && NEW.includes(k.b) ? (F[k.b]?.parent === k.a ? k.a : k.b) : NEW.includes(k.a) ? k.b : k.a; return { k, from: fr, to: k.a === fr ? k.b : k.a, h: liftLink(m, k, fr, CEN) }; });
+  // A drawn room a thread starts from stands over it (the thread starts at its centre), lifted above the layer's threads.
+  for (const id of new Set(lk.map((x) => x.from).filter((id) => !NEW.includes(id) && M.G[id]))) { const h = lift(M.G[id], m, { pad: 14 }); h.style.zIndex = '3'; h.style.opacity = '1'; }
   const pairs = newLinks.map((k) => [k.a, k.b]);
   const hold = (MM) => { for (const id of NEW) MM.G[id]?.classList.add('tsx-gone'); for (const k of MM.links) if (pairs.some(([a, b]) => (k.a === a && k.b === b) || (k.a === b && k.b === a))) k.g.classList.add('tsx-gone'); };
   hold(M); holds.add(hold);
