@@ -54,7 +54,8 @@ import { warmLostMarkup, keptMarkup, foldMarkup, reconnectTip } from './recap.mj
 import { WARM, warmOf, heldOf } from './visit.mjs';
 import { researchRows } from './research.mjs';
 import { createLash, shakeOf, SHAKE, hurtPower } from './lash.mjs';
-import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN } from './chipfx.mjs';
+import { createCalm } from './calm.mjs';
+import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN, flyHooks } from './chipfx.mjs';
 import { ATTACKS, OWN_PLAN } from './virussound.mjs';
 import { voices as voicesOf, todayOf } from './virusvoice.mjs';
 import { online, listed, peopleOn } from './presence.mjs';
@@ -501,7 +502,7 @@ const shooterClass = (who) => { if (!who) return classOf(campaign); const m = ma
 // Its mastery tier (mastery.mjs): yours plays at the tier you chose for it (default the highest you've reached); a
 // crewmate's at tier 1.
 const afxTier = (e, id) => (e.who || !id ? 1 : masteryTier(campaign, classOf(campaign), id));
-const plainStrike = (e, result) => () => hitfx.strike(partRow(e.target), { who: e.who || 'you', initials: initials(e.who || campaign.profile?.handle || 'you'), kind: e.who ? 'crew' : 'you', result, word: e.resisted ? 'RESISTED' : 'MISS' });
+const plainStrike = (e, result) => () => calmFx.strike({ result }) && hitfx.strike(partRow(e.target), { who: e.who || 'you', initials: initials(e.who || campaign.profile?.handle || 'you'), kind: e.who ? 'crew' : 'you', result, word: e.resisted ? 'RESISTED' : 'MISS' });
 // Every command fired in a batch (combat.mjs resolved) with an effect to play: what it set off follows it, up to the
 // next one (its hits, its marks, its interrupt). How it went is its result: a miss plays its effect going on through (and
 // the strike's MISS still says it); a crit, a hit spent on ◆, or a hit. marks: the statuses it cashed in (combat.mjs
@@ -591,7 +592,7 @@ function strikes(events, delayOf = () => 0) {
     if (!tk || !e.target || ticks.has(tk + '>' + e.target)) continue;
     ticks.add(tk + '>' + e.target);
     const land = delayOf(e);
-    pendingStrikes.push(() => abilityfx.play(tk, partRow(e.target), { origin: 'here', kind: e.who ? 'crew' : 'you', landIn: land, tier: afxTier(e, idOfName(e.via)), marks: e.marks || [], left: e.left ?? null }));
+    pendingStrikes.push(() => { const r = partRow(e.target), o = calmFx.afx(r, { origin: 'here', kind: e.who ? 'crew' : 'you', landIn: land, tier: afxTier(e, idOfName(e.via)), marks: e.marks || [], left: e.left ?? null }); if (o) calmFx.played(abilityfx.play(tk, r, o), o); }); // calm.mjs: a burn's flicker shows only its number
   }
   for (const c of cmds) {
     const { e, key, tgt, mine, result, marks } = c, land = delayOf(c.landEvt);
@@ -600,7 +601,11 @@ function strikes(events, delayOf = () => 0) {
     if (tgt) taken.set((e.who || 'you') + '>' + tgt, strike);
     pendingStrikes.push(() => {
       const row = afxRow(c);
-      const played = abilityfx.play(key, row, { power: c.power, crit: result === 'crit', result, results: c.results, brokeOn: c.brokeOn, marks, broke: c.broke, kind: e.who ? 'crew' : 'you', origin: c.origin, ability: e.ability, who: e.who || null, landIn: land, tier: afxTier(e, e.ability), onImpact: row ? () => { hitfx.jolt(row, result); if (!e.who && tgt && (result === 'hit' || result === 'crit')) art.hit(tgt, result, { share: c.power, stop: played?.stop || 0, contact: true }); } : null }); // the picture's Recoil on contact
+      // calm.mjs: a small hit, or a third effect in flight, shows only its number; the program's small ones play calm.
+      const o = calmFx.afx(row, { power: c.power, crit: result === 'crit', result, results: c.results, brokeOn: c.brokeOn, marks, broke: c.broke, kind: e.who ? 'crew' : 'you', origin: c.origin, ability: e.ability, who: e.who || null, landIn: land, tier: afxTier(e, e.ability), onImpact: row ? () => { hitfx.jolt(row, result); if (!e.who && tgt && (result === 'hit' || result === 'crit') && calmFx.recoil(tgt, result, { share: c.power, stop: played?.stop || 0 })) art.hit(tgt, result, { share: c.power, stop: played?.stop || 0, contact: true }); } : null }); // the picture's Recoil on contact
+      if (!o) { if (c.sounds) abilitySound(c, null, land); return; }
+      const played = abilityfx.play(key, row, o);
+      calmFx.played(played, o);
       if (!played && strike) later(land, strike); // no room for it: the strike, on the number's beat
       if (c.sounds) abilitySound(c, played || null, land);
     });
@@ -718,7 +723,10 @@ function flash(text) {
   clearTimeout(flash.t);
   flash.t = setTimeout(() => (el.textContent = ''), 1600);
 }
-const feel = createFeel({ settings: () => campaign.settings, reducedMotion: () => !campaign.settings.motion || reducedMotion.matches, queued: () => wakeTick() });
+// Calm at speed (calm.mjs, r14-calm C): the effects' budget, the program's quieter moves, the board fitted at Fast.
+const calmFx = createCalm({ getState: () => campaign, cycleMs: () => cycleLength(campaign), normalMs: CONFIG.speeds.normal, part: (id) => part(campaign, id) });
+const feel = createFeel({ settings: () => campaign.settings, reducedMotion: () => !campaign.settings.motion || reducedMotion.matches, queued: () => wakeTick(), calm: calmFx });
+flyHooks.land = calmFx.land;
 // The keys' answer (keysfx.mjs, the *Recoil* and the *Charge*): a press, the order leaving, a nope, the drain.
 const kfx = createKeysFx({ canMove: () => canMove(), effects: () => fxLevel() !== 'minimal', buzz: (kind, p) => feel.buzz(kind, p), say: (name) => feel.say(name), fighting: () => module === 'combat' && active(campaign) });
 // A boss's act break (actbreak.mjs): the fight's clock holds while it plays (frame: actHold).
@@ -1014,6 +1022,7 @@ const juice = {
   },
   // A punch on the virus picture: a quick squash and a white frame, harder for bigger hits.
   punch(power) {
+    if (!calmFx.punch(power)) return; // calm.mjs: none for the program's small hits
     const st = document.querySelector('.virus-stage');
     if (!st) return;
     st.style.setProperty('--punch', power.toFixed(2));
@@ -1021,6 +1030,7 @@ const juice = {
   },
   // Sparks off the hit part's row, flying away from the impact.
   sparks(id, n, cls = '') {
+    if (!calmFx.sparks(id, cls)) return;
     const cell = document.querySelector(row(id))?.children[0];
     if (!cell) return;
     const r = cell.getBoundingClientRect();
@@ -1037,7 +1047,7 @@ const juice = {
     }
   },
   // A shield chit shatters: the diamond that just went hollow throws shards, and a crack flashes across the row.
-  shatter(id) {
+  shatter(id, n = calmFx.shards(id)) { // calm.mjs: 5 shards, the program's own 3
     const rowEl = document.querySelector(row(id));
     const chits = rowEl?.querySelector('.chits');
     const p = part(campaign, id);
@@ -1045,7 +1055,7 @@ const juice = {
     const r = chits.getBoundingClientRect(), w = r.width / Math.max(1, p.maxArmor);
     const x = r.left + w * (p.armor + 0.5), y = r.top + r.height / 2;
     const glyphs = ['◆', '◇', '▴', '▾', '·', '◆'];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < n; i++) {
       const sh = document.createElement('i');
       const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.6, d = 26 + Math.random() * 46;
       sh.className = 'fx-shard';
@@ -1054,12 +1064,12 @@ const juice = {
       sh.style.setProperty('--tx', Math.cos(a) * d + 'px');
       sh.style.setProperty('--ty', Math.sin(a) * d + 40 * Math.random() + 'px');
       sh.style.setProperty('--rot', (Math.random() - 0.5) * 540 + 'deg');
-      document.body.appendChild(sh);
+      document.body.appendChild(sh); calmFx.land(sh);
       setTimeout(() => sh.remove(), 800);
     }
     const ring = document.createElement('i');
     ring.className = 'fx-crackring'; ring.style.left = x + 'px'; ring.style.top = y + 'px';
-    document.body.appendChild(ring); setTimeout(() => ring.remove(), 500);
+    document.body.appendChild(ring); calmFx.land(ring); setTimeout(() => ring.remove(), 500);
     restartClass(rowEl, 'fx-crack');
     setTimeout(() => rowEl.classList.remove('fx-crack'), 500);
   },
@@ -1087,12 +1097,12 @@ const juice = {
       sh.style.setProperty('--tx', Math.cos(ang) * d + 'px');
       sh.style.setProperty('--ty', Math.sin(ang) * d + 30 * Math.random() + 'px');
       sh.style.setProperty('--rot', (Math.random() - 0.5) * 540 + 'deg');
-      document.body.appendChild(sh);
+      document.body.appendChild(sh); calmFx.land(sh);
       setTimeout(() => sh.remove(), 800);
     }
     const ring = document.createElement('i');
     ring.className = 'fx-crackring steel'; ring.style.left = r.left + r.width * a + 'px'; ring.style.top = y + 'px';
-    document.body.appendChild(ring); setTimeout(() => ring.remove(), 500);
+    document.body.appendChild(ring); calmFx.land(ring); setTimeout(() => ring.remove(), 500);
   },
 };
 // A virus attack on you lashes at the screen (lash.mjs): from the part on the render (or its row on the
@@ -1107,8 +1117,9 @@ function lashFrom(id) {
 }
 function lashAt(e, mode, frac = 0, heavy = false) {
   if (mode !== 'tick' && STRIKES.has(chipTheme(part(campaign, e.source)?.name)) && !packed(campaign, campaign.encounter?.virus, part(campaign, e.source))) return; // its chip strikes instead (chipfx.mjs)
-  const full = fxLevel() === 'full';
-  lash.lash({ from: mode === 'tick' ? null : lashFrom(e.source), bar: document.querySelector(MINE + ' .bigbar'), power: Math.min(1, frac * 5), heavy, mode, full });
+  const full = fxLevel() === 'full', power = Math.min(1, frac * 5);
+  if (!calmFx.lash({ power, heavy })) return; // calm.mjs: one at a time, unless it's heavy
+  lash.lash({ from: mode === 'tick' ? null : lashFrom(e.source), bar: document.querySelector(MINE + ' .bigbar'), power, heavy, mode, full });
 }
 // An attack that hurts you shakes the picture's frame as its number lands (lash.mjs shakeOf): harder for a bigger hit, a
 // crit or a charge; half on Screen effects subtle and medium, none off or with Motion off. The board, the HUD and the
@@ -1119,6 +1130,9 @@ function shake(power, heavy, aim = null, more = 1) {
   if (!app?.animate || lvl === 'minimal' || !canMove()) return;
   let { px, ms } = shakeOf({ power, heavy, full: lvl === 'full' });
   px *= more; ms = Math.round(ms * (more > 1 ? 1 + (more - 1) * 0.8 : 1));
+  const c = calmFx.shake(px, ms, heavy, more); // calm.mjs: one at a time unless heavy; at Fast a quarter smaller and shorter
+  if (!c) return;
+  ({ px, ms } = c);
   const at = (f, i) => (aim ? `translate(${(f * px * aim.x + (i % 2 ? 0.15 : -0.15) * f * px * -aim.y).toFixed(1)}px, ${(f * px * aim.y + (i % 2 ? 0.15 : -0.15) * f * px * aim.x).toFixed(1)}px)` : `translate(${(f * px).toFixed(1)}px, ${((i % 2 ? 0.5 : -0.6) * f * px).toFixed(1)}px)`);
   try { app.animate([{ transform: 'none' }, ...SHAKE.map((f, i) => ({ transform: at(f, i) })), { transform: 'none' }], { duration: ms, easing: 'ease-out' }); } catch { /* no shake */ }
 }
@@ -1144,6 +1158,7 @@ function jelly(id, how) {
 // A phone's hit (the Weighted): the part's name line flashes 0.14 to 0.56 bright for 260 to 680 ms by the hit's share k
 // (a crit a quarter more); a third of the part or more flashes the whole row. One fixed layer, opacity only.
 function phoneHit(sel, k) {
+  k = calmFx.phoneHit(k); // calm.mjs: the program's small hit at half
   const rowEl = document.querySelector(sel);
   if (!rowEl) return;
   const el = k >= 0.35 ? rowEl : rowEl.querySelector('.part-top') || rowEl, r = el.getBoundingClientRect();
@@ -1906,6 +1921,7 @@ function openingRead(boot, held) {
   setTimeout(() => { if (module !== 'combat' || !active(campaign)) return; playSweep({ board: $('board'), tells: o.tells, say: (n, ms) => feel.say(n, {}, ms), done: words }); }, (held ? BOOT.done : BOOT.done - BOOT_LOCK) + SWEEP.lead);
 }
 function react(events) {
+  calmFx.batch(events); // calm.mjs: who played this cycle
   // A fight opening behind the boot: its words wait for the sweep (openingRead, from go).
   const opening = events.some((e) => e.type === 'engage') && canMove() && fxLevel() !== 'minimal' && bootFor !== campaign.encounter && active(campaign);
   openRead = opening ? { tells: [], marks: [] } : null;
@@ -1944,7 +1960,7 @@ function react(events) {
   // lands first.
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
   if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) document.body.classList.add('fight-over'); if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs()) : Math.max(delay(won), split.total) + SLOW.dur); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
-  const artHit = (id, kind, o) => feel.add(() => art.hit(id, kind, o)); // the render reacts on the event's beat
+  const artHit = (id, kind, o) => feel.add(() => calmFx.recoil(id, kind, o) && art.hit(id, kind, o)); // the render reacts on the event's beat (calm.mjs: the program's small hit leaves it still)
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
   const voiced = strikes(events, delay); // the events an ability's own sound speaks for
@@ -2097,7 +2113,7 @@ function react(events) {
       // the fight's end, and its own sound plays when it comes up.
       case 'level-up': lu.push(e); break;
       case 'heal': if (e.target) feel.add('patch', row(e.target), f?.text, { src, stack }); else feel.add('mend', MINE, f?.text || null, { src, stack, floatAt: BAR, x: 0.5 }); break; // a part patched: on it
-      case 'blocked': if (e.shield) { if (lashing && e.source) { feel.add(() => lash.lash({ from: lashFrom(e.source), bar: document.querySelector(BAR), power: 0.2, mode: 'soak', onImpact: soakRing })); feel.beat(delay(e) + 150); } feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
+      case 'blocked': if (e.shield) { if (lashing && e.source) { feel.add(() => calmFx.lash({ power: 0.2 }) && lash.lash({ from: lashFrom(e.source), bar: document.querySelector(BAR), power: 0.2, mode: 'soak', onImpact: soakRing })); feel.beat(delay(e) + 150); } feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
       case 'trap': flash('CANARY TRIPPED'); feel.add('hurt', null, `−${e.amount}`); break;
       case 'interrupt': feel.add('interrupt', row(e.target), f?.text || (e.tell ? 'STOPPED' : 'DELAYED'), { src, ...(f ? {} : { floatAt: [`${row(e.target)} .intent.tell`, `${row(e.target)} .intent.now`, row(e.target)], home: 'chip' }) }); break;
       case 'telegraph': if (openRead && e.source) { openRead.tells.push(e); break; } if (e.source) feel.add('prewarn', row(e.source), e.name || (e.message.match(/ ([A-Z][A-Z' -]{2,})[. ]/) || [])[1] || null, { ...heartOf(e), floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' }); break; // a tell (tells.mjs) or a crew boss's mechanic, announced: a tell's first beat
@@ -3603,7 +3619,7 @@ function turnTimeline(before) {
   if (cyc) cyc.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
 }
 // What resolved this cycle: a ghost of the chip plays out where it was.
-const ghostOf = (b) => { const g = document.createElement('div'); g.className = 'fx-ghost'; g.innerHTML = b.html; Object.assign(g.style, { left: b.rect.left + 'px', top: b.rect.top + 'px', width: b.rect.width + 'px', height: b.rect.height + 'px' }); document.body.appendChild(g); return g; };
+const ghostOf = (b) => { const g = document.createElement('div'); g.className = 'fx-ghost'; calmFx.land(g); g.innerHTML = b.html; Object.assign(g.style, { left: b.rect.left + 'px', top: b.rect.top + 'px', width: b.rect.width + 'px', height: b.rect.height + 'px' }); document.body.appendChild(g); return g; };
 // An attack you cut on the cycle it was due (interrupt.mjs cancelAttack) never goes off: its chip fizzles in place. The
 // chip's own key names its cycle (<id>@<cycle>), so this holds however the board turned.
 const cutChip = (b, cycle = null) => { const at = Number(b.k.slice(b.k.lastIndexOf('@') + 1)), cutAt = b.src ? part(campaign, b.src)?.cutAt : null; return cutAt != null && (cutAt === at || cutAt === cycle); };
@@ -3625,7 +3641,7 @@ function fireNow(b, theirs, replicate, spawn) {
   // A themed part's attack going off (chipfx.mjs): its own strike into its target, in place of the ghost or beside it.
   if (b.th && aim) {
     const bar = aim.getBoundingClientRect(), fill = aim.firstElementChild?.getBoundingClientRect(); // where its fill ends: a bite lands there
-    if (bar?.width && chipStrike(b.th, b.rect, { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 }, bar, fill ? fill.right : null)) return;
+    if (bar?.width && (!calmFx.chipStrike() || chipStrike(b.th, b.rect, { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 }, bar, fill ? fill.right : null))) return; // calm.mjs: one at a time
   }
   const g = ghostOf(b);
   const center = (el) => { const r = el?.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };

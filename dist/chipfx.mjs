@@ -66,11 +66,14 @@ function fractal(a, b, depth, rough) {
 // ---------- shared ----------
 const noise = (x) => Math.sin(x) * 0.5 + Math.sin(x * 2.17 + 1.3) * 0.3 + Math.sin(x * 4.73 + 2.1) * 0.2;
 const f1 = (v) => v.toFixed(1);
+// A strike's flying piece, made (calm.mjs: at Fast it fades once its beat is done).
+export const flyHooks = { land: null };
+const flown = (el) => { flyHooks.land?.(el); return el; };
 // A screen-space span for a strike.
-const fspan = (cls, x, y, w, h) => { const d = document.createElement('span'); d.className = `cfx-fly ${cls}`; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); document.body.appendChild(d); return d; };
+const fspan = (cls, x, y, w, h) => { const d = document.createElement('span'); d.className = `cfx-fly ${cls}`; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); document.body.appendChild(d); flown(d); return d; };
 // A strike's stage: a full-screen SVG redrawn every frame for dur ms.
 function stage(dur, frame) {
-  const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(g);
+  const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(g); flown(g);
   const t0 = performance.now(); let last = t0;
   const step = (now) => {
     const t = now - t0;
@@ -1242,9 +1245,9 @@ export const STRIKES = new Set(['zap', 'lock', 'frost', 'cipher', 'ring', 'erase
 export function chipStrike(th, r, to, bar, end) {
   if (!document.getElementById('cfx-defs')) document.body.insertAdjacentHTML('beforeend', DEFS);
   if (STRIKE_FX[th]) return STRIKE_FX[th](r, to, bar, end);
-  const fly = (cls, x, y, w, h) => { const d = document.createElement('span'); d.className = `cfx-fly ${cls}`; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); document.body.appendChild(d); return d; };
+  const fly = (cls, x, y, w, h) => { const d = document.createElement('span'); d.className = `cfx-fly ${cls}`; Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); document.body.appendChild(d); flown(d); return d; };
   if (th === 'zap') {
-    const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(g);
+    const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(g); flown(g);
     const a = [r.left + r.width * 0.35, r.top];
     const strike = (op) => {
       const main = fractal(a, [to.x, to.y + 3], 6, 0.2);
@@ -1260,7 +1263,7 @@ export function chipStrike(th, r, to, bar, end) {
     setTimeout(() => {
       const b = fly('cfx-burst', to.x - 22, to.y - 22, 44, 44);
       b.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => b.remove();
-      const sp = document.createElementNS(NS, 'svg'); sp.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(sp);
+      const sp = document.createElementNS(NS, 'svg'); sp.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(sp); flown(sp);
       let html = '';
       for (let i = 0; i < 8; i++) { const an = rnd(0, Math.PI * 2), L = rnd(8, 18); html += `<g class="cfx-arc"><polyline class="mid" points="${pts(fractal([to.x, to.y], [to.x + Math.cos(an) * L, to.y + Math.sin(an) * L], 2, 0.35))}" style="stroke-width:1"/></g>`; }
       sp.innerHTML = html;
@@ -1305,7 +1308,7 @@ export function chipStrike(th, r, to, bar, end) {
     for (let i = 0; i < STRIKE_PLAN.cipher.n; i++) {
       const near = i % 3 === 0, n = near ? 4 : 3, fs = near ? 11 : 9;
       const x0 = r.left + rnd(6, r.width - 10), y0 = r.top + rnd(0, r.height - 8), x1 = to.x + rnd(-bw * 0.4, bw * 0.4), y1 = to.y + rnd(-3, 3);
-      const rot = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI - 90, d = span(document.body, `cfx-fly cfx-stream${near ? '' : ' far'}`), dur = rnd(380, 560), delay = i * STRIKE_PLAN.cipher.step;
+      const rot = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI - 90, d = flown(span(document.body, `cfx-fly cfx-stream${near ? '' : ' far'}`)), dur = rnd(380, 560), delay = i * STRIKE_PLAN.cipher.step;
       d.style.fontSize = fs + 'px';
       d.innerHTML = Array.from({ length: n }, (_, j) => `<i style="opacity:${[0.15, 0.35, 0.6, 1].slice(-n)[j]}">${HEXCH[(Math.random() * 16) | 0]}</i>`).join('');
       d.lastChild.classList.add('head');
@@ -1314,7 +1317,7 @@ export function chipStrike(th, r, to, bar, end) {
       const flip = setInterval(() => { const c = d.children[(Math.random() * n) | 0]; if (c) c.textContent = HEXCH[(Math.random() * 16) | 0]; }, 55);
       setTimeout(() => {
         clearInterval(flip);
-        const g = span(document.body, 'cfx-fly cfx-stream'); g.style.fontSize = '10px'; g.innerHTML = `<i class="head">${HEXCH[(Math.random() * 16) | 0]}</i>`;
+        const g = flown(span(document.body, 'cfx-fly cfx-stream')); g.style.fontSize = '10px'; g.innerHTML = `<i class="head">${HEXCH[(Math.random() * 16) | 0]}</i>`;
         Object.assign(g.style, { left: x1 + 'px', top: y1 + 'px' });
         const an = rnd(0, Math.PI * 2), L = rnd(6, 16);
         g.animate([{ transform: 'scale(1.2)', opacity: 1 }, { transform: `translate(${Math.cos(an) * L}px, ${Math.sin(an) * L}px) scale(.7)`, opacity: 0 }], { duration: 300, easing: 'ease-out' }).onfinish = () => g.remove();
@@ -1328,7 +1331,7 @@ export function chipStrike(th, r, to, bar, end) {
   }
   if (th === 'ring') {
     const cx = r.left + 14, cy = r.top + r.height / 2, bx = bar?.left ?? to.x - 60, by = bar?.top ?? to.y - 4, bw = bar?.width ?? 120, bh = bar?.height ?? 8;
-    const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(g);
+    const g = document.createElementNS(NS, 'svg'); g.setAttribute('class', 'cfx-fly cfx-bolt'); document.body.appendChild(g); flown(g);
     const ln = (c) => `<line class="${c}" x1="${cx}" y1="${cy}" x2="${to.x}" y2="${to.y}"/>`;
     g.innerHTML = `<g class="cfx-arc">${ln('halo')}${ln('mid')}${ln('core')}</g>`;
     g.animate([{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.9, offset: 0.6 }, { opacity: 0 }], { duration: 520, easing: 'ease-out' }).onfinish = () => g.remove();

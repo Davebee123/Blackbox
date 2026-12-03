@@ -3384,6 +3384,16 @@ recalling a command whose key is cooling greys the line with its cooldown in cyc
 armed. A swap that takes a worn set piece out shows the set's pips, the leaving one hollow, the count it drops to, and
 the bonus that goes struck through.
 
+### Calm at speed
+
+The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number);
+a burn's tick and a hit under 10% of its part show only their number; two numbers on one part within 0.65 s sum into
+one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
+charge). While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
+punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
+Fast the board's own motion plays 1.36× quicker, ability effects (but big ones) play calm, shakes are a quarter smaller
+and shorter, and a strike's pieces, shards and ghosts fade once they land; numbers keep their full rise.
+
 ### Screen effects
 
 Light on the glass around the game, never on it: effects live in the backdrop behind the panels, on the screen's edge,
