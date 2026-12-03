@@ -159,6 +159,11 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     it's a chip's own number (*2+ fragments*).
 32. **A line fires as written** (the designer, December 3: "It should not protect you. That's why test mode exists"):
     Break ◆ first is cut. *My moves* strips ◆ on its own; the signature preset has its own breaker line.
+33. **The program you can see** (round 25): the PRG lamp *Calls you* (dim on, lit playing, a flick a cycle, amber while
+    a part is yours), its press the *Line tag* (its key down softer than yours, a dashed edge, the line on the corner),
+    Test the *Dashed* (sim panes, dashed frames, a SIM plate). *Typed* (the order typing into the prompt) and the grey
+    *Wire* virus were not picked. The Test fight's keys had dropped their icons: its Stop key made twelve, and the
+    sized-down tray now drops an icon at 71 px (its icon sits under the keycap), not 79.
 
 ## Looked away, before and after (December 2026)
 
