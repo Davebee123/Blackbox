@@ -456,3 +456,22 @@ export function slotAt(s, body, line, pos, here = new Set()) {
   if (at > 0) list.unshift(...list.splice(at, 1));
   return list.length ? { from: x.a, to: x.b, frag: '', items: list.slice(0, 40), slot: x.kind, now: at >= 0 } : null;
 }
+
+// An empty routine's example, dim in its first line (Tab writes it): your best plain hit at the virus's signature part
+// (else its first you've decoded), so the syntax shows on the words you'll use.
+export function exampleLine(s, body) {
+  const V = vocab(s, body), p = V.parts.find((x) => x.known && x.spec?.special) || V.parts.find((x) => x.known);
+  const hit = V.actions.filter((a) => a.kind === 'skill' && a.on && a.takes && !R.isLong(s, a.id)).sort((a, b) => (ABILITIES[b.id].damage || 0) - (ABILITIES[a.id].damage || 0))[0];
+  const act = hit ? hit.say : 'My moves on';
+  return p ? `${act} the ${p.name} when it is on the board` : `${act} the weakest part when it is under half`;
+}
+// What research opens for a virus: each part with its research and, by tier, the phrases that tier lets you say of it.
+// [{ ref, name (null before it's decoded), n, tiers: [{ tier, at, open, say: [phrases] }] }]
+export function researchOf(s, body) {
+  const V = vocab(s, body);
+  return V.parts.map((p) => {
+    const n = researchAt(s, p.ref);
+    const tiers = Object.entries(TIERS).map(([tier, at]) => ({ tier, at, open: n >= at, say: PART_SAY.filter((x) => x.tier === tier && (!x.fits || x.fits(p.spec)) && (!x.chip || x.fact || R.parseWhen(`${p.ref}:${x.chip}`))).map((x) => fill(x.say, x.n ?? '')) }));
+    return { ref: p.ref, name: p.known ? p.name : null, n, tiers };
+  });
+}

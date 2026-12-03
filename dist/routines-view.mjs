@@ -7,6 +7,8 @@ import { glyph } from './glyphs.mjs';
 import { ABILITIES } from './data.mjs';
 import { said, active, hackerLevel } from './combat.mjs';
 import { entries } from './codex.mjs';
+import { researchOf } from './routine-lang.mjs';
+import { TIER } from './research.mjs';
 import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, armorFirst, live, preview, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -93,11 +95,32 @@ export function linesHtml(P, tr, ui) {
     const g = `<span class="pg-g" aria-hidden="true"><span class="pg-n">${L.n}</span><span class="pg-mk ${v?.cls || ''}">${v?.mark === 'lock' ? glyph('lock') : v?.mark || ''}</span></span>`;
     const side = v && v.short ? `<span class="pg-v ${v.cls}" title="${esc(v.text)}">${L.ram && L.state !== 'error' ? ramCells(L.ram, L.state === 'ram' ? 'over' : '') : '<span class="pg-rc"></span>'}<span class="pg-vt">${esc(v.short)}${v.extra ? `<span class="pg-vx"> · ${esc(v.extra)}</span>` : ''}</span></span>` : '';
     return `<div class="pg-l${cur}${hit}${L.state && L.state !== 'ok' ? ' ' + L.state : ''}" data-n="${L.n}">${g}<span class="pg-c">${lineHtml(L, ui.slot?.n === L.n ? ui.slot : null) || '​'}</span>${side}</div>`;
-  }).join('') || '<div class="pg-l cur" data-n="1"><span class="pg-g" aria-hidden="true"><span class="pg-n">1</span><span class="pg-mk"></span></span><span class="pg-c">​</span></div>';
+  }).filter((x, k) => !(ui.example && k === 0)).join('') || (ui.example ? `<div class="pg-l cur pg-ghostline" data-n="1"><span class="pg-g" aria-hidden="true"><span class="pg-n">1</span><span class="pg-mk"></span></span><span class="pg-c">${esc(ui.example)}</span><span class="pg-v"><span class="pg-rc"></span><span class="pg-vt"><kbd>Tab</kbd> writes it</span></span></div>` : '<div class="pg-l cur" data-n="1"><span class="pg-g" aria-hidden="true"><span class="pg-n">1</span><span class="pg-mk"></span></span><span class="pg-c">\u200b</span></div>');
 }
 export function statusHtml(P, tr, ui) {
   const L = P.lines[ui.cur - 1], v = L && !(ui.typing && (L.state === 'error' || L.state === 'lock')) ? verdictOf(L, tr) : null;
   return `<span class="pg-pos">Line ${ui.cur}</span><span class="pg-msg ${v?.cls || ''}">${v?.text ? esc(v.text) : !L || L.kind === 'blank' ? '<span class="k-cmt">Tab: what can go here</span>' : ''}</span><button type="button" class="pg-findb" data-pg-find${tipAttrs('Find', 'Searches every phrase by a word: health, armor, timer.', 'Keyword finder', 'Ctrl K')}>${glyph('eye')}Find <kbd>Ctrl K</kbd></button>`;
+}
+
+// ---------- what research opens ----------
+// Under the editor: each of the virus's parts with its research as three pips (decoded, rule, mastered), its tooltip the
+// phrases each tier lets you say of it. A click opens its Codex card.
+// A tier's phrases in a few words: what it lets you say of the part.
+const TIER_GIST = {
+  decoded: () => 'on the board, health, armor',
+  rule: (say) => ['its attack timer', 'its warnings', ...(say.some((x) => /would|worth/.test(x)) ? ['its rule'] : [])].join(', '),
+  mastered: () => 'its warnings a cycle ahead',
+};
+export function researchHtml(s, body, here = null) {
+  const cx = entries(s).flatMap((g) => g.rows).find((r) => r.id === body)?.key, all = researchOf(s, body);
+  const shown = here?.size ? all.filter((p) => here.has(p.ref)) : all, rest = all.length - shown.length;
+  const chips = shown.map((p) => {
+    const name = p.name || '???', lines = p.tiers.filter((x) => x.say.length).map((x) => `${x.open ? '✓' : '◌'} ${x.at} · ${TIER_GIST[x.tier](x.say)}`);
+    const next = p.tiers.find((x) => !x.open);
+    return `<button type="button" class="pg-rp${p.name ? '' : ' unknown'}"${cx ? ` data-codex="${esc(cx)}"` : ''}${tipAttrs(name, `Research ${p.n} of ${TIER.mastered}.\n${lines.join('\n')}`, 'Part · research', next ? `Fight it to reach ${next.at}. Click for its Codex card.` : 'Mastered. Click for its Codex card.')}><span class="${p.name ? 'k-part' : 'k-cmt'}">${esc(name)}</span><span class="pg-tiers" aria-label="${p.tiers.filter((x) => x.open).length} of 3 tiers">${p.tiers.map((x) => `<i class="${x.open ? 'on' : ''}"></i>`).join('')}</span></button>`;
+  }).join('');
+  const more = rest > 0 ? `<button type="button" class="pg-rp more"${cx ? ` data-codex="${esc(cx)}"` : ''}${tipAttrs(`${rest} more`, `The ${bodyName(body)}'s other parts, not in this build.`, 'Codex', 'Click for the Codex.')}>+${rest}</button>` : '';
+  return `<div class="pg-research" role="group" aria-label="Research"><span class="pg-rk">Research</span>${chips}${more}</div>`;
 }
 
 // ---------- the sample fight in one line (the end card) ----------
@@ -138,7 +161,7 @@ export function presetsHtml(s, body) {
 // The whole page as markup (a first paint, and the tests'); routines-ui.mjs mounts it once and repaints its pieces.
 export function programPage(s, ui) {
   const P = scriptOf(s, ui.body, ui.lines), tr = ui.tr ?? null;
-  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-ghost" aria-hidden="true" hidden></div><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-status">${statusHtml(P, tr, ui)}</div></div>`;
+  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-ghost" aria-hidden="true" hidden></div><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-resw">${researchHtml(s, ui.body, tr ? new Set(tr.parts.map((p) => p.ref)) : null)}</div><div class="pg-status">${statusHtml(P, tr, ui)}</div></div>`;
 }
 // The Loadout's Program tab: a host the page lives in (routines-ui.mjs mounts it), so a redraw never takes the editor
 // out from under your typing. Below level 5, the lock.

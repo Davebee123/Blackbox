@@ -539,7 +539,7 @@ test('the Program page: a host on the Loadout, the routine\'s file as an editor 
   command(s, 'program worm');
   assert.equal(R.focusBody(s), 'worm', 'picking a virus opens its routine');
   const tip = TIPS.find((t) => t.id === 'program-editor');
-  assert.ok(tip && tip.text.length <= 200 && tip.at === '.pg');
+  assert.ok(tip && tip.text.length <= 200 && tip.at === '.pg-ed' && tip.joins.length === 4, 'wick walks the page through once');
   void barKeys;
 });
 

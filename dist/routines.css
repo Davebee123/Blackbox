@@ -82,7 +82,7 @@
 .pg-rc.over i { background: none; border: 1px solid var(--amber); }
 
 /* the editor: a text area over its own coloured copy; the gutter and what each line did sit outside it */
-.pg-ed { padding: 16px 0 20px; min-height: min(62vh, 640px); }
+.pg-ed { padding: 16px 0 20px; min-height: min(40vh, 420px); }
 .pg-code { position: relative; font: 16px/var(--lh) var(--mono); }
 .pg-pre { padding: 0 var(--side) 0 var(--gut); }
 .pg-l { position: relative; min-height: var(--lh); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -152,6 +152,18 @@
 .pg-x { background: none; border: 0; color: var(--dim); font-size: 16px; line-height: 1; padding: 0 4px; margin-left: auto; }
 .pg-x:hover { color: var(--bright); }
 
+/* an empty routine's example line, dim (Tab writes it) */
+.pg-ghostline .pg-c { color: var(--gray); font-style: italic; }
+.pg-ghostline .pg-vt { color: var(--dim); }
+/* what research opens: each part, three pips, its phrases in the tooltip */
+.pg-research { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; }
+.pg-rk { color: var(--dim); font: var(--kicker); letter-spacing: var(--kicker-track); font-size: 10px; }
+.pg-rp { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; background: none; border: 1px solid var(--line); border-radius: var(--r-btn); font: 12px var(--mono); }
+.pg-rp:hover { border-color: var(--line-strong); }
+.pg-rp.more { color: var(--dim); }
+.pg-tiers { display: inline-flex; gap: 2px; }
+.pg-tiers i { width: 5px; height: 9px; border: 1px solid var(--amber-deep); }
+.pg-tiers i.on { background: var(--amber-soft); border-color: var(--amber-soft); }
 /* the status bar */
 .pg-status { display: flex; align-items: center; gap: 16px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; color: var(--dim); }
 .pg-pos { flex: 0 0 auto; }

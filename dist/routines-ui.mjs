@@ -10,9 +10,9 @@
 //   openProgram()      app.js: the Loadout page on its Program tab
 //   test(body, k)      app.js: a practice fight against build k (Test)
 //   bench(body)        app.js: the benchmark, in slices
-import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml } from './routines-view.mjs';
+import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml, researchHtml } from './routines-view.mjs';
 import { scriptOf, sampleFight, routineOf, writeLines, SAMPLE, presetsFor } from './routines.mjs';
-import { complete, findItems, slotAt } from './routine-lang.mjs';
+import { complete, findItems, slotAt, exampleLine } from './routine-lang.mjs';
 import { active } from './combat.mjs';
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
@@ -33,13 +33,14 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     ui.body = body;
     ui.lines = [...routineOf(s, body).lines];
     ui.cur = 1; ui.logSel = null; ui.menu = false; ui.typing = false; ui.fromTest = false; ui.slot = null;
-    ui.presets = !ui.lines.some((x) => x.trim()) && presetsFor(s, body).length > 0;
+    ui.presets = false; // an empty routine shows its example line; the presets wait in the file's menu
     ui.tr = null;
   }
   function build(host) {
     root = document.createElement('div');
     root.className = 'pg-root';
     ui.tr = trace();
+    ui.example = example();
     root.innerHTML = programPage(state(), ui);
     wire();
     host.appendChild(root);
@@ -48,11 +49,14 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
   function paint({ run: rerun = true, head = rerun } = {}) {
     if (!root) return;
     const s = state(), P = prog();
-    if (rerun) { ui.tr = trace(); ui.fromTest = ui.fromTest && ui.trKey === trKey(); }
+    if (rerun) { ui.tr = trace(); ui.fromTest = ui.fromTest && ui.trKey === trKey(); $('.pg-resw').innerHTML = researchHtml(s, ui.body, here()); }
+    ui.example = example();
     $('.pg-pre').innerHTML = linesHtml(P, ui.tr, ui);
     $('.pg-status').innerHTML = statusHtml(P, ui.tr, ui);
     if (head) paintHead();
   }
+  // An empty routine's example line (routine-lang.mjs exampleLine): Tab writes it.
+  const example = () => (ui.lines.some((x) => x.trim()) ? null : exampleLine(state(), ui.body));
   const trKey = () => `${ui.body}|${ui.seed}|${ui.lines.join('\n')}`;
   function paintHead() {
     const s = state(), h = $('.pg-head');
@@ -161,6 +165,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     el.addEventListener('input', () => { ui.typing = true; edited(); openPop(); });
     el.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.popIx = 0; openPop(''); return; }
+      if (e.key === 'Tab' && !ui.pop && !el.value.trim() && ui.example) { e.preventDefault(); el.value = ui.example; el.setSelectionRange(el.value.length, el.value.length); ui.typing = false; edited(); return; } // the example line, written
       if ((e.ctrlKey && e.key === ' ') || (e.key === 'Tab' && !ui.pop)) { e.preventDefault(); ui.popIx = 0; openPop(); return; }
       if (e.key === 'Escape' && !ui.pop) { ui.typing = false; paint({ run: false }); return; }
       if (ui.pop && ui.pop.find == null && el.selectionStart !== ui.pop.at) closePop(); // the caret moved on: what was suggested was for another place

@@ -221,3 +221,15 @@ test('click a word to change it: the slot under the caret and what can take its 
   assert.ok(c.items.every((x) => x.then === 'end'), 'a swap ends where the word did');
   assert.equal(L.slotAt(s, 'ransomware', line, 25), null, 'when: no slot');
 });
+
+test('an empty routine\'s example line, and what research opens', () => {
+  const s = who({ level: 15, research: TIER.rule });
+  const ex = L.exampleLine(s, 'ransomware');
+  assert.match(ex, /^[A-Z][\w ]+ the [A-Z][\w ]+ when it is on the board$/, ex);
+  assert.equal(one(s, 'ransomware', ex).state, 'ok', 'it runs as written');
+  const r = L.researchOf(s, 'ransomware');
+  assert.ok(r.every((p) => p.n === TIER.rule && p.tiers.map((x) => x.open).join() === 'true,true,false'));
+  assert.ok(r[0].tiers[0].say.includes('is on the board') && r[0].tiers[2].say.includes('is about to warn'));
+  const und = who({ research: 0 });
+  assert.ok(L.researchOf(und, 'ransomware').every((p) => p.name === null), 'undecoded parts stay ???');
+});

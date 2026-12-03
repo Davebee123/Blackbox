@@ -164,7 +164,13 @@ export const TIPS = [
   { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
   { id: 'loadout-talents', page: 'loadout', at: '.cls-tree', when: (s) => hackerLevel(s) >= 10, text: 'at level 10 your subclass\'s tree opens a talent tier. pick one of its three; changing picks at home is free.' },
   // Your program (routines.mjs): the handler editor on Loadout → Program.
-  { id: 'program-editor', page: 'loadout', at: '.pg', text: 'when the timer runs out, your program moves. write it in sentences, one a line: tab suggests the next words. the first line that can act plays, else your moves.' },
+  // The Program page, walked through once (its steps join the first): a sentence, a word to change, what it did, what
+  // research opens, Test.
+  { id: 'program-editor', page: 'loadout', at: '.pg-ed', joins: ['program-word', 'program-sample', 'program-research', 'program-test'], text: 'each line is a sentence: what to do, at what, and when. the first line that can act plays it. tab suggests the next words, and writes the grey example.' },
+  { id: 'program-word', page: 'loadout', at: '.pg-pre .pg-l:not(.pg-ghostline) .pg-c', text: 'click any word in a line to change it: the skill, the target or a condition.' },
+  { id: 'program-sample', page: 'loadout', at: '.pg-build', text: 'every line plays a sample fight against this virus as you type. beside each line: its ram, and what it did there. builds 1 to 3 are three different rolls.' },
+  { id: 'program-research', page: 'loadout', at: '.pg-research', text: 'what you can say about a part opens with its research: its health at 3, its timer and its warnings at 15, its tells ahead of time at 60. fight it to learn it.' },
+  { id: 'program-test', page: 'loadout', at: '[data-pg-test]', text: 'test plays your program in a practice fight. nothing it gives or takes is kept.' },
 
   // ---------- daemons ----------
   { id: 'daemons', page: 'loadout', at: '.daemon-slots', text: 'daemons come from invasions. a slotted one fights beside you, on its own cooldown or when its moment comes. a higher-level copy replaces the one you have.' },

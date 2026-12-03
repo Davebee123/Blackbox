@@ -1678,7 +1678,9 @@ its own from 10; Loadout → **Program** edits it.
   one dim after the caret; clicking a word (an action, a target, a condition) offers what can take its place; Ctrl K
   finds any phrase by a word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone
   against build 1, 2 or 3 of the virus at your level, 30 cycles at most, on a copy of your save, on the real engine).
-  Presets open from the file's menu, or on an empty routine.
+  Under the editor, **Research**: each part in the build with three pips (decoded, rule, mastered), its tooltip what each
+  tier lets you say of it, a click its Codex card. An empty routine shows a dim example line built from the virus's
+  parts (Tab writes it); presets open from the file's menu. The first visit, wick walks the page through.
 - **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
