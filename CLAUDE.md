@@ -331,13 +331,14 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     lines a glyph each, a short sentence and the Plate's chips); the contract payout the *Flight* (its credits row
     counts up, the coins fly into the meter);
   - what's new: the *Dot* (one amber dot on the tab, on the page's own tab and on each new thing; pointing at the thing
-    clears it, the tabs with the last one; amber, since teal is only ever you);
+    clears it, the tabs with the last one; on the Rig down to the section and the reward's tile; amber, since teal is only
+    ever you); a Counter sale keeps the meter's Count up, no Plate (the designer, December 2026);
   - a receipt stamped: the *Then the part* (the ink in the faction's colour, Ack, the pip filling, the card closing a
     beat later; a full tally's part flying to Loadout with Pack, the rep rising);
   - a vault's unique: the *Gold last* (it flies last, alone, in gold, Pack; the card waits for Enter, the unique on top);
   - the first win: *On the card* (the contract's row on the spoils card fills after the XP bar, Ack; Enter held till done);
   - handling gear: the *Rack* (the old piece slides out, the new slides in from the rig's side and clicks home, its gains
-    rising; a unique's first time on its gold Rule and a sweep, Trailer's weight under it), the *Melt* (a scrapped row
+    rising, Integrity counting up with +N; a unique's first time on its gold Rule and a sweep, Trailer's weight under it), the *Melt* (a scrapped row
     comes apart into rising 1s and 0s, its components into Materials with +N; no card), a set's *Read* (▲ 2/4 on the row,
     the bonus on the datasheet) and *Count* (each piece's count ticks up with a note, the bonus slides into Set bonuses);
 - **Rejected looks:**

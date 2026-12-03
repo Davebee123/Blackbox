@@ -218,7 +218,8 @@ empty line goes back. **Fast kills:** each class keeps your usual pace (cycles p
 with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). What's new carries **one mark**, an amber
 dot (the *Dot*): on the top bar's tab (a phone's tab, or More), on the page's own tab and on each new thing (a skill's
 tile, a daemon's row, a Codex entry met or with a part newly decoded). Pointing at the thing clears it, and the tabs clear
-with the last one under them. New protocols clear when you open Protocols; the Rig's rewards when you open their tab.
+with the last one under them. New protocols clear when you open Protocols. An achievement's cosmetic reward is marked down to its section (Casing's
+rail) and its tile, cleared when you point at the tile; a reward with no tile clears when you open its tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
 it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
@@ -2130,7 +2131,8 @@ five slot kinds, so a general set's 2-piece can go beside it.
   the set's name and count (*Kestrel Clearance (2/3)*), its pieces (??? until found) and each bonus as *(2) Set: …*;
   what the set is for stays off the card (the *For* column above).
   **Loading a protocol** (the *Rack*): the old piece slides out, the new one slides in from the rig's side and clicks
-  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen).
+  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen);
+  Integrity it raised counts up on the top bar with **+N** rising off it.
   A unique's first time on draws its gold Rule down the slot under a sweep. A set piece's stash row reads **▲ n/4** in
   set green when loading it turns a bonus on, and its datasheet names the bonus (*▲ (2) Set: …*); loading it ticks each
   worn piece's count up in turn and slides the bonus into Set bonuses (the *Count*).

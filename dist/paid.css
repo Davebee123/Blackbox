@@ -69,3 +69,6 @@
 .gfx-plus { position: fixed; z-index: 47; font: 600 11px var(--mono); color: var(--amber); pointer-events: none; }
 .set-chip { display: inline-block; margin-left: 6px; padding: 0 4px; font: 600 10px/16px var(--mono); font-style: normal; color: var(--r-set); border: 1px solid color-mix(in srgb, var(--r-set) 50%, transparent); border-radius: 2px; vertical-align: 1px; }
 .ptip-vs .set-up { color: var(--r-set); }
+.hp-plus { color: var(--you); } /* Integrity's +N on a load (the *Rack*): teal, it's yours */
+#integrity-value { display: inline-block; transform-origin: 70% 50%; }
+.cs-rail .has-new::after { top: 8px; right: 8px; }

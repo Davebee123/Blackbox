@@ -6,7 +6,7 @@ import * as V from './view.mjs';
 import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, wordAbility, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
 import { createLevelUpUi } from './levelup-ui.mjs';
-import { createPaid, payOf, payLine } from './paid.mjs';
+import { createPaid, payOf, payLine, countSteps } from './paid.mjs';
 import { STAMPS, RECEIPT, tallyOf } from './receipts.mjs';
 import { PIECES } from './faction-gear.mjs';
 import { SHAPES, render as ascii3d } from './ascii3d.mjs';
@@ -80,7 +80,7 @@ import { PREVIEW, previewMarkup } from './quest-view.mjs';
 import * as PV from './profile-view.mjs';
 import { channelOf, muted as chanMuted, say as chanSay } from './channel.mjs';
 import { setBanner, setPlan, handleOf } from './profile.mjs';
-import { achById, rigNew, sawRig } from './achievements.mjs';
+import { achById, rigNew, sawRig, sawRigOne, rigFresh } from './achievements.mjs';
 import { districtOpen } from './casing.mjs';
 import { DISTRICTS, DISTRICT_IDS } from './districts.mjs';
 import { casingLook, decalMarkup, districtOf, propsLook, propMarkup, stickerSpot, stickerAt, propSpot, propAt, placeSticker, placeProp } from './casing.mjs';
@@ -1520,11 +1520,15 @@ const FRESH = [
 let freshKey = '';
 function markFresh() {
   if (module === 'combat') return; // nothing new is marked mid-fight
-  const key = `${campaign.serial}|${module}|${loadoutTab}|${codexTab}|${$('page-view')?.childElementCount}`;
+  const key = `${campaign.serial}|${module}|${loadoutTab}|${codexTab}|${rigTab}|${casingSec}|${rigFresh(campaign).length}|${$('page-view')?.childElementCount}`;
   if (key === freshKey && !document.querySelector('#page-view .was-new')) return; // nothing changed since the last pass (the log, the page)
   freshKey = key;
   const view = $('page-view');
   for (const f of FRESH) for (const k of V.freshOn(campaign, f.tab)) view?.querySelectorAll(f.sel(k)).forEach((el) => { if (!el.classList.contains('is-new')) { el.classList.add('is-new'); el.dataset.fresh = `${f.tab}|${k}`; } });
+  if (module === 'rig') for (const x of rigFresh(campaign)) { // a reward's tile on the Rig, and its section (Casing's rail)
+    view?.querySelectorAll(x.sel).forEach((el) => { if (!el.classList.contains('is-new')) { el.classList.add('is-new'); el.dataset.fresh = `rig|${x.sel}`; } });
+    if (x.sec) view?.querySelector(`[data-cs-sec="${x.sec}"]`)?.classList.add('has-new');
+  }
   const codex = V.freshOn(campaign, 'codex').length > 0;
   document.querySelectorAll('.modules [data-module="codex"], .ph-row[data-module="codex"], [data-codex-tab="codex"]').forEach((el) => el.classList.toggle('has-new', codex));
   const ph = $('ph-tabs'); if (ph) { const lo = !$('new-loadout').hidden; ph.querySelector('[data-module="loadout"]')?.classList.toggle('has-new', lo); ph.querySelector('[data-phone="more"]')?.classList.toggle('has-new', codex || rigNew(campaign) > 0); }
@@ -1534,7 +1538,8 @@ document.addEventListener('pointerover', (e) => {
   const el = e.target.closest?.('.is-new[data-fresh]');
   if (!el) return;
   const [tab, key] = el.dataset.fresh.split('|');
-  V.seeOne(campaign, tab, key); el.classList.replace('is-new', 'was-new'); delete el.dataset.fresh;
+  if (tab === 'rig') { const x = rigFresh(campaign).find((u) => u.sel === key); sawRigOne(campaign, key); if (x?.sec && !rigFresh(campaign).some((u) => u.sec === x.sec)) document.querySelector(`#page-view [data-cs-sec="${x.sec}"]`)?.classList.remove('has-new'); rigCount(); } else V.seeOne(campaign, tab, key);
+  el.classList.replace('is-new', 'was-new'); delete el.dataset.fresh;
   save(); markDirty();
 });
 // The Rig tab's New count (achievements.mjs rigNew): up to n of what just landed counted in, as each arrives.
@@ -1912,7 +1917,7 @@ function gearFx(e, events) {
   if (!motion || !pv) return;
   const ghost = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); if (!r.width) return null; const g = el.cloneNode(true); g.classList.add('gfx-ghost'); Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); return { g, r }; };
   const oldFp = kind ? ghost(pv.querySelector(`.silk-fp[data-kind="${CSS.escape(kind)}"] .silk-pick`)) : null, rowG = ghost(row), rowR = row?.getBoundingClientRect();
-  const chips = V.seatChips(campaign, it, out);
+  const chips = V.seatChips(campaign, it, out), hp0 = Number($('integrity-value')?.textContent) || 0;
   afterDraw.push(() => {
     const fp = pv.querySelector(`.silk-fp[data-pdetail="${CSS.escape(it.id)}"]`), pick = fp?.querySelector('.silk-pick'), fR = fp?.getBoundingClientRect();
     const slotSeen = fR && fR.width && fR.bottom > 0 && fR.top < innerHeight, left = /\bat-l\b/.test(fp?.className || '');
@@ -1936,6 +1941,15 @@ function gearFx(e, events) {
       if (bonus) { bonus.style.opacity = '0'; setTimeout(() => { bonus.style.opacity = ''; A(bonus, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out', fill: 'none' }); const br = bonus.getBoundingClientRect(), box = fx('gfx-sweepbox set', { left: br.left - 4, top: br.top - 2, width: br.width + 8, height: br.height + 4 }), sw = document.createElement('i'); box.append(sw); A(sw, [{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], { duration: 700, easing: 'ease-in-out' }).finished.then(() => box.remove(), () => box.remove()); }, (SET_START + Math.max(1, counts.length) * SET_BEAT) * 1000); }
       return;
     }
+    // Integrity, if the load raised it, counts up on the top bar with +N rising off it
+    const hp1 = Number($('integrity-value')?.textContent) || 0;
+    if (hp1 > hp0) {
+      hpHold = { v: hp0 }; $('integrity-value').textContent = hp0;
+      const m = $('meter-integrity'), p = document.createElement('span'); p.className = 'cr-plus hp-plus'; p.textContent = `+${hp1 - hp0}`; m?.append(p);
+      p.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none', offset: 0.2 }, { opacity: 1, transform: 'translateY(-2px)', offset: 0.75 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 1400, delay: 200, fill: 'both' }).finished.then(() => p.remove(), () => p.remove());
+      const v = $('integrity-value');
+      for (const { t, n: k } of countSteps(hp1 - hp0)) setTimeout(() => { const x = hp0 + k; if (hpHold) hpHold.v = x; v.textContent = x; v.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); if (x >= hp1) hpHold = null; }, 200 + t);
+    }
     // its gains rise off the slot, or where the row was when the slot is off screen (a phone)
     const at = slotSeen ? [fR.left + fR.width / 2, fR.top + 6] : rowR ? [rowR.left + rowR.width / 2, rowR.top + 4] : null;
     if (at && chips.length) setTimeout(() => {
@@ -1946,6 +1960,7 @@ function gearFx(e, events) {
   });
 }
 const loadedNow = () => V.loadedItems(campaign);
+let hpHold = null; // { v }: the Integrity the top bar shows while a load counts it up
 // Scrap, the *Melt*: every row that went (react runs on the old page) comes apart into rising 1s and 0s; its
 // components fly into Materials, which takes a +N. No card.
 function meltFx(e) {
@@ -3241,7 +3256,7 @@ function renderMeters() {
   const run = campaign.run, hp = run ? run.integrity : signalNow(campaign), max = run ? run.max : maxSignal(campaign);
   const pct = max ? (hp / max) * 100 : 0, toConnect = CONFIG.zone.minSignal;
   $('integrity-fill').style.height = pct + '%'; // the server tower drains from the top
-  $('integrity-value').textContent = hp;
+  $('integrity-value').textContent = hpHold ? hpHold.v : hp; // a load's Integrity counting up (gearFx)
   $('meter-integrity').classList.toggle('critical', pct <= 25);
   $('meter-integrity').classList.toggle('weak', !run && pct < toConnect * 100);
   const inv = campaign.invasion;
