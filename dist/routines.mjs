@@ -1081,14 +1081,16 @@ export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
 // a copy of your save (benchCopy: nothing it gives or takes is kept; combat.mjs finish pays nothing for e.test, and
 // research.mjs researches nothing). Your routine plays every cycle; you can take any cycle yourself. Its cycles are kept
 // as a sample fight's are (testTrace), so the page can show its log when you come back.
-export function startTest(s, body, k = 0) {
+// lines: another routine to play in yours' place (a found one's Test it, routine-finds.mjs).
+export function startTest(s, body, k = 0, lines = null) {
   if (!benchable(body) || active(s)) return null;
   const level = hackerLevel(s), c = benchCopy(s), P = programsOf(c);
   P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
+  if (lines) Object.assign(routineOf(c, body), { lines: [...lines], confirmed: false });
   const mx = maxSignal(c);
   c.run = { loc: 'bench', cwd: '/', integrity: mx, max: mx, pack: [], visited: ['/'] };
   if (!benchFight(c, body, SAMPLE.seeds[k], level)) return null;
-  c.encounter.test = { body, k, cyc: [], parts: [] };
+  c.encounter.test = { body, k, cyc: [], parts: [], ...(lines ? { lines: [...lines] } : {}) };
   runCommand(c, 'engage');
   c.encounter.paused = false; // no wait for your first move
   testOpen(c);

@@ -348,3 +348,29 @@ body.sim .sim-plate { display: block; position: absolute; left: 12px; top: 10px;
 .pg-stl b { color: var(--bright); font-weight: 600; }
 .pg-stl .ok { color: var(--you); }
 .pg-rev { margin-left: 6px; font: 10px var(--mono); color: var(--dim); cursor: help; }
+/* Routines you find (round 25's *Under yours*, routine-finds.mjs): the find's card in the journal card's grammar, the
+   file in the editor's colours; then the file under your routine on the Program page, each line with ‹ to take it. */
+.pg.rf-file { padding-top: 10px; }
+.rf-fl { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 2px 14px 2px 8px; font: 13px/1.7 var(--mono); }
+.rf-fn { color: var(--dim); text-align: right; font-size: 11px; }
+.rf-fl.cmt .rf-fx { color: var(--gray); }
+.rf-fl.locked .rf-fx { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--dim); }
+.rf-why { font-size: 10px; color: var(--dim); white-space: nowrap; }
+.rf-rc { font-size: 10px; color: var(--muted); }
+.rf-foot { display: flex; justify-content: space-between; margin-top: 6px; padding: 6px 14px; border-top: 1px solid var(--line); font: 11px var(--mono); color: var(--dim); }
+.rf-pane { border-top: 1px solid var(--line-strong); padding-bottom: 6px; }
+.rf-pane .rf-fl { grid-template-columns: 22px 28px minmax(0, 1fr) auto; }
+.rf-rib { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); font: 11px var(--mono); color: var(--muted); }
+.rf-rib b { color: var(--bright); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 10px; }
+.rf-rr { margin-left: auto; }
+.rf-take, .rf-take0 { width: 20px; height: 20px; }
+.rf-take { padding: 0; font: 700 13px/1 var(--mono); color: var(--you); background: transparent; border: 1px solid color-mix(in srgb, var(--you) 50%, transparent); border-radius: 2px; cursor: pointer; opacity: 0; }
+.rf-fl:hover .rf-take, .rf-take:focus-visible { opacity: 1; }
+.rf-pane .rf-fl:hover { background: rgba(127, 209, 199, 0.06); }
+[data-form='phone'] .rf-take { opacity: 1; }
+[data-form='phone'] .rf-fl { font-size: 12px; gap: 6px; padding-right: 8px; }
+[data-form='phone'] .rf-rib { flex-wrap: wrap; gap: 6px 10px; }
+.pg-menu .pg-fn i { color: var(--muted); }
+.pg:has(.rf-pane) > .pg-ed { min-height: 0; padding-bottom: 8px; }
+[data-form='phone'] .rf-fl.locked .rf-why { grid-column: 2 / -1; white-space: normal; margin-top: -4px; }
+[data-form='phone'] .rf-pane .rf-fl.locked .rf-why { grid-column: 3 / -1; }

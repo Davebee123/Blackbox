@@ -8,9 +8,10 @@
 //   state()            the save
 //   saved()            app.js: save and redraw
 //   openProgram()      app.js: the Loadout page on its Program tab
-//   test(body, k)      app.js: a practice fight against build k (Test)
+//   test(body, k, lines) app.js: a practice fight against build k (Test; lines: a found routine's, Test it)
 //   bench(body)        app.js: the benchmark, in slices
-import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml, researchHtml, DECODE, dryText } from './routines-view.mjs';
+import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml, researchHtml, DECODE, dryText, foundPaneHtml } from './routines-view.mjs';
+import { FOUND_BY, shut } from './routine-finds.mjs';
 import { scriptOf, sampleFight, routineOf, writeLines, SAMPLE, presetsFor, revOf } from './routines.mjs';
 import { complete, findItems, slotAt, exampleLine, vocab } from './routine-lang.mjs';
 import { active } from './combat.mjs';
@@ -57,7 +58,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     ui.example = example();
     $('.pg-pre').innerHTML = linesHtml(P, ui.tr, ui);
     $('.pg-status').innerHTML = statusHtml(P, ui.tr, ui);
-    if (head) paintHead();
+    if (head) { paintHead(); $('.pg-found').innerHTML = foundPaneHtml(s, ui.body); }
   }
   // An empty routine's example line (routine-lang.mjs exampleLine): Tab writes it.
   const example = () => (ui.lines.some((x) => x.trim()) ? null : exampleLine(state(), ui.body));
@@ -112,6 +113,18 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
       const r = cellsOf(n);
       if (r) for (let i = r[0]; i < r[1]; i++) cells[i]?.classList.add('pg-click');
     }
+  }
+  // A found line taken across: into your routine where program add puts one (above an Otherwise), compiled at once.
+  function takeLine(line) {
+    if (!line?.trim()) return;
+    const L = [...ui.lines];
+    while (L.length && !L.at(-1).trim()) L.pop();
+    const at = L.findIndex((y) => /^\s*otherwise\b/i.test(y)), i = at < 0 ? L.length : at;
+    L.splice(i, 0, line);
+    ui.lines = L; ta().value = L.join('\n');
+    ui.cur = i + 1; ui.changed.add(i + 1);
+    dirty = true;
+    commit();
   }
   // A line's cells in the head's meter: the running lines' RAM, in order.
   function cellsOf(n) {
@@ -280,6 +293,13 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
       if (t.closest('[data-pg-drawer]')) { ui.drawer = !ui.drawer; paintHead(); return; }
       if (t.closest('[data-pg-test]')) { commit(); dryStop(); ui.testRev = revOf(routineOf(state(), ui.body)); test(ui.body, ui.seed); return; }
       if (t.closest('[data-pg-dry]')) { if (ui.dry) dryStop(); else dryRun(); return; }
+      // A found routine under yours (round 25's *Under yours*): ‹ takes a line across, Test it plays hers, × folds it away.
+      const tk = t.closest('[data-rf-take]');
+      if (tk) { const [id, i] = tk.dataset.rfTake.split(':'); takeLine(FOUND_BY[id]?.lines[Number(i)]); return; }
+      const rt = t.closest('[data-rf-test]');
+      if (rt) { const f = FOUND_BY[rt.dataset.rfTest]; if (f) { commit(); dryStop(); test(ui.body, ui.seed, f.lines); } return; }
+      const sh = t.closest('[data-rf-shut], [data-rf-unshut]');
+      if (sh) { ui.menu = false; if (shut(state(), sh.dataset.rfShut || sh.dataset.rfUnshut, !!sh.dataset.rfShut)) saved(); paint({ run: false, head: true }); return; }
       const sd = t.closest('[data-pg-seed]');
       if (sd) { ui.seed = Number(sd.dataset.pgSeed); ui.logSel = null; ui.ran = 'test'; ui.fromTest = false; paint(); return; }
       const pi = t.closest('[data-pg-pi]');

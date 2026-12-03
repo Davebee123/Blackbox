@@ -169,6 +169,12 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     sample fight replayed down the lines, 330 ms a cycle), the *Compile* (a teal read on the line, its cells click) and
     the *Status line* (`<virus>.rt`, a routine's `rev`, RAM, saved; the result's rev). *Blocks*, the *Dot*, the *Tape*
     and *Deploy* were not picked.
+35. **Routines you find** (round 25, *Under yours*): a runner's routine is a file in a vault, placed and kept the way a
+    journal is (docs/journals.md): the first vault taken on its floor holds the first unfound one (`routine-finds.mjs`,
+    `s.foundRt`, the card while `s.foundCard`). One ships: moth's *cryptjack.rt* for the Ransomware, on The Sink. Its
+    card, then her file under yours (‹ takes a line, Test it plays hers, × folds it away). *Card* (Copy all) and
+    *Read-only file* were not picked. Open for the designer: how many, from whom and where; whether they join the
+    Ledger beside the journals.
 
 ## Looked away, before and after (December 2026)
 

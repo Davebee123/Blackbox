@@ -42,6 +42,7 @@ import * as SC from './scenes.mjs';
 import { sceneMarkup } from './scenes-view.mjs';
 import { portraitMarkup } from './portraits.mjs';
 import { journalCardMarkup } from './journals-view.mjs';
+import { FOUND_BY } from './routine-finds.mjs';
 import { JOURNAL_BY } from './journals.mjs';
 import { powerOn } from './poweron.mjs';
 import { aiNote, noteSeen } from './ainote.mjs';
@@ -97,7 +98,7 @@ import * as PH from './phone-shell.mjs';
 import { openSheet, closeSheet, sheetKey, sheetBody } from './sheet.mjs';
 import { PARTS } from './parts.mjs';
 import { installPrograms, programsOf, exceptionsOf, noteExceptions, rails as R_rails, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName, startTest, testTrace, TEST_BUSY } from './routines.mjs';
-import { testCardMarkup } from './routines-view.mjs';
+import { testCardMarkup, foundCardMarkup } from './routines-view.mjs';
 import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
 import { humansReady } from './coop.mjs';
@@ -2376,6 +2377,7 @@ function react(events) {
       // The rest of the sound map (docs/sound-map.md): what was silent, in its meaning's voice.
       case 'achievement': if (e.gets?.length) setTimeout(() => deliverGets(e), 700); { const p = payOf(campaign, e, events); if (p?.plate) paid.plate(p.plate); } break; // the *Plate* (paid.mjs): medal and points, the name, its title, rewards and the house floor it opened as chips; its Signal when it shows
       case 'journal': feel.add('news', null); break;
+      case 'found-routine': feel.add('news', null); break; // a runner's routine in a vault (routine-finds.mjs): its card follows
       case 'house': feel.add('fresh', null); break;
       case 'info': if (e.house && !/put away/.test(e.message)) feel.add('ack', null); else if (e.runner && 'fee' in e) feel.add('fresh', null); break; // a piece set down; a runner hired
       case 'daemon-set': feel.add('ack', null); break;
@@ -3458,6 +3460,25 @@ function renderJournal() {
   el.hidden = !want;
   if (want) put('jr-find', journalCardMarkup(campaign)); else if (cache.get('jr-find')) { cache.delete('jr-find'); el.innerHTML = ''; }
 }
+// A found routine's card (routine-finds.mjs, round 25's *Under yours*): once nothing else is up, after any journal's.
+function renderFound() {
+  const el = $('rf-find'), want = !!campaign.foundCard && !campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen();
+  el.hidden = !want;
+  if (want) put('rf-find', foundCardMarkup(campaign)); else if (cache.get('rf-find')) { cache.delete('rf-find'); el.innerHTML = ''; }
+}
+function foundDone(open = false) {
+  const id = campaign.foundCard, f = FOUND_BY[id];
+  campaign.foundCard = null; feel.key('enter'); save(); markDirty();
+  if (open && f) { run(`program ${f.body}`); loadoutTab = 'program'; go('loadout'); }
+}
+$('rf-find').addEventListener('click', (e) => {
+  if (e.target.closest('[data-rf-done]')) { e.stopPropagation(); foundDone(); }
+  else if (e.target.closest('[data-rf-open]')) { e.stopPropagation(); foundDone(true); }
+});
+document.addEventListener('keydown', (e) => {
+  if ($('rf-find').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); foundDone(); }
+}, true);
 // The finish card (finish.mjs): after a big finish, once you're off the run and nothing else is up.
 function renderFinish() {
   const el = $('fin-find'), want = !!campaign.finish && !campaign.run && !campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen() && !campaign.roomsPlay && !(offerKey() && thOffer.later !== offerKey()); // a pick up first (renderOffer)
@@ -3598,6 +3619,7 @@ function render(force = false) {
   renderMeters();
   renderScene();
   renderJournal();
+  renderFound();
   renderFinish();
   renderOffer();
   renderPreview();
@@ -4304,7 +4326,7 @@ function applySideMarks() {
 // combat.mjs), so you can follow who did what. The virus's answer waits a little longer.
 hooks.stepped = true;
 installPrograms(); // routines.mjs: when the timer runs out, your program moves (Loadout → Program)
-programUi = wireRoutines({ run: (t) => run(t), state: () => campaign, saved: () => { save(); markDirty(); }, openProgram: () => { loadoutTab = 'program'; go('loadout'); }, test: (body, k) => startTestFight(body, k), bench: (body) => benchSliced(body) });
+programUi = wireRoutines({ run: (t) => run(t), state: () => campaign, saved: () => { save(); markDirty(); }, openProgram: () => { loadoutTab = 'program'; go('loadout'); }, test: (body, k, lines) => startTestFight(body, k, lines), bench: (body) => benchSliced(body) });
 const STEP_MS = { relaxed: 380, normal: 330, fast: 260 };
 const VIRUS_BEAT = 4; // × a step: the virus's half (red) plays about 1.3 s before its first hit, not after it
 let stepTimer = null;
@@ -4854,11 +4876,11 @@ function benchSliced(body) {
 // Test (routines.mjs startTest): a practice fight against a mob of the virus, on the real fight screen, on a copy of the
 // save. The real save waits in testHold, and save() writes only it: nothing the test gives or takes is kept, and a
 // reload puts you back. It ends on a small card (Again, Back to the program); Esc or the board's Stop leaves at once.
-function startTestFight(body, k = 0) {
+function startTestFight(body, k = 0, lines = null) {
   const real = testHold || campaign;
   if (active(real)) return notice(TEST_BUSY, true);
   programUi?.flush();
-  const c = startTest(real, body, k);
+  const c = startTest(real, body, k, lines);
   if (!c) return notice(`${bodyName(body)} has no practice fight.`, true);
   testHold = real; campaign = c; ended = null; hideSpoils();
   go('combat');
@@ -4869,9 +4891,9 @@ function endTest(again = false) {
   if (!testHold) return;
   const tr = testTrace(campaign), T = campaign.encounter?.test;
   campaign = testHold; testHold = null; ended = null; hideSpoils();
-  if (again && T) return startTestFight(T.body, T.k);
+  if (again && T) return startTestFight(T.body, T.k, T.lines || null);
   loadoutTab = 'program'; go('loadout');
-  if (T) programUi?.tested(T.body, tr);
+  if (T && !T.lines) programUi?.tested(T.body, tr); // a found routine's test leaves your lines' verdicts alone
   markDirty();
 }
 function testCard() {
