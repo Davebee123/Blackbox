@@ -121,9 +121,9 @@ export const SIGNS = {
   pzno: { voice: 'key-back', buzz: 14 },
   // Cues (routines.mjs CUES): while your program plays, when to look back. Sound and touch only: the tell's heartbeat
   // (one beat), Low's crossing, a yellow drop.
-  cuetell: { voice: 'tell', opts: { phase: 'announce', kind: 'charge' }, buzz: [6, 30, 6] },
-  cuelow: { voice: 'low-cue', buzz: [20, 40, 20] },
-  cuedrop: { voice: 'drop', opts: { rarity: 'custom' }, buzz: 12 },
+  cuetell: { voice: 'chime-tell', buzz: [6, 30, 6] }, // Look back, C Chime (cues.mjs)
+  cuelow: { voice: 'chime-low', buzz: [20, 40, 20] },
+  cuedrop: { voice: 'chime-drop', buzz: 12 },
   // One sound per meaning (cues.mjs, the palette), each with a good thing's look. detail carries a voice's options.
   ack: { flash: 'fx-good', float: 'you', voice: 'ack', buzz: 12 }, // your change took
   news: { flash: 'fx-good', float: 'you', voice: 'news', buzz: 12 }, // you learned something
@@ -169,7 +169,7 @@ export function buzzer(vibrate, clock = () => performance.now(), defer = queueMi
   };
 }
 
-export function createFeel({ settings, reducedMotion, queued = () => {} }) {
+export function createFeel({ settings, reducedMotion, queued = () => {}, calm = null }) {
   let queue = [];
   let muting = false, wordless = false;
   let beatMs = 0;
@@ -199,7 +199,12 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   // (the Status column). Two words on one thing in one beat stack.
   // pop (your hit on a part): the Slam by its share of the part (0-1): a small one pops 1.3 and goes, a big one (45% or
   // more) drops onto the part and bounces before it rises; hold: a blow on you of 35% or more holds 1.5 s.
-  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '', pop = false, share = 0, hold = false, phone = false } = {}) {
+  // calm (calm.mjs): the program's small hit pops small; two numbers on one part sum into one.
+  function float(r, text, color, size = 0, o = {}) {
+    const q = !o.home && calm?.float(color, size, o);
+    return floatNow(r, text, color, size, q ? { ...o, ...q } : o);
+  }
+  function floatNow(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '', pop = false, share = 0, hold = false, phone = false } = {}) {
     if (!r?.width || !text) return;
     if (home) { floatHome(r, text, color, home, spot); return; }
     const f = document.createElement('div');
@@ -228,6 +233,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
     f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : Math.min(q, 3) * Math.round(26 * (size || 1)))}px`;
     document.body.appendChild(f);
+    calm?.floated(f, text, color, spot, '');
     setTimeout(() => f.remove(), 1600);
   }
 

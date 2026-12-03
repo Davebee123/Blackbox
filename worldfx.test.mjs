@@ -52,5 +52,5 @@ test('a server as its folders: the kind\'s directory names down the tree from th
 
 test('half cleared, the Fit takes in every room drawn', () => {
   const src = readFileSync(new URL('./dist/floorplan-view.mjs', import.meta.url), 'utf8');
-  assert.match(src, /const fit = roomList\(s\)\.filter\(\(r\) => shown\(r\.id\) && \(R\.drawn \|\| found\(r\.id\)\)\)/);
+  assert.match(src, /const fit = roomList\(s\)\.filter\(\(r\) => \(shown\(r\.id\) && \(R\.drawn \|\| found\(r\.id\)\)\) \|\| wide\.has\(r\.id\)\)/); // and the *Widen*'s rooms
 });

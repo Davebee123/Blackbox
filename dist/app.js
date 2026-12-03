@@ -31,7 +31,7 @@ import { consortiumOf, alertsOf } from './consortium.mjs';
 import { nextPayIn, boardOpen, storyAt, openContracts, ready } from './mail.mjs';
 import { hubsOf, hubFound, hubTraceOf, FACTIONS } from './factions.mjs';
 import { WARES } from './market.mjs';
-import { logComms, commsOf, unseenAlert, seeAll, markDone, pruneComms } from './comms.mjs';
+import { logComms, commsOf, seeAll, markDone, pruneComms } from './comms.mjs';
 import { nextTip, markSeen, settleTips, tourCount, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
 import { createIntro } from './intro.mjs';
 import { coldOpen } from './coldopen.mjs';
@@ -54,7 +54,8 @@ import { warmLostMarkup, keptMarkup, foldMarkup, reconnectTip } from './recap.mj
 import { WARM, warmOf, heldOf } from './visit.mjs';
 import { researchRows } from './research.mjs';
 import { createLash, shakeOf, SHAKE, hurtPower } from './lash.mjs';
-import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN } from './chipfx.mjs';
+import { createCalm } from './calm.mjs';
+import { createChipFx, chipStrike, chipTheme, STRIKES, STRIKE_PLAN, flyHooks } from './chipfx.mjs';
 import { ATTACKS, OWN_PLAN } from './virussound.mjs';
 import { voices as voicesOf, todayOf } from './virusvoice.mjs';
 import { online, listed, peopleOn } from './presence.mjs';
@@ -64,6 +65,7 @@ import { tickPlay, newCharacter, isOpen } from './progression.mjs';
 import * as GO from './goals.mjs';
 import * as FN from './finish.mjs';
 import * as FP from './floorplan.mjs';
+import * as AW from './away.mjs';
 import { spawnRival, rivalOf, raceOf } from './rivals.mjs';
 import { RUN_CARDS, dealCard } from './runcards.mjs';
 import { roomsMarkup, roomsView, POP_MARK, fillClocks, popOf, pickRoom, closePop, stepPath, traceHop, packUi } from './floorplan-view.mjs';
@@ -91,7 +93,8 @@ import * as F from './form.mjs';
 import * as PH from './phone-shell.mjs';
 import { openSheet, closeSheet, sheetKey, sheetBody } from './sheet.mjs';
 import { PARTS } from './parts.mjs';
-import { installPrograms, noteExceptions, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName } from './routines.mjs';
+import { installPrograms, noteExceptions, rails as R_rails, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName, startTest, testTrace, TEST_BUSY } from './routines.mjs';
+import { testCardMarkup } from './routines-view.mjs';
 import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
 import { humansReady } from './coop.mjs';
@@ -151,7 +154,7 @@ if (DEV && scanner) window.__scan = scanner; // dev only: the needle and the str
 let module = playtest === 'story' ? 'mail' : playtest === 'rooms' ? 'rooms' : 'map';
 let selected = null;
 let mapSel = 'server';
-let nag = {}; // when the pager last shook for an alert, and the breach last pinged
+let halfOf = null; // the invasion whose halfway the pager has told
 let wasCooling = new Set(); // abilities on cooldown at the last render (the tray flashes the ones that come back)
 const readyAt = new Map(); // when each one's flash plays (performance.now()), kept through a redraw
 let readyVoiced = -1e9; // when the last key back's Glint was set to play: one a turn
@@ -278,7 +281,7 @@ function load() {
     if (pz) { s.rooms.at = FP.neighbours(s.rooms.graph, pz.id)[0]; s.rooms.visit.walked[s.rooms.at] = true; FP.go(s, pz.id); }
     if (params.has('seen')) for (const id of Object.keys(s.rooms.graph.rooms)) s.rooms.seen[id] = 'kind'; // &seen: every room discovered
     if (params.has('rival')) spawnRival(s, seed, params.get('rival')); // &rival=<handle> (or any): a rival this visit (rivals.mjs)
-    if (RUN_CARDS[params.get('card')]) dealCard(s, params.get('card'), seed); // &card=surge|escort|pack: a run card this visit (runcards.mjs)
+    if (RUN_CARDS[params.get('card')]) dealCard(s, params.get('card'), seed); // &card=surge|escort|pack|vault: a run card this visit (runcards.mjs)
     return s;
   }
   if (playtest) {
@@ -348,7 +351,10 @@ function newRng() { return (Math.random() * 2 ** 32) >>> 0; }
 // A co-op guest (coop.mjs, docs/coop.md): while the host is on a run, the page shows the guest's view of the host's world
 // (campaign) and keeps the guest's own save here. Saving always writes the real save, never the view.
 let realSave = null;
-const own = () => realSave || campaign;
+const own = () => realSave || testHold || campaign;
+// A practice fight (Test on the Program page): the real save waits here while a copy plays (startTestFight).
+let testHold = null;
+let programUi = null; // the Program page (routines-ui.mjs), kept alive across redraws
 let coop = null; // the Co-op panel and session (coop-ui.mjs), with ?dev: set up below, once the page's functions exist
 let saveTimer = 0, swapping = false; // swapping: an imported save is going in, and the page reloads onto it
 function save() {
@@ -497,7 +503,7 @@ const shooterClass = (who) => { if (!who) return classOf(campaign); const m = ma
 // Its mastery tier (mastery.mjs): yours plays at the tier you chose for it (default the highest you've reached); a
 // crewmate's at tier 1.
 const afxTier = (e, id) => (e.who || !id ? 1 : masteryTier(campaign, classOf(campaign), id));
-const plainStrike = (e, result) => () => hitfx.strike(partRow(e.target), { who: e.who || 'you', initials: initials(e.who || campaign.profile?.handle || 'you'), kind: e.who ? 'crew' : 'you', result, word: e.resisted ? 'RESISTED' : 'MISS' });
+const plainStrike = (e, result) => () => calmFx.strike({ result }) && hitfx.strike(partRow(e.target), { who: e.who || 'you', initials: initials(e.who || campaign.profile?.handle || 'you'), kind: e.who ? 'crew' : 'you', result, word: e.resisted ? 'RESISTED' : 'MISS' });
 // Every command fired in a batch (combat.mjs resolved) with an effect to play: what it set off follows it, up to the
 // next one (its hits, its marks, its interrupt). How it went is its result: a miss plays its effect going on through (and
 // the strike's MISS still says it); a crit, a hit spent on ◆, or a hit. marks: the statuses it cashed in (combat.mjs
@@ -587,7 +593,7 @@ function strikes(events, delayOf = () => 0) {
     if (!tk || !e.target || ticks.has(tk + '>' + e.target)) continue;
     ticks.add(tk + '>' + e.target);
     const land = delayOf(e);
-    pendingStrikes.push(() => abilityfx.play(tk, partRow(e.target), { origin: 'here', kind: e.who ? 'crew' : 'you', landIn: land, tier: afxTier(e, idOfName(e.via)), marks: e.marks || [], left: e.left ?? null }));
+    pendingStrikes.push(() => { const r = partRow(e.target), o = calmFx.afx(r, { origin: 'here', kind: e.who ? 'crew' : 'you', landIn: land, tier: afxTier(e, idOfName(e.via)), marks: e.marks || [], left: e.left ?? null }); if (o) calmFx.played(abilityfx.play(tk, r, o), o); }); // calm.mjs: a burn's flicker shows only its number
   }
   for (const c of cmds) {
     const { e, key, tgt, mine, result, marks } = c, land = delayOf(c.landEvt);
@@ -596,7 +602,11 @@ function strikes(events, delayOf = () => 0) {
     if (tgt) taken.set((e.who || 'you') + '>' + tgt, strike);
     pendingStrikes.push(() => {
       const row = afxRow(c);
-      const played = abilityfx.play(key, row, { power: c.power, crit: result === 'crit', result, results: c.results, brokeOn: c.brokeOn, marks, broke: c.broke, kind: e.who ? 'crew' : 'you', origin: c.origin, ability: e.ability, who: e.who || null, landIn: land, tier: afxTier(e, e.ability), onImpact: row ? () => { hitfx.jolt(row, result); if (!e.who && tgt && (result === 'hit' || result === 'crit')) art.hit(tgt, result, { share: c.power, stop: played?.stop || 0, contact: true }); } : null }); // the picture's Recoil on contact
+      // calm.mjs: a small hit, or a third effect in flight, shows only its number; the program's small ones play calm.
+      const o = calmFx.afx(row, { power: c.power, crit: result === 'crit', result, results: c.results, brokeOn: c.brokeOn, marks, broke: c.broke, kind: e.who ? 'crew' : 'you', origin: c.origin, ability: e.ability, who: e.who || null, landIn: land, tier: afxTier(e, e.ability), onImpact: row ? () => { hitfx.jolt(row, result); if (!e.who && tgt && (result === 'hit' || result === 'crit') && calmFx.recoil(tgt, result, { share: c.power, stop: played?.stop || 0 })) art.hit(tgt, result, { share: c.power, stop: played?.stop || 0, contact: true }); } : null }); // the picture's Recoil on contact
+      if (!o) { if (c.sounds) abilitySound(c, null, land); return; }
+      const played = abilityfx.play(key, row, o);
+      calmFx.played(played, o);
       if (!played && strike) later(land, strike); // no room for it: the strike, on the number's beat
       if (c.sounds) abilitySound(c, played || null, land);
     });
@@ -714,7 +724,10 @@ function flash(text) {
   clearTimeout(flash.t);
   flash.t = setTimeout(() => (el.textContent = ''), 1600);
 }
-const feel = createFeel({ settings: () => campaign.settings, reducedMotion: () => !campaign.settings.motion || reducedMotion.matches, queued: () => wakeTick() });
+// Calm at speed (calm.mjs, r14-calm C): the effects' budget, the program's quieter moves, the board fitted at Fast.
+const calmFx = createCalm({ getState: () => campaign, cycleMs: () => cycleLength(campaign), normalMs: CONFIG.speeds.normal, part: (id) => part(campaign, id) });
+const feel = createFeel({ settings: () => campaign.settings, reducedMotion: () => !campaign.settings.motion || reducedMotion.matches, queued: () => wakeTick(), calm: calmFx });
+flyHooks.land = calmFx.land;
 // The keys' answer (keysfx.mjs, the *Recoil* and the *Charge*): a press, the order leaving, a nope, the drain.
 const kfx = createKeysFx({ canMove: () => canMove(), effects: () => fxLevel() !== 'minimal', buzz: (kind, p) => feel.buzz(kind, p), say: (name) => feel.say(name), fighting: () => module === 'combat' && active(campaign) });
 // A boss's act break (actbreak.mjs): the fight's clock holds while it plays (frame: actHold).
@@ -1010,6 +1023,7 @@ const juice = {
   },
   // A punch on the virus picture: a quick squash and a white frame, harder for bigger hits.
   punch(power) {
+    if (!calmFx.punch(power)) return; // calm.mjs: none for the program's small hits
     const st = document.querySelector('.virus-stage');
     if (!st) return;
     st.style.setProperty('--punch', power.toFixed(2));
@@ -1017,6 +1031,7 @@ const juice = {
   },
   // Sparks off the hit part's row, flying away from the impact.
   sparks(id, n, cls = '') {
+    if (!calmFx.sparks(id, cls)) return;
     const cell = document.querySelector(row(id))?.children[0];
     if (!cell) return;
     const r = cell.getBoundingClientRect();
@@ -1033,7 +1048,7 @@ const juice = {
     }
   },
   // A shield chit shatters: the diamond that just went hollow throws shards, and a crack flashes across the row.
-  shatter(id) {
+  shatter(id, n = calmFx.shards(id)) { // calm.mjs: 5 shards, the program's own 3
     const rowEl = document.querySelector(row(id));
     const chits = rowEl?.querySelector('.chits');
     const p = part(campaign, id);
@@ -1041,7 +1056,7 @@ const juice = {
     const r = chits.getBoundingClientRect(), w = r.width / Math.max(1, p.maxArmor);
     const x = r.left + w * (p.armor + 0.5), y = r.top + r.height / 2;
     const glyphs = ['◆', '◇', '▴', '▾', '·', '◆'];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < n; i++) {
       const sh = document.createElement('i');
       const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.6, d = 26 + Math.random() * 46;
       sh.className = 'fx-shard';
@@ -1050,12 +1065,12 @@ const juice = {
       sh.style.setProperty('--tx', Math.cos(a) * d + 'px');
       sh.style.setProperty('--ty', Math.sin(a) * d + 40 * Math.random() + 'px');
       sh.style.setProperty('--rot', (Math.random() - 0.5) * 540 + 'deg');
-      document.body.appendChild(sh);
+      document.body.appendChild(sh); calmFx.land(sh);
       setTimeout(() => sh.remove(), 800);
     }
     const ring = document.createElement('i');
     ring.className = 'fx-crackring'; ring.style.left = x + 'px'; ring.style.top = y + 'px';
-    document.body.appendChild(ring); setTimeout(() => ring.remove(), 500);
+    document.body.appendChild(ring); calmFx.land(ring); setTimeout(() => ring.remove(), 500);
     restartClass(rowEl, 'fx-crack');
     setTimeout(() => rowEl.classList.remove('fx-crack'), 500);
   },
@@ -1083,12 +1098,12 @@ const juice = {
       sh.style.setProperty('--tx', Math.cos(ang) * d + 'px');
       sh.style.setProperty('--ty', Math.sin(ang) * d + 30 * Math.random() + 'px');
       sh.style.setProperty('--rot', (Math.random() - 0.5) * 540 + 'deg');
-      document.body.appendChild(sh);
+      document.body.appendChild(sh); calmFx.land(sh);
       setTimeout(() => sh.remove(), 800);
     }
     const ring = document.createElement('i');
     ring.className = 'fx-crackring steel'; ring.style.left = r.left + r.width * a + 'px'; ring.style.top = y + 'px';
-    document.body.appendChild(ring); setTimeout(() => ring.remove(), 500);
+    document.body.appendChild(ring); calmFx.land(ring); setTimeout(() => ring.remove(), 500);
   },
 };
 // A virus attack on you lashes at the screen (lash.mjs): from the part on the render (or its row on the
@@ -1103,8 +1118,9 @@ function lashFrom(id) {
 }
 function lashAt(e, mode, frac = 0, heavy = false) {
   if (mode !== 'tick' && STRIKES.has(chipTheme(part(campaign, e.source)?.name)) && !packed(campaign, campaign.encounter?.virus, part(campaign, e.source))) return; // its chip strikes instead (chipfx.mjs)
-  const full = fxLevel() === 'full';
-  lash.lash({ from: mode === 'tick' ? null : lashFrom(e.source), bar: document.querySelector(MINE + ' .bigbar'), power: Math.min(1, frac * 5), heavy, mode, full });
+  const full = fxLevel() === 'full', power = Math.min(1, frac * 5);
+  if (!calmFx.lash({ power, heavy })) return; // calm.mjs: one at a time, unless it's heavy
+  lash.lash({ from: mode === 'tick' ? null : lashFrom(e.source), bar: document.querySelector(MINE + ' .bigbar'), power, heavy, mode, full });
 }
 // An attack that hurts you shakes the picture's frame as its number lands (lash.mjs shakeOf): harder for a bigger hit, a
 // crit or a charge; half on Screen effects subtle and medium, none off or with Motion off. The board, the HUD and the
@@ -1115,6 +1131,9 @@ function shake(power, heavy, aim = null, more = 1) {
   if (!app?.animate || lvl === 'minimal' || !canMove()) return;
   let { px, ms } = shakeOf({ power, heavy, full: lvl === 'full' });
   px *= more; ms = Math.round(ms * (more > 1 ? 1 + (more - 1) * 0.8 : 1));
+  const c = calmFx.shake(px, ms, heavy, more); // calm.mjs: one at a time unless heavy; at Fast a quarter smaller and shorter
+  if (!c) return;
+  ({ px, ms } = c);
   const at = (f, i) => (aim ? `translate(${(f * px * aim.x + (i % 2 ? 0.15 : -0.15) * f * px * -aim.y).toFixed(1)}px, ${(f * px * aim.y + (i % 2 ? 0.15 : -0.15) * f * px * aim.x).toFixed(1)}px)` : `translate(${(f * px).toFixed(1)}px, ${((i % 2 ? 0.5 : -0.6) * f * px).toFixed(1)}px)`);
   try { app.animate([{ transform: 'none' }, ...SHAKE.map((f, i) => ({ transform: at(f, i) })), { transform: 'none' }], { duration: ms, easing: 'ease-out' }); } catch { /* no shake */ }
 }
@@ -1140,6 +1159,7 @@ function jelly(id, how) {
 // A phone's hit (the Weighted): the part's name line flashes 0.14 to 0.56 bright for 260 to 680 ms by the hit's share k
 // (a crit a quarter more); a third of the part or more flashes the whole row. One fixed layer, opacity only.
 function phoneHit(sel, k) {
+  k = calmFx.phoneHit(k); // calm.mjs: the program's small hit at half
   const rowEl = document.querySelector(sel);
   if (!rowEl) return;
   const el = k >= 0.35 ? rowEl : rowEl.querySelector('.part-top') || rowEl, r = el.getBoundingClientRect();
@@ -1384,6 +1404,7 @@ let spoilsWarmed = false; // the won room grew the Warm cache
 let spoilsHeld = 0; // the won fight's held XP (the Spark: warmSpark)
 let stakeShown = null; // the fight whose stake (view.mjs stakeIn) has had its arrival
 function showSpoils(events) {
+  if (ended === 'test') return testCard(); // a practice fight: its own card, no rewards
   const el = $('spoils');
   const rows = V.spoilsOf(events);
   const e = campaign.encounter;
@@ -1428,6 +1449,7 @@ function decode(node) {
 // Back from a won fight's kill screen. The page folds to a teal line and the next one opens out of it (bootfx.mjs,
 // Channel cut); Screen effects off or Motion off: straight there. A second press mid-cut finishes it.
 function leaveFight() {
+  if (testHold) return endTest();
   if (leaving()) return stopCut();
   const to = ended === 'rooms' || campaign.rooms ? 'rooms' : ended === 'run' && campaign.run ? 'net' : 'map';
   // Mapped with every fight room down: the server goes offline to reboot, and you're jacked out (floorplan.mjs offlineLeft).
@@ -1532,7 +1554,8 @@ function sweepConnect() {
 }
 // A program's cue (routines.mjs CUES), the ways Settings' Cues keys allow: its voice, the screen's edge glinting in its
 // colour (red for a tell or low Integrity, amber for a drop), a buzz.
-const CUE_OUT = { tell: ['tell', { phase: 'announce', kind: 'charge' }, [6, 30, 6], 'var(--hot)'], low: ['low-cue', {}, [20, 40, 20], 'var(--hot)'], drop: ['drop', { rarity: 'custom' }, 12, 'var(--amber)'] };
+// Its voice is the Chime (cues.mjs, r13-fight-cues C): one bell, its contour the meaning.
+const CUE_OUT = { tell: ['chime-tell', {}, [6, 30, 6], 'var(--hot)'], low: ['chime-low', {}, [20, 40, 20], 'var(--hot)'], drop: ['chime-drop', {}, 12, 'var(--amber)'] };
 function cueOut(c) {
   const [voice, opts, buzz, color] = CUE_OUT[c] || [], on = V.cuesOf(campaign);
   if (!voice) return;
@@ -1543,9 +1566,22 @@ function cueOut(c) {
     g.style.setProperty('--c', color); g.classList.remove('go'); void g.offsetWidth; g.classList.add('go');
   }
 }
+// ---------- while you look away (away.mjs) ----------
+// The tally of what your program played on this visit, copied each batch: a jack out takes the visit, and the
+// auto jack-out's card leads with it (*While you were away*).
+let awaySnap = null, autoOut = false;
+function awayRows() {
+  if (!autoOut) return null;
+  autoOut = false;
+  const A = AW.awayOf(campaign) || awaySnap?.A, rows = AW.recapRows(A, awaySnap?.now ?? campaign.run?.integrity ?? 0, R_rails(campaign).jackOut);
+  awaySnap = null;
+  return rows;
+}
+
 // ---------- the rooms playtest (floorplan.mjs) ----------
 // A button on the rooms page: a move on the map, or the room's verb. A fight starts paused on the Fight page.
 function roomsClick(verb, arg) {
+  AW.clearStop(campaign); // the held stop goes once you act (r13-away-stop B · Door)
   LINE.clearCallouts(); // ls's tags go with your next move
   if (verb !== 'go') feel.key('click'); // a step has its own sound as you arrive (render: the Line)
   if (realSave && coop?.intercept(`${verb} ${arg || ''}`.trim(), campaign)) return; // a co-op guest follows: the host moves the party
@@ -1611,6 +1647,20 @@ document.addEventListener('keydown', (e) => {
 // covering the room (on a phone it spans the map, so below or above). Measured again only when the room, the map's
 // size or the card's size changes, so a scroll or a redraw never moves it.
 let fpPopAt = null;
+let widenFrom = null; // the view as it stood before a race or a pack widened the Fit
+// The *Widen*: the room map eases from the view it showed to the wider one, transform only (the new view starts drawn as
+// the old and settles); a phone, whose map sits in the page's flow, cross-fades. Not while you've zoomed in.
+function easeRooms({ vb: [x0, y0, w0, h0], W, H }) {
+  const svg = [...$('page-view').querySelectorAll('.fp-svg')].find((x) => getComputedStyle(x).display !== 'none');
+  if (!svg || svg.classList.contains('zoomed')) return;
+  const [x1, y1, w1, h1] = (svg.getAttribute('viewBox') || '').split(' ').map(Number);
+  if (!(w1 > 0) || (Math.abs(x1 - x0) < 0.5 && Math.abs(y1 - y0) < 0.5 && Math.abs(w1 - w0) < 0.5 && Math.abs(h1 - h0) < 0.5)) return;
+  if (svg.classList.contains('tall')) { svg.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); return; }
+  const z = 1.3, s0 = Math.min(W / w0, H / h0, z), s1 = Math.min(W / w1, H / h1, z), k = s0 / s1;
+  const dx = ((x1 + w1 / 2) - (x0 + w0 / 2)) * s0, dy = ((y1 + h1 / 2) - (y0 + h0 / 2)) * s0;
+  svg.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.7,.2,1)' });
+}
+const swells = []; // the rings of what just stepped (the hunter at your fog's edge, a rival, a pack): each swells once
 let fpWas = {}; // where you and the hunter stood at the last redraw, on which visit: a step plays its travel (travelfx.mjs)
 let fpFresh = []; // rooms seen or discovered since the last redraw of the rooms page: they resolve on it
 function placeRoomsPop() {
@@ -1899,6 +1949,9 @@ function openingRead(boot, held) {
   setTimeout(() => { if (module !== 'combat' || !active(campaign)) return; playSweep({ board: $('board'), tells: o.tells, say: (n, ms) => feel.say(n, {}, ms), done: words }); }, (held ? BOOT.done : BOOT.done - BOOT_LOCK) + SWEEP.lead);
 }
 function react(events) {
+  calmFx.batch(events); // calm.mjs: who played this cycle
+  AW.noteAway(campaign, events); if (AW.awayOf(campaign)) awaySnap = { A: structuredClone(AW.awayOf(campaign)), now: campaign.run?.integrity ?? 0 }; // away.mjs: what the program played
+  if (events.some((e) => /^AUTO JACK OUT/.test(e.message || ''))) autoOut = true; // its card leads with that tally
   // A fight opening behind the boot: its words wait for the sweep (openingRead, from go).
   const opening = events.some((e) => e.type === 'engage') && canMove() && fxLevel() !== 'minimal' && bootFor !== campaign.encounter && active(campaign);
   openRead = opening ? { tells: [], marks: [] } : null;
@@ -1937,7 +1990,7 @@ function react(events) {
   // lands first.
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
   if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) document.body.classList.add('fight-over'); if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs()) : Math.max(delay(won), split.total) + SLOW.dur); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
-  const artHit = (id, kind, o) => feel.add(() => art.hit(id, kind, o)); // the render reacts on the event's beat
+  const artHit = (id, kind, o) => feel.add(() => calmFx.recoil(id, kind, o) && art.hit(id, kind, o)); // the render reacts on the event's beat (calm.mjs: the program's small hit leaves it still)
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
   const voiced = strikes(events, delay); // the events an ability's own sound speaks for
@@ -2050,11 +2103,11 @@ function react(events) {
       case 'service': feel.add('ack', null); break;
       case 'service-done': feel.add('earned', null); rewardCard('Installed', e, events, true); break;
       // Invasions: one line each, and only when something changes.
-      case 'invader': if (!e.quiet) notice(e.message); break;
+      case 'invader': if (!e.quiet) { notice(e.message); feel.add('channel', null, null, { voice: 'threat', what: 'depart' }); } break; // the *Wire*: one far beat as it sets out
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': if (!firstEntry(e)) feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch; a first entry's Unfold has its own sound)
-      case 'jacked-out': { if (events.some((x) => x.type === 'fled')) { snapOut(e, events); break; } feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); if (e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain('Banked', name, [...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
+      case 'jacked-out': { if (events.some((x) => x.type === 'fled')) { snapOut(e, events); break; } feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); const away = awayRows(); if (away || e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain(away ? 'While you were away' : 'Banked', name, [...(away || []), ...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
       case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
@@ -2066,8 +2119,8 @@ function react(events) {
         setTimeout(() => { pzUi.spoils = { room: e.room, rows }; markDirty(); if (e.won) afterDraw.push(() => pzFx.won?.(e)); }, canMove() ? 800 : 0);
         break;
       }
-      case 'world-event': lampBlink('net'); if (e.card === 'courier') feel.numbers(); break; // LANTERN on the radio (the pager carries the text)
-      case 'wall-breach': feel.add('hurt', '#meter-integrity', 'INVASION'); notice(e.message, true); ledRing(); break;
+      case 'world-event': lampBlink('net'); feel.add('channel', null, null, { voice: 'threat', what: 'radio' }); break; // the *Ring*: a squelch and two pips across the room as its server throws its rings (the pager carries the text)
+      case 'wall-breach': feel.add('channel', null, null, { voice: 'threat', what: 'arrive' }); notice(e.message, true); ledRing(); break; // the knock as it lands on HOME, then silence
       case 'invasion-cleared': if (!won && !e.quiet && !e.lost) { feel.add(e.blocked ? 'good' : 'win', MINE); notice(e.message); } break;
       case 'rebooted': feel.add('mend', MINE); notice(e.message); break;
       // The Encryptor's attack: a tendril of hex, and locks over your bar; each tick of it after: the locks only.
@@ -2090,7 +2143,7 @@ function react(events) {
       // the fight's end, and its own sound plays when it comes up.
       case 'level-up': lu.push(e); break;
       case 'heal': if (e.target) feel.add('patch', row(e.target), f?.text, { src, stack }); else feel.add('mend', MINE, f?.text || null, { src, stack, floatAt: BAR, x: 0.5 }); break; // a part patched: on it
-      case 'blocked': if (e.shield) { if (lashing && e.source) { feel.add(() => lash.lash({ from: lashFrom(e.source), bar: document.querySelector(BAR), power: 0.2, mode: 'soak', onImpact: soakRing })); feel.beat(delay(e) + 150); } feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
+      case 'blocked': if (e.shield) { if (lashing && e.source) { feel.add(() => calmFx.lash({ power: 0.2 }) && lash.lash({ from: lashFrom(e.source), bar: document.querySelector(BAR), power: 0.2, mode: 'soak', onImpact: soakRing })); feel.beat(delay(e) + 150); } feel.add('shield', MINE, f?.text || null, { src, stack, noFlash: true, floatAt: BAR, x: 0.5 }); break; } feel.add('interrupt', e.tell && e.source ? row(e.source) : MINE, e.tell && e.answered ? 'CALLED OFF' : 'BLOCKED', e.tell && e.source ? { floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' } : { floatAt: BAR, home: 'bar' }); break;
       case 'trap': flash('CANARY TRIPPED'); feel.add('hurt', null, `−${e.amount}`); break;
       case 'interrupt': feel.add('interrupt', row(e.target), f?.text || (e.tell ? 'STOPPED' : 'DELAYED'), { src, ...(f ? {} : { floatAt: [`${row(e.target)} .intent.tell`, `${row(e.target)} .intent.now`, row(e.target)], home: 'chip' }) }); break;
       case 'telegraph': if (openRead && e.source) { openRead.tells.push(e); break; } if (e.source) feel.add('prewarn', row(e.source), e.name || (e.message.match(/ ([A-Z][A-Z' -]{2,})[. ]/) || [])[1] || null, { ...heartOf(e), floatAt: [`${row(e.source)} .intent.tell`, row(e.source)], home: 'chip' }); break; // a tell (tells.mjs) or a crew boss's mechanic, announced: a tell's first beat
@@ -2116,8 +2169,8 @@ function react(events) {
         break;
       }
       case 'hold': feel.add('cycle', '.bnow'); break;
-      case 'exception': if (e.cue) { flash('EXCEPTION'); feel.add('escalate', '.board .m-exc', null, { voice: 'yours' }); } break; // routines.mjs: a part with no available handler is yours to play (the cue once a fight)
-      case 'rail': feel.add('prewarn', null); notice(e.message, true); break; // a walk stopped before danger, or the auto jack-out
+      case 'exception': if (e.cue) { flash('YOURS'); feel.add('escalate', '.board .m-exc', null, { voice: 'yours' }); } break; // routines.mjs: a part with no available handler is yours to play (the cue once a fight)
+      case 'rail': feel.add('prewarn', null); if (!e.door) notice(e.message, true); break; // a walk stopped before danger, or the auto jack-out
       case 'loot': break; // the break already said it
       case 'net-good': feel.add(/unlocked|forced/.test(e.message) ? 'unlock' : /^pulled/.test(e.message) ? 'pickup' : 'good', null); if (e.gain) showGain('Pulled', '', [e.gain], true); break;
       case 'located': if (!locatedFx(e)) feel.add('fresh', null); break;
@@ -2191,7 +2244,7 @@ function react(events) {
         ending = true; fightTipOff(); ended = e.mode || 'home'; endedAt = performance.now();
         setTimeout(() => { ending = false; }, delay(e) + 900);
         break;
-      case 'crashed': if (e.mode === 'run' || e.mode === 'rooms') dropNet(); else flash('HELD AT 1'); // a disconnect's hold has no word: NET stutters out (the *Drop*) feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
+      case 'crashed': if (e.mode === 'test') { feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); fightTipOff(); ended = 'test'; setTimeout(() => { if (testHold && ended === 'test') testCard(); }, 1600); break; } if (e.mode === 'run' || e.mode === 'rooms') dropNet(); else flash('HELD AT 1'); // a disconnect's hold has no word: NET stutters out (the *Drop*) feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
       case 'cut': feel.add('cut', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, f?.text || (e.phase ? 'PHASE' : e.vent ? 'VENTED' : e.delay ? 'DELAYED' : 'INTERRUPTED'), { src }); break;
       case 'escaped': flash('UPLOAD COMPLETE'); feel.add('nope', null); fightTipOff(); setTimeout(() => { if (!active(campaign) && campaign.rooms) go('rooms', true); }, 1600); break; // a runner got away (the Exfil's upload completed): back to the rooms
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
@@ -2308,6 +2361,8 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   if (coop?.live() && /^(reset game|new game|bench( |$))/.test(text)) return notice('Leave the co-op session first (coop leave).', true);
   if (/^bench( |$)/.test(text)) return benchRun(text); // the test bench (bench.mjs)
   { const m = text.match(/^program(?: (\S+))? bench$/); if (m && (!m[1] || isBody(m[1]))) return benchSliced(m[1] || focusBody(campaign)); } // routines.mjs: in slices, with its bar
+  { const m = text.match(/^program(?: (\S+))? test(?: ([123]))?$/); if (m && (!m[1] || isBody(m[1]))) return startTestFight(m[1] || focusBody(campaign), m[2] ? Number(m[2]) - 1 : 0); } // a practice fight on the real screen
+  if (testHold && /^(test stop|stop|jack out|jackout|flee|leave)$/.test(text)) return endTest(); // a practice fight: leave it any time
   // A server you found but never connected: typing connect asks first, on its map card.
   const join = text.match(/^connect (\S+)$/);
   const found = join && campaign.locations?.find((l) => (l.id === join[1] || l.name.toLowerCase() === join[1]) && l.fresh && l.detached);
@@ -2616,7 +2671,8 @@ function jackedOutCard(e, events, name, until, fought) {
   if (until > Date.now()) rows.push({ kind: 'time', label: 'Reconnect', qty: clock(until - Date.now()), text: 'Reconnect', title: `Reconnect\nServer wait\n${name} takes you back ${CONFIG.relockMs / 1000} seconds after you leave mid-fight, ${CONFIG.deathWait.each / 1000} more for each one in a row.\n▸ ${clock(until - Date.now())} to go.` });
   rows.push(...V.overflowRows(campaign));
   snapBusy = false;
-  showGain('Jacked out', name, rows, false, lead + keptMarkup(e.gains, 'jack out'));
+  const away = awayRows(); // the auto jack-out: what the program played leads (the *Card*)
+  showGain(away ? 'While you were away' : 'Jacked out', name, [...(away || []), ...rows], false, lead + keptMarkup(e.gains, 'jack out'));
   if (lead) feel.say('earned', null, 250);
   snapCard = $('gain');
   const ico = snapCard.querySelector('.sp-row.k-holds .sp-ico');
@@ -3022,7 +3078,6 @@ function renderMeters() {
   $('meter-integrity').classList.toggle('noted', !!note);
   $('integrity-note').textContent = note;
   $('integrity-note').className = 'meter-note ' + (inv?.state || '');
-  $('meter-integrity').classList.toggle('breaching', !onIt && inv?.state === 'breach'); // a breach: the meter itself flashes
   // Click the meter when it isn't full to pay for the rest (topUp in combat.mjs); the hover says what it costs. Short of
   // credits it fills what you can pay for; with none there's nothing to click.
   const meterBuy = (el, cmd, cost, base) => {
@@ -3337,7 +3392,32 @@ function render(force = false) {
     if (was.seen && R?.mapped && !was.mapped && canMove()) roomsLater.mapped = true;
     if (module === 'rooms' && !active(campaign)) roomsMoments();
     fpFresh.push(...fresh.filter((id) => !drawn.includes(id)));
-    fpWas = { visit, at, hAt, hSeen, seen, drawn: !!R?.drawn, mapped: !!R?.mapped, vb };
+    // The hunter heard (the *Carrier*): its waking, each step by how far off it is (next door in sight: lub-dub and a
+    // stuck slice), and losing you. Out of sight, the ring at the fog's edge swells once with each step.
+    const awake = !!h && !h.down && (h.kind !== 'track' || (h.awake && !h.returning));
+    if (h && was.visit === visit && R?.at) {
+      if (h.kind === 'track' && h.awake && was.awake === false && !h.returning) feel.add('channel', null, null, { voice: 'threat', what: 'wake', dist: 1 });
+      else if (h.returning && was.returning === false) feel.add('channel', null, null, { voice: 'threat', what: 'lost' });
+      else if (awake && hAt && was.hAt && hAt !== was.hAt) { const d = FP.distances(R.graph, R.at)[hAt] ?? 9; feel.add('channel', null, null, { voice: 'threat', what: 'step', dist: d <= 1 ? 0 : Math.min(3, d) }); swells.push('.fp-near'); }
+    }
+    // A rival's steps and a pack's (the *Widen*'s sound): Carrier's footstep by how far off it is, the pack's three bodies;
+    // a rival taking the vault, the knock far off through the walls.
+    const rvAt = R?.visit?.rival?.at, pkAt = R?.visit?.card?.kind === 'pack' && R.visit.card.state === 'on' ? R.visit.card.at : null, far = (x) => { const d = FP.distances(R.graph, R.at)[x] ?? 9; return d <= 1 ? 0 : Math.min(3, d); };
+    if (R?.at && was.visit === visit) {
+      if (R.visit.rival?.vault && was.rvVault === false) feel.add('channel', null, null, { voice: 'threat', what: 'vault' });
+      else if (rvAt && was.rvAt && rvAt !== was.rvAt && ['loose', 'on'].includes(R.visit.rival.state)) { feel.add('channel', null, null, { voice: 'threat', what: 'step', dist: far(rvAt) }); swells.push('.fp-rv-ring'); }
+      const ov = R.visit.card?.kind === 'vault' ? R.visit.card : null; // an Open vault: a bulkhead's clunk in its last three moves, then the seal
+      if (ov?.sealed && was.ovLeft != null && was.ovSealed === false) feel.add('channel', null, null, { voice: 'threat', what: 'seal' });
+      else if (ov?.state === 'on' && was.ovLeft != null && ov.left < was.ovLeft && ov.left <= 3) feel.add('channel', null, null, { voice: 'threat', what: 'tick', left: ov.left });
+      if (pkAt && was.pkAt && pkAt !== was.pkAt) { feel.add('channel', null, null, { voice: 'threat', what: 'pack', dist: far(pkAt) }); swells.push('.fp-card-ring.pack'); }
+    }
+    // *Widen*: a rival's race or a hunter pack shows, and the Fit takes it in: the view eases out to it once (easeRooms).
+    const rvNow = R?.visit?.rival, pkNow = R?.visit?.card, wk = R?.at ? `${rvNow && ['loose', 'on'].includes(rvNow.state) ? 'rv' : ''}${pkNow?.kind === 'pack' && pkNow.state === 'on' ? 'pk' : ''}` : '';
+    if (wk && was.visit === visit && was.wk != null && wk !== was.wk && module === 'rooms' && canMove() && vb) {
+      const sc = $('page-view').querySelector('.fp-scroll'), r = sc?.getBoundingClientRect(), cs = sc && getComputedStyle(sc);
+      if (r?.width) widenFrom = { vb: vb.split(' ').map(Number), W: r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H: r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) };
+    }
+    fpWas = { visit, at, hAt, hSeen, seen, drawn: !!R?.drawn, mapped: !!R?.mapped, vb, awake: !!h?.awake, returning: !!h?.returning, wk, rvAt, rvVault: !!R?.visit?.rival?.vault, pkAt, ovLeft: R?.visit?.card?.kind === 'vault' ? R.visit.card.left : null, ovSealed: !!R?.visit?.card?.sealed };
   }
   queueMicrotask(roomFxBack); // a key won in the fight, once the map is drawn
   if (force) cache.clear();
@@ -3425,6 +3505,7 @@ function render(force = false) {
     const focusRowAt = focusRow ? [...focusRow.parentElement.children].indexOf(focusRow) : -1;
     if (module === 'rooms') putRooms();
     else if (!(module === 'hub' && mkDrag)) put('page-view', pageOrError(() => (pages[module] || pages.map)(campaign))); // not while you drag a ticket's slider
+    programUi?.mount(module === 'loadout' ? $('page-view').querySelector('[data-pg-host]') : null); // the Program page lives on in its host
     if (focusRoom && !document.activeElement?.closest?.('.fp-room')) [...$('page-view').querySelectorAll(`.fp-room[data-room="${CSS.escape(focusRoom)}"][tabindex]`)].find((t) => t.getBoundingClientRect().width)?.focus({ preventScroll: true });
     if (module === 'codex') codexDrawn(focusCxKey);
     if (findAt != null && document.activeElement?.id !== 'lg-find') { const f = $('lg-find'); f?.focus({ preventScroll: true }); f?.setSelectionRange(findAt, findAt); }
@@ -3435,6 +3516,8 @@ function render(force = false) {
       row?.querySelector('.silk-pick')?.focus({ preventScroll: true });
     }
     pdDrawn();
+    if (widenFrom) { easeRooms(widenFrom); widenFrom = null; }
+    for (const sel of swells.splice(0)) for (const r of $('page-view').querySelectorAll(sel)) r.classList.add('swell'); // a threat's ring swells once a step, then holds still
     if (module === 'rooms') { for (const id of fpFresh.splice(0)) for (const g of $('page-view').querySelectorAll(`.fp-room[data-room="${CSS.escape(id)}"]`)) g.classList.add('resolve'); } // a room just seen resolves
     if (module === 'rooms') { applyFpZoom(); fillClocks($('page-view')); placeRoomsPop(); pzFx.mounted(); renderOffer(); } // the countdowns tick in place: the markup only changes with the server
     // The Mail page opens the first unread item by itself: showing it in full counts as reading it.
@@ -3505,7 +3588,7 @@ function renderPrompt() {
     $('command-input').placeholder = active(campaign) ? '' : here ? 'go <room> · wait · ls' : campaign.roomsPlay ? 'connect' : '';
   } else if (r) {
     el.className = 'prompt run ' + V.signalLevel(r);
-    el.innerHTML = `<span class="p-sig">[${r.integrity}/${r.max}]</span> <span class="p-loc">${V.esc(currentLocation(campaign).id)}:</span><span class="p-cwd">${V.esc(r.cwd)}$</span>`;
+    el.innerHTML = `<span class="p-sig">[${r.integrity}/${r.max}]</span> <span class="p-loc">${V.esc(currentLocation(campaign)?.id || (campaign.encounter?.test ? "test" : r.loc))}:</span><span class="p-cwd">${V.esc(r.cwd)}$</span>`;
     $('command-input').placeholder = '';
   } else if (hubShown()) {
     el.className = 'prompt hub';
@@ -3593,7 +3676,7 @@ function turnTimeline(before) {
   if (cyc) cyc.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
 }
 // What resolved this cycle: a ghost of the chip plays out where it was.
-const ghostOf = (b) => { const g = document.createElement('div'); g.className = 'fx-ghost'; g.innerHTML = b.html; Object.assign(g.style, { left: b.rect.left + 'px', top: b.rect.top + 'px', width: b.rect.width + 'px', height: b.rect.height + 'px' }); document.body.appendChild(g); return g; };
+const ghostOf = (b) => { const g = document.createElement('div'); g.className = 'fx-ghost'; calmFx.land(g); g.innerHTML = b.html; Object.assign(g.style, { left: b.rect.left + 'px', top: b.rect.top + 'px', width: b.rect.width + 'px', height: b.rect.height + 'px' }); document.body.appendChild(g); return g; };
 // An attack you cut on the cycle it was due (interrupt.mjs cancelAttack) never goes off: its chip fizzles in place. The
 // chip's own key names its cycle (<id>@<cycle>), so this holds however the board turned.
 const cutChip = (b, cycle = null) => { const at = Number(b.k.slice(b.k.lastIndexOf('@') + 1)), cutAt = b.src ? part(campaign, b.src)?.cutAt : null; return cutAt != null && (cutAt === at || cutAt === cycle); };
@@ -3615,7 +3698,7 @@ function fireNow(b, theirs, replicate, spawn) {
   // A themed part's attack going off (chipfx.mjs): its own strike into its target, in place of the ghost or beside it.
   if (b.th && aim) {
     const bar = aim.getBoundingClientRect(), fill = aim.firstElementChild?.getBoundingClientRect(); // where its fill ends: a bite lands there
-    if (bar?.width && chipStrike(b.th, b.rect, { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 }, bar, fill ? fill.right : null)) return;
+    if (bar?.width && (!calmFx.chipStrike() || chipStrike(b.th, b.rect, { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 }, bar, fill ? fill.right : null))) return; // calm.mjs: one at a time
   }
   const g = ghostOf(b);
   const center = (el) => { const r = el?.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
@@ -3823,7 +3906,7 @@ function services() {
   if (events.length) { react(events); save(); }
   // A siege or breach took a bite: the meter says so.
   const bite = hp - chipped.integrity;
-  if (bite > 0) feel.add('chip', '#meter-integrity', `−${bite}`);
+  if (bite > 0 && campaign.invasion?.state !== 'breach') feel.add('chip', '#meter-integrity', `−${bite}`); // an invader's chip is silent: a red bite off HOME's bar on the map (the *Wire*)
   // An invader on the move, a siege or a breach: the map, the Server page and the Integrity meter change a little
   // every second.
   if (campaign.invasion) {
@@ -4039,7 +4122,7 @@ function applySideMarks() {
 // combat.mjs), so you can follow who did what. The virus's answer waits a little longer.
 hooks.stepped = true;
 installPrograms(); // routines.mjs: when the timer runs out, your program moves (Loadout → Program)
-wireRoutines({ run: (t) => run(t), openProgram: () => { loadoutTab = 'program'; go('loadout'); } });
+programUi = wireRoutines({ run: (t) => run(t), state: () => campaign, saved: () => { save(); markDirty(); }, openProgram: () => { loadoutTab = 'program'; go('loadout'); }, test: (body, k) => startTestFight(body, k), bench: (body) => benchSliced(body) });
 const STEP_MS = { relaxed: 380, normal: 330, fast: 260 };
 const VIRUS_BEAT = 4; // × a step: the virus's half (red) plays about 1.3 s before its first hit, not after it
 let stepTimer = null;
@@ -4193,11 +4276,13 @@ function frame(now) {
     channelUi(); // #net's latest line (channel.mjs)
     if (pruneComms(campaign)) { save(); markDirty(); } // handled comms clear out after 5 minutes
     // Unanswered alerts shake the pager every 10 s; a breach pings every 15 s.
-    const tickNow = Date.now();
-    if (unseenAlert(campaign) && !commsOpen && tickNow - (nag.pager || 0) >= 10000) { nag.pager = tickNow; for (const p of [$('pager'), ...document.querySelectorAll('.ping.threat.unseen')]) { p.classList.remove('fx-pager'); void p.offsetWidth; p.classList.add('fx-pager'); } }
-    const inv = campaign.invasion, breached = inv?.state === 'breach' && !(active(campaign) && campaign.encounter.invader === inv.id);
-    if (breached && tickNow - (nag.breach || 0) >= 15000) { nag.breach = tickNow; feel.add('prewarn', '#meter-integrity'); feel.flush(); }
-    if (!breached) nag.breach = 0;
+    // The *On news*: no nag on a clock. An invasion halfway down its road is a new fact: its unseen line sweeps once
+    // and a phone's lamp flashes.
+    const inv = campaign.invasion;
+    if (inv?.state === 'travel' && inv.left <= inv.total / 2 && halfOf !== inv.id) {
+      if (inv.left > inv.total / 2 - 3000) { for (const p of document.querySelectorAll('.ping.threat.unseen:has(.pi-left)')) p.animate([{ opacity: 1, transform: 'translateX(-66.667%)' }, { opacity: 1, transform: 'none', offset: 0.8 }, { opacity: 0, transform: 'none' }], { duration: 1100, easing: 'ease-in-out', pseudoElement: '::after' }); document.querySelector('#pager .led')?.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], { duration: 500, easing: 'ease-out', iterations: 2 }); }
+      halfOf = inv.id;
+    }
     if (module === 'consortium') markDirty(); // its timers count down
     // Crewmates off on their own move every few seconds (run.mjs crewWander).
     if (campaign.run && ++wanderTick % 4 === 0 && Object.values(campaign.run.crew || {}).some((c) => c.link !== 'you')) { const ev = crewWander(campaign); if (ev.length) react(ev); save(); markDirty(); }
@@ -4576,12 +4661,44 @@ function benchSliced(body) {
     benching.at = b.at();
     if (!b.done()) { markDirty(); setTimeout(slice, 0); return; }
     const r = routineFor(campaign, body).bench = b.result();
+    routineFor(campaign, body).benchRot = (() => { const x = programBench(campaign, body, b.n, []); while (x.step()); return x.result(); })(); // the ledger's other row: my moves alone
     Object.assign(benching, { body: null, at: 0, n: 0 });
     notice(`Benchmark, ${bodyName(body)} ×${r.n}: won ${r.wins}, ${r.cycles} cycles to kill, ${r.lost}% Integrity lost${r.asked ? `, ${r.asked} left a part to you` : ''}.`);
     save(); markDirty();
   };
   setTimeout(slice, 0);
 }
+// Test (routines.mjs startTest): a practice fight against a mob of the virus, on the real fight screen, on a copy of the
+// save. The real save waits in testHold, and save() writes only it: nothing the test gives or takes is kept, and a
+// reload puts you back. It ends on a small card (Again, Back to the program); Esc or the board's Stop leaves at once.
+function startTestFight(body, k = 0) {
+  const real = testHold || campaign;
+  if (active(real)) return notice(TEST_BUSY, true);
+  programUi?.flush();
+  const c = startTest(real, body, k);
+  if (!c) return notice(`${bodyName(body)} has no practice fight.`, true);
+  testHold = real; campaign = c; ended = null; hideSpoils();
+  go('combat');
+  react(c.logs.slice());
+  markDirty();
+}
+function endTest(again = false) {
+  if (!testHold) return;
+  const tr = testTrace(campaign), T = campaign.encounter?.test;
+  campaign = testHold; testHold = null; ended = null; hideSpoils();
+  if (again && T) return startTestFight(T.body, T.k);
+  loadoutTab = 'program'; go('loadout');
+  if (T) programUi?.tested(T.body, tr);
+  markDirty();
+}
+function testCard() {
+  const el = $('spoils');
+  el.innerHTML = testCardMarkup(testTrace(campaign));
+  el.hidden = false;
+  document.body.classList.add('fight-over');
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && testHold && module === 'combat' && !e.defaultPrevented) { e.preventDefault(); endTest(); } });
+document.addEventListener('click', (e) => { const a = e.target.closest?.('[data-test-again]'); if (a) { endTest(true); return; } if (e.target.closest?.('[data-test-back]')) endTest(); });
 // A hidden tab: your program's fight plays on (docs/routines.md: you can look away), on a timer a hidden tab still runs
 // (about once a second, the clock catching up each time). A fight that's yours (a boss) pauses, as any fight did.
 function awayPlays() { return !realSave && programLive(campaign) && active(campaign) && !wholeFight(campaign); } // hoisted: go() asks it before this line runs
@@ -4619,7 +4736,7 @@ document.addEventListener('visibilitychange', () => {
 // mid-fight); news only goes on the list. The lamp opens Comms: the pages with their buttons, the news folded.
 let commsOpen = false;
 function pagerReact(events) {
-  const added = logComms(campaign, events).filter(PG.isPage);
+  const added = logComms(campaign, events).filter(PG.isPage).filter((c) => !(c.label === 'Invasion' && c.from === 'HOME')); // an invasion's pages are heard as the *Wire* (react)
   if (!added.length) { save(); return; }
   const alert = added.some((c) => c.alert);
   const fighting = active(campaign) && module === 'combat';

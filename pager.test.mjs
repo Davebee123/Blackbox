@@ -171,7 +171,7 @@ test('the pager keeps the rules: no teal, only a light sweep moves, the same chi
   // The only motion: a light sweeping a new page's tile, and the tray once as a page arrives (both off with motion off).
   // The tile's sweep is a band slid by a transform (docs/performance-plan.md); nothing else moves.
   assert.doesNotMatch(css.replace(/text-transform/g, '').replace(/@keyframes pgsweep \{[^@]*?\} \}/, ''), /transform|translate|rotate/, 'nothing moves but the light');
-  assert.deepEqual([...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]), ['pgsweep', 'pgsweep-tray'], 'a sweep on a tile and once on the tray, nothing else animates');
+  assert.deepEqual([...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]), ['pagerflash', 'pgsweep', 'pgsweep-tray'], 'a sweep on a tile and once on the tray, the lamp flashing with a new fact, nothing else animates');
   assert.match(css, /\.no-motion \.pg-tile\.new::after \{ animation: none/, 'the sweep stops with motion off');
   assert.match(css, /\.no-motion \.pager\.fx-pager::after \{ animation: none/, 'and the tray\'s');
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');

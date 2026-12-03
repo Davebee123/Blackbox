@@ -173,7 +173,9 @@ function stepInvasion(s, dt) {
   const n = Math.floor(inv.chipAcc + 1e-9);
   if (n > 0) {
     inv.chipAcc -= n;
+    const was = bar.integrity;
     bar.integrity = Math.max(Math.min(1, bar.integrity), bar.integrity - n);
+    if (bar === s.server && was > bar.integrity) inv.bite = { n: was - bar.integrity, at: net.wall }; // a red bite off HOME's bar on the map (view.mjs homeBars)
   }
 }
 

@@ -126,7 +126,17 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     soak stops the lash at a teal ring); a damage number the *Slam* (popped by the part's share, 45% or more dropped onto
     the part; the breaking hit at least 2.1; BROKEN off the part's name; the ◆ jelly); contact timing stays as it was;
     a part's bar, hit, the *Trail* (round 11: its lost chunk holds white, then drains into the bar's new end, by the
-    hit's size; an overlay scaled by transform, the bar's value at once);
+    hit's size; an overlay scaled by transform, the bar's value at once); all of these under *Fit the cycle*;
+  - away (round 13): the auto jack-out's card the *Card* (*While you were away*: fights the program won, Integrity with
+    its bar, XP, the pack, a red last row, then the jack-out's own rows); a walk's stop the *Door* (the room ringed red, a
+    bar across its door, a card at the door with Walk in and Jack out, held until you act); the *Sweep* (the program
+    walking the rooms) was cut: you walk the rooms yourself;
+  - calm at speed (round 14): *Fit the cycle* (calm.mjs; the *Budget*: two ability effects in flight, burns and hits
+    under 10% of a part only their number, two numbers on one part within 0.65 s summed, a ◆ break 5 shards, one shake,
+    strike, lash and Recoil at a time unless heavy; *Program quieter*: the program's own small moves play tier 1 and
+    calm, a small pop, no Recoil, punch or sparks, 3 shards, crits, breaks, hits of 35% or more, blows on you and what you
+    type at full weight; at Fast the board's own motion 1.36× quicker, every ability effect but a big one calm, shakes a
+    quarter smaller and shorter, a strike's pieces, shards and ghosts fading once they land, numbers at full rise);
   - keys in a fight (round 10): a press the *Recoil* (the key sinks, its order kicks it past 1.04 with a teal outline
     rising off it; 8 and 12 ms buzzes; a cooling key's firm nope and 4 px shake); a cooldown the *Charge* (the shade
     drains with the playhead; back, the key pops after the numbers with the Glint 3 dB down); aiming the *Flinch* (the
@@ -231,7 +241,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     line paid out, its weight answering later and darker the deeper); a step the *Line* (the Plumb in miniature, in the
     floor's material); Enter the *Latch* (a relay catching under the key); a first launch's power-up the *Trailer*
     (a swell into a metal slam, the sides latching, a brass chord as the light leaks); NO CARRIER the *Snow*; the Reboot
-    the *Trace*, ending on Mend; the No carrier card *Quiet* (one soft knock); EXCEPTION *Over to you*; a crewmate hit
+    the *Trace*, ending on Mend; the No carrier card *Quiet* (one soft knock); YOURS (a part left to you) *Over to you*; a crewmate hit
     *Their line*; LANTERN's cancel round *Numbers*; the window's districts (*Yard*, *Cooling*, *Water*, *Up top*; the
     Sprawl keeps its street), movers (*Rails*, *Horn*, *Vent*), wind *Gusts* and fog *B* (a hush and a far foghorn).
   - music (docs/sound-map.md Music): into a fight and out the *Carry* (the theme swells in under the run track, bar 1 on
@@ -265,6 +275,17 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     chip); clocks *On the thing* (a ring and minutes on Deadman's Switch, a Leaves row on the runner card); unlocks
     *Delivered* (an achievement's rewards fly from its line to Rig, which counts them New); the first Settlement run's
     *wick*;
+  - the Program page: *A · Editor* (round 24: the routine's file is the editor, one sentence a line, coloured by kind,
+    each line's RAM and what it did in the sample fight beside it; suggestions walk the sentence, Ctrl K finds any
+    phrase, the best one a ghost after the caret; a click on a word offers what can take its place; a status bar under it,
+    no log; a drawer for the rails and the bench; routine-lang.mjs, routines-ui.mjs;
+    *B · Shell* lives on only as the `program` commands); Test a practice fight on the real fight screen, on a copy of
+    the save, ending on a card in the spoils card's grammar (Again, Back to the program);
+  - the program in a fight (round 13): who plays *The row* (the You row and the strip read ⟳ Program while it plays, a
+    phone's HUD line ⟳ and the move's icon); its next move *Pips* (the key's icon and the skill on one chip, its line a
+    teal corner tag; the script as pips under You, each line's reason marked); an exception *Hand back* (YOURS │ 1 hit ⟳
+    in amber, ⟳ BACK in teal for the cycle after your hit); its cues the *Chime* (one FM bell on D6: struck twice, falling,
+    climbing);
   - the command line off a fight (build 6; prompt.mjs, prompt-view.mjs): a reply the *Callouts* (your line echoed in teal
     over the prompt, the answer in mono under it, the last exchange dimmed; ls's tags under the rooms it names);
     completion the *Ghost and column* (the rest of the best completion dim after the caret, the others in a column at
@@ -293,6 +314,15 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - the cold open's frame: *Lights down* (the room goes dark over the bezel before it, and comes back up before the login);
   - First light: the *Badge* (Start in the class's own rhythm over a boom; the class's square flies into the top bar and
     becomes the Level chip, then the map comes up, SPRAWL-00 rings, then wick);
+  - the threat outside fights (build 7; cues.mjs THREAT_OUT): an invasion the *Wire* (a red road drawn from its server
+    to HOME, the invader riding it with its time left, a red notch on HOME's halo; one far beat as it sets out, one
+    knock as it lands, then silence, each chip a red bite off HOME's bar); the hunter *Carrier* (its waking, each step by
+    distance, losing you; three red bars on the strip lit as it nears; the fog's edge a dashed ring swelling once a
+    step); a rival's race and a hunter pack's way the *Widen* (the Fit takes them in, eased once; Carrier steps, the
+    pack's three ragged lubs, a far knock as a rival takes the vault); a world event the *Ring* (two amber rings once,
+    the antenna amber and still; a squelch and two pips); an unseen page *On news* (one sweep a new fact, the time left
+    in place, a red dot until seen; nothing on a clock); the Open vault run card the *Shutters* (hatched red doors closing
+    an eighth a move; a bulkhead's clunk in the last three, then the seal);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

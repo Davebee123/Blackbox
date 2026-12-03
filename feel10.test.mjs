@@ -173,7 +173,7 @@ test('the Snap: a mid-fight jack out tears the fight up and off as the map lurch
   assert.match(app, /case 'jacked-out': \{ if \(events\.some\(\(x\) => x\.type === 'fled'\)\) \{ snapOut\(e, events\); break; \}/);
   assert.match(app, /if \(!dialFx\(\) \|\| !fightEl \|\| fightEl\.hidden \|\| module !== 'combat'\) \{ go\('map', true\); sound\(\); return card\(0\); \}/, 'Motion or Screen effects off: the sound and the card at once');
   assert.match(app, /snapHold\(\) \|\| playtest/, 'wick waits for the card');
-  assert.match(app, /showGain\('Jacked out', name, rows, false, lead \+ keptMarkup\(e\.gains, 'jack out'\)\)/);
+  assert.match(app, /showGain\(away \? 'While you were away' : 'Jacked out', name, \[\.\.\.\(away \|\| \[\]\), \.\.\.rows\], false, lead \+ keptMarkup\(e\.gains, 'jack out'\)\)/);
   assert.match(src('sound.mjs'), /'yank-snap': \{ room: 0\.1, play\(ctx, out, t, o, S\) \{\n    S\('relay', 0,[^\n]*\n    S\('whoosh', 0,[^\n]*\n    S\('plate-l', 0\.15,/, 'the relay over a whoosh, the plate at 150 ms');
   assert.match(app, /feel\.say\('latch', null, SNAP\.land\)/, 'the Latch at 160 ms');
   const { keptMarkup } = await import('./dist/recap.mjs');

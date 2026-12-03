@@ -11,6 +11,8 @@
 //            At the far room it pays; at 0 it's lost, and nothing more happens.
 //   pack     A pack (an elite and two runners) walks the rooms toward you, a room for each of your moves, never into the
 //            Core, the entry or a rest room. It never starts within two rooms of you. Beat it for an elite's loot.
+//   vault    Open vault: the vault stands open, no key needed, with twice its files, for 8 of your moves; then it locks
+//            as usual. Only on a server whose vault is shut.
 //
 // card: { kind, seed, state: 'on' | 'won' | 'lost' | 'gone', ... }; how it ended goes to the director's history.
 import { emit, addItem, classOf } from './combat.mjs';
@@ -24,11 +26,13 @@ export const RUNCARD = {
   surge: { waves: 3 }, // kills to fill the bar; then the guardian
   escort: { hp: 0.6, min: 3 }, // its Integrity, of your max Integrity; its route at least this many steps
   pack: { brood: 2, min: 3 }, // its runners; it starts at least this many rooms from you
+  vault: { moves: 8, files: 2 }, // how long it stands open (your moves), and what its files are multiplied by
 };
 export const RUN_CARDS = {
   surge: { name: 'Surge room', icon: 'target', tip: 'Walk in and waves keep coming, one fight after another. Each kill fills the bar and pays components. At 100% a guardian spawns; beat it and the surge ends.', muted: 'Step back between fights and keep what you\'ve earned.' },
   escort: { name: 'Escort', icon: 'archive', tip: 'A courier crosses this server to the DROP room, a room each time you move. It waits outside any room something still holds. In a fight beside it, the virus hits it instead of you on even cycles.', muted: 'Clear the way. At the drop it pays a Custom protocol.' },
   pack: { name: 'Hunter pack', icon: 'den', tip: 'An elite and two runners walk toward you, a room for each of your moves. They never enter the Core, the entry or a rest room.', muted: 'Beat the pack for an elite\'s loot.' },
+  vault: { name: 'Open vault', icon: 'vault', tip: 'The vault stands open, no key needed, with twice its files. It locks as usual after 8 of your moves.', muted: 'Reach it first.' },
 };
 // A cache's worth of credits at a level: a courier's (events.mjs courierPay). A surge pays it as components, its waves a
 // third each; an escort's went into its item's rarity (docs/pays.md).
@@ -67,6 +71,9 @@ export function dealCard(s, kind, seed) {
     const can = packCan(s), starts = can(from) ? [from] : neighbours(g, from).filter(can), reach = new Set(starts.flatMap((n) => Object.keys(distances(g, n, can)))); // only where it can walk to you
     const xs = rooms.filter((x) => d[x.id] >= RUNCARD.pack.min && reach.has(x.id) && can(x.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
     if (xs.length) card = { at: pick(r, xs).id, n: 1 + RUNCARD.pack.brood };
+  } else if (kind === 'vault') {
+    const v = g.vaults?.[0], room = v && g.rooms[v];
+    if (room && !R.opened[v] && d[v] != null && !ask('vaultOpen', s, room)) card = { room: v, left: RUNCARD.vault.moves };
   }
   if (!card) return null;
   R.visit.card = { kind, seed: (seed >>> 0) || 1, state: 'on', ...card };
@@ -78,13 +85,14 @@ export function dealCard(s, kind, seed) {
 export function reveal(s) {
   const R = s.rooms, c = cardOf(s);
   if (!c) return;
-  const ids = c.kind === 'surge' ? [c.room] : c.kind === 'escort' ? escortRoute(s, c) : packRoute(s, c);
+  const ids = c.kind === 'surge' || c.kind === 'vault' ? [c.room] : c.kind === 'escort' ? escortRoute(s, c) : packRoute(s, c);
   for (const id of ids) R.seen[id] ||= 'shape';
 }
 const pathOf = (s, id) => s.rooms.graph.rooms[id]?.path || id;
 function dealtLine(s, c) {
   if (c.kind === 'surge') return `${pathOf(s, c.room)} is lit. Walk in and the waves start.`;
   if (c.kind === 'escort') return `a courier waits at the entry for ${pathOf(s, c.dest)}. Clear its way.`;
+  if (c.kind === 'vault') return `${pathOf(s, c.room)} stands open for ${c.left} moves, no key needed.`;
   return `a pack is out in ${pathOf(s, c.at)}, walking toward you.`;
 }
 // How it ended: its state and the director's history (netrooms.mjs WORLD.cardEnd).
@@ -201,4 +209,27 @@ export function packWon(s) {
   const c = s.rooms.visit.card;
   end(s, c, 'won', 'won');
   say(s, 'The pack is down.', 'rooms-good');
+}
+
+// ---------- the open vault ----------
+// The card on this vault while it stands open, or null. sealedVault: it stood open this visit and has locked again.
+export const vaultCardOf = (s) => live(s, 'vault');
+export const openVaultAt = (s, id) => (vaultCardOf(s)?.room === id ? vaultCardOf(s) : null);
+export const sealedVault = (s, id) => { const c = s.rooms?.visit?.card; return c?.kind === 'vault' && c.sealed && c.room === id ? c : null; };
+// A move of yours: a move off its count; at 0 it locks as usual.
+export function vaultMove(s) {
+  const c = vaultCardOf(s);
+  if (!c) return;
+  c.left = Math.max(0, c.left - 1);
+  if (c.left) return;
+  c.sealed = true;
+  end(s, c, 'gone', 'missed');
+  say(s, `${pathOf(s, c.room)} locks.`, 'rooms-bad');
+}
+// Opened while it stood open: twice its files (netrooms.mjs vaultMult), and the card is taken.
+export function vaultTaken(s, room) {
+  const c = openVaultAt(s, room.id);
+  if (!c) return 1;
+  end(s, c, 'won', 'taken');
+  return RUNCARD.vault.files;
 }

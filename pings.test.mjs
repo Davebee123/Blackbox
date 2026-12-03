@@ -79,7 +79,7 @@ test('the log keeps the rules: no teal but yours, only a new line moves, and onc
   assert.doesNotMatch(still, /transform|translate|rotate|scale/, 'nothing else moves');
   for (const k of ['ping-arrive', 'ping-flare', 'ping-sweep']) assert.match(css, new RegExp(`${k} [^;]*var\\(--since, 0ms\\)`), `${k} runs from when the line came in`);
   assert.match(css, /\.no-motion \.ping, \.no-motion \.ping::after \{ animation: none/, 'none of it with motion off');
-  assert.doesNotMatch(css, /border:\s*1px|background:\s*[^n\s]/, 'frameless');
+  assert.doesNotMatch(css.replace(/\.ping\.threat\.unseen::before \{[^}]*\}/, ''), /border:\s*1px|background:\s*[^n\s]/, 'frameless (an unseen threat\'s red dot aside)');
 });
 
 test('an eye after a page with a place on the map: an offer on its server, an event; none on a contract to deliver', () => {

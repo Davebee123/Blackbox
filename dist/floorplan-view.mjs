@@ -51,14 +51,14 @@ import { AUTHORS } from './authors.mjs';
 import { BOSS_RULES } from './interrupt.mjs';
 import { familyName, ROOM_RULES, FAMILY_ICON } from './families.mjs';
 import { GLYPHS } from './glyphs.mjs';
-import { RUNCARD, RUN_CARDS, wavePay, cardOf as runCardOf, surgeAt, surgeFill, escortOf, escortRoute, packOf, packRoute, packRooms } from './runcards.mjs';
+import { RUNCARD, RUN_CARDS, wavePay, cardOf as runCardOf, surgeAt, surgeFill, escortOf, escortRoute, packOf, packRoute, packRooms, openVaultAt, sealedVault, vaultCardOf } from './runcards.mjs';
 import { rivalP, COUNTERS, READS, rivalOf, routeOf, raceOf, lineupOf, memoryOf, wickLine, crewName, crewColour, rivalSays, rivalLine } from './rivals.mjs';
 import { GENES } from './genes.mjs';
 import { meetingOf, meetingsOf, deadOf, runnerOf, gainOf } from './runners.mjs';
 import { roomRunner, runnerRow, tierBar } from './runners-view.mjs';
 import { matesOf, mateSignal } from './crew.mjs';
 import { maxSignal as maxSig } from './combat.mjs';
-import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, paceOf, moveCost, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
+import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, distances, paceOf, moveCost, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
 import { puzzlePanel } from './puzzle-view.mjs';
 import { PROGRAMS, SOCKET, programCost, buildBlock, codebasesOf, costLine as programCostLine } from './sockets.mjs';
 import { materialsOf } from './combat.mjs';
@@ -67,6 +67,7 @@ import { roomSpark } from './event-cards.mjs';
 import { TH_ICONS, roomMarksOf, nookIcon, nookLive, questSvg, fileSvg, filesHere, threadHud, threadCard, threadAsks, threadPanel, thUi } from './threads-view.mjs';
 import { sweepBlock, hotRail } from './view.mjs';
 import { flowSvg, quadPts } from './flowfx.mjs';
+import * as AW from './away.mjs';
 import { ORPHAN_TIP } from './table.mjs';
 import { chipRate, leavesIn } from './invasion.mjs';
 
@@ -206,6 +207,7 @@ const sprite = () => `<svg class="fp-sprite" width="0" height="0" aria-hidden="t
   + '<linearGradient id="fp-g-hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0f09"/><stop offset="1" stop-color="#120705"/></linearGradient>'
   + '<filter id="fp-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
   + '<filter id="fp-shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".7"/></filter>'
+  + '<pattern id="fp-hatch-hot" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(255,91,61,0.12)"/><rect width="2" height="6" fill="rgba(255,91,61,0.5)"/></pattern>'
   + '<marker id="fp-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" class="fp-arrowhead"/></marker>'
   + '<marker id="fp-arrow-exfil" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10Z" class="fp-arrowhead exfil"/></marker>'
   + '</defs></svg>';
@@ -279,6 +281,7 @@ function aboutOf(s, room) {
   else if (room.kind === 'purse') who = `A few credits, taken as you walk in. Full again ${ROOMS.respawn.purse} minutes later.`;
   else if (room.nook) who = room.log ? 'A log. Read it.' : nookLive(s, room, R_th(s)) ? 'Someone, or something, waits here.' : 'Quiet now.';
   else if (room.kind === 'empty') who = 'Nothing here.';
+  else if (room.kind === 'vault' && !opened(s, room) && openVaultAt(s, room.id)) who = `Open for ${openVaultAt(s, room.id).left} more moves, no key needed, twice its files.`;
   else if (room.kind === 'vault' && !opened(s, room)) who = room.farm ? 'Opens once the Foreman and the Heatsink are down.' : R.visit?.keys.includes(room.id) ? 'Your key fits.' : `Its key is in ${guardOf(s, room.id) ? labelOf(s, guardOf(s, room.id)) : 'an elite'}.`;
   else if (room.kind === 'rest') who = `Restores ${Math.round(R.max * ROOMS.rest)} Integrity, once a visit.`;
   else if (isPuzzle(room.kind)) who = `${PUZZLES[room.kind].title}. ${PUZZLES[room.kind].rule}`;
@@ -405,6 +408,25 @@ export function stepPath(s, from, to, tall) {
   }
   return null;
 }
+// ---------- the Door (away.mjs, r13-away-stop B) ----------
+// A bar across the door from room a into room b (b's edge, on their link).
+function doorBar(p, q, G, cls) {
+  const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const cut = Math.min(Math.abs(ux) > 1e-3 ? G.nw / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? G.nh / 2 / Math.abs(uy) : 1e9) + 8;
+  const cx = q.x - ux * cut, cy = q.y - uy * cut, h = 9;
+  return `<line class="${cls}" x1="${n1(cx - uy * h)}" y1="${n1(cy + ux * h)}" x2="${n1(cx + uy * h)}" y2="${n1(cy - ux * h)}"/>`;
+}
+// Where a walk stopped before danger: the room ringed red, a bar across its door, and a small card at the door (what
+// holds it, Walk in, Jack out), until you act.
+function doorSvg(s, at, G, box) {
+  const R = s.rooms, g = R.graph, stop = AW.stopOf(s), r = stop?.room && g.rooms[stop.room];
+  if (!r || !R.at) return '';
+  const p = at(r), label = AW.labelOf(r), bare = label.replace(/^(an?|the) /, ''), W = 300;
+  const right = p.x + G.nw / 2 + 12 + W <= box[2] ? p.x + G.nw / 2 + 12 : p.x - G.nw / 2 - 12 - W; // at the door's right, else its left
+  const bar = neighbours(g, r.id).includes(R.at) ? doorBar(at(g.rooms[R.at]), p, G, 'fp-sw-bar') : '';
+  const tip = `Stopped: Your walk stopped next door: ${label} holds ${r.path}.\n▸ Walk in, or jack out with your pack.`;
+  return `<g class="fp-door-g"><rect class="fp-sw-ring hot" x="${n1(p.x - G.nw / 2 - 5)}" y="${n1(p.y - G.nh / 2 - 5)}" width="${n1(G.nw + 10)}" height="${n1(G.nh + 10)}" rx="4"/>${bar}<foreignObject class="fp-door-fo" x="${n1(right)}" y="${n1(p.y - 36)}" width="${W}" height="72"><div xmlns="http://www.w3.org/1999/xhtml" class="fp-door" title="${esc(tip)}" data-tt-kind="Stop before danger"><div class="h"><i class="sq"></i><b>${esc(r.path)}</b>${r.path.toLowerCase().includes(bare) ? '' : `<span>${esc(bare)}</span>`}</div><div class="b"><button type="button" class="btn small fp-in" data-rooms="go" data-arg="${esc(r.id)}">Walk in</button><button type="button" class="btn small hot-btn" data-rooms="jackout">Jack out</button></div></div></foreignObject></g>`;
+}
 let lastStep = null; // the room you were last drawn in, and when you left the one before (the pool's fade)
 function mapSvg(s, tall) {
   const R = s.rooms, g = R.graph, { at, G, width, height } = frame(s, tall), here = R.at, h = hunterOf(s);
@@ -437,7 +459,7 @@ function mapSvg(s, tall) {
   // A thread's file walking here (threads.mjs): an amber dashed arrow into the room it walks into next.
   const files = filesHere(s);
   for (const f of files) if (f.next && shown(f.at) && shown(f.next)) arrow += routeSvg(at(g.rooms[f.at]), at(g.rooms[f.next]), G, 'exfil', tall);
-  // Out of sight but within two rooms: the room at the edge of your fog pulses red (the one between, nearest you).
+  // Out of sight but within two rooms: the room at the edge of your fog is ringed red (the one between, nearest you).
   let near = null;
   if (h && !h.down && here && !hunterSeen(s, h)) {
     const d = distOf(g, here, h.at);
@@ -455,7 +477,10 @@ function mapSvg(s, tall) {
   const bits = here ? bitsSvg(at(g.rooms[here]), G, here) : '';
   // Fit (the designer's pick, a desktop and a phone): the view fits the rooms you've found, so it starts close and
   // widens as you walk.
-  const fit = roomList(s).filter((r) => shown(r.id) && (R.drawn || found(r.id))).map(at); // half cleared: the whole map drawn, and taken in (*Unfold*)
+  // *Widen*: a rival's race (its room, its route, the vault) and a hunter pack's way count as found, so the view eases
+  // out once to hold them (app.js easeRooms).
+  const wide = new Set([...route, ...packRoute(s), ...(vaultCardOf(s) ? [vaultCardOf(s).room] : [])]); // an Open vault's vault too
+  const fit = roomList(s).filter((r) => (shown(r.id) && (R.drawn || found(r.id))) || wide.has(r.id)).map(at); // half cleared: the whole map drawn, and taken in (*Unfold*)
   const fx = G.nw / 2 + 80, fy = G.nh / 2 + 80, box = fit.length
     ? [Math.max(-PAD, Math.min(...fit.map((p) => p.x)) - fx), Math.max(-PAD, Math.min(...fit.map((p) => p.y)) - fy), Math.min(width + PAD, Math.max(...fit.map((p) => p.x)) + fx), Math.min(height + PAD, Math.max(...fit.map((p) => p.y)) + fy)]
     : [-PAD, -PAD, width + PAD, height + PAD];
@@ -469,7 +494,7 @@ function mapSvg(s, tall) {
   else if (lastStep.here !== here) lastStep = { visit, here, prev: lastStep.here, t };
   const pool = here ? poolSvg(R.floor, { id: tall ? 't' : 'w', rooms: roomList(s).filter((r) => shown(r.id)).map(at), links: linksOf(g).filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => [at(g.rooms[a]), at(g.rooms[b])]),
     box: { w: G.nw + 26, h: G.nh + 26, link: 24 }, size: { w: G.nw, h: G.nh }, here: at(g.rooms[here]), prev: lastStep.prev && g.rooms[lastStep.prev] ? at(g.rooms[lastStep.prev]) : null, since: t - lastStep.t, view: [box[0], box[1], box[2] - box[0], box[3] - box[1]] }) : '';
-  return `<svg class="fp-svg ${tall ? 'tall' : 'wide'}" viewBox="${vb}" data-vb="${vb}" width="${vw}" height="${vh}" preserveAspectRatio="xMidYMid meet" style="--w:${vw}px;--h:${vh}px" role="group" aria-label="Room map of ${esc(R.name)}">${ground}${pool}${lines}${tunnel}${trail}${cardWay}${rooms}${arrow}${bits}</svg>`;
+  return `<svg class="fp-svg ${tall ? 'tall' : 'wide'}" viewBox="${vb}" data-vb="${vb}" width="${vw}" height="${vh}" preserveAspectRatio="xMidYMid meet" style="--w:${vw}px;--h:${vh}px" role="group" aria-label="Room map of ${esc(R.name)}">${ground}${pool}${lines}${tunnel}${trail}${cardWay}${rooms}${arrow}${doorSvg(s, at, G, box)}${bits}</svg>`;
 }
 // A dashed arrow, bowed off the trace, from one room into the next (the hunter's red, the Exfil's amber).
 function routeSvg(p, q, G, kind, tall) {
@@ -583,8 +608,8 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
   // A run card here (runcards.mjs): the lit surge room, the pack's room, the courier's room and its drop.
   const surge = surgeAt(s, room.id), pk = packOf(s)?.at === room.id ? packOf(s) : null, cr = escortOf(s), crHere = cr?.at === room.id, drop = cr?.dest === room.id;
   if (surge || pk) out += `<path class="fp-card-ring ${pk ? 'pack' : 'surge'}" d="${ring}"/>`;
-  if (near === room.id) out += `<path class="fp-near" d="${d}" title="${esc(`${huntName(h)}: just out of sight.`)}"/>`;
-  const after = !kind && rv && room.id === g.vaults[0]; // the vault a rival is after shows through the fog
+  if (near === room.id) out += `<path class="fp-near" d="${chipD(look, p.x, p.y, hw + 9, hh + 9, G.ch + 4)}" title="${esc(`${huntName(h)}: just out of sight.`)}"/>`; // a dashed ring outside its outline; it swells once with each step it takes (app.js), then holds still
+  const after = !kind && ((rv && room.id === g.vaults[0]) || openVaultAt(s, room.id)); // the vault a rival is after, or an Open vault, shows through the fog
   if (after) { const sz = n1(24 * G.ic); out += `<path class="fp-body" d="${d}"/><use class="fp-icon fp-rv-vault" href="#fp-i-vault" x="${n1(p.x - sz / 2)}" y="${n1(p.y - sz / 2)}" width="${sz}" height="${sz}"/>`; }
   else if (!kind) out += `<path class="fp-body" d="${d}"/><text class="fp-q" x="${p.x}" y="${n1(p.y + 8)}" text-anchor="middle">?</text>`;
   else {
@@ -595,6 +620,13 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
     const isz = room.kind === 'purse' ? n1(sz * 0.62) : sz, iy = room.kind === 'purse' ? n1(y0 + G.icY + (sz - isz) * 0.7) : n1(y0 + G.icY);
     out += `<use class="fp-icon" href="#fp-i-${iconOf(s, room)}" x="${n1(p.x - isz / 2)}" y="${iy}" width="${isz}" height="${isz}"${tone === 'gray' || room.kind === 'empty' ? '' : ' filter="url(#fp-glow)"'}/>`;
     out += `<rect class="fp-plate" x="${n1(p.x - G.plW / 2)}" y="${n1(y0 + G.plY)}" width="${G.plW}" height="${G.plH}" rx="1"/><text class="fp-name" x="${p.x}" y="${n1(y0 + G.plY + G.plH / 2 + t.fs * 0.36)}" text-anchor="middle" font-size="${t.fs}" letter-spacing="${t.ls}">${esc(name)}</text>`;
+  }
+  // An Open vault (the *Shutters*): two hatched red doors close over the vault from its sides, an eighth a move, and
+  // meet when it locks. Drawn where they stood a move ago, then slid on (--k0 to --k).
+  const ov = openVaultAt(s, room.id) || (kind && sealedVault(s, room.id));
+  if (ov) {
+    const N = RUNCARD.vault.moves, k = ov.sealed ? 1 : (N - ov.left) / N, k0 = ov.sealed ? 1 : Math.max(0, k - 1 / N), half = n1(G.nw / 2 - 4), top = n1(y0 + 6), h = n1(G.nh - 12);
+    out += `<g class="fp-shut${ov.sealed ? ' sealed' : ''}" style="--k0:${k0};--k:${k};--e:${half}px" title="${esc(cardTip(s, ov))}"><rect class="door l" x="${n1(p.x - half)}" y="${top}" width="${half}" height="${h}"/><rect class="door r" x="${n1(p.x)}" y="${top}" width="${half}" height="${h}"/><line class="edge l" x1="${n1(p.x - half)}" y1="${top}" x2="${n1(p.x - half)}" y2="${n1(top + h)}"/><line class="edge r" x1="${n1(p.x + half)}" y1="${top}" x2="${n1(p.x + half)}" y2="${n1(top + h)}"/></g>`;
   }
   // Top left: the tags.
   const tags = [];
@@ -683,11 +715,11 @@ function hudMarkup(s) {
   const R = s.rooms, sig = signalNow(s), max = R.max, f = max ? sig / max : 0, lvl = f <= 0.3 ? 'low' : f <= 0.6 ? 'mid' : 'ok';
   const prog = progressOf(s), h = hunterOf(s), K = net(s, 'kind') || KINDS[R.kind], author = (AUTHORS[R.author]?.name || R.author).toUpperCase();
   const step = pctOf(s, R.floor >= 5 ? ROOMS.moveDeep : ROOMS.move), stepNew = pctOf(s, R.floor >= 5 ? ROOMS.moveNewDeep : ROOMS.moveNew);
-  const hunt = R.at && h ? `<span class="fp-stat fp-hunt${h.down ? ' out' : ''}" title="${esc(`${hunterLine(s)}\n${huntName(h)}: ${HUNTERS[h.kind].text} It moves only when you walk or wait.`)}">${ic('den')}<span class="lbl">${esc(huntName(h))}</span><b>${h.down ? 'down' : h.kind === 'track' && !h.awake && !h.returning ? 'asleep' : `<span class="fp-in">moves in </span>${paceOf(s) - h.count}`}</b></span>` : '';
+  const hunt = R.at && h ? `<span class="fp-stat fp-hunt${h.down ? ' out' : ''}" title="${esc(`${hunterLine(s)}\n${huntName(h)}: ${HUNTERS[h.kind].text} It moves only when you walk or wait.`)}">${ic('den')}<span class="lbl">${esc(huntName(h))}</span>${huntBars(s, h)}<b>${h.down ? 'down' : h.kind === 'track' && !h.awake && !h.returning ? 'asleep' : `<span class="fp-in">moves in </span>${paceOf(s) - h.count}`}</b></span>` : '';
   const ml = R.at && exfilShown(s) ? `<span class="fp-stat fp-exfilstat" title="${esc(`Exfil: Uploading an archive. It runs a room for each of your moves.\n▸ Corner it, then break its Uplink within ${CONFIG.exfil.escape} cycles.`)}">${ic('archive')}<span class="lbl">Exfil</span><b>${exfilNext(s) ? 'running' : 'cornered'}</b></span>` : '';
   const rv = R.at ? rivalOf(s) : null, race = rv ? raceOf(s, rv) : null;
   const rival = rv ? `<span class="fp-stat fp-rvstat" title="${esc(rivalTip(s, rv))}">${ic('rival')}<span class="lbl">${esc(rv.id)}</span><b>${rv.state === 'on' ? 'on you' : race ? `${race.it} to vault` : 'leaving'}</b></span>` : '';
-  const card = R.at ? runCardOf(s) : null, cardStat = card ? `<span class="fp-stat fp-cardstat ${card.kind === 'pack' ? 'pack' : 'surge'}" title="${esc(cardTip(s, card))}"><span class="lbl">${card.kind === 'surge' ? 'Surge' : card.kind === 'escort' ? 'Courier' : 'Pack'}</span>${card.kind === 'pack' ? '' : `<i class="fp-cardbar" style="--f:${card.kind === 'surge' ? surgeFill(card) : card.hp / card.max}"></i>`}<b>${card.kind === 'surge' ? `${Math.round(surgeFill(card) * 100)}%` : card.kind === 'escort' ? `${Math.max(0, escortRoute(s, card).length - 1)} rooms` : `${packRooms(s, card)} rooms off`}</b></span>` : '';
+  const card = R.at ? runCardOf(s) : null, cardStat = card?.kind === 'vault' ? `<span class="fp-stat fp-cardstat pack" title="${esc(cardTip(s, card))}">${ic('vault')}<span class="lbl">Open vault</span><b>${card.left}</b></span>` : card ? `<span class="fp-stat fp-cardstat ${card.kind === 'pack' ? 'pack' : 'surge'}" title="${esc(cardTip(s, card))}"><span class="lbl">${card.kind === 'surge' ? 'Surge' : card.kind === 'escort' ? 'Courier' : 'Pack'}</span>${card.kind === 'pack' ? '' : `<i class="fp-cardbar" style="--f:${card.kind === 'surge' ? surgeFill(card) : card.hp / card.max}"></i>`}<b>${card.kind === 'surge' ? `${Math.round(surgeFill(card) * 100)}%` : card.kind === 'escort' ? `${Math.max(0, escortRoute(s, card).length - 1)} rooms` : `${packRooms(s, card)} rooms off`}</b></span>` : '';
   // The reboot (floorplan.mjs ROOMS.reboot): the fight rooms still up, or its countdown once every one is down.
   const rb = rebootOf(s);
   const reboot = rb ? `<span class="fp-stat fp-reboot${rb.pending ? ' on' : ''}" title="${esc(`Reboot\nFallen fight rooms stay down until every one has fallen. Then ${R.name} reboots, and ${fmtLeft(rb.ms)} later they all come back.\n${rb.pending ? 'Rebooting now.' : `${rb.up} ${rb.up === 1 ? 'fight room is' : 'fight rooms are'} still up.`}`)}"><span class="lbl">Reboot</span><b>${rb.pending ? `<span data-at="${rb.at}"></span>` : `${rb.up} up`}</b></span>` : '';
@@ -814,7 +846,7 @@ export function closePop(s, ui = fpUi) {
 
 const btn = (verb, label, { arg = null, primary = false, hot = false, small = false, disabled = false, note = '', tip = '' } = {}) => `<button type="button" class="btn${small ? ' small' : ''}${primary ? ' primary' : ''}${hot ? ' hot-btn' : ''}" data-rooms="${verb}"${arg != null ? ` data-arg="${esc(arg)}"` : ''}${disabled ? ' disabled' : ''}${tip ? ` title="${esc(tip)}"` : ''}>${esc(label)}${note ? `<small>${esc(note)}</small>` : ''}</button>`;
 // A run card's tooltip: its name, its kind, what it does, then the answer, muted.
-function cardTip(s, c) { const C = RUN_CARDS[c.kind]; return `${C.name}\nRun card\n${C.tip}\n${C.muted}`; }
+function cardTip(s, c) { const C = RUN_CARDS[c.kind]; return c.kind === 'vault' ? `${C.name}\nRun card\n${c.sealed ? 'The vault stood open, no key needed, with twice its files. It has locked as usual.' : `The vault stands open, no key needed, with twice its files. In ${c.left} of your moves it locks as usual.`}\n${c.sealed ? 'Its key is with the elite again.' : C.muted}` : `${C.name}\nRun card\n${C.tip}\n${C.muted}`; }
 const note = (html, cls = '') => `<p class="fp-note${cls ? ' ' + cls : ''}">${html}</p>`;
 // What holds the room: its icon, its name, and its line.
 // A level above yours reads orange (red from 5 above), never yellow: it should look like a step up.
@@ -836,6 +868,15 @@ let withYou = '';
 const cardOf = (st, here, title, body, acts, focus = false, at = '') => `<section class="card fp-screen${focus ? ' focus' : ''}">${kicker(st, here, at)}<h1>${esc(title)}</h1>${body}${here ? withYou : ''}${acts ? `<div class="row acts">${acts}</div>` : ''}</section>`;
 // A contract that points at this room (an Install's room, a heist's vault): its line, with the mark.
 const jobNote = (s, room) => { const job = (net(s, 'marks') || {})[room.id]; return job ? `<p class="fp-note fp-job">${ic('contract')}<span>${esc(job)}</span></p>` : ''; };
+// How close the hunter is: three red bars on the strip, one lit while it's up and far, two two rooms off, three next door
+// or nearer (none asleep, losing you or down).
+export function huntLit(s, h = hunterOf(s)) {
+  const R = s.rooms;
+  if (!h || h.down || !R?.at || (h.kind === 'track' && (!h.awake || h.returning))) return 0;
+  const d = distances(R.graph, R.at)[h.at] ?? 99;
+  return d >= 3 ? 1 : d === 2 ? 2 : 3;
+}
+const huntBars = (s, h) => { const n = huntLit(s, h); return `<span class="fp-hbars" aria-hidden="true">${[0, 1, 2].map((i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`; };
 // The hunter, when it's about this room: in it, or stepping into it next.
 function hunterNote(s, room) {
   const h = hunterOf(s);

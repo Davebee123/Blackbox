@@ -2,28 +2,31 @@
 
 **Status.** The plan for programs that play your moves when you look away. Built: R1, programs from level 5 with a
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
-benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19). Left: R3 (rarer chips, share codes, the run queue), and from R2
-the uniques and set bonuses that add RAM, the browser notification and cue voices of their own.
+benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19); the
+programs build (December 2026, *Decisions* 23–30): the routine in sentences, the Program page as a terminal, Test, the
+program in a fight, calm at speed, the Door and the Card (the Sweep was cut). Left from R3: share codes, the run queue; from R2: RAM on uniques and sets,
+the browser notification.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
 
 ## Principles
 
 - **The nuance moves into preparation.** A program is a build decision, like a rotation. Understanding a virus in the Codex and writing a good program for it, for your subclass and gear, is a skill.
-- **Easy to write.** Drag and drop, no code.
+- **Easy to write.** Sentences with heavy autocomplete, never code (round 23's script was rejected as too much of a
+  programming language).
 - **Attention still pays.** The best play needs you there. A program is good enough for ordinary fights; bosses and anything new need you.
 - **Looking away is never fatal.** Safety rails stop a run before it goes wrong.
 - **You know when to look back.** Sound, the pager and an optional browser notification tell you.
 
-## 1. Programs and handlers
+## 1. Programs and routines
 
-A **program** is your subclass's default rotation plus a **routine for each virus** you've met: a stack of
-**handlers** (WHEN, DO, TARGET chips, dragged into place) or a ready-made preset. Built in R1: GAME_RULES *Routines:
-your program*. Still to build is what makes a program worth studying:
+A **program** is your subclass's default rotation plus a **routine for each virus** you've met: sentences, one a line
+(*Overload the Encryptor when it is on the board*), or a ready-made preset. GAME_RULES *Routines* has the language.
+Still to build is what makes a program worth studying:
 
 ### RAM: the program's budget
 
-Each virus's routine has its own RAM, never a shared total. Each handler costs RAM by complexity (a plain handler 1, one with a rarer chip more). (Not "memory": that's the network's server slots.)
+Each virus's routine has its own RAM, never a shared total. Each line costs RAM by what it reads (a plain condition 1, a rule's 2, a mastered fact 3). (Not "memory": that's the network's server slots.)
 
 | Source | What it gives | What it rewards |
 |---|---|---|
@@ -99,7 +102,7 @@ October 20, 2026, from the designer.
 1. **Reward attention, never penalize its absence.** No reduced XP or loot for routine-played fights, and no streak or bonus for watching. Attention pays because the most complex and rewarding fights need you to look: their tells and mechanics are beyond what a routine can handle.
 2. **Routines are available from the start,** to see how it feels. (Changed October 21: from level 5.)
 3. **No diminishing returns.** Farming one place is never paid below normal; varied play earns a bigger variety bonus on top.
-4. **Handlers are written with drag and drop** (dropdowns as a fallback), never typed code.
+4. **Handlers are written with drag and drop** (dropdowns as a fallback), never typed code. (Replaced by 23.)
 5. **Encounters need some skill, and prep is rewarded,** like RuneScape: ordinary fights can run on a program; bosses can't.
 6. **Sharing will happen,** so it's designed in: share codes, limited by your own Codex and RAM.
 7. **RAM** comes from class level (a small base), Codex mastery (the main growth) and gear (a trade-off).
@@ -127,6 +130,35 @@ December 2, 2026, from the designer (the programs audit, round 12).
     yours.
 22. **A tell chip is the reading:** the Rotation it fires answers the tell, SIGINT included (the Sysop's gap was its
     tells: its fights run longest, so the most land).
+
+December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the programs build).
+
+23. **A routine is sentences** typed with autocomplete (round 24, *A · Editor*), no `not` and no brackets. The words are
+    round 24's plain labels: *warning* for a tell, *replay* for a beat, *my moves* for the rotation, *Wait* for Hold.
+24. **A line that can't act passes to the next line** (its skill cooling, nothing to hit). A handler used to aim the
+    rotation at its part.
+25. **A new routine starts empty.** *My moves on the next to attack every cycle* (the old + Handler default) plays worse
+    than no line on the real engine: on the 9 sample fights at Lv 15 it ties on the Ransomware's three, and is worse on
+    five (Worm 1: 11 cycles −6% against 10 −4%; Worm 2: 11 −16% against 10 −10%; Ghostroot 1: 12 −21% against 8 −7%).
+26. **Test is a real fight** (the designer, after round 24): a practice fight on the real screen, on a copy of the save.
+27. **The sample fight** is the routine alone against build 1, 2 or 3 (seeds 3, 11, 7) at your level, 30 cycles at
+    most, on the real engine; each line shows what it did there.
+28. **The program in a fight** (round 13): *The row* (⟳ Program on the You row and the strip while it plays), *Pips*
+    (the next move named on one chip; the script as pips, each line's reason; `stackNow`), *Hand back* (YOURS │ 1 hit ⟳,
+    then ⟳ BACK; a sync-only part stays yours after a hit, since the program can't sync), the *Chime* (one FM bell for
+    the three cues). YOURS, *no line*, is the word on the board, the page and the log (the designer, December 3).
+29. **Calm at speed** (round 14, *Fit the cycle*; GAME_RULES *Calm at speed*): the effects' budget and the program's
+    quieter moves, and the board fitted at Fast. The program's LOCKED CRYPTJACK, 30 s hands off, sampled 20 times a
+    second, main → branch: 7 or more things moving at once, Normal 10–11% → 9%, Fast 18–19% → 16%, a crew of three with
+    Fork Bomb at Fast 37–38% → 30% (effects in flight at most 3 → 2); per-frame change p95 (1280×800, 25 fps): the
+    screen at Fast 1.0% → 0.8%, the picture at Fast 3.7–4.8% → 2.7–2.9%, with the crew 4.2–4.4% → 3.5–3.6%.
+30. **Away** (round 13): *Card* (*While you were away*, leading the auto jack-out's card; from the visit's tally since
+    your last order) and *Door* (a walk's held stop, `rooms.stop`, a card at the door). The *Sweep* (the program walking
+    the rooms) was built and cut (the designer, December 3): you navigate the rooms yourself.
+31. **A number you set costs 1 more RAM** (*under {n}%*, *{n}+ armor*) than the fixed reading (*under half*), unless
+    it's a chip's own number (*2+ fragments*).
+32. **A line fires as written** (the designer, December 3: "It should not protect you. That's why test mode exists"):
+    Break ◆ first is cut. *My moves* strips ◆ on its own; the signature preset has its own breaker line.
 
 ## Looked away, before and after (December 2026)
 

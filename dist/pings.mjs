@@ -27,6 +27,8 @@ export function pingsOf(s, now = Date.now(), { only } = {}) {
   return [...stay, ...plain.slice(0, PINGS.max - stay.length)].sort((a, b) => a.t - b.t || a.id - b.id);
 }
 
+// An invasion on its road: its time left on its line, changing in place (the *On news*).
+const leftOf = (s, c) => { const inv = s.invasion; if (!c.inv || inv?.id !== c.inv || inv.state !== 'travel') return ''; const ms = inv.left; return ` <span class="pi-left">${ms >= 60000 ? `${Math.ceil(ms / 60000)} min` : `${Math.max(1, Math.ceil(ms / 1000))}s`}</span>`; };
 // Names in a line: a server (VANTA-SINK-36), a runner in capitals (REPO MAN, HOLLOW CHOIR), a handle (cinder-2704), each
 // with its version (v2).
 const NAME = /\b[A-Z][A-Z0-9]+(?:[- ][A-Z0-9]+)*(?: v\d+)?\b|\b[a-z]+-\d{3,}(?: v\d+)?\b/g;
@@ -44,7 +46,7 @@ export function lineOf(s, c) {
   if (c.label === 'Orphans' && c.from === 'Process table') return esc(c.text).replace(/(−[\d.]+)$/, '<b>$1</b>'); // the *Tag*'s tally (app.js orphanTally)
   if (c.kind === 'ready') return `Contract ready: ${b(shortOf(s, c))}.`;
   if (c.kind === 'offer') return `Offer on the board: ${b(shortOf(s, c))}.`;
-  if (c.label === 'Invasion' && c.from === 'HOME' && /^Invasion: /.test(c.text)) return marks(esc(first(c.text.replace(/ \(level \d+\)/, ''))));
+  if (c.label === 'Invasion' && c.from === 'HOME' && /^Invasion: /.test(c.text)) return marks(esc(first(c.text.replace(/ \(level \d+\)/, '')))) + leftOf(s, c);
   // A director's event: its runner and where, from the event itself (its message is a paragraph).
   const ev = c.card && (s.events || []).find((e) => e.id === c.event);
   const at = ev && (s.locations?.find((l) => l.id === ev.loc)?.name || SERVER.exec(c.text.replace(ev.name || '', ''))?.[0]);

@@ -550,7 +550,9 @@ function takeVault(s, loc) {
     const full = `${dir}/${name}`, info = fileInfo(loc, dir, name);
     if (!info || ['text', 'trap', 'sweep'].includes(info.kind) || loc.state?.taken?.[full] || s.run.pack.some((f) => f.path === full)) continue;
     if (info.kind === 'gear' && !info.item?.unique && /^kit2?\.bin$/.test(name) && clearOddsMult(s) > 1) info.item = vaultItem(loc, name === 'kit2.bin' ? 2 : 1, clearOddsMult(s)); // INIT's table, Clear: blues and yellows ×1.4 at its end
-    got.push(packFile(s, { path: full, name, ...info, ...(info.amount ? { amount: Math.round(info.amount * vaultMult(s, loc, info.kind)) } : {}), loc: loc.id }));
+    const twice = s.rooms?.visit?.fileMult || 1; // an Open vault (runcards.mjs): its credits and code twice over, and a second roll of each kit
+    got.push(packFile(s, { path: full, name, ...info, ...(info.amount ? { amount: Math.round(info.amount * vaultMult(s, loc, info.kind) * twice) } : {}), loc: loc.id }));
+    if (twice > 1 && info.kind === 'gear' && /^kit2?\.bin$/.test(name)) got.push(packFile(s, { path: `${full}#open`, name, ...info, item: vaultItem(loc, name === 'kit2.bin' ? 4 : 3), loc: loc.id }));
   }
   // Guarded (specials.mjs): one of its floor's uniques, once.
   if (hasSpecial(loc, 'guarded') && !loc.state?.taken?.['vault/#guarded'] && !s.run.pack.some((f) => f.path === 'vault/#guarded')) {

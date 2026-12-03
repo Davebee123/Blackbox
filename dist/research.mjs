@@ -64,6 +64,7 @@ export const tierLine = (name, tier) => (tier === TIER.decoded ? `${name} decode
 // Research earned on a part in your fight: how (break, cut or tell). Returns the tier it reached, or 0. Reaching the
 // first tier decodes the part, and that pays its XP (combat.mjs DECODE_XP), as the first break always did.
 export function gainResearch(s, v, p, how) {
+  if (s?.encounter?.test) return 0; // a practice fight (routines.mjs startTest) researches nothing
   if (!s || s.who || !v || !p || p.kind === 'fragment') return 0;
   const n = RESEARCH.points[how] || 0;
   if (!n) return 0;

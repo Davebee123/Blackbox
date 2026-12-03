@@ -62,7 +62,7 @@ import { earnedOf, cellsOf, pinsOf, PIN_MAX } from './earned.mjs';
 import { logGo, homeOfUnique } from './collection.mjs';
 import { tellTip, gearLive, cycleGear, gearOnParts, partTip, partCue, partRead, partLinks, lockOf, wardOf, GEAR_ICON, DAMPED, answerLine, helperPlan, beatCopy } from './fightread.mjs';
 import { crossBy, BOSS_RULES, TICKS } from './interrupt.mjs';
-import { programMarkup, progNow, progTarget, progText, progMove, progOnPart, progExc, progFight, progTag } from './routines-view.mjs';
+import { programMarkup, progNow, progTarget, progText, progMove, progOnPart, progExc, progFight, progTag, progTest, progStrip, progYou, progHud } from './routines-view.mjs';
 import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.mjs';
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
@@ -356,8 +356,8 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong><span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
-    <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}</p>${geneChips(s, v)}</div>`;
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+    <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
 }
 // Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
 // amber +50% on the kinds whose Fresh bonus is ready (combat.mjs freshReady). Fights never take Fresh.
@@ -1042,7 +1042,7 @@ export function boardMarkup(s, selected, preview = null) {
   const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon faced" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}"><span class="dm-chipface">${spriteHtml(id, { size: 4, cls: 'still' })}</span>${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
   const cronCell = (c) => daemonCell(c);
   const you = () => fighting
-    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname"><span class="you-top"><b>You</b></span></div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
+    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname">${progYou(s)}</div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
     : `<div class="brow byou"><div class="bcell bname"><b>You</b></div><div class="bcell span4 quiet">${e.phase === 'alert' ? 'not engaged' : 'over'}</div></div>`;
   // Simulated crewmates (crew.mjs): a row each, with Integrity and what they'll do this cycle.
   const crew = fighting && e.mode === 'run' ? matesOf(s).filter((m) => m.encounter) : [];
@@ -1127,7 +1127,7 @@ export function boardMarkup(s, selected, preview = null) {
   const gone = broken.length ? `<div class="brow bbroken"><div class="bcell span5">Broken: ${broken.map((p) => esc(p.name)).join(', ')}</div></div>` : '';
   // Whose half is playing, across the top of the board (the board itself takes its colour: style.css).
   const ph = fighting ? phaseOf(s) : null, who = esc(e.virus.name.split('-')[0]);
-  const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus"><span class="ps-you">${ph === 'wait' ? 'Your move' : 'You'}</span><i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
+  const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus">${progStrip(s, ph === 'wait' ? 'Your move' : 'You')}<i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
   return strip + head + you() + backupRow(s) + raidRow(s) + escapeRow(s) + rows + gone + keep;
 }
 // The order levers' ghosts on a part's bar (order.mjs, docs/puzzle-levers.md 3.3 and 3.4), past this cycle's slice:
@@ -1338,6 +1338,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
 // works. Not on a breach, the rooms playtest, or while a hunter has your trace. While you're going it calls it off.
 export function fleeKey(s) {
   const e = s.encounter;
+  if (active(s) && e.test) return `<button type="button" class="ability flee" data-command="test stop" title="${esc('Stop: leave the practice fight. Nothing it gave or took is kept.')}" data-tt-kind="Command">${keyFace('cancel', 'Stop')}</button>`;
   if (!active(s) || e.mode !== 'run' || !s.run || s.roomsPlay || (e.hunter && !s.run.rooms)) return '';
   if (e.leaving) return `<button type="button" class="ability flee stay" data-command="stay" title="${esc('Stay: call off the jack out and fight on.')}" data-tt-kind="Command">${keyFace('cancel', 'Stay')}</button>`;
   const n = CONFIG.jackOut.cycles;
@@ -2221,10 +2222,25 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
 }
 
 // ---------- the map ----------
+// The *Wire*: an invasion's road from its server to HOME, drawn once as it sets out (dotted red ahead of the invader, a
+// faint solid line behind it), and a red notch on HOME's halo where it will hit. The draw, HOME's flash as it lands and
+// a chip's bite run once, timed from when they happened (a negative delay), so a redraw never plays them again.
+const ago = (ms, run) => -(ms > run ? 99999 : Math.round(ms)); // an animation's delay: once it has run, a fixed one (the markup holds still and the map isn't redrawn)
+function wireSvg(s, w) {
+  const inv = s.invasion, L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y), f1 = (v) => v.toFixed(1);
+  const since = inv.state === 'travel' ? inv.total - inv.left : inv.total + (inv.homeFor || 0), at = (ms) => `animation-delay:${ago(ms, 700)}ms`;
+  const done = L * w.p;
+  return `<g class="wire" aria-hidden="true"><g transform="translate(${f1(w.a.x)} ${f1(w.a.y)}) rotate(${f1(w.ang)})"><g class="wire-draw" style="${at(since)}">`
+    + (done > 0.5 ? `<line class="wire-done" x1="0" y1="0" x2="${f1(done)}" y2="0"/>` : '') + (done < L - 0.5 ? `<line class="wire-ahead" x1="${f1(done)}" y1="0" x2="${f1(L)}" y2="0"/>` : '')
+    + `</g></g><path class="wire-notch" transform="translate(${f1(w.notch.x)} ${f1(w.notch.y)}) rotate(${f1(w.ang)})" d="M-6 -5 L1 0 L-6 5 Z"/></g>`;
+}
 function homeBars(s, y = 50) {
   // Under HOME on the map: the server's Integrity as a bar (teal, amber below 60%, red below 30%).
+  // An invader's last chip (invasion.mjs inv.bite): a red bite at the bar's end, gone dark 1.6 s on.
   const srv = s.server, f = Math.max(0, Math.min(1, srv.integrity / srv.max)), hue = f <= 0.3 ? 'low' : f <= 0.6 ? 'mid' : '';
-  return `<g transform="translate(0 ${Math.round(y * 10) / 10})"><g class="mbars"><g class="hb hp ${hue}"><title>Integrity ${srv.integrity}/${srv.max}</title><rect x="-28" y="-2" width="56" height="4" rx="1" class="hb-track"/><rect x="-28" y="-2" width="${(56 * f).toFixed(1)}" height="4" rx="1" class="hb-fill"/></g></g></g>`;
+  const b = s.invasion?.bite, ago = b ? Date.now() - b.at : Infinity;
+  const bite = ago < 1600 ? `<rect class="hb-bite" x="${(-28 + 56 * f).toFixed(1)}" y="-2" width="${Math.max(1.2, (56 * b.n) / srv.max).toFixed(1)}" height="4" style="animation-delay:${-Math.round(ago)}ms"/>` : '';
+  return `<g transform="translate(0 ${Math.round(y * 10) / 10})"><g class="mbars"><g class="hb hp ${hue}"><title>Integrity ${srv.integrity}/${srv.max}</title><rect x="-28" y="-2" width="56" height="4" rx="1" class="hb-track"/><rect x="-28" y="-2" width="${(56 * f).toFixed(1)}" height="4" rx="1" class="hb-fill"/>${bite}</g></g></g>`;
 }
 // The network map is one floor at a time (floors.mjs, docs/servers.md 5): that floor's diagram, at its slots' places.
 // Home sits above the stack, over the floor's entry (floor 1's is SPRAWL-00, the rest an up-link ▲), and every
@@ -2299,18 +2315,18 @@ export function mapLayout(s, floor = null, portrait = mapPortrait) {
   }
   // A thread's file in transit between two servers here: on the way between them (threads.mjs).
   for (const t of transitNodes(s, byId, idOf, portrait ? { links: g.links } : g)) put(t);
-  // The invader: from its server when it's on this floor, else up through the entry; it stops just outside home.
+  // The invader (the *Wire*): its road from its server to HOME's halo, red; it rides it, its time left on it, and docks on
+  // the halo. From its server when it's on this floor, else up through the entry.
   const inv = s.invasion, src = inv && (byId[inv.from] || byId[idOf[g.entry]]);
+  let road = null;
   if (src) {
-    const tgt = null;
-    const dx = src.x - home.x, dy = src.y - home.y, len = Math.hypot(dx, dy) || 1;
-    const wall = tgt ? { x: Math.round(src.x + (tgt.x - src.x) * 0.85), y: Math.round(src.y + (tgt.y - src.y) * 0.85) } : { x: Math.round(home.x + (dx / len) * 70), y: Math.round(home.y + (dy / len) * 70) };
-    const start = tgt ? src : { x: src.x - (dx / len) * 30, y: src.y - (dy / len) * 30 };
+    const dx = home.x - src.x, dy = home.y - src.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const under = -uy > Math.cos(Math.PI * 0.3), a = { x: src.x + ux * 22, y: src.y + uy * 22 }, b = { x: home.x - ux * (under ? 92 : 40), y: home.y - uy * (under ? 92 : 40) }; // from below, it docks clear of HOME's name, bar and number
     const p = inv.state === 'travel' ? Math.round((1 - inv.left / inv.total) * 50) / 50 : 1; // 2% steps
-    nodes.push({ id: 'invader', kind: 'invader', inv, x: Math.round(start.x + (wall.x - start.x) * p), y: Math.round(start.y + (wall.y - start.y) * p) });
-    links.push({ from: src.id, to: 'invader', hot: inv.state === 'breach', ghost: inv.state === 'travel' });
+    road = { a, b, p, ang: Math.atan2(uy, ux) * 180 / Math.PI, notch: { x: home.x - ux * 27, y: home.y - uy * 27 } };
+    nodes.push({ id: 'invader', kind: 'invader', inv, x: Math.round(a.x + (b.x - a.x) * p), y: Math.round(a.y + (b.y - a.y) * p) });
   }
-  return { nodes, links, floor: n, slots: idOf }; // slots: the floor's slot → the node drawn on it (runners.mjs revealed agrees with it)
+  return { nodes, links, road, floor: n, slots: idOf }; // slots: the floor's slot → the node drawn on it (runners.mjs revealed agrees with it)
 }
 
 // The consortium's network: your home server in the middle, a trunk line out to each member's
@@ -2687,7 +2703,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
   // A member's server (or home) shows on the consortium's map, whichever view was asked for.
   const con = !!consortiumOf(s) && (view === 'consortium' || sel === 'roamer' || sel.startsWith('member-') || memberServers(s).some((l) => l.id === sel));
   const fl = con ? null : mapFloorOf(s, sel, floor);
-  const { nodes, links } = con ? consortiumLayout(s) : mapLayout(s, fl);
+  const { nodes, links, road } = con ? consortiumLayout(s) : mapLayout(s, fl);
   const find = (id) => nodes.find((n) => n.id === id);
   if (!find(sel)) sel = 'server';
   // A steady scale: the scope is at least this big, so a young network isn't blown up huge.
@@ -2759,8 +2775,8 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     const pick = on ? reticle(n.kind === 'server' ? 13 : n.kind === 'location' && !n.loc.rogue ? SV_R : 9) : '';
     if (n.kind === 'server') {
       const srv = s.server;
-      const homeEv = eventsOf(s).some((ev) => EVENT_CARDS[ev.card].home); // a spotter at your wall (events.mjs): the antenna
-      return `<g class="mnode server${on}${homeEv ? ' drop' : ''}" data-select="server" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Your server"><circle r="26" class="mhit"/><circle r="24" class="halo"/><g class="srv-glyph" transform="translate(-14 -14) scale(1.75)">${GLYPHS.integrity}</g>${homeEv ? '<g class="dropmark" transform="translate(22 -22) scale(1.4)"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g>' : ''}${pick}<text y="38" class="mlabel home" text-anchor="middle">HOME</text>${homeBars(s, 38 + 12 / (mapScale || 1))}<text y="38" dy="2.75em" class="msub" text-anchor="middle">${srv.integrity}/${srv.max}</text></g>`;
+      const homeEv = eventsOf(s).find((ev) => EVENT_CARDS[ev.card].home) || null; // a spotter at your wall (events.mjs): the antenna
+      return `<g class="mnode server${on}${homeEv ? ' drop' : ''}" data-select="server" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Your server"><circle r="26" class="mhit"/><circle r="24" class="halo"/><g class="srv-glyph" transform="translate(-14 -14) scale(1.75)">${GLYPHS.integrity}</g>${s.invasion && s.invasion.state !== 'travel' && (s.invasion.homeFor || 0) < 1000 ? `<circle r="24" class="homeflash" style="animation-delay:${-Math.round(s.invasion.homeFor || 0)}ms"/>` : ''}${homeEv ? antenna(homeEv, 22, 24) : ''}${pick}<text y="38" class="mlabel home" text-anchor="middle">HOME</text>${homeBars(s, 38 + 12 / (mapScale || 1))}<text y="38" dy="2.75em" class="msub" text-anchor="middle">${srv.integrity}/${srv.max}</text></g>`;
     }
     if (n.kind === 'zone') {
       const live = liveSpawns(s), here = s.run?.loc === CONFIG.zone.id;
@@ -2779,10 +2795,10 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
       return `<g class="mnode intrusion f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="intrusion" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Intrusion ${esc(n.virus.name)}"><circle r="18" class="mhit"/><circle r="8" class="pulse"/><path d="M0 -6 L6 0 L0 6 L-6 0 Z"/>${pick}${label(n, 8, n.virus.name, n.fighting ? 'fighting' : `lv ${n.virus.level} · at the gate`, 'hot')}</g>`;
     }
     if (n.kind === 'invader') {
-      const inv = n.inv, kind = inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() + ' · ' : '';
-      const sub = kind + (inv.state === 'travel' ? `${fmtLeft(inv.left)} out` : 'at HOME');
-      const ang = Math.atan2(-n.y, -n.x) * 180 / Math.PI; // it points at home
-      return `<g class="mnode invader ${inv.state} f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="invader" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Invasion: ${esc(inv.name)}"><circle r="18" class="mhit"/><circle r="13" class="vring"/><path class="vbody" d="M0 -9.5 L2.3 -3.8 L8.1 -4.6 L4.3 0 L8.1 4.6 L2.3 3.8 L0 9.5 L-2.3 3.8 L-8.1 4.6 L-4.3 0 L-8.1 -4.6 L-2.3 -3.8 Z"/><circle r="2.6" class="vcore"/>${pick}${label({ ...n, angle: undefined }, 7, inv.name, sub, inv.state === 'breach' ? 'hot' : '')}</g>`;
+      const inv = n.inv, kind = inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() : 'invasion', travel = inv.state === 'travel';
+      const docked = travel ? '' : `<circle r="13" class="burst" style="animation-delay:${ago(inv.homeFor || 0, 2200)}ms"/>`; // it rings twice as it lands, then holds still
+      const eta = travel ? `<text class="eta" y="-16" text-anchor="middle">${fmtLeft(inv.left)}</text>` : '';
+      return `<g class="mnode invader ${inv.state} f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="invader" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Invasion: ${esc(inv.name)}"><circle r="18" class="mhit"/>${docked}<path class="vbody" d="M0 -9.5 L2.3 -3.8 L8.1 -4.6 L4.3 0 L8.1 4.6 L2.3 3.8 L0 9.5 L-2.3 3.8 L-8.1 4.6 L-4.3 0 L-8.1 -4.6 L-2.3 -3.8 Z"/><circle r="2.6" class="vcore"/>${eta}${pick}${label({ ...n, angle: undefined }, 7, inv.name, travel ? kind : `${kind} · at HOME`, travel ? '' : 'hot')}</g>`;
     }
     if (n.kind === 'post') return postNodeSvg(s, n, on + (crowded.has(n.id) ? ' crowded' : ''), pick + label(n, 14, POST.name, postNodeSub(s)));
     if (n.kind === 'hub') {
@@ -2821,7 +2837,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
   // twice the size, so they stay about 40px on screen.
   const W = maxX - minX, Hh = maxY - minY, C = CHART * ((mapScale || 1) < 0.5 ? 2 : 1), c2 = C / 2;
   const chart = `<defs><pattern id="mchart" width="${C}" height="${C}" patternUnits="userSpaceOnUse"><path class="mchart-line" d="M0 ${c2}H${C}M${c2} 0V${C}"/><path class="mchart-tick" d="M${c2 - 4} ${c2}H${c2 + 4}M${c2} ${c2 - 4}V${c2 + 4}"/></pattern></defs><rect class="mchart" x="${minX - 2 * W}" y="${minY - 2 * Hh}" width="${5 * W}" height="${5 * Hh}" fill="url(#mchart)"/>`;
-  const svg = `<svg class="map-svg${hoverNames ? ' names-hover' : ''}${filter.length ? ' mf' + filter.map((k) => ' mf-' + k).join('') : ''}" viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" data-vb="${minX} ${minY} ${maxX - minX} ${maxY - minY}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${con ? 'Map of your consortium' : `Floor ${fl}, ${esc(floorName(fl))}`}">${chart}${scope}${lines}${con ? '' : trafficMarkup(s, nodes)}${con ? '' : trails}${draw}${flagged}${con ? '' : runnersMap(s, fl, runner, mapPortrait, runnersAt, avoid) + runnerMark(s, runner, fl, mapPortrait, avoid, mapScale || 1)}</svg>`;
+  const svg = `<svg class="map-svg${hoverNames ? ' names-hover' : ''}${filter.length ? ' mf' + filter.map((k) => ' mf-' + k).join('') : ''}" viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" data-vb="${minX} ${minY} ${maxX - minX} ${maxY - minY}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${con ? 'Map of your consortium' : `Floor ${fl}, ${esc(floorName(fl))}`}">${chart}${scope}${lines}${road ? wireSvg(s, road) : ''}${con ? '' : trafficMarkup(s, nodes)}${con ? '' : trails}${draw}${flagged}${con ? '' : runnersMap(s, fl, runner, mapPortrait, runnersAt, avoid) + runnerMark(s, runner, fl, mapPortrait, avoid, mapScale || 1)}</svg>`;
   // Top corner: which map, and the map's own controls (names on hover, zoom back out).
   const tabs = `<div class="map-tools"><div class="map-left">${consortiumOf(s) ? `<div class="map-tabs comms-filters" role="group" aria-label="Show"><button type="button" data-mapview="mine" aria-pressed="${!con}">Your network</button><button type="button" data-mapview="consortium" aria-pressed="${con}">${esc(consortiumOf(s).name)}</button></div>` : ''}<div class="map-ctl comms-filters map-mode" role="group" aria-label="View"><button type="button" data-maplist="0" aria-pressed="${!list}">Map</button><button type="button" data-maplist="1" aria-pressed="${list}">List</button></div><details class="map-pick${filter.length ? ' on' : ''}"${pickOpen ? ' open' : ''}><summary data-mapfilter-toggle aria-label="Show">${filter.length ? filter.map((k) => MAP_FILTERS.find(([x]) => x === k)[1]).join(' + ') : 'All'}</summary><div class="map-pick-menu">${MAP_FILTERS.map(([k, l]) => `<label><input type="checkbox" data-mapfilter-check="${k}"${filter.includes(k) ? ' checked' : ''}><span>${l}</span></label>`).join('')}${filter.length ? '<button type="button" data-mapfilter-clear>Show all</button>' : ''}</div></details></div><div class="map-right"><div class="map-ctl comms-filters"><button type="button" data-run="map names ${hoverNames ? 'on' : 'hover'}" aria-pressed="${!hoverNames}" title="${hoverNames ? 'Names show on hover. Click to always show them.' : 'Show names only on hover'}">Aa</button><button type="button" data-locate="__sel" title="Zoom to the selected one">${glyph('trace')}</button><button type="button" data-map-zoom="reset" title="Zoom back out (double-click the map too). Scroll to zoom, drag to pan.">⤢</button></div></div></div>`;
   // pop: the selected node's card, popped up beside the node (app.js places it once the map is drawn).
@@ -2939,7 +2955,11 @@ const rotLine = (s, l) => {
   if (p) return `<p class="svc-line"><span class="tag ${p.rare ? 'hot' : 'you'}">${p.rare ? '★' : '↻'} ${esc(p.name)}</span> ${levelTag(s, p.level, `Lv ${p.level}`)} · ${esc(p.room)}${p.until ? ` · ${hm(p.until - now)}` : ''}</p>`;
   return next ? `<p class="svc-line dim" title="Its logs rotate every ${ROOT.rotateMs / 3600000} hours: a fresh virus, and a new cache">↻ ${hm(Math.max(0, next - now))}</p>` : '';
 };
-const dropMark = (s, l) => { const evs = eventsAt(s, l.id), fd = evs.find((e) => e.card === 'feud'); return evs.length ? `<g class="dropmark" transform="translate(12 -12) scale(1.4)"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g>${fd ? feudMark(fd) : ''}` : ''; };
+// A world event's mark (the *Ring*): its antenna in amber, drawn in once and then still, and two amber rings the server
+// throws once as it lands. Timed from when it landed (a negative delay), so a redraw never plays them again.
+const evRing = (ev, r = 16) => { const age = Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)); return age > 3000 ? '' : `<circle class="ev-ring" r="${r}" style="animation-delay:${-age}ms"/><circle class="ev-ring" r="${r}" style="animation-delay:${380 - age}ms"/>`; };
+export const antenna = (ev, at = 12, r = 16) => `${ev ? evRing(ev, r) : ''}<g class="dropmark" transform="translate(${at} ${-at}) scale(1.4)"><g class="dm-in" style="animation-delay:${ev ? 120 + ago(Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)), 700) : -99999}ms"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g></g>`;
+const dropMark = (s, l) => { const evs = eventsAt(s, l.id), fd = evs.find((e) => e.card === 'feud'); return evs.length ? `${antenna(evs[evs.length - 1])}${fd ? feudMark(fd) : ''}` : ''; };
 // A feud's tug-of-war under the antenna: its bar in the two factions' colours.
 const feudMark = (ev) => { const [a, b] = ev.sides, w = 18, x = (w * feudShare(ev, a)).toFixed(1); return `<g class="feudmark" transform="translate(3 -33)"><title>${esc(ev.sides.map((f) => `${FX[f].short} ${Math.round(feudShare(ev, f) * 100)}%`).join(', '))}</title><rect width="${x}" height="3" style="fill:${FX[a].color}"/><rect x="${x}" width="${(w - x).toFixed(1)}" height="3" style="fill:${FX[b].color}"/></g>`; };
 // An event on this server (events.mjs): its card (event-cards.mjs); a leaked key as a tile until its vault is open.
@@ -3449,6 +3469,7 @@ const TABLE_GLYPH = '<svg class="glyph x-gi" viewBox="0 0 16 16" aria-hidden="tr
 const ledgerMarkup = (lines) => `<ul class="x-led">${lines.map((l, j) => `<li class="x-li k-${l.k}" style="--j:${j}"${l.tip ? ` title="${esc(l.tip + (typeof l.n === 'number' ? `\n▸ +${l.n} XP.` : ''))}"` : ''}>${l.ico === 'table' ? TABLE_GLYPH : glyph(l.ico, 'x-gi')}<span class="x-l">${esc(l.label)}${l.sub ? ` <small>${esc(l.sub)}</small>` : ''}</span>${l.roll ? `<span class="x-roll" title="Loot roll\nBonus\nThe kill’s loot rolls once more.">${glyph('item', 'x-gi')}+1</span>` : ''}<b${l.k === 'split' ? ' class="m"' : ''}>${l.k === 'base' || l.k === 'split' ? '' : '+'}${typeof l.n === 'number' ? l.n.toLocaleString('en-US') : l.n}</b></li>`).join('')}</ul>`;
 
 const SPOIL_ICON = {
+  stop: '<rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" stroke="none"/>', // the auto jack-out's red row (away.mjs)
   xp: '<path d="M3 11l5-5 5 5M3 7l5-5 5 5"/>',
   code: '<path d="M6 3L2 8l4 5M10 3l4 5-4 5"/>',
   exploit: '<path d="M8 2l2 4 4 .5-3 3 .8 4.5L8 12l-3.8 2 .8-4.5-3-3L6 6z"/>',

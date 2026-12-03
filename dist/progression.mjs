@@ -68,7 +68,7 @@ export function levelGains(arch, L, top = 0) {
   if (floor > 0) out.push(`${floor + 1 > lastFloor() ? 'The full game' : FLOORS[floor].name} (floor ${floor + 1})`); // past the demo's last floor (demo.mjs)
   if (L === LOADOUT.specFrom) out.push(`${kitTalent(arch).name} in your kit`);
   if (L === PROGRAMS.from) out.push('your program'); // routines.mjs ROUTINES.unlockLevel and holdFrom (not imported: routines.mjs needs combat.mjs loaded first)
-  if (L === PROGRAMS.hold) out.push('Hold in your program');
+  if (L === PROGRAMS.hold) out.push('Wait in your program');
   if (L > top) {
     if (SERVER.daemonSlotsAt.includes(L)) out.push('a daemon slot');
     if (MEMORY.on && Math.floor(L / MEMORY.per) > Math.floor((L - 1) / MEMORY.per)) out.push('server memory +1');

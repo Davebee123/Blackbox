@@ -164,7 +164,14 @@ export const TIPS = [
   { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
   { id: 'loadout-talents', page: 'loadout', at: '.cls-tree', when: (s) => hackerLevel(s) >= 10, text: 'at level 10 your subclass\'s tree opens a talent tier. pick one of its three; changing picks at home is free.' },
   // Your program (routines.mjs): the handler editor on Loadout → Program.
-  { id: 'program-editor', page: 'loadout', at: '.rt-editor', text: 'when the timer runs out, your program moves. pick a virus, then a ready-made routine, or drag when, do and target chips onto a handler. the first that fits fires, else the rotation.' },
+  // The Program page, walked through once (its steps join the first), one idea a step: what a program is, how it reads
+  // its lines, changing a word, RAM, research, Test.
+  { id: 'program-editor', page: 'loadout', at: '.pg-ed', joins: ['program-order', 'program-word', 'program-ram', 'program-research', 'program-test'], text: 'this is your program suite. you can use it to automate your fights against viruses.' },
+  { id: 'program-order', page: 'loadout', at: '.pg-pre', text: 'during each cycle, the program reads the lines you wrote and executes each line in order (if able).' },
+  { id: 'program-word', page: 'loadout', at: '.pg-pre .pg-l:not(.pg-ghostline) .pg-c', text: 'you can change the contents of your code by clicking a skill, target or condition. a list of other choices will populate to help you adjust your code.' },
+  { id: 'program-ram', page: 'loadout', at: '.pg-ram', text: 'your programs can only be as sophisticated as the amount of ram you have. different code snippets cost different amounts of ram.' },
+  { id: 'program-research', page: 'loadout', at: '.pg-research', text: 'you can only write about what you\'ve learned. fight a part to research it.' },
+  { id: 'program-test', page: 'loadout', at: '[data-pg-test]', text: 'press "test" to watch your program play a practice fight.' },
 
   // ---------- daemons ----------
   { id: 'daemons', page: 'loadout', at: '.daemon-slots', text: 'daemons come from invasions. a slotted one fights beside you, on its own cooldown or when its moment comes. a higher-level copy replaces the one you have.' },

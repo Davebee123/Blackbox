@@ -29,7 +29,7 @@ const MAP = {
   located: (e) => ({ kind: 'net', label: 'Located', from: 'Trace', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: true }),
   takeover: (e) => ({ kind: 'net', label: 'Taken', from: 'Network', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: false }),
   // A weak invasion the wall will stop: a quiet line, no beep. Only what gets past the wall asks for you.
-  invader: (e) => ({ kind: 'net', label: 'Invasion', from: 'HOME', text: e.message, go: 'map:invader', beep: !e.quiet }),
+  invader: (e) => ({ kind: 'net', label: 'Invasion', from: 'HOME', text: e.message, go: 'map:invader', beep: !e.quiet, inv: e.invader }),
   'invasion-cleared': (e) => ({ kind: 'net', label: e.lost ? 'Gone' : 'Stopped', from: 'HOME', text: e.message, go: null, beep: false }),
   sabotage: (e) => ({ kind: 'alert', label: 'Sabotage', from: 'HOME', text: e.message, go: 'jack', beep: true, alert: true }),
   theft: (e) => ({ kind: 'net', label: 'Theft', from: 'Outpost', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: true }),

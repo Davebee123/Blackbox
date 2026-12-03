@@ -803,8 +803,8 @@ export function play(s, input) {
     return since(s, first);
   }
   if (/^developer pager( \w+)?$/.test(text)) { const first = s.serial; developerPager(s, text.split(' ')[2] || 'fill'); return since(s, first); } // a realistic mix on the pager, or none (pager.mjs)
-  if (/^developer runcard( \w+)?$/.test(text)) { // a run card (runcards.mjs): developer runcard [surge|escort|pack], into this run or the next connect
-    const first = s.serial, kind = text.split(' ')[2] || RUNCARD_DEAL.kinds[Math.floor(Math.random() * 3)];
+  if (/^developer runcard( \w+)?$/.test(text)) { // a run card (runcards.mjs): developer runcard [surge|escort|pack|vault], into this run or the next connect
+    const first = s.serial, kind = text.split(' ')[2] || RUNCARD_DEAL.kinds[Math.floor(Math.random() * RUNCARD_DEAL.kinds.length)];
     if (!RUN_CARDS[kind]) warn(s, `developer runcard [${Object.keys(RUN_CARDS).join('|')}]`);
     else if (s.rooms?.world && s.rooms.at) { if (dealCard(s, kind, (Date.now() >>> 0) || 1)) ROOMS_WORLD.cardUp?.(s, s.rooms.visit.card); else warn(s, 'No room for it on this server.'); }
     else { (s.director ||= { next: null, n: 0, last: null }).forceCard = kind; emit(s, 'status', `The next server you connect to deals a ${RUN_CARDS[kind].name.toLowerCase()}.`); }
