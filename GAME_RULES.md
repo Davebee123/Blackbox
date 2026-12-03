@@ -1487,7 +1487,7 @@ a favoured card once it has come up twice, its rich code once it leans your way;
 ### The level-up
 
 It lists what the level brings: skills (*new ability*; the key each went on is in its tooltip), your subclass, SIGINT, a talent or capstone point,
-a protocol slot, new protocol bases, a floor's band, your **Program** at level 5 (a button to the tab) and its Hold chip at 8, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
+a protocol slot, new protocol bases, a floor's band, your **Program** at level 5 (a button to the tab) and its Wait action at 8, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
 level 6), your max Integrity (when it grows, or when nothing else comes) and the next level that brings something. The Subclass row names both subclasses; SIGINT's says *interrupt*, its tooltip's kind line its cooldown and key. Several levels at once are one level-up. It is a **firmware update**: a compact
 panel under the top bar, an amber *Firmware update · <class>.rom* strip, the level in big teal dot-font digits beside
 *v9 → v10*, then `[ OK ]` per unlock as the flash finishes. It powers on to its sound, the lift: the strip flickers on
@@ -1646,54 +1646,88 @@ From class level 5, when the timer runs out and you typed nothing, your **progra
 its own from 10; Loadout → **Program** edits it.
 
 - **A routine a virus:** one for each virus you've met (a family, strain, guard or the Exfil). A strain with none of its
-  own plays its lineage's (a handler naming a lineage part names the strain's). A virus with none plays the **rotation**: your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading
-  no tell and no part's rule. Answering those is what handlers are for.
-- **Handlers:** an ordered stack checked top to bottom each cycle; the first that fits fires. A handler is three chips:
-  **WHEN** (a condition), **DO** (a skill on your bar, **Rotation** (under a tell chip it answers the tell, SIGINT included), or from level 8 **Hold**) and **TARGET** (that
-  part, the soonest attacker, the lowest, a part with no ◆, the soonest with no beat, the **other parts**, or **the
-  twins**). A handler naming a part whose skill is cooling still aims the rotation there.
-- **WHEN chips come from research:** decoded (3) a part's name and health (*on the board*, *under half*, *no ◆*), rule
-  (15) its timer and tell (*hits now*, *hits in 2*, *tell live*, *seal dear*), mastered (60) prediction (*the cycle
-  before its tell*, *Open*). Fight chips: *every cycle*, *you under half*, *2+ fragments*, *encrypted 3+*, *any tell
-  live*, *dearer* (the tell SIGINT would stop costs most), *beat in 1/2*, *dear copy*, *bent onto a lever*, and each
-  order lever's own (*loud wins*, *blast pays*, *cash in*).
-- **Presets** on each routine: *Rotation*, one for each lever whose rule you've researched (*Hold on a dear copy*,
+  own plays its lineage's (a line naming a lineage part names the strain's). A virus with none plays **my moves** (the
+  rotation): your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading no tell
+  and no part's rule. Answering those is what lines are for.
+- **A routine is sentences** (`routine-lang.mjs`), one a line, checked top to bottom each cycle: `[Otherwise,] <action>
+  [on] [<target>]`, then `when` and conditions joined by `and` or `or` (and binds first), or `every cycle`. No `not`, no
+  brackets. *Overload the Encryptor when it is on the board*; *SIGINT when a warning goes up and I'm under half*.
+  - **Action:** a skill on your bar, **My moves** (under a warning condition it answers the warning, SIGINT included;
+    under a replay it goes quiet on it), or from level 8 **Wait**.
+  - **Target:** *the next to attack*, *the weakest part*, *the weakest unarmored part*, *any other part* (not the ones the
+    conditions point at), *that part* (the one they point at), *the fuller twin*, or *the <Part>*. **it** in a condition
+    is the target.
+  - **Otherwise, …** plays when no line above did; with none, my moves play.
+  - **The first line whose conditions hold and whose move can act plays it.** A line that can't act (its skill cooling,
+    nothing to hit) passes to the next. (A handler used to aim the rotation at its part instead.)
+- **Conditions** open with research, as the chips did. A part's: decoded (3) *is on the board*, *is broken*, *is under
+  half*, *is under/over N%*, *has armor*, *has no armor left*, *has N+ armor*, *is exposed*; rule (15) *attacks this
+  cycle*, *attacks within N cycles*, *shows a warning* and the levers (*is worth breaking first*, *would blast usefully*,
+  *would break its partner*, *would seal while armored*); mastered (60) *is about to warn*, *has been read*. Yours: *I'm
+  under half*, *I'm under/over N%*, *I have a shield / no shield*, *I have (N+) Momentum*, *I carry N+ encryption*. The
+  fight's: *a warning goes up*, *N+ fragments are out*, *a replay lands now / within 2 cycles*, *the copy would cost a
+  lot*, *the Decoy would bend my hit*, *the costliest cast can be cut*, *it's cycle N or later*, *it's before cycle N*,
+  *one part is left*. *<Skill> is ready / cooling* (on your bar); *<effect> is unspent / spent* (a worn once-a-fight rule).
+- **Locks:** a line whose phrase isn't open shows its lock and what opens it (*the Mutex's rule is read · research 15*)
+  and never runs. An error stays on its line (a did-you-mean for a typo) and never runs.
+- **RAM:** each routine has its own: class level (4 at level 1 to 10 at 50), Codex mastery of that virus (+1 for
+  every 3 of its parts mastered, at most 6, +1 more with all of them), and gear's RAM stat (at most 3). A line costs
+  its different conditions' RAM (1 plain, 2 a rule's, 3 a mastered fact; at least 1); *every cycle* and *Otherwise* 1; a
+  long-cooldown skill 1 more. Lines past the RAM never run; a line under one that always plays (*every cycle* or
+  *Otherwise* with an action that never waits) is dead.
+- **The Program page** (Loadout → Program): the routine's file is the editor. Its head: ON, the file (each virus met,
+  its lines and RAM), the RAM cells (their sources in the tooltip), builds 1 2 3 with the sample fight's result, Test, and
+  a drawer (the rails, Break ◆ first, the EXCEPTION lamp, Bench and its ledger). Tab suggests the next words, the best
+  one dim after the caret; clicking a word (an action, a target, a condition) offers what can take its place; Ctrl K
+  finds any phrase by a word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone
+  against build 1, 2 or 3 of the virus at your level, 30 cycles at most, on a copy of your save, on the real engine).
+  Under the editor, **Research**: each part in the build with three pips (decoded, rule, mastered), its tooltip what each
+  tier lets you say of it, a click its Codex card. An empty routine shows a dim example line built from the virus's
+  parts (Tab writes it); presets open from the file's menu. The first visit, wick walks the page through.
+- **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
-  *SIGINT the dearer*, *Guard when low*).
-- **RAM:** each routine has its own: class level (4 at level 1 to 10 at 50), Codex mastery of that virus (+1 for
-  every 3 of its parts mastered, at most 6, +1 more with all of them), and gear's RAM stat (at most 3). A tag for each
-  sits by the meter. A handler costs its WHEN chip's RAM (1 plain, 2 a rule chip, 3 a mastered chip; +1 for a
-  long-cooldown skill). Handlers past the RAM sit out; a handler under one that fires every cycle is never reached (both
-  dimmed). **+ Handler** adds *every cycle → Rotation → soonest*.
+  *SIGINT the dearer*, *Guard when low*). Each is a card of lines; picking one replaces the routine (`undo` brings yours
+  back). A new routine starts empty.
+- **Test** (`program <virus> test [1–3]`; not in a fight): a practice fight against a mob of the virus at your level,
+  the build picked, on the real fight screen, your routine playing every cycle (type to take one yourself). It runs on
+  a copy of your save: nothing it gives or takes is kept (XP, drops, research, Integrity, kills, achievements), and a
+  loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, whose lines then
+  say what they did in it.
 - **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
   virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
-  then lapses): win rate, cycles a win takes, Integrity lost (a loss: all of it; past 80 cycles: a loss). It runs in
-  slices with a bar. The result stays on the routine, dimmed once you change it.
+  then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
+  Integrity lost, the better cell teal. It runs in slices with a bar, and dims once you change the routine.
 - **Break ◆ first** (on by default, `program <virus> armor off`): before a hit armor would take, the program fires your
   best ready armor-breaker at that part instead, or aims at a part with no ◆ if the target allows.
-- **What it can't do:** fire SIGINT or a once-a-fight skill unless a handler names it (a long cooldown it fires when
-  it's ready; a handler that names one picks the moment); sync (syncing is yours); read a tell.
+- **What it can't do:** fire SIGINT or a once-a-fight skill unless a line names it (a long cooldown it fires when
+  it's ready; a line that names one picks the moment); sync (syncing is yours); read a tell.
 - **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
-  tier). A part you haven't decoded, a charge you haven't mastered, or a lever no handler covers is yours to play: its
-  row is edged amber, *EXCEPTION · no available handler*, and a cue sounds once a fight. The program plays the rest.
+  tier; the drawer's EXCEPTION lamp turns them off). A part you haven't decoded, a charge you haven't mastered, or a lever no line covers is yours to play: its
+  row is edged amber, its tag *YOURS │ 1 hit ⟳* (the log says *EXCEPTION · no available handler*), and a cue sounds once
+  a fight. The program plays the rest. Hit it once and the program takes it back (*⟳ BACK* for that cycle).
   Unanswered for **2 cycles**, it **lapses**: still marked, the rotation plays it. A part to break last with nothing else
-  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, and never lapses: the program can't sync. A boss, a lair boss, a Resident
+  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, your hit included, and never lapses: the program can't sync. A boss, a lair boss, a Resident
   or a crew boss is wholly yours: the program holds, and the cue sounds again every 5 held cycles.
 - **Attention fights:** with the program on, an elite, the hunter, a feud or a bounty waits at its start for your first
   move (any order starts it; a cue). From then the program plays any cycle you leave.
 - **Away from the fight:** another page or a hidden tab doesn't pause a fight the program plays (a hidden tab runs it about
   once a second); a fight that's wholly yours pauses, as before.
-- **On the board** its next move sits ghosted in *You*'s Now cell (*⟳ crack encryptor*); anything you type overrides it.
-  A program's fight pays what yours does.
+- **On the board:** while it plays (it played the last cycle), the *You* row and the strip read *⟳ Program*; they read
+  *You* again once you type. Its next move is a chip in *You*'s Now cell, the key's icon and the skill, its line number
+  on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
+  lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
+  pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
 - **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
   with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
   time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a
   vault guard).
 - **Cues** (on: `program cues off`): while your program plays (the last move was its), a tell landing on you, your
-  Integrity crossing under 30% and a drop of yellow rarity or better each play their own sound. The elite ahead and a
+  Integrity crossing under 30% and a drop of yellow rarity or better each ring the *Chime*, one bell: struck twice for a
+  tell, falling for Low, climbing for a drop. The elite ahead and a
   run's end have theirs already (the rails, the loss).
-- `program on|off`; `program <virus> add|set|move|remove|clear|preset|undo|confirm|bench`.
+- `program on|off`; `program <virus> add <sentence>`, `set <n> <sentence>`, `move <n> <to>`, `remove <n>`, `clear`,
+  `undo`, `preset <id>`, `confirm [off]`, `armor on|off`, `test [1–3]`, `bench`.
 
 ## Items
 

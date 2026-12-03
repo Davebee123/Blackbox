@@ -88,9 +88,9 @@ function partCard(level, x, tells = [], withHandler = false, seen = null) {
   } else rule = locked('Its rule, answer and tells');
   const loot = !p.loot ? '' : mast ? `<p class="cxp-loot">${glyph('salvage')}${esc(dropLine())}</p>` : locked('Its drop chance');
   const perk = mast ? `<p class="cxp-perk">Mastered. It drops components ${Math.round((RESEARCH.perk.drop - 1) * 100)}% more often, and you deal ${Math.round((RESEARCH.perk.dmg - 1) * 100)}% more damage to it.</p>` : '';
-  // A handler for it (routines.mjs, from level 5): the Program tab opens on its virus, with a handler on this part.
+  // A line for it (routines.mjs, from level 5): the Program page opens on its virus, on a new line naming this part.
   const ref = refOf(x.virus, p);
-  const handler = withHandler ? `<button type="button" class="btn small cx-handler" data-rt-goto="program ${esc(refBody(ref))} add ${esc(ref)}:present" title="${esc(`Add a handler for the ${p.name} to its virus's routine`)}">${glyph('chain')}+ handler</button>` : '';
+  const handler = withHandler ? `<button type="button" class="btn small cx-handler" data-rt-goto="program ${esc(refBody(ref))} add My moves on the ${esc(p.name)} when it is on the board" title="${esc(`+ line: My moves on the ${p.name} when it is on the board, in its virus's routine.`)}">${glyph('chain')}+ line</button>` : '';
   return `<div class="cx-part t${x.tier}${mast ? ' mastered' : ''}">${head}${bar}${stats}${atk}${rule}${loot}${perk}${handler}</div>`;
 }
 function setMarkup(x) {

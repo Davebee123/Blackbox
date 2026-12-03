@@ -58,7 +58,7 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | A crewmate hit | A Their line | −26.5 |
 | LANTERN's cancel round | A Numbers | −30 |
 | A runner drops out | the hang-up, 8 dB down, aside | |
-| Low cue (the program's) | A Crossing | −32 |
+| Look back (the program's cues: a tell, Low, a rare drop) | C Chime: one FM bell (ratio 1.4) on D6, struck twice, falling, climbing | the prototype's level |
 | Cryptogram, log sweep: right, wrong | a pip; the backspace | |
 | The window | districts A, movers A, wind A, fog B (windowsound.mjs) | |
 
