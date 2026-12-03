@@ -252,7 +252,7 @@ test('while classes are free to try, an unplayed class shows the level Use bring
   Object.assign(s.hackers[s.loadout.archetype] ||= {}, { level: 3, xp: 10 });
   const other = Object.keys(ARCHETYPES).find((k) => k !== s.loadout.archetype);
   const html = loadoutMarkup(s, other, 'skills');
-  assert.match(html, new RegExp(`data-arch="${other}"[^]*?<span title="Free to try: until a class reaches level ${LOADOUT.trialUntil}[^"]*Use brings level 3\\.">Lv 3</span>`));
+  assert.match(html, new RegExp(`data-arch="${other}"[^]*?<span title="Free to try: Until a class reaches level ${LOADOUT.trialUntil}[^"]*Use brings level 3\\.">Lv 3</span>`));
   assert.match(html, /arch-use" data-command="[^"]*" title="Use [^"]*: Class switch\.\nFree to try[^"]*\n▸ You play it at level 3\."/);
   s.hackers[s.loadout.archetype].level = LOADOUT.trialUntil;
   assert.doesNotMatch(loadoutMarkup(s, other, 'skills'), /Free to try/, 'the trial over: each class its own level');

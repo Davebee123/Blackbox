@@ -222,7 +222,7 @@ const exfilStep = (s) => { const m = exfilShown(s), next = m && exfilNext(s, m);
 const objOf = (s, room) => (room.kind === 'process' && !room.wild && !room.mirror && known(s, room.id) && isUp(s, room) ? fightOf(s, room).objective || null : null);
 const OBJ_ICON = { priority: 'target', uptime: 'uptime', backup: 'backup', clean: 'clean' };
 // Its bonus, as icons: the loot rolls once more, XP, components.
-const objBonus = () => `<span class="rw" title="Loot: rolls once more">${glyph('item')}<b>+1</b></span><span class="rw" title="XP: ${Math.round(OBJ.bonus.xp * 100)}% more for the kill">${glyph('xp')}<b>+${Math.round(OBJ.bonus.xp * 100)}%</b></span><span class="rw" title="Components">${glyph('salvage')}<b>+${OBJ.bonus.components}</b></span>`;
+const objBonus = () => `<span class="rw" title="Loot: Rolls one extra time.">${glyph('item')}<b>+1</b></span><span class="rw" title="XP: ${Math.round(OBJ.bonus.xp * 100)}% more for the kill">${glyph('xp')}<b>+${Math.round(OBJ.bonus.xp * 100)}%</b></span><span class="rw" title="Components">${glyph('salvage')}<b>+${OBJ.bonus.components}</b></span>`;
 // An icon in the strip or the pop-up card.
 const ic = (name, cls = '') => `<svg class="fp-ic${cls ? ' ' + cls : ''}" viewBox="0 0 20 20" aria-hidden="true">${name ? `<use href="#fp-i-${name}"/>` : '<text x="10" y="15" text-anchor="middle">?</text>'}</svg>`;
 
@@ -608,7 +608,7 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
   // A run card here (runcards.mjs): the lit surge room, the pack's room, the courier's room and its drop.
   const surge = surgeAt(s, room.id), pk = packOf(s)?.at === room.id ? packOf(s) : null, cr = escortOf(s), crHere = cr?.at === room.id, drop = cr?.dest === room.id;
   if (surge || pk) out += `<path class="fp-card-ring ${pk ? 'pack' : 'surge'}" d="${ring}"/>`;
-  if (near === room.id) out += `<path class="fp-near" d="${chipD(look, p.x, p.y, hw + 9, hh + 9, G.ch + 4)}" title="${esc(`${huntName(h)}: just out of sight.`)}"/>`; // a dashed ring outside its outline; it swells once with each step it takes (app.js), then holds still
+  if (near === room.id) out += `<path class="fp-near" d="${chipD(look, p.x, p.y, hw + 9, hh + 9, G.ch + 4)}" title="${esc(`${huntName(h)}: Is in a room next to this one, just out of sight.`)}"/>`; // a dashed ring outside its outline; it swells once with each step it takes (app.js), then holds still
   const after = !kind && ((rv && room.id === g.vaults[0]) || openVaultAt(s, room.id)); // the vault a rival is after, or an Open vault, shows through the fog
   if (after) { const sz = n1(24 * G.ic); out += `<path class="fp-body" d="${d}"/><use class="fp-icon fp-rv-vault" href="#fp-i-vault" x="${n1(p.x - sz / 2)}" y="${n1(p.y - sz / 2)}" width="${sz}" height="${sz}"/>`; }
   else if (!kind) out += `<path class="fp-body" d="${d}"/><text class="fp-q" x="${p.x}" y="${n1(p.y + 8)}" text-anchor="middle">?</text>`;
@@ -723,7 +723,7 @@ function hudMarkup(s) {
   // The reboot (floorplan.mjs ROOMS.reboot): the fight rooms still up, or its countdown once every one is down.
   const rb = rebootOf(s);
   const reboot = rb ? `<span class="fp-stat fp-reboot${rb.pending ? ' on' : ''}" title="${esc(`Reboot\nFallen fight rooms stay down until every one has fallen. Then ${R.name} reboots, and ${fmtLeft(rb.ms)} later they all come back.\n${rb.pending ? 'Rebooting now.' : `${rb.up} ${rb.up === 1 ? 'fight room is' : 'fight rooms are'} still up.`}`)}"><span class="lbl">Reboot</span><b>${rb.pending ? `<span data-at="${rb.at}"></span>` : `${rb.up} up`}</b></span>` : '';
-  const keys = R.at && R.visit?.keys.length ? `<span class="fp-stat fp-keys" title="Keys: each opens its vault, this visit only. Jack out and it goes back to the elite that held it.">${ic('key')}<b>${R.visit.keys.length}</b></span>` : '';
+  const keys = R.at && R.visit?.keys.length ? `<span class="fp-stat fp-keys" title="Keys: Each key opens its vault for this visit only. If you jack out, it goes back to the elite that held it.">${ic('key')}<b>${R.visit.keys.length}</b></span>` : '';
   const packed = R.world ? (s.run?.pack || []).map((f) => net(s, 'packLine', f)) : R.pack.map((id) => itemLabel(stashItem(s, id) || { name: '?' }));
   // A network visit (visit.mjs): the Warm cache and the Pack sit beside Jack out (the stake, below).
   const v = visitOf(s);
@@ -742,16 +742,16 @@ function hudMarkup(s) {
   // The stake (docs/demo-plan.md D9): the Warm cache, all a disconnect loses, beside Jack out; then the Pack.
   const stake = v ? `<span class="fp-stake">${warmBox(s)}<span class="fp-packwrap">${packButton(s)}${packUi.open ? packPop(s) : ''}</span></span>` : '';
   const acts = stake + (R.at
-    ? btn('wait', 'Wait', { small: true, disabled: held(R) || active(s), tip: held(R) ? 'Wait: finish what is in front of you first.' : 'Wait: the hunter and any file you escort take a step. Free.' })
+    ? btn('wait', 'Wait', { small: true, disabled: held(R) || active(s), tip: held(R) ? 'Wait: Finish what is in front of you first.' : 'Wait: The hunter and any file you escort take a step. Costs nothing.' })
       + btn('jackout', 'Jack out', { small: true, hot: true, disabled: active(s), tip: `Jack out: banks your pack${heldOf(s) ? ` and the Warm cache's ${heldOf(s)} XP` : ''}. Integrity rests at home.` })
     : btn('connect', 'Connect', { small: true, primary: true, disabled: !c.can, tip: c.can ? `Connect to ${R.name}.` : c.wait > 0 ? `${R.name} takes you back in ${fmtLeft(c.wait)}.` : `You need ${c.need} Integrity to connect.` }));
   const idTip = net(s, 'idTip') ?? `${R.name}: ${author} ${kindName(R.kind)}, level ${R.level}, floor ${R.floor}.\n${K.rule}: ${K.text}`;
   return `<header class="fp-hud" aria-label="The server">
     <span class="fp-id"${idTip ? ` title="${esc(idTip)}"` : ''}><span class="ico" ${icon('server')}></span><b>${esc(R.name)}</b><small>${esc(net(s, 'idLine') ?? `${kindName(R.kind)} · lv ${R.level} · ${K.rule}`)}</small></span>
-    <div class="fp-sig ${lvl}" title="${esc(`Integrity: your health, carried from fight to fight and rested back at home.\nA room's first step each visit costs ${step}, or ${stepNew} into one you've never been in.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
-    <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)} the whole map is drawn. At ${prog.total} the server is Mapped, and pays ${mapPay(s).join(', ')}.\n▸ Mapped servers respawn their rooms fast.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : R.world ? `<span class="rw">${glyph('xp')}${mappedXp(s).toLocaleString('en-US')}</span>` : ''}</div>
+    <div class="fp-sig ${lvl}" title="${esc(`Integrity: Your health. It carries from fight to fight and rests back at home.\nA room's first step each visit costs ${step}, or ${stepNew} into a room you've never entered.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
+    <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)}, the whole map is drawn. At ${prog.total}, the server is Mapped and pays ${listOf(mapPay(s))}. Mapped servers respawn their rooms fast.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : R.world ? `<span class="rw">${glyph('xp')}${mappedXp(s).toLocaleString('en-US')}</span>` : ''}</div>
     ${keys}${reboot}${hunt}${rival}${cardStat}${ml}${pack}${job}${drain}${R.world && s.threads ? threadHud(s) : ''}
-    <span class="fp-tools">${R.world ? '' : `<span class="fp-rules" role="group" aria-label="Boss rule"><span class="lbl" title="${esc(`Boss rule: how ${BOSSES[RESIDENT].name}'s ticks work. It applies to your next fight with it.`)}">Boss</span>${rule}</span>`}
+    <span class="fp-tools">${R.world ? '' : `<span class="fp-rules" role="group" aria-label="Boss rule"><span class="lbl" title="${esc(`Boss rule: How ${BOSSES[RESIDENT].name}'s ticks work. Applies to your next fight with ${BOSSES[RESIDENT].name}.`)}">Boss</span>${rule}</span>`}
     <span class="fp-acts">${acts}</span></span>
   </header>`;
 }
@@ -776,7 +776,8 @@ function killWorth(s, room) {
   return `<p class="x-worth"><span class="rw x-xp${xp ? '' : ' none'}" title="${esc(xpTip)}">${glyph('xp')}<b>${xp}</b>${xp && cut ? `<small>−${cut}%</small>` : ''}</span>${par > 0 ? `<span class="rw x-par" title="${esc(parTip)}">${glyph('clock')}<b>${par}</b></span>` : ''}</p>`;
 }
 // What Mapped pays (floorplan.mjs mapped): its XP, an item two levels over the server, and a traced server's credits.
-const mapPay = (s) => [`${mappedXp(s).toLocaleString('en-US')} XP`, `an item of level ${s.rooms.level + 2}`, ...(net(s, 'mappedCredits') ? [`${net(s, 'mappedCredits')} credits`] : [])];
+const listOf = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a.join(''));
+const mapPay = (s) => [`${mappedXp(s).toLocaleString('en-US')} XP`, `a level ${s.rooms.level + 2} item`, ...(net(s, 'mappedCredits') ? [`${net(s, 'mappedCredits')} credits`] : [])];
 // The Warm cache (visit.mjs WARM): a ladder of its stacks, lit amber as rooms are won, what they add now, and the XP it
 // holds (the picked *Spark*: a won room's rung flies in from the spoils card, app.js warmSpark).
 function warmBox(s) {
@@ -1008,7 +1009,7 @@ function socketCard(s, room) {
     // A Lure: the families you've met, the one it calls lit.
     const lure = p === 'lure' && !off ? `<p class="bp-lure">${lureFamilies(s).map((f) => `<button type="button" class="btn small${R.lure === f ? ' primary' : ''}" data-command="lure ${f}" aria-pressed="${R.lure === f}">${esc(familyName(f))}</button>`).join('')}</p>` : '';
     const acts = lure + (bay ? btn('rest', used ? 'Rested' : 'Rest', { primary: !used && gain > 0, disabled: used || gain <= 0, note: used ? 'once a visit' : gain > 0 ? `+${gain} Integrity` : 'Integrity full' }) : '')
-      + `<button type="button" class="btn small" data-rooms="uninstall" title="Uninstall: half its components and code come back.">Uninstall</button>`;
+      + `<button type="button" class="btn small" data-rooms="uninstall" title="Uninstall: Returns half its components and code.">Uninstall</button>`;
     return { body, acts };
   }
   if (socketOff(s, room)) return { body: note(esc(WORLD.view?.offNote?.(s, room) || 'Offline.'), 'hot'), acts: '' };
@@ -1021,7 +1022,7 @@ function socketCard(s, room) {
       ...Object.entries(c.code).map(([k, n]) => chip((m[k] || 0) >= n, `${glyph(k)}${n}`, `${n} ${MATERIALS[k].name} (you hold ${m[k] || 0})`)),
       ...(c.exploit ? [chip((m.exploit || 0) >= c.exploit, `${glyph('exploit')}${c.exploit}`, `${c.exploit} Exploit (you hold ${m.exploit || 0})`)] : [])].join('');
     const blocked = why && !/costs/.test(why);
-    return `<li class="bp-prog${why ? ' short' : ''}"><span class="bp-ic">${ic(id)}</span><span class="bp-txt"><b>${esc(P.name)}</b><small>${esc(P.rule)}</small><span class="bp-cost">${chips}</span></span><button type="button" class="btn small${why ? '' : ' primary'}" data-command="build ${id}" ${why ? `disabled title="${esc(blocked ? why : `Short: ${programCostLine(c)}`)}"` : `title="Build: inject it now."`}>Build</button></li>`;
+    return `<li class="bp-prog${why ? ' short' : ''}"><span class="bp-ic">${ic(id)}</span><span class="bp-txt"><b>${esc(P.name)}</b><small>${esc(P.rule)}</small><span class="bp-cost">${chips}</span></span><button type="button" class="btn small${why ? '' : ' primary'}" data-command="build ${id}" ${why ? `disabled title="${esc(blocked ? why : `Short: ${programCostLine(c)}`)}"` : `title="Build: Injects this program now."`}>Build</button></li>`;
   }).join('');
   return { body: `<ul class="bp-list">${rows || '<li class="quiet">You know no codebase yet.</li>'}</ul>`, acts: '' };
 }

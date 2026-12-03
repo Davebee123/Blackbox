@@ -201,7 +201,7 @@ export const PANEL = [
   ] },
   { group: 'Parts', items: [
     { id: 'parts-on', icon: '⇄', label: 'Roll', title: 'The parts roll on or off (developer parts on 1|0)', toggle: true },
-    { id: 'parts', icon: '≡', label: 'Numbers', title: 'The parts numbers and the mix at your level (developer parts)' },
+    { id: 'parts', icon: '≡', label: 'Numbers', title: 'The parts\' numbers and the mix at your level. Developer parts only.' },
   ] },
   { group: 'Bench', items: [
     { id: 'list', icon: '☰', label: 'List', title: 'The bench saves in this browser (bench list)' },
@@ -248,7 +248,7 @@ const options = (xs, name, pick) => xs.map((x) => `<option value="${esc(x)}"${x 
 const partName = (id) => Object.values(FAMILIES).flatMap((f) => f.parts).find((p) => p.id === id)?.name || id;
 function field(s, f) {
   if (f === 'level') return `<input class="bp-num" type="number" min="1" max="${LOADOUT.maxLevel}" placeholder="lv" data-bench-field="level" aria-label="Level" title="Level (yours if empty)">`;
-  if (f === 'seed') return '<input class="bp-num" type="number" min="1" placeholder="seed" data-bench-field="seed" aria-label="Seed" title="Seed: the same seed is the same fight">';
+  if (f === 'seed') return '<input class="bp-num" type="number" min="1" placeholder="seed" data-bench-field="seed" aria-label="Seed" title="Seed: The same seed gives the same fight.">';
   if (f === 'kit') return `<select data-bench-field="kit" aria-label="Class or subclass" title="Class or subclass">${options(panelKits(), (k) => SUBS[k]?.name || ARCHETYPES[k].name, subOf(s) || classOf(s))}</select>`;
   if (f === 'event') return `<select data-bench-field="event" aria-label="Event card" title="Event card"><option value="">Any card</option>${options(panelEvents(), (k) => EVENT_CARDS[k].name || k)}</select>`;
   if (f === 'family') return `<select data-bench-field="family" aria-label="Family" title="Family">${options(panelFamilies(), (k) => (k === 'random' ? 'Any family' : FAMILIES[k].name))}</select>`;
