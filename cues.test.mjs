@@ -132,8 +132,9 @@ test('the window: a bed for each district but the Sprawl, its street a little fu
 });
 
 test('each moment plays its voice (docs/sound-map.md)', () => {
+  assert.match(fs.readFileSync('dist/paid.mjs', 'utf8'), /p\.icon === 'medal'\) say\('achievement', \{ points: p\.num \}\)/, 'an achievement\'s Signal plays as its Plate shows (paid.mjs)');
   const app = fs.readFileSync('dist/app.js', 'utf8'), feel = fs.readFileSync('dist/feel.mjs', 'utf8');
   for (const [k, v] of [['ack', 'ack'], ['news', 'news'], ['pack', 'pack'], ['opening', 'opening'], ['bonus', 'bonus'], ['mend', 'mend'], ['fresh', 'fresh'], ['earned', 'earned'], ['coins', 'coins'], ['paid', 'coins-short'], ['caught', 'pack-violet'], ['drop', 'drop']]) assert.match(feel, new RegExp(`\\b${k}: \\{[^}]*voice: '${v}'`), k);
   for (const re of [/case 'contract-done': feel\.add\('coins'/, /case 'contract-taken': feel\.add\('ack'/, /case 'thread-done': feel\.add\('earned'/, /case 'thread-reward': feel\.add\('pack'/, /case 'scan':[^\n]*feel\.add\('opening'/,
-    /case 'achievement':[^\n]*feel\.add\('achievement'/, /case 'table-cancel':[^\n]*'cancel-round'/, /case 'exception':[^\n]*voice: 'yours'/, /voice: 'crew-hit'/, /feel\.say\('reboot'\)/, /feel\.say\('loss-card'/, /voice: 'lift'/, /voice: 'step'/, /heard: first \?/]) assert.match(app, re);
+    /case 'achievement':[^\n]*paid\.plate/, /case 'table-cancel':[^\n]*'cancel-round'/, /case 'exception':[^\n]*voice: 'yours'/, /voice: 'crew-hit'/, /feel\.say\('reboot'\)/, /feel\.say\('loss-card'/, /voice: 'lift'/, /voice: 'step'/, /heard: first \?/]) assert.match(app, re);
 });

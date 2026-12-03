@@ -327,6 +327,19 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     the antenna amber and still; a squelch and two pips); an unseen page *On news* (one sweep a new fact, the time left
     in place, a red dot until seen; nothing on a clock); the Open vault run card the *Shutters* (hatched red doors closing
     an eighth a move; a bulkhead's clunk in the last three, then the seal);
+  - drops by rarity: the *Pillar* (the best drop, yellow and up, lands last after a beat, and a pillar of its colour
+    rises behind its row and fades: tall for a unique or a set piece; a set piece set green, a unique's glow gold);
+  - pay between fights: the *Plate* (round 1 and 6: a plate under the top bar for 5 s at a calm moment, the pay
+    counting in its square as its coins fly to the meter, the rest as chips: rep, a title, the house floor opened; a
+    supply order, a sale landing, a cage, an achievement); the credits meter the *Count up* (+N rising, the Log's pay
+    lines a glyph each, a short sentence and the Plate's chips); the contract payout the *Flight* (its credits row
+    counts up, the coins fly into the meter);
+  - what's new: the *Dot* (one amber dot on the tab, on the page's own tab and on each new thing; pointing at the thing
+    clears it, the tabs with the last one; amber, since teal is only ever you);
+  - a receipt stamped: the *Then the part* (the ink in the faction's colour, Ack, the pip filling, the card closing a
+    beat later; a full tally's part flying to Loadout with Pack, the rep rising);
+  - a vault's unique: the *Gold last* (it flies last, alone, in gold, Pack; the card waits for Enter, the unique on top);
+  - the first win: *On the card* (the contract's row on the spoils card fills after the XP bar, Ack; Enter held till done);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

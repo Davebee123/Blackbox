@@ -16,7 +16,7 @@ const MOTE = '<svg viewBox="0 0 6 6" width="6" height="6"><circle cx="3" cy="3" 
 const BIT = (c) => `<span class="rfx-bit">${c}</span>`;
 const DIAL = '<svg style="display:block;overflow:visible" viewBox="8 8 8 8" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="var(--rfx-fill)"/><path d="M12 8v1.5M12 14.5V16M8 12h1.5M14.5 12H16"/></svg>';
 // The vault's beats, in ms (sound.mjs RECIPES.vault keeps the same ones; the others' are written beside each).
-export const VAULT = { turn: 240, turns: 3, open: 720, files: 980, gap: 150, fly: 560 };
+export const VAULT = { turn: 240, turns: 3, open: 720, files: 980, gap: 150, fly: 560, uq: 260, uqFly: 820 }; // uq: the beat before a unique flies alone (the *Gold last*), uqFly its flight
 const AMBER = 'var(--amber)', YOU = 'var(--you)', HOT = 'var(--hot)', NS = 'http://www.w3.org/2000/svg';
 
 const ease = 'cubic-bezier(.2,.7,.2,1)';
@@ -64,9 +64,9 @@ const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 // The stat takes it: a little bump (found fresh: a redraw may have replaced it).
 const bump = (sel) => { for (const p of document.querySelectorAll(`#page-view ${sel}`)) p.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 260, easing: ease }); };
 // Something flies off the chip to a stat in the strip (or rises and fades, if the stat isn't there), and the stat bumps.
-function fly(from, sel, html, color, { delay = 0, dur = 520, lift = 40, size = [0.4, 1.1, 0.6] } = {}) {
+function fly(from, sel, html, color, { delay = 0, dur = 520, lift = 40, size = [0.4, 1.1, 0.6], cls = '' } = {}) {
   const t = shown([...document.querySelectorAll(`#page-view ${sel}`)])?.[1], to = t ? centre(t) : { x: from.x, y: from.y - 60 }, dx = to.x - from.x;
-  const f = div('rfx-fly', { color }, html), at = (x, y, k) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`;
+  const f = div(`rfx-fly${cls ? ' ' + cls : ''}`, { color }, html), at = (x, y, k) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`;
   document.body.append(f);
   f.animate([
     { transform: at(from.x, from.y, size[0]), opacity: 0 },
@@ -78,7 +78,8 @@ function fly(from, sel, html, color, { delay = 0, dur = 520, lift = 40, size = [
 const gone = (layer, ms) => setTimeout(() => { layer.restore?.(); layer.remove(); }, ms);
 const mouth = (c) => ({ x: c.r.left + c.r.width / 2, y: c.r.top + c.r.height / 2 - 8 });
 
-function vault(c, n) {
+const CHIP = '<svg viewBox="0 0 16 16" width="16" height="16"><rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2" fill="none"/></svg>';
+function vault(c, n, uq = false) {
   const layer = layerOf(c), doorL = div('rfx-door l', {}), doorR = div('rfx-door r', {});
   layer.append(doorL, doorR);
   glowIn(layer, AMBER, [0, 1, 0], { duration: 1400, delay: VAULT.open });
@@ -90,8 +91,11 @@ function vault(c, n) {
     A(dial, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: VAULT.open + 300 });
   }
   for (const [d, x] of [[doorL, -7], [doorR, 7]]) A(d, [{ transform: 'translateX(0)' }, { transform: `translateX(${x}px)`, opacity: 0.8 }, { transform: `translateX(${x}px)`, opacity: 0 }], { duration: 1300, delay: VAULT.open });
-  for (let i = 0; i < Math.max(1, Math.min(4, n)); i++) fly(mouth(c), '.fp-packstat', FILE, AMBER, { delay: VAULT.files + i * VAULT.gap, dur: VAULT.fly });
-  gone(layer, VAULT.open + 1500);
+  const k = Math.max(1, Math.min(4, n)), files = uq ? k - 1 : k;
+  for (let i = 0; i < files; i++) fly(mouth(c), '.fp-packstat', FILE, AMBER, { delay: VAULT.files + i * VAULT.gap, dur: VAULT.fly });
+  // A unique: last, alone, bigger and in its gold, a beat after the files (Pack as it lands; app.js plays it).
+  if (uq) fly(mouth(c), '.fp-packstat', CHIP, 'var(--r-zeroday)', { delay: VAULT.files + files * VAULT.gap + VAULT.uq, dur: VAULT.uqFly, lift: 70, size: [0.5, 1.5, 0.8], cls: 'uq' });
+  gone(layer, Math.max(VAULT.open + 1500, VAULT.files + files * VAULT.gap + VAULT.uq + VAULT.uqFly));
 }
 // A cache: the lid tips back about its left end, short of the chip's edge (0.2 s); the pay flies from 0.2 s (a bait's
 // canary blinks from 0.16 s and its pay flies from 0.64 s), 110 ms apart, each 480 ms.
@@ -127,7 +131,7 @@ export function playRoomFx(fx) {
   const c = chipOf(fx.room);
   if (!c) return;
   const n = Math.max(1, Math.min(4, fx.n || 1));
-  if (fx.kind === 'vault') vault(c, n);
+  if (fx.kind === 'vault') vault(c, n, !!fx.uq);
   else if (fx.kind === 'cache' || fx.kind === 'bait') cache(c, { bait: fx.kind === 'bait', lidded: fx.lid !== false });
   else if (fx.kind === 'rest') rest(c);
   else if (fx.kind === 'entry') for (let i = 0; i < n; i++) fly(mouth(c), '.fp-packstat', FILE, AMBER, { delay: i * 150, dur: 560 }); // 150 ms apart, each 560 ms

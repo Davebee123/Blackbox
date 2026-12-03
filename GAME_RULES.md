@@ -215,8 +215,10 @@ Operator). An Operator runs at most 6 helpers at once.
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an
 empty line goes back. **Fast kills:** each class keeps your usual pace (cycles per 100 Integrity); from your sixth kill
-with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). Loadout carries a teal count of what's
-arrived since you last opened its tab (protocols on the Protocols tab), and that tab turns teal with **N new**.
+with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). What's new carries **one mark**, an amber
+dot (the *Dot*): on the top bar's tab (a phone's tab, or More), on the page's own tab and on each new thing (a skill's
+tile, a daemon's row, a Codex entry met or with a part newly decoded). Pointing at the thing clears it, and the tabs clear
+with the last one under them. New protocols clear when you open Protocols; the Rig's rewards when you open their tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
 it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
@@ -1050,6 +1052,13 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
   m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
+  alone, in gold; the Pulled card waits for Enter with it on top.
+- **The first win** of the game (the *On the card*): its spoils card carries the contract the kill counts toward, its
+  bar filling after the XP bar's, and holds Continue until it has.
+- **Drops by rarity** (the *Pillar*): the spoils card's best drop, yellow or better, lands last of its drops after a
+  beat (0.38 s for a yellow, 0.56 s for a unique or a set piece), and a pillar of its colour rises behind its row and
+  fades, short for a yellow and tall for a unique or a set piece. A set piece shows set green; a unique glows gold.
 - **Progress** counts rooms cleared at least once and never goes down: **Rooms n/N** on the strip and the map card. At
   all of them the server is **Mapped**: an item two levels over it and one lump of XP (5 kills plus half of each fight
   room's kill, an elite's three times and the Core's four, times the deed scale: about 40 kills of your level on a
@@ -2250,6 +2259,16 @@ You start with 0. About 300 credits an hour come in to level 10 and 500–900 an
 contracts): run caches a bit over half, contracts about a third, the Halcyon retainer the rest. No credits come from
 kills. `node econ.mjs` measures it.
 
+- **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
+  come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
+  calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
+  the components to Materials; the rest are chips: each faction moved in its colour, an achievement's title and
+  rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
+  a pay still to fly in is held off it, so it never jumps ahead. The Contract delivered card's credits row counts up
+  from +0 as its coins fly into the meter (the *Flight*). A pay's Log line wears its glyph (credits, the cage's crate,
+  the medal, the house), a short sentence and the Plate's chips. Selling on a market folds the ticket and the lot
+  drops into **In transfer**, in view (Ack).
+
 - **Health is the everyday sink.** Integrity rests back 20% of max a minute at home (half that while an invasion is
   contested or breaching), offline too. Or pay now: a full bar costs 8 + 1.5 × your level; less missing costs less. Click
   the meter's **+**, or `restore [n]` (`repair` and `top up` are the same). Short of credits, you get what they buy. On a run a Shop's
@@ -2694,8 +2713,8 @@ first.
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
   the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
-  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card, and a supply order's card,
-  show a row for every faction it moved, a crossed tier named. A tier up waits at the hub marked New (its tier tag, a
+  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
+  faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing
   with your rep, and its menu as tokens). Each choice opens a window beside it: **Market**, **Shop** (Shops), **Work**, **Commission**, **Receipts** (at your commission's hub, while you keep one), **Their
@@ -2708,6 +2727,8 @@ first.
   card shows it, with what the money was for (*a month's rent*), and five stamps: File (Halcyon), Seal (Kestrel), Sell (GLASSJAW), Settle (LANTERN),
   Roll back (NULL CHOIR). A stamp pays +10 rep with its faction (the ripples too) and one receipt toward its piece; 3 make
   a part. No credits. **Later** keeps it in your files, to hand in at your commission's hub (`receipt <id> <faction>`).
+  A stamp's ink lands on the receipt in its faction's colour and its next pip fills before the card closes; a full
+  tally's part lifts off the stamp and flies to Loadout, its rep rising (the *Then the part*).
 
 ## Events (events.mjs)
 

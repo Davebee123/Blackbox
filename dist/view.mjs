@@ -5,6 +5,7 @@ import { masteryLine, thresholdsOf } from './mastery.mjs';
 const ROMAN = ['', 'I', 'II', 'III'];
 import { spriteHtml } from './daemon-sprites.mjs';
 import { componentsOf } from './salvage.mjs';
+import { entries as codexEntries } from './codex.mjs';
 import { glyph } from './glyphs.mjs';
 import { TELL_ICON } from './recap.mjs';
 import { actInfo, actBar, lashVerb, LASH_VERBS } from './acts.mjs';
@@ -2205,7 +2206,7 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
   // one you're looking at, its sections as sub-folders. Looking at one you aren't playing, Use switches to it, at home
   // (and while trying classes out, your level comes with you).
   const xpBar = (k) => { const h = hackerOf(s, k), f = Math.max(0, Math.min(1, (h.xp || 0) / xpToNext(h.level))); return `<span class="arch-xp"><b style="width:${Math.round(f * 100)}%"></b></span>`; };
-  const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', 'Skills and talents', free, `${free} ${free === 1 ? 'talent pick' : 'talent picks'} free.`], ['protocols', 'Protocols', newOn(s, 'loadout'), `${newOn(s, 'loadout')} new.`], ['daemons', 'Daemons', newOn(s, 'daemons'), `${newOn(s, 'daemons')} new.`], ['program', 'Programs']].map(([k, l, n, nTip]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}${n ? `<span class="ltab-n" title="${esc(nTip)}">${n}</span>` : ''}</button>`)).join('')}</nav>`; // a count as a chip (free talent picks, new items) beside the name // a tab with something new in it: teal, like the top bar's count
+  const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', 'Skills and talents', free, `${free} ${free === 1 ? 'talent pick' : 'talent picks'} free.`], ['protocols', 'Protocols', newOn(s, 'loadout'), `${newOn(s, 'loadout')} new.`], ['daemons', 'Daemons', newOn(s, 'daemons'), `${newOn(s, 'daemons')} new.`], ['program', 'Programs']].map(([k, l, n, nTip]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}${n ? (k === 'skills' ? `<span class="ltab-n" title="${esc(nTip)}">${n}</span>` : `<i class="mk-dot" title="${esc(nTip)}"></i>`) : ''}${k === 'skills' && newOn(s, 'skills') ? `<i class="mk-dot" title="${newOn(s, 'skills')} new."></i>` : ''}</button>`)).join('')}</nav>`; // a count as a chip (free talent picks, new items) beside the name // a tab with something new in it: teal, like the top bar's count
   // While classes are free to try (combat.mjs classTrial), an unplayed class shows the level Use would bring it.
   const trialTip = `Free to try: until a class reaches level ${LOADOUT.trialUntil}, Use on a class you haven't played brings your level and XP, and the class you leave goes back to level 1.`;
   const lvTab = (k) => { const c = trialCarry(s, k, equippedArch); return c ? `<span title="${esc(`${trialTip}\n▸ Use brings level ${c.level}.`)}">Lv ${c.level}</span>` : `<span${k === equippedArch && classTrial(s) ? ` title="${esc(trialTip)}"` : ''}>Lv ${hackerLevel(s, k)}</span>`; };
@@ -3287,7 +3288,7 @@ const systemTabs = (tab, dev) => dev ? `<nav class="ltabs sys-tabs" role="tablis
 // the monitor's color, plate and stickers), Terminal (terminal-view.mjs: the boot, the prompt and the cursor) and
 // House (house-view.mjs: your house and its furniture).
 export const RIG_TABS = [['achievements', 'Achievements'], ['casing', 'Casing'], ['terminal', 'Terminal'], ['house', 'House']];
-const rigTabs = (s, tab) => `<nav class="ltabs sys-tabs" role="tablist" aria-label="Rig">${RIG_TABS.map(([k, l]) => `<button type="button" role="tab" data-rtab="${k}" aria-selected="${tab === k}">${esc(l)}${k === 'achievements' ? `<small class="sys-pts">${glyph('medal')}${pointsOf(s)}</small>` : ''}${rigNew(s, k) ? `<span class="ltab-n" title="${rigNew(s, k)} new">${rigNew(s, k)}</span>` : ''}</button>`).join('')}</nav>`;
+const rigTabs = (s, tab) => `<nav class="ltabs sys-tabs" role="tablist" aria-label="Rig">${RIG_TABS.map(([k, l]) => `<button type="button" role="tab" data-rtab="${k}" aria-selected="${tab === k}">${esc(l)}${k === 'achievements' ? `<small class="sys-pts">${glyph('medal')}${pointsOf(s)}</small>` : ''}${rigNew(s, k) ? `<i class="mk-dot" title="${rigNew(s, k)} new."></i>` : ''}</button>`).join('')}</nav>`;
 export function rigMarkup(s, { tab = 'achievements', ach = {}, house = {}, casing = 'color' } = {}) {
   if (tab === 'house') return rigTabs(s, tab) + housePageMarkup(s, house);
   if (tab === 'casing') return rigTabs(s, tab) + casingPageMarkup(s, { sec: casing });
@@ -3493,13 +3494,28 @@ const SPOIL_ICON = {
 const OVER_TAG = 'Overflow: Your stash is full. This waits in your overflow, and Connect waits with it.\n▸ Make room at home to keep it.';
 export const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
 const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
-const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}" style="--i:${i}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.to && r.to > r.n ? `<i>${r.n}→</i>${r.to}` : r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.over ? `<span class="of-tag" data-tt-kind="Stash ${STASH_CAP}/${STASH_CAP}" title="${esc(OVER_TAG)}">${glyph('tray')}overflow</span>` : r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${r.qtyHtml ?? esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
+const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}${r.best ? ' best' : ''}" style="--i:${i}${r.hold ? `;--hold:${r.hold}ms` : ''}${r.best ? `;--ph:${PILLAR[r.rank].h}px` : ''}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.best ? '<i class="pillar"></i><i class="wash"></i>' : ''}${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.to && r.to > r.n ? `<i>${r.n}→</i>${r.to}` : r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.over ? `<span class="of-tag" data-tt-kind="Stash ${STASH_CAP}/${STASH_CAP}" title="${esc(OVER_TAG)}">${glyph('tray')}overflow</span>` : r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${r.qtyHtml ?? esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
+// Drops by rarity (the picked *Pillar*): the best drop, yellow and up, lands last of the drops after a beat (hold, ms),
+// and a pillar of its colour rises behind its row and fades (h, px: short for a yellow, tall for a unique or a set
+// piece). Every row from it on waits the beat too.
+export const PILLAR = { custom: { hold: 380, h: 90 }, zeroday: { hold: 560, h: 300 }, set: { hold: 560, h: 300 } };
+const PILLAR_RANK = { custom: 2, zeroday: 3, indemnified: 3, set: 3 };
+export function pillarOrder(rows) {
+  const items = rows.filter((r) => r.kind === 'item' && PILLAR_RANK[r.rarity]);
+  if (!items.length) return rows;
+  const top = Math.max(...items.map((r) => PILLAR_RANK[r.rarity])), pick = items.find((r) => PILLAR_RANK[r.rarity] === top);
+  const rank = pick.rarity === 'set' ? 'set' : top === 3 ? 'zeroday' : 'custom';
+  const rest = rows.filter((r) => r !== pick), last = rest.reduce((n, r, i) => (r.kind === 'item' ? i : n), -1);
+  const out = [...rest.slice(0, last + 1), { ...pick, best: true, rank }, ...rest.slice(last + 1)];
+  const at = out.findIndex((r) => r.best);
+  return out.map((r, i) => (i >= at ? { ...r, hold: PILLAR[rank].hold } : r));
+}
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
   const icon = spIcon;
   const bar = (from, to, cls = '') => `<span class="sp-bar ${cls}"><span class="sp-was" style="width:${from * 100}%"></span><span class="sp-now" style="--from:${from * 100}%;--to:${to * 100}%"></span></span>`;
-  const main = rows.filter((r) => r.kind !== 'xp' && r.kind !== 'level');
+  const main = pillarOrder(rows.filter((r) => r.kind !== 'xp' && r.kind !== 'level'));
   const xpRow = rows.find((r) => r.kind === 'xp');
   const levels = rows.filter((r) => r.kind === 'level');
   return `<div class="sp-card" role="status" aria-label="${esc(rows.map((r) => r.text).join(', '))}">
@@ -3509,7 +3525,7 @@ export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
     ${xpRow || levels.length ? `<div class="sp-xp" style="--i:0">${icon('xp')}<span class="sp-lbl">Lv ${xp?.level ?? ''}</span>${xp ? bar(xp.from, xp.to, levels.length ? 'up' : '') : ''}<b class="sp-qty">${xpRow ? esc(xpRow.qty) : ''} XP</b></div>${xpRow?.ledger ? ledgerMarkup(xpRow.ledger) : ''}` : ''}
     ${levels.map((r, i) => `<div class="sp-level" style="--i:${i + 1}">${icon('level')}<span>${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</div>`).join('')}
     <ul class="sp-rows">${main.map((r, i) => spRow(r, i + 1 + levels.length)).join('')}</ul>
-    <button type="button" class="sp-go" data-spoils-go style="--i:${main.length + levels.length + 1}">${esc(goLabel)} <kbd>Enter</kbd></button></div>`;
+    <button type="button" class="sp-go" data-spoils-go style="--i:${main.length + levels.length + 1}${main.some((r) => r.best) ? `;--hold:${PILLAR[main.find((r) => r.best).rank].hold}ms` : ''}">${esc(goLabel)} <kbd>Enter</kbd></button></div>`;
 }
 
 // What a pull or a jack-out gave you, in the same card. kicker: 'Pulled' | 'Banked'.
@@ -3583,6 +3599,7 @@ const NEW_TABS = {
   loadout: (s) => (s.stash || []).map((it) => it.id),
   daemons: (s) => Object.entries(s.daemonLv || {}).map(([id, v]) => `${id}:${v}`),
   skills: (s) => knownSkills(s, classOf(s)).map((id) => `${classOf(s)}:${id}`), // a level that unlocked a skill: shown on Loadout
+  codex: (s) => codexEntries(s).filter((r) => r.known).map((r) => `${r.key}@${r.pct ?? 0}`), // an entry met, or a part of it decoded
 };
 export function newOn(s, tab) {
   if (!NEW_TABS[tab]) return 0;
@@ -3591,6 +3608,9 @@ export function newOn(s, tab) {
   const seen = new Set(s.seen[tab] || []);
   return NEW_TABS[tab](s).filter((x) => !seen.has(x)).length;
 }
+// One mark for what's new (the picked *Dot*): what on a tab you haven't pointed at yet, and pointing at one.
+export function freshOn(s, tab) { if (!NEW_TABS[tab]) return []; newOn(s, tab); const seen = new Set(s.seen[tab] || []); return NEW_TABS[tab](s).filter((x) => !seen.has(x)); }
+export function seeOne(s, tab, key) { if (!NEW_TABS[tab]) return; newOn(s, tab); if (!s.seen[tab].includes(key)) s.seen[tab].push(key); }
 export function sawTab(s, tab) {
   if (!NEW_TABS[tab]) return;
   newOn(s, tab);
@@ -3933,7 +3953,7 @@ export function marketMarkup(s, f, now) {
   return `<div class="mk-tags">${condSq}${tags}<span class="tag dim" title="File transfer">⇄ ${min} min</span>${shockTag(s, f)}</div>
     <div class="mk-table mk-wares">${head}${rows}</div>${flying}`;
 }
-const GLYPH_OF_GOOD = { shelf: 'protocol', chase: 'protocol', relay: 'relay', cracker: 'cracker', injector: 'injector', signal: 'signal', repair: 'repair', cipher: 'cipher', worm: 'worm', kernel: 'kernel', exploit: 'exploit', salvage: 'salvage', crate: 'crate', blueprint: 'blueprint' };
+export const GLYPH_OF_GOOD = { shelf: 'protocol', chase: 'protocol', relay: 'relay', cracker: 'cracker', injector: 'injector', signal: 'signal', repair: 'repair', cipher: 'cipher', worm: 'worm', kernel: 'kernel', exploit: 'exploit', salvage: 'salvage', crate: 'crate', blueprint: 'blueprint' };
 
 // Your first class, picked right after you log in (docs/ui.md The class picker): four squares, each its emblem, name and
 // roles. A pick opens a drawer from its square (traits, the two skills it starts with, its subclasses; rules in
