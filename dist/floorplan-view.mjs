@@ -67,6 +67,8 @@ import { roomSpark } from './event-cards.mjs';
 import { TH_ICONS, roomMarksOf, nookIcon, nookLive, questSvg, fileSvg, filesHere, threadHud, threadCard, threadAsks, threadPanel, thUi } from './threads-view.mjs';
 import { sweepBlock, hotRail } from './view.mjs';
 import { flowSvg, quadPts } from './flowfx.mjs';
+import * as SW from './sweep.mjs';
+import { rails as progRails, live as progLive } from './routines.mjs';
 import { ORPHAN_TIP } from './table.mjs';
 import { chipRate, leavesIn } from './invasion.mjs';
 
@@ -405,6 +407,46 @@ export function stepPath(s, from, to, tall) {
   }
   return null;
 }
+// ---------- the Sweep (sweep.mjs; r13-away-walk C, r13-away-stop B) ----------
+// The next leg, for SW.SWEEP.lead ms before it walks (app.js sets it): a dashed teal line along it, its room ringed.
+export const sweepUi = { lead: null };
+const SWEEP_TIP = 'Sweep: Your program clears the rooms you can see: the nearest fight, safe cache or ?, and one rest once you\'re under half. It stops at the door of an elite, a boss, the Resident or a vault guard, and jacks you out at your line.\n▸ Anything you do takes over.';
+function sweepBtn(s) {
+  if (!progLive(s)) return '';
+  const on = SW.sweepOn(s), c = on ? { ok: true } : SW.canSweep(s);
+  return `<button type="button" class="btn small fp-sweep${on ? ' on' : ''}" data-rooms="sweep" aria-pressed="${on}"${c.ok ? '' : ' disabled'} title="${esc(c.ok ? SWEEP_TIP : `Sweep: ${c.why}`)}" data-tt-kind="Your program">⟳<span class="w"> Sweep</span></button>`;
+}
+// Your jack-out line, a red tick on the Integrity bar, while a sweep runs or its stop is held.
+function jackTick(s) {
+  const r = progRails(s);
+  return (SW.sweepOn(s) || SW.stopOf(s)) && r.jackOut ? `<i class="fp-jt" style="left:${r.jackOut}%" title="${esc(`Auto jack-out: At ${r.jackOut}% Integrity your program jacks you out with your pack.`)}"></i>` : '';
+}
+// A bar across the door from room a into room b (b's edge, on their link).
+function doorBar(p, q, G, cls) {
+  const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  const cut = Math.min(Math.abs(ux) > 1e-3 ? G.nw / 2 / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-3 ? G.nh / 2 / Math.abs(uy) : 1e9) + 8;
+  const cx = q.x - ux * cut, cy = q.y - uy * cut, h = 9;
+  return `<line class="${cls}" x1="${n1(cx - uy * h)}" y1="${n1(cy + ux * h)}" x2="${n1(cx + uy * h)}" y2="${n1(cy - ux * h)}"/>`;
+}
+const ringSvg = (p, G, cls) => `<rect class="${cls}" x="${n1(p.x - G.nw / 2 - 5)}" y="${n1(p.y - G.nh / 2 - 5)}" width="${n1(G.nw + 10)}" height="${n1(G.nh + 10)}" rx="4"/>`;
+function sweepSvg(s, at, G, box) {
+  const R = s.rooms, g = R.graph, stop = SW.stopOf(s), on = SW.sweepOn(s);
+  if (!on && !stop) return '';
+  let out = '';
+  // Every door into danger: a red bar, from each room you've seen next to it.
+  for (const id of SW.sweepStops(s)) for (const n of neighbours(g, id)) if (seenOf(s, n) && !SW.danger(s, n)) out += doorBar(at(g.rooms[n]), at(g.rooms[id]), G, 'fp-sw-bar');
+  // The next leg, for its beat before it walks.
+  const L = on && sweepUi.lead;
+  if (L?.path?.length > 1 && g.rooms[L.to]) out += `<polyline class="fp-sw-leg" points="${L.path.map((id) => { const p = at(g.rooms[id]); return `${n1(p.x)},${n1(p.y)}`; }).join(' ')}"/>` + ringSvg(at(g.rooms[L.to]), G, 'fp-sw-ring');
+  // The Door: the room it stopped before, ringed red, and a small card at its door (who holds it, Walk in, Jack out).
+  const r = stop?.room && g.rooms[stop.room];
+  if (r && R.at) {
+    const p = at(r), label = SW.labelOf(r), W = 300, right = p.x + G.nw / 2 + 12 + W <= box[2] ? p.x + G.nw / 2 + 12 : p.x - G.nw / 2 - 12 - W; // at the door's right, else its left
+    const tip = `Stopped: Your program stopped next door: ${label} holds ${r.path}.\n▸ Walk in, or jack out with your pack.`;
+    out += ringSvg(p, G, 'fp-sw-ring hot') + `<foreignObject class="fp-door-fo" x="${n1(right)}" y="${n1(p.y - 36)}" width="${W}" height="72"><div xmlns="http://www.w3.org/1999/xhtml" class="fp-door" title="${esc(tip)}" data-tt-kind="Stop before danger"><div class="h"><i class="sq"></i><b>${esc(r.path)}</b>${r.path.toLowerCase().includes(label.replace(/^(an?|the) /, '')) ? '' : `<span>${esc(label.replace(/^(an?|the) /, ''))}</span>`}</div><div class="b"><button type="button" class="btn small fp-in" data-rooms="go" data-arg="${esc(r.id)}">Walk in</button><button type="button" class="btn small hot-btn" data-rooms="jackout">Jack out</button></div></div></foreignObject>`;
+  }
+  return `<g class="fp-sweep-g">${out}</g>`;
+}
 let lastStep = null; // the room you were last drawn in, and when you left the one before (the pool's fade)
 function mapSvg(s, tall) {
   const R = s.rooms, g = R.graph, { at, G, width, height } = frame(s, tall), here = R.at, h = hunterOf(s);
@@ -469,7 +511,7 @@ function mapSvg(s, tall) {
   else if (lastStep.here !== here) lastStep = { visit, here, prev: lastStep.here, t };
   const pool = here ? poolSvg(R.floor, { id: tall ? 't' : 'w', rooms: roomList(s).filter((r) => shown(r.id)).map(at), links: linksOf(g).filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => [at(g.rooms[a]), at(g.rooms[b])]),
     box: { w: G.nw + 26, h: G.nh + 26, link: 24 }, size: { w: G.nw, h: G.nh }, here: at(g.rooms[here]), prev: lastStep.prev && g.rooms[lastStep.prev] ? at(g.rooms[lastStep.prev]) : null, since: t - lastStep.t, view: [box[0], box[1], box[2] - box[0], box[3] - box[1]] }) : '';
-  return `<svg class="fp-svg ${tall ? 'tall' : 'wide'}" viewBox="${vb}" data-vb="${vb}" width="${vw}" height="${vh}" preserveAspectRatio="xMidYMid meet" style="--w:${vw}px;--h:${vh}px" role="group" aria-label="Room map of ${esc(R.name)}">${ground}${pool}${lines}${tunnel}${trail}${cardWay}${rooms}${arrow}${bits}</svg>`;
+  return `<svg class="fp-svg ${tall ? 'tall' : 'wide'}" viewBox="${vb}" data-vb="${vb}" width="${vw}" height="${vh}" preserveAspectRatio="xMidYMid meet" style="--w:${vw}px;--h:${vh}px" role="group" aria-label="Room map of ${esc(R.name)}">${ground}${pool}${lines}${tunnel}${trail}${cardWay}${rooms}${arrow}${sweepSvg(s, at, G, box)}${bits}</svg>`;
 }
 // A dashed arrow, bowed off the trace, from one room into the next (the hunter's red, the Exfil's amber).
 function routeSvg(p, q, G, kind, tall) {
@@ -710,13 +752,13 @@ function hudMarkup(s) {
   // The stake (docs/demo-plan.md D9): the Warm cache, all a disconnect loses, beside Jack out; then the Pack.
   const stake = v ? `<span class="fp-stake">${warmBox(s)}<span class="fp-packwrap">${packButton(s)}${packUi.open ? packPop(s) : ''}</span></span>` : '';
   const acts = stake + (R.at
-    ? btn('wait', 'Wait', { small: true, disabled: held(R) || active(s), tip: held(R) ? 'Wait: finish what is in front of you first.' : 'Wait: the hunter and any file you escort take a step. Free.' })
+    ? sweepBtn(s) + btn('wait', 'Wait', { small: true, disabled: held(R) || active(s), tip: held(R) ? 'Wait: finish what is in front of you first.' : 'Wait: the hunter and any file you escort take a step. Free.' })
       + btn('jackout', 'Jack out', { small: true, hot: true, disabled: active(s), tip: `Jack out: banks your pack${heldOf(s) ? ` and the Warm cache's ${heldOf(s)} XP` : ''}. Integrity rests at home.` })
     : btn('connect', 'Connect', { small: true, primary: true, disabled: !c.can, tip: c.can ? `Connect to ${R.name}.` : c.wait > 0 ? `${R.name} takes you back in ${fmtLeft(c.wait)}.` : `You need ${c.need} Integrity to connect.` }));
   const idTip = net(s, 'idTip') ?? `${R.name}: ${author} ${kindName(R.kind)}, level ${R.level}, floor ${R.floor}.\n${K.rule}: ${K.text}`;
   return `<header class="fp-hud" aria-label="The server">
     <span class="fp-id"${idTip ? ` title="${esc(idTip)}"` : ''}><span class="ico" ${icon('server')}></span><b>${esc(R.name)}</b><small>${esc(net(s, 'idLine') ?? `${kindName(R.kind)} · lv ${R.level} · ${K.rule}`)}</small></span>
-    <div class="fp-sig ${lvl}" title="${esc(`Integrity: your health, carried from fight to fight and rested back at home.\nA room's first step each visit costs ${step}, or ${stepNew} into one you've never been in.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
+    <div class="fp-sig ${lvl}" title="${esc(`Integrity: your health, carried from fight to fight and rested back at home.\nA room's first step each visit costs ${step}, or ${stepNew} into one you've never been in.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span>${jackTick(s)}</span><strong>${sig}</strong><small>/${max}</small></div>
     <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)} the whole map is drawn. At ${prog.total} the server is Mapped, and pays ${mapPay(s).join(', ')}.\n▸ Mapped servers respawn their rooms fast.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : R.world ? `<span class="rw">${glyph('xp')}${mappedXp(s).toLocaleString('en-US')}</span>` : ''}</div>
     ${keys}${reboot}${hunt}${rival}${cardStat}${ml}${pack}${job}${drain}${R.world && s.threads ? threadHud(s) : ''}
     <span class="fp-tools">${R.world ? '' : `<span class="fp-rules" role="group" aria-label="Boss rule"><span class="lbl" title="${esc(`Boss rule: how ${BOSSES[RESIDENT].name}'s ticks work. It applies to your next fight with it.`)}">Boss</span>${rule}</span>`}

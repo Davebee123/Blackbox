@@ -65,9 +65,10 @@ import { tickPlay, newCharacter, isOpen } from './progression.mjs';
 import * as GO from './goals.mjs';
 import * as FN from './finish.mjs';
 import * as FP from './floorplan.mjs';
+import * as SW from './sweep.mjs';
 import { spawnRival, rivalOf, raceOf } from './rivals.mjs';
 import { RUN_CARDS, dealCard } from './runcards.mjs';
-import { roomsMarkup, roomsView, POP_MARK, fillClocks, popOf, pickRoom, closePop, stepPath, traceHop, packUi } from './floorplan-view.mjs';
+import { roomsMarkup, roomsView, POP_MARK, fillClocks, popOf, pickRoom, closePop, stepPath, traceHop, packUi, sweepUi } from './floorplan-view.mjs';
 import { createPuzzleFx, panelRoom, closePanel, openPanel, pzUi } from './puzzle-view.mjs';
 import { PUZZLES } from './puzzles.mjs';
 import { threadPanel, thUi, offerMarkup as thOfferMarkup } from './threads-view.mjs';
@@ -92,7 +93,7 @@ import * as F from './form.mjs';
 import * as PH from './phone-shell.mjs';
 import { openSheet, closeSheet, sheetKey, sheetBody } from './sheet.mjs';
 import { PARTS } from './parts.mjs';
-import { installPrograms, noteExceptions, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName, startTest, testTrace, TEST_BUSY } from './routines.mjs';
+import { installPrograms, noteExceptions, rails as R_rails, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName, startTest, testTrace, TEST_BUSY } from './routines.mjs';
 import { testCardMarkup } from './routines-view.mjs';
 import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
@@ -1404,6 +1405,7 @@ let spoilsHeld = 0; // the won fight's held XP (the Spark: warmSpark)
 let stakeShown = null; // the fight whose stake (view.mjs stakeIn) has had its arrival
 function showSpoils(events) {
   if (ended === 'test') return testCard(); // a practice fight: its own card, no rewards
+  if (SW.sweepOn(campaign)) setTimeout(() => { if (ended && SW.sweepOn(campaign)) leaveFight(); }, SW.SWEEP.spoils); // a sweep's card closes itself
   const el = $('spoils');
   const rows = V.spoilsOf(events);
   const e = campaign.encounter;
@@ -1565,9 +1567,75 @@ function cueOut(c) {
     g.style.setProperty('--c', color); g.classList.remove('go'); void g.offsetWidth; g.classList.add('go');
   }
 }
+// ---------- the Sweep (sweep.mjs, r13-away-walk C) ----------
+// ⟳ Sweep on the run bar: your program walks the rooms you can see, a leg at a time. Each leg shows SWEEP.lead ms
+// before it walks (floorplan-view.mjs sweepUi), then a step every SWEEP.step ms; a fight it starts plays unpaused, and
+// its spoils card closes itself. It stops at a door into danger (the Door), at your jack-out line, with nothing left,
+// or when you do anything. Then, if it fought, the card *While you were away* (the Card).
+let sweepT = 0, sweepBusy = false, sweepSnap = null;
+function sweepToggle() {
+  if (SW.sweepOn(campaign)) { sweepEnd('you'); return; }
+  feel.key('click');
+  if (!SW.startSweep(campaign)) { const w = campaign.logs.at(-1); if (w?.type === 'warning') notice(w.message, true); return; }
+  sweepSnap = { A: structuredClone(SW.awayOf(campaign)), name: campaign.rooms.name };
+  save(); markDirty();
+}
+function sweepEnd(why) {
+  clearTimeout(sweepT); sweepBusy = false; sweepUi.lead = null;
+  if (SW.sweepOn(campaign)) roomsDone(campaign.rooms ? (() => { const n = campaign.serial; SW.endSweep(campaign, why); return campaign.logs.filter((e) => e.id > n); })() : []);
+  sweepRecap(why);
+}
+// Its card, once it's done: from the tally (or the copy kept, if a jack out took the visit), your Integrity now.
+function sweepRecap(why) {
+  const A = SW.awayOf(campaign) || sweepSnap?.A;
+  if (A && why === 'jackout') A.stop = { why: 'jackout', line: R_rails(campaign).jackOut };
+  const rows = why === 'you' ? null : SW.recapRows(A, campaign.run?.integrity ?? sweepSnap?.now ?? 0);
+  const name = campaign.rooms?.name || sweepSnap?.name || '';
+  sweepSnap = null; SW.clearAway(campaign);
+  if (rows) showGain('While you were away', name, rows, false);
+}
+function sweepTick() {
+  if (!SW.sweepOn(campaign) || sweepBusy || module !== 'rooms' || active(campaign) || ended || gainOpen() || connecting()) return;
+  sweepBusy = true;
+  if (!sweepSnap) sweepSnap = { A: structuredClone(SW.awayOf(campaign)), name: campaign.rooms.name };
+  const n = campaign.serial, p = SW.sweepNext(campaign);
+  if (!p) { sweepBusy = false; const ev = campaign.logs.filter((e) => e.id > n); roomsDone(ev); sweepRecap(SW.awayOf(campaign)?.stop?.why || 'done'); return; }
+  sweepUi.lead = { to: p.to, path: p.path, at: Date.now() }; markDirty();
+  sweepT = setTimeout(() => { sweepUi.lead = null; sweepWalk(p, 1); }, SWEEP_LEAD());
+}
+const SWEEP_LEAD = () => SW.SWEEP.lead;
+function sweepWalk(p, i) {
+  if (!SW.sweepOn(campaign) || !campaign.rooms) { sweepBusy = false; return; }
+  const n = campaign.serial;
+  if (i < p.path.length) {
+    const on = SW.sweepStep(campaign, p, i);
+    sweepDone(campaign.logs.filter((e) => e.id > n));
+    if (on && i + 1 < p.path.length) { sweepT = setTimeout(() => sweepWalk(p, i + 1), SW.SWEEP.step); return; }
+    if (!on && campaign.rooms?.at !== p.path[i]) { sweepBusy = false; markDirty(); return; } // stopped short (a door, your line, a fight that found you)
+  }
+  const m = campaign.serial;
+  SW.sweepArrive(campaign, p);
+  sweepDone(campaign.logs.filter((e) => e.id > m));
+  sweepT = setTimeout(() => { sweepBusy = false; markDirty(); }, SW.SWEEP.step);
+}
+// A sweep's batch: as a click's, but a fight it starts runs (no pause, no notice) and the tally counts it.
+function sweepDone(events) {
+  if (sweepSnap && SW.awayOf(campaign)) sweepSnap = { A: structuredClone(SW.awayOf(campaign)), name: campaign.rooms.name, now: campaign.run?.integrity ?? 0 };
+  react(events);
+  if (events.some((e) => e.type === 'engage') && active(campaign)) { campaign.encounter.paused = false; campaign.encounter.autoPaused = false; go('combat'); }
+  else if (events.some((e) => e.type === 'jacked-out')) { hangUp(events); sweepEnd('jackout'); }
+  save(); markDirty();
+}
+// Anything you do takes over (a key, a click anywhere but ⟳ Sweep itself).
+const sweepTakeover = (e) => { if (!e.isTrusted || !SW.sweepOn(campaign) || e.target?.closest?.('[data-rooms="sweep"]')) return; sweepEnd('you'); };
+addEventListener('pointerdown', sweepTakeover, true);
+addEventListener('keydown', sweepTakeover, true);
+
 // ---------- the rooms playtest (floorplan.mjs) ----------
 // A button on the rooms page: a move on the map, or the room's verb. A fight starts paused on the Fight page.
 function roomsClick(verb, arg) {
+  if (verb === 'sweep') return sweepToggle();
+  SW.clearStop(campaign); // the held stop goes once you act (r13-away-stop B · Door)
   LINE.clearCallouts(); // ls's tags go with your next move
   if (verb !== 'go') feel.key('click'); // a step has its own sound as you arrive (render: the Line)
   if (realSave && coop?.intercept(`${verb} ${arg || ''}`.trim(), campaign)) return; // a co-op guest follows: the host moves the party
@@ -1922,6 +1990,7 @@ function openingRead(boot, held) {
 }
 function react(events) {
   calmFx.batch(events); // calm.mjs: who played this cycle
+  if (sweepSnap) { SW.noteAway(campaign, events); if (SW.awayOf(campaign)) sweepSnap = { A: structuredClone(SW.awayOf(campaign)), name: campaign.rooms.name, now: campaign.run?.integrity ?? 0 }; else if (events.some((e) => e.type === 'jacked-out')) setTimeout(() => sweepRecap('jackout'), 0); } // the Sweep's tally (sweep.mjs)
   // A fight opening behind the boot: its words wait for the sweep (openingRead, from go).
   const opening = events.some((e) => e.type === 'engage') && canMove() && fxLevel() !== 'minimal' && bootFor !== campaign.encounter && active(campaign);
   openRead = opening ? { tells: [], marks: [] } : null;
@@ -2140,7 +2209,7 @@ function react(events) {
       }
       case 'hold': feel.add('cycle', '.bnow'); break;
       case 'exception': if (e.cue) { flash('EXCEPTION'); feel.add('escalate', '.board .m-exc', null, { voice: 'yours' }); } break; // routines.mjs: a part with no available handler is yours to play (the cue once a fight)
-      case 'rail': feel.add('prewarn', null); notice(e.message, true); break; // a walk stopped before danger, or the auto jack-out
+      case 'rail': feel.add('prewarn', null); if (!e.sweep) notice(e.message, true); break; // a walk stopped before danger, or the auto jack-out
       case 'loot': break; // the break already said it
       case 'net-good': feel.add(/unlocked|forced/.test(e.message) ? 'unlock' : /^pulled/.test(e.message) ? 'pickup' : 'good', null); if (e.gain) showGain('Pulled', '', [e.gain], true); break;
       case 'located': if (!locatedFx(e)) feel.add('fresh', null); break;
@@ -3338,6 +3407,7 @@ function windupsOf(s) {
 function render(force = false) {
   if (lossHold) return;
   if (tmAskDue) tmAsk(); // the demo's telemetry question, once the screen is calm
+  if ((sweepSnap || SW.sweepOn(campaign)) && !sweepBusy) setTimeout(sweepTick, 0); // the Sweep's next leg, once the map is back and calm (a save's sweep goes on)
   // A step into the next room: a hop on the traceroute (floorplan-view.mjs) and, on the rooms page, you travel its trace
   // as code (travelfx.mjs). The hunter's step travels its trace too, in red, when you see it before or after it. A step that starts a fight goes straight to the fight; Screen effects off
   // or Motion off, no travel.

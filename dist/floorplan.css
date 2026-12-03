@@ -779,3 +779,25 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 /* INIT's table (table.mjs): an orphan, paper-white */
 .fp-tag.orphan rect { stroke: var(--bright); } .fp-tag.orphan text { fill: var(--bright); font-size: 11px; }
 .fp-tag-inline.orphan { color: var(--bright); }
+
+/* ---------- the Sweep (sweep.mjs; r13-away-walk C · Sweep, r13-away-stop B · Door) ----------
+   The program is teal (it walks for you); danger and your jack-out line are red. */
+.fp-sweep.on, .fp-acts .btn.fp-sweep.on, [data-form='phone'] .fp-acts .btn.fp-sweep.on { color: var(--bg); background: var(--you); border-color: var(--you); }
+.fp-sweep:not(.on) { color: var(--you); border-color: color-mix(in srgb, var(--you) 55%, transparent); }
+.fp-sig .sigbar { position: relative; }
+.fp-jt { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--hot); }
+.fp-sw-bar { stroke: var(--hot); stroke-width: 3; stroke-linecap: round; }
+.fp-sw-leg { fill: none; stroke: var(--you); stroke-width: 2; stroke-dasharray: 5 4; opacity: 0.85; }
+.fp-sw-ring { fill: none; stroke: var(--you); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.fp-sw-ring.hot { stroke: var(--hot); stroke-dasharray: none; stroke-width: 2; }
+.fp-door-fo { overflow: visible; }
+.fp-door { display: grid; gap: 8px; padding: 8px 10px; box-sizing: border-box; font: 15px var(--mono); color: var(--text); background: color-mix(in srgb, var(--panel) 92%, black); border: 1px solid var(--hot); border-radius: 2px; cursor: help; }
+.fp-door .h { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fp-door .h b { color: var(--bright); font-weight: 600; }
+.fp-door .h span { color: var(--muted); }
+.fp-door .sq { width: 9px; height: 9px; background: var(--hot); flex: none; }
+.fp-door .b { display: flex; gap: 8px; }
+.fp-door .btn { flex: 1; padding: 4px 8px; font-size: 14px; }
+.fp-door .fp-in { color: var(--you); border-color: color-mix(in srgb, var(--you) 60%, transparent); }
+.sp-row.k-stop { border-left-color: var(--hot); } .sp-row.k-stop .sp-ico, .sp-row.k-stop .sp-t { color: var(--hot); }
+[data-form='phone'] .fp-sweep .w { display: none; }
