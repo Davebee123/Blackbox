@@ -3,9 +3,9 @@
 **Status.** The plan for programs that play your moves when you look away. Built: R1, programs from level 5 with a
 routine per virus, presets, exceptions, RAM from class level and the rails; R2, RAM from mastery and gear, the
 benchmark and sound cues (GAME_RULES.md *Routines*); the safety batch (December 2026, *Decisions* 14–19); the
-programs build (December 2026, *Decisions* 23–28): the routine in sentences, the Program page as a terminal, Test, the
-program in a fight, calm at speed. Left from that build: the sweep (its slice 6). Left from R3: share codes, the run
-queue; from R2: RAM on uniques and sets, the browser notification.
+programs build (December 2026, *Decisions* 23–30): the routine in sentences, the Program page as a terminal, Test, the
+program in a fight, calm at speed, the Sweep. Left from R3: share codes, the run queue; from R2: RAM on uniques and sets,
+the browser notification.
 
 You should be able to start something and look away, the way you can in RuneScape or World of Warcraft, without the game losing its nuance. Attention is a dial, not a switch. Looking away never costs you the run or your rewards. Paying attention earns more.
 
@@ -152,6 +152,11 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     second, main → branch: 7 or more things moving at once, Normal 10–11% → 9%, Fast 18–19% → 16%, a crew of three with
     Fork Bomb at Fast 37–38% → 30% (effects in flight at most 3 → 2); per-frame change p95 (1280×800, 25 fps): the
     screen at Fast 1.0% → 0.8%, the picture at Fast 3.7–4.8% → 2.7–2.9%, with the crew 4.2–4.4% → 3.5–3.6%.
+30. **Away** (round 13): *Sweep* (⟳ on the run bar walks what you can see, a leg shown 1.5 s before it walks, danger a
+    hard stop, the auto jack-out required; sweep.mjs, its state on the save, `sweepLeg` for the sims), *Card* (*While
+    you were away*, from the visit's tally), *Door* (the held stop, `rooms.stop`, a card at the door). The hunter, a
+    rival or a virus screen stops a sweep too, a reason the prototype didn't meet. On SPRAWL-00 at Lv 20 the sim's sweep
+    wins its 12 fights and stops before the Core.
 
 ## Looked away, before and after (December 2026)
 
