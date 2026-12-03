@@ -1418,6 +1418,27 @@ function asWorn(s, it, out = null) {
   const L = rebaseLevel(items, it);
   return { L, stats: rebasedStats(it, L), by: L > (it.level || 1) ? set.name : null };
 }
+// A set piece's read before you load it (the picked *Read*): the count it would make and the bonus that turns on, or
+// null when it turns none on. { name, n, total, text }
+export function setRead(s, it) {
+  const set = it?.unique && setOf(it.unique);
+  if (!set || loadedOn(s, it.id) === classOf(s)) return null;
+  const kind = groupOf(it), same = SLOT_KINDS.slice(0, slotCount(s)).indexOf(kind), out = same >= 0 && freeSlot(s, kind) < 0 ? stashItem(s, rigOf(s)[same]) : null;
+  const after = [...loaded(s).filter((x) => x !== out), it], row = activeSets(after).find((r) => r.id === set.id), was = activeSets(loaded(s)).find((r) => r.id === set.id);
+  const n = row?.n || 0, fresh = (row?.open || []).filter((k) => !(was?.open || []).includes(k));
+  return fresh.length ? { name: set.name, n, total: row.total, at: fresh.at(-1), text: SETS[set.id].bonuses[fresh.at(-1)].text } : null;
+}
+// What a load changed, as chips rising off its slot (the *Rack*): its two biggest gains, then the worst loss (a lost
+// effect first). out: the piece it replaced.
+export const shownRarityOf = (it) => shownRarity(it);
+export const loadedItems = (s) => loaded(s);
+export function seatChips(s, it, out) {
+  const a = asWorn(s, it, out).stats, b = out ? asWorn(s, out).stats : {};
+  const d = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => STATS[k]).map((k) => [k, (a[k] || 0) - (b[k] || 0)]).filter(([, x]) => Math.abs(x) > 1e-9).sort((x, y) => y[1] - x[1]);
+  const ups = d.filter(([, x]) => x > 0).slice(0, 2).map(([k, x]) => [`+${fmtStat(k, x)} ${STATS[k].name}`, 'up']);
+  const lost = fxName(out) && fxName(out) !== fxName(it) ? [`▼ ${fxName(out)}`, 'down'] : null, low = d.filter(([, x]) => x < 0).at(-1);
+  return [...ups, ...(lost && !it.unique ? [lost] : low ? [[`−${fmtStat(low[0], -low[1])} ${STATS[low[0]].name}`, 'down']] : [])];
+}
 // Loading a stash protocol: what changes against what's in that slot now (▲ gains, ▼ losses), both as they'd count worn.
 function swapCompare(s, it) {
   const kind = groupOf(it), same = SLOT_KINDS.slice(0, slotCount(s)).indexOf(kind);
@@ -1429,6 +1450,7 @@ function swapCompare(s, it) {
     .map(([k, d]) => `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${fmtStat(k, Math.abs(d))} ${esc(STATS[k].name)}</span>`);
   if (fxName(out) && fxName(out) !== fxName(it)) rows.push(`<span class="down">▼ ${esc(fxName(out))}</span>`);
   if (out?.implicit && out.implicit !== it.implicit) rows.push(`<span class="down">▼ ${esc(IMPLICITS[out.implicit]?.name || '')}</span>`); // its faction implicit
+  { const r = setRead(s, it); if (r) rows.unshift(`<span class="set-up">▲ (${r.at}) Set: ${esc(r.text)}</span>`); } // the bonus it turns on (the *Read*)
   return `<div class="ptip-vs">${out ? `<small>vs ${esc(itemLabel(out))}</small>` : ''}${rows.length ? rows.join('') : '<span class="dim">no change</span>'}</div>`;
 }
 
@@ -1655,7 +1677,7 @@ function stashTile(s, it, pick, busy) {
     return `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(k)}<b>${v < 0 ? '−' : '+'}${fmtStat(k, Math.abs(v))}</b><span class="sr-only"> ${esc(STATS[k].name)}</span>${vs && Math.abs(d) > 1e-9 ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
   }).join('');
   const go = why ? `aria-disabled="true" title="${esc(why)}"` : `data-command="load ${it.id}" aria-label="${esc(`${out ? 'Swap' : 'Load'} ${itemLabel(it)} into ${SLOT_REFS[at]}`)}"`;
-  return `<li class="silk-tile ${rarityClass(it)}${fit ? ' fit' : ''}" data-kind="${groupOf(it)}" data-pdetail="${esc(it.id)}"><button type="button" class="silk-pick" ${go}>${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${isUpgrade(s, it) ? `<i class="silk-up" title="${esc(`Upgrade\nBetter than what ${out ? SLOT_REFS[at] : 'its slot'} runs now.`)}">▲</i> ` : ''}${esc(itemLabel(it))}${coolRing(s, it)}${where ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}</b><span class="silk-sts">${stats}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></button><span class="inv-acts">${loadButton(s, it, busy)}${scrapButton(s, it, busy)}</span></li>`;
+  return `<li class="silk-tile ${rarityClass(it)}${fit ? ' fit' : ''}" data-kind="${groupOf(it)}" data-pdetail="${esc(it.id)}"><button type="button" class="silk-pick" ${go}>${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${isUpgrade(s, it) ? `<i class="silk-up" title="${esc(`Upgrade\nBetter than what ${out ? SLOT_REFS[at] : 'its slot'} runs now.`)}">▲</i> ` : ''}${esc(itemLabel(it))}${(() => { const r = setRead(s, it); return r ? `<i class="set-chip" title="${esc(`${r.name} (${r.n}/${r.total})\nSet bonus\nLoading it turns on the (${r.at}) bonus.`)}">▲ ${r.n}/${r.total}</i>` : ''; })()}${coolRing(s, it)}${where ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}</b><span class="silk-sts">${stats}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></button><span class="inv-acts">${loadButton(s, it, busy)}${scrapButton(s, it, busy)}</span></li>`;
 }
 
 // Protocols you run, for the class in use (the Loadout's Protocols tab): the board, the stash, then the set bonuses
