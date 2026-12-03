@@ -105,3 +105,8 @@ test('handling gear: the set Read (▲ n/4 and the bonus it turns on), the Seat 
   assert.doesNotMatch(app, /showGain\('Deconstructed'/, 'a scrap opens no card (the Melt)');
   assert.match(app, /feel\.say\(first \? 'seat-unique' : 'seat'/, 'the Rack, and Trailer\'s weight on a unique\'s first time on');
 });
+
+test('the Dot costs nothing in a fight and is memoized on the log and the page', async () => {
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  assert.match(app, /function markFresh\(\) \{\n  if \(module === 'combat'\) return;[\s\S]*if \(key === freshKey/);
+});

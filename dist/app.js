@@ -1517,7 +1517,12 @@ const FRESH = [
   { tab: 'daemons', sel: (k) => `[data-dmn-sel="${CSS.escape(k.split(':')[0])}"]` },
   { tab: 'codex', sel: (k) => `.cx-row[data-codex="${CSS.escape(k.split('@')[0])}"]` },
 ];
+let freshKey = '';
 function markFresh() {
+  if (module === 'combat') return; // nothing new is marked mid-fight
+  const key = `${campaign.serial}|${module}|${loadoutTab}|${codexTab}|${$('page-view')?.childElementCount}`;
+  if (key === freshKey && !document.querySelector('#page-view .was-new')) return; // nothing changed since the last pass (the log, the page)
+  freshKey = key;
   const view = $('page-view');
   for (const f of FRESH) for (const k of V.freshOn(campaign, f.tab)) view?.querySelectorAll(f.sel(k)).forEach((el) => { if (!el.classList.contains('is-new')) { el.classList.add('is-new'); el.dataset.fresh = `${f.tab}|${k}`; } });
   const codex = V.freshOn(campaign, 'codex').length > 0;
