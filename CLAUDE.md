@@ -323,6 +323,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     the antenna amber and still; a squelch and two pips); an unseen page *On news* (one sweep a new fact, the time left
     in place, a red dot until seen; nothing on a clock); the Open vault run card the *Shutters* (hatched red doors closing
     an eighth a move; a bulkhead's clunk in the last three, then the seal);
+  - drops by rarity: the *Pillar* (the best drop, yellow and up, lands last after a beat, and a pillar of its colour
+    rises behind its row and fades: tall for a unique or a set piece; a set piece set green, a unique's glow gold);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

@@ -1427,20 +1427,21 @@ function showSpoils(events) {
   if (canMove()) BFX.spoilsIn(el, stageFloor); // on some floors the card arrives the floor's way (boardfx.mjs)
   el.querySelectorAll('[style*="--i"]').forEach((node) => {
     const i = Number(node.style.getPropertyValue('--i')) || 0;
-    rowVoice(el, node, 260 + i * 110, /sp-level/.test(node.className) ? 'unlock' : 'cycle');
-    if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach(decode); }, 260 + i * 110);
+    const at = 260 + i * 110 + (parseFloat(node.style.getPropertyValue('--hold')) || 0); // the Pillar's beat before the best drop
+    rowVoice(el, node, at, /sp-level/.test(node.className) ? 'unlock' : 'cycle');
+    if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach((n) => decode(n, node.classList.contains('best') ? (node.classList.contains('r-custom') ? 34 : 46) : 28)); }, at);
   });
   if (motion) decode(el.querySelector('.sp-name'));
 }
 // Scramble a label, then let it settle left to right.
-function decode(node) {
+function decode(node, ms = 28) {
   if (!node) return;
   const final = node.dataset.decode, glyphs = '#%&*+=/<>?01ABCDEFX';
   let t = 0;
   const step = () => {
     t++;
     node.textContent = [...final].map((c, j) => (c === ' ' || j < t * 1.6 ? c : glyphs[(j * 7 + t * 13) % glyphs.length])).join('');
-    if (t * 1.6 < final.length) setTimeout(step, 28);
+    if (t * 1.6 < final.length) setTimeout(step, ms);
     else node.textContent = final;
   };
   step();
@@ -1787,7 +1788,7 @@ function showGain(kicker, name, rows, toast, lead = '', go = !toast) {
   if (lost) feel.say('loss-card', { rows: el.querySelectorAll('.sp-row').length || 1 });
   el.querySelectorAll('.sp-row').forEach((node, i) => {
     if (!toast && !lost) rowVoice(el, node, 260 + i * 110, 'cycle');
-    if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach(decode); }, 260 + i * 110);
+    if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach((n) => decode(n)); }, 260 + i * 110);
   });
   if (toast) gainTimer = setTimeout(() => { el.classList.add('out'); gainTimer = setTimeout(hideGain, 400); }, 2600);
 }

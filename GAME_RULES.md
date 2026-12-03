@@ -1050,6 +1050,9 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
   m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **Drops by rarity** (the *Pillar*): the spoils card's best drop, yellow or better, lands last of its drops after a
+  beat (0.38 s for a yellow, 0.56 s for a unique or a set piece), and a pillar of its colour rises behind its row and
+  fades, short for a yellow and tall for a unique or a set piece. A set piece shows set green; a unique glows gold.
 - **Progress** counts rooms cleared at least once and never goes down: **Rooms n/N** on the strip and the map card. At
   all of them the server is **Mapped**: an item two levels over it and one lump of XP (5 kills plus half of each fight
   room's kill, an elite's three times and the Core's four, times the deed scale: about 40 kills of your level on a
