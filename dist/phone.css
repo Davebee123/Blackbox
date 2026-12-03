@@ -11,7 +11,7 @@
   --ph-bar: calc(56px + var(--safe-b));
 }
 [data-form='phone'] body { font-size: var(--ph-body); padding: var(--safe-t) var(--safe-r) var(--ph-bar) var(--safe-l); }
-[data-form='phone'] .app { height: auto; min-height: calc(100dvh - var(--ph-bar) - var(--safe-t)); }
+[data-form='phone'] .app { height: calc((100dvh - var(--ph-bar) - var(--safe-t)) / var(--ui, 1)); min-height: 0; } /* bounded over the tab bar: the page scrolls inside it (.page), never under the bar */
 [data-form='phone'] :is(button, [data-command], [data-module], [role='button'], a[href], summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 
 /* ---- The top strip: one 44 px row. The pager's lamp, Integrity, Signal, credits. In a fight, none (its HUD) ---- */
