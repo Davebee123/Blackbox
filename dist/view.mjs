@@ -213,7 +213,7 @@ export function partsMarkup(s, selected) {
         if (p.maxArmor) tags.push(chitsMarkup(p));
         if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" title="+50% damage">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
         if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
-        if (p.boosted) tags.push('<span class="tag hot" title="Reactive: next attack is 50% stronger">reactive</span>');
+        if (p.boosted) tags.push('<span class="tag hot" title="Reactive: Its next attack is 50% stronger.">reactive</span>');
       }
       const does = p.attack
         ? `${esc(p.attack.name)} ${effectLabel({ ...p.attack })} ${effectTarget[p.attack.effect]}${timersHidden(s, p) ? '' : ` · every ${p.attack.interval}`}`
@@ -760,7 +760,7 @@ function partTags(s, p) {
   if (p.broadcast && p.integrity > 0 && v.flood) tags.push(`<span class="tag hot" title="${esc(`Flood\nBoss rule\nEach ${p.attack?.name || 'Broadcast'} that lands hatches a fragment on every part, up to ${CONFIG.fragmentCap} on the board.${answerLine('Cut the Broadcast, or break parts before it lands.')}`)}">flood</span>`);
   { const k = p.core && p.integrity > 0 && lashVerb(v), L = k && LASH_VERBS[k]; if (L) tags.push(`<span class="tag hot" title="${esc(`${L.name}\nBoss rule\n${L.rule}${answerLine(L.answer)}`)}">${L.name.toLowerCase()}</span>`); } // the Resident's act 3, its family's (acts.mjs)
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
-  if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection that lands or is cut clears them.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Take ◆ off with strips, burns or helpers, and cut the Collection.')}`)}">§${n}</span>`); }
+  if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection clears all Liens when it lands or is cut.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Break ◆ with strips, burns or helpers. Cut the Collection.')}`)}">§${n}</span>`); }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)
   if (p.mimic && v.round && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Round\nBoss rule\nOn its beat the ${p.name} plays back your last three commands: the one you fire on the beat and the two before it. A cycle you hold adds nothing.${answerLine('Hold or fire small in the two cycles before a beat.')}`)}">round</span>`);
@@ -900,7 +900,7 @@ function floorTags(s, p) {
 // A part's interrupt ticks on its bar (interrupt.mjs).
 function ticksMarkup(s, p) {
   if (!s.encounter?.ticked || !p.ticks) return '';
-  return p.ticks.map((t) => `<i class="ptick${t.spent ? ' spent' : ''}" style="left:${t.at * 100}%" title="${esc(`Tick at ${Math.round(t.at * 100)}%: take the ${p.name} across it on a cycle its move is due and that move is cancelled. Each tick works once a fight.${t.spent ? ' Spent.' : ''}`)}"></i>`).join('');
+  return p.ticks.map((t) => `<i class="ptick${t.spent ? ' spent' : ''}" style="left:${t.at * 100}%" title="${esc(`Tick at ${Math.round(t.at * 100)}%: Cancels the ${p.name}'s move if you take it across this tick on a cycle the move is due. Each tick works once per fight.${t.spent ? ' Spent.' : ''}`)}"></i>`).join('');
 }
 
 // ---------- what protects what (fightread.mjs partLinks) ----------
@@ -2066,7 +2066,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
   // Your commission: its rep as four pips and the retainer it pays. A faction's chip shows once you've met it: found
   // its hub, or found one of its servers.
   const cf = commissionOf(s), met = hubsOf(s).length ? FACTION_IDS.filter((f) => f !== cf && (f === 'halcyon' || hubFound(s, f) || (s.locations || []).some((l) => l.faction === f))) : [];
-  const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nIt pays your retainer, set by your rep with it. Switch at any hub you've found.`)}">
+  const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nPays your retainer, set by your rep with it. Switch commissions at any hub you've found.`)}">
       ${fIcon(cf)}<span class="st-name">${esc(FX[cf].name)}</span>${repPips(s, cf)}</div>
     <p class="svc-line ret-chips"><span class="ret-chip" title="${esc(`Retainer\nPay\n${FX[cf].name} pays you ${retainer(s)} credits each time, set by your rep with it.`)}">${glyph('credits')}<b>${retainer(s)}</b></span><span class="ret-chip" title="${esc('Next pay\nRetainer\nWhen the next one comes in.')}">${glyph('clock')}<b id="pay-left">${fmtTime(nextPayIn(s, now))}</b></span></p>
     ${met.length ? `<div class="reps">${met.map((f) => `<button type="button" class="rep-chip" style="--fc:${FX[f].color}" data-go="hub:${f}" title="${esc(repTip(s, f))}">${glyph('f-' + f)}${repPips(s, f, false)}</button>`).join('')}</div>` : ''}`;
@@ -3261,7 +3261,7 @@ function volumeCard(s) {
   const key = (id, name) => `<button type="button" class="vol-mute" data-mute="${id}" aria-pressed="${muteOn(s, id)}" aria-label="${name} ${muteOn(s, id) ? 'on' : 'off'}"${tipAttrs(`${name}: on or off.`, 'Setting')}>${SPK}</button>`;
   const row = (id, label, tip) => `<div class="vol-row${id === 'master' ? ' master' : ''}${muteOn(s, id) ? '' : ' off'}"${tipAttrs(tip, 'Setting')}>${key(id, label)}<label class="vol-slide"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label></div>`;
   return `<section class="card vol-card${master ? '' : ' muted'}"><h2>Sound</h2>
-    ${row('master', 'Master', 'Master: Sets the volume of everything the game plays.')}${row('music', 'Music', 'Music: The soundtrack and the fight themes.')}${row('radio', 'Radio', 'Radio: Stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station.')}${row('ambience', 'Ambience', 'Ambience: Rain, thunder, the street, the window and the room tone.')}${row('places', 'Places', 'Places: each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight.')}${row('sfx', 'Effects', 'Effects: Hits, keys, alerts and every other sound the game plays.')}</section>`;
+    ${row('master', 'Master', 'Master: Sets the volume of everything the game plays.')}${row('music', 'Music', 'Music: The soundtrack and the fight themes.')}${row('radio', 'Radio', 'Radio: Stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station.')}${row('ambience', 'Ambience', 'Ambience: Rain, thunder, the street, the window and the room tone.')}${row('places', 'Places', 'Places: The sound of each floor and hub, and a virus family\'s hum under a fight.')}${row('sfx', 'Effects', 'Effects: Hits, keys, alerts and every other sound the game plays.')}</section>`;
 }
 // Cues (routines.mjs CUES): while your program plays, the ways a cue reaches you. Each key is one.
 export const cuesOf = (s) => ({ sound: true, flash: true, buzz: true, ...(s.settings?.cues || {}) });
@@ -3320,7 +3320,7 @@ function graphicsCard(s, phone) {
   const presetTip = { auto: `Auto: Your device's preset, ${GX.PRESET_NAMES[GX.autoPreset(phone)]} on this one.\n▸ A phone plays Balanced, a desktop Quality.`, quality: 'Quality: Every row at its full look.', balanced: 'Balanced: The virus drawn slower, a part breaking into fewer bits, a steady tether.\n▸ A phone runs smoother with it.', performance: 'Performance: The virus still, nothing ambient moving, a part fading out, chip effects in Now only, subtle screen effects.\n▸ For a slow phone.' };
   const presets = ['auto', 'quality', 'balanced', 'performance'].map((k) => `<button type="button" class="${on === k ? 'on' : ''}" data-run="graphics ${k}" aria-pressed="${on === k}"${tipAttrs(presetTip[k], 'Graphics preset')}>${GX.PRESET_NAMES[k]}${k === 'auto' ? ` <small>${GX.PRESET_NAMES[GX.autoPreset(phone)]}</small>` : ''}</button>`).join('');
   const fxOff = (id) => !!s.settings.screenFxOff?.[id];
-  const fxTip = { signal: 'Low Integrity: The screen\'s edges warm as your Integrity falls under a half, and pulse under a quarter.', hits: 'Hits: A big hit on you tears the backdrop.', crits: 'Crits: A crit tears the virus picture.', floor: 'Floor colour: Each floor paints the screen in its own palette.', lamps: 'Status lights: The casing\'s lamps show the gate, HOME, the net and your daemons.' };
+  const fxTip = { signal: 'Low Integrity: The screen\'s edges warm as your Integrity falls under half, and pulse under a quarter.', hits: 'Hits: A big hit on you tears the backdrop.', crits: 'Crits: A crit tears the virus picture.', floor: 'Floor colour: Each floor paints the screen in its own palette.', lamps: 'Status lights: The casing\'s lamps show the gate, HOME, the net and your daemons.' };
   return `<section class="card gx-card"><h2>Graphics${on === 'custom' ? ' <small>Custom</small>' : ''}</h2>
     <div class="gx-seg" role="group" aria-label="Graphics preset">${presets}</div>
     <h3 class="gx-sub">Looks that cost speed</h3>
@@ -3445,7 +3445,7 @@ const LEDGER = {
   'fast-kill': (e) => ({ k: 'fast', ico: 'clock', label: 'Fast kill', sub: `${e.cycles} cycles`, tip: 'Fast kill\nXP bonus\nBeat your own usual pace by a quarter and the kill pays a quarter more.' }),
   'hot-kill': () => ({ k: 'hot', ico: 'burn', label: 'Hot strain', tip: 'Hot strain\nXP bonus\nThe strain running hot pays half again, for four hours.' }),
   'orphan-xp': () => ({ k: 'orphan', ico: 'node', label: 'Orphan', tip: 'Orphan\nXP bonus\nWhile INIT’s table runs Full, an orphan’s kill pays more.' }),
-  'read-xp': (e) => ({ k: 'read', ico: 'eye', label: `Read ${e.reads}`, roll: !!e.clean, tip: 'Read tells\nXP bonus\nEach tell you answer adds a tenth of the kill’s XP, up to four tenths. Read every tell and the loot rolls once more.' }),
+  'read-xp': (e) => ({ k: 'read', ico: 'eye', label: `Read ${e.reads}`, roll: !!e.clean, tip: 'Read tells\nXP bonus\nEach tell you answer adds a tenth of the kill’s XP, up to four tenths. Read every tell and the loot rolls one extra time.' }),
   rested: () => ({ k: 'rested', ico: 'regen', label: 'Rested', tip: 'Rested\nXP bonus\nTime logged off banks XP that doubles your kills until it runs out.' }),
   'set-xp': (e) => { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); return { k: 'set', ico: 'xp', label: who, sub: e.every ? 'every kill' : 'after a delivery', tip: `${who}\nSet bonus\n${e.every ? 'Every kill pays more XP.' : 'The kill after a delivered contract pays more XP.'}` }; },
   'objective-xp': (e) => ({ k: 'obj', ico: 'target', label: e.name || 'Objective', roll: e.rolls > 0, tip: `${e.name || 'Objective'}\nObjective\nMet, it pays half the kill’s XP again and rolls the loot once more.` }),
@@ -3814,7 +3814,7 @@ const WINDOWS = {
   sell: { title: 'Sell', body: (s, f) => sellMarkup(s, f) },
   work: { title: 'Work', body: (s, f) => workMarkup(s, f) },
   order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One at a time, no deadline. The next comes an hour of play after you deliver.` },
-  commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch at any hub you have found.' },
+  commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch commissions at any hub you have found.' },
   receipts: { title: 'Receipts', body: (s, f) => receiptsMarkup(s, f), tip: (f) => `Kept receipts, handed in for ${FX[f].short}: +${RECEIPT.rep} rep each, and ${RECEIPT.perPart} make a part of its piece` },
   piece: { title: 'Assemble', body: (s, f) => pieceMarkup(s, f), tip: (f) => `${PARTS.need} parts from feuds won and receipts stamped for ${FX[f].short}: the piece at your level, then a re-tune to your level` },
   servers: { title: 'Their servers', body: (s, f) => serversMarkup(s, f), tip: (f) => `Take one over and stamp its receipt` },
