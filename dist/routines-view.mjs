@@ -9,7 +9,7 @@ import { said, active, hackerLevel } from './combat.mjs';
 import { entries } from './codex.mjs';
 import { researchOf } from './routine-lang.mjs';
 import { TIER } from './research.mjs';
-import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, armorFirst, live, preview, stackNow, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
+import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, live, preview, stackNow, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const cap = (t) => String(t).replace(/^./, (c) => c.toUpperCase());
@@ -67,18 +67,17 @@ export function headHtml(s, ui, P, tr) {
     <span class="pg-file"><button type="button" class="pg-fbtn" data-pg-menu aria-expanded="${!!ui.menu}" aria-haspopup="menu"${tipAttrs(bodyName(body), `What your program does against the ${bodyName(body)}. Each virus you've met has its own.`, 'Routine')}>${glyph(bodyIcon(s, body))}<b>${esc(bodyName(body))}</b><span aria-hidden="true">▾</span></button>${menu}</span>
     ${ramHead(s, body, P.used, P.budget)}
     <span class="pg-build" role="group" aria-label="Sample build"${tipAttrs('Sample build', `A ${bodyName(body)} at your level, played by your routine on the real engine.`, 'Build')}><small>build</small>${SAMPLE.seeds.map((x, k) => `<button type="button" data-pg-seed="${k}" aria-pressed="${ui.seed === k}">${k + 1}</button>`).join('')}<span class="pg-res">${res}</span></span>
-    ${test}<button type="button" class="pg-gear${ui.drawer ? ' on' : ''}" data-pg-drawer aria-expanded="${!!ui.drawer}"${tipAttrs('Settings', 'The rails, Break ◆ first and exceptions.', 'Program')}>${glyph('config')}</button></header>${ui.drawer ? drawerHtml(s, body) : ''}`;
+    ${test}<button type="button" class="pg-gear${ui.drawer ? ' on' : ''}" data-pg-drawer aria-expanded="${!!ui.drawer}"${tipAttrs('Settings', 'The rails and what\'s yours.', 'Program')}>${glyph('config')}</button></header>${ui.drawer ? drawerHtml(s, body) : ''}`;
 }
-// The drawer (r14-layout B): the rails, then this routine's Break ◆ first and its YOURS lamp.
+// The drawer (r14-layout B): the rails, then this routine's YOURS lamp.
 function drawerHtml(s, body) {
-  const P = programsOf(s), jo = P.rails.jackOut, armor = armorFirst(s, body), exc = confirmed(s, body);
+  const P = programsOf(s), jo = P.rails.jackOut, exc = confirmed(s, body);
   const lamp = (on, cmd, label, tip, kind, cls = '') => `<button type="button" class="pg-lamp${on ? ' on' : ''}${cls ? ' ' + cls : ''}" data-command="${esc(cmd)}" aria-pressed="${on}"${tipAttrs(label.replace(/<[^>]+>/g, ''), tip, kind)}><i></i>${label}</button>`;
   return `<div class="pg-drawer" role="group" aria-label="Settings">
     <span class="pg-dk">Auto jack-out</span><span class="pg-seg" role="group" aria-label="Auto jack-out"${tipAttrs('Auto jack-out', 'On a run, crossing this Integrity line jacks you out with your pack.', 'Rail')}>${ROUTINES.jackOut.map((v) => `<button type="button" data-command="program jackout ${v || 'off'}" aria-pressed="${jo === v}">${v ? v + '%' : 'Off'}</button>`).join('')}</span>
     ${lamp(P.rails.danger, `program danger ${P.rails.danger ? 'off' : 'on'}`, 'Stop before danger', 'A walk stops before an elite, a boss, the Resident or a vault guard, and waits for you.', 'Rail')}
     ${lamp(P.rails.cues, `program cues ${P.rails.cues ? 'off' : 'on'}`, 'Cues', `While your program plays, a sound when ${Object.values(CUES).map((c) => c.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`, 'Rail')}
     <span class="pg-dsep" aria-hidden="true"></span>
-    ${lamp(armor, `program ${body} armor ${armor ? 'off' : 'on'}`, 'Break <span class="pg-dia">◆</span> first', 'Before a hit that armor would take, your program breaks the armor first.', 'This routine')}
     ${lamp(exc, `program ${body} confirm${exc ? ' off' : ''}`, EXCEPTION.label, exc ? 'On: a part this routine has no line for is yours to play. Unanswered for 2 cycles, my moves play it.' : 'Off: my moves play every part this routine has no line for.', 'This routine', 'exc')}
     ${benchable(body) ? `<span class="pg-dsep" aria-hidden="true"></span><button type="button" class="pg-lamp" data-command="program ${esc(body)} bench"${active(s) || benching.body ? ` disabled${tipAttrs('Benchmark', BENCH_BUSY, 'Program')}` : tipAttrs('Benchmark', `Plays this routine, and my moves alone, against ${ROUTINES.bench} builds of the ${bodyName(body)} at your level, on a copy of your save.`, 'Program')}>${glyph('clock')}Bench</button>${benchLedger(s, body)}` : ''}</div>`;
 }
@@ -229,7 +228,7 @@ function whyText(s, m) {
   const st = stackNow(s), rows = st ? st.rows.filter((r) => r.n < (m.line || Infinity) && r.why !== 'below') : [];
   const head = m.line ? `Line ${m.line} fires: “${st?.rows.find((r) => r.n === m.line)?.text.trim() || ''}”.` : 'No line fits: my moves play it.';
   const skip = rows.map((r) => `${r.n} ${typeof SHORT[r.why] === 'function' ? SHORT[r.why](r) : SHORT[r.why] || 'not reached'}`);
-  return `${head}${m.armor === 'break' ? ' It breaks ◆ first.' : ''}${skip.length ? ` Skipped: ${skip.join(', ')}.` : ''}`;
+  return `${head}${skip.length ? ` Skipped: ${skip.join(', ')}.` : ''}`;
 }
 // The phone's HUD line (its You row is gone): ⟳ and the move's icon beside your bar. An <i>, never a span: the HUD's
 // update writes its number into the bar's first span.

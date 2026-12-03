@@ -297,7 +297,7 @@ const covers = (s, L) => (L.kind === 'else' || L.always) && (L.act.kind !== 'ski
 // Each line with its state: error, lock (and what opens it), dead (under a line that always plays), ram (past the
 // budget: never runs) or ok. used: the RAM the lines that run take.
 export function compile(s, body, lines) {
-  const V = vocab(s, body), budget = R.ramFor(s, body) - R.armorRam(s, body);
+  const V = vocab(s, body), budget = R.ramFor(s, body);
   let used = 0, deadBy = 0;
   const out = (lines || []).map((text, k) => {
     const L = parseLine(s, V, text);
