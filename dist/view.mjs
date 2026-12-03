@@ -1344,7 +1344,7 @@ export function fleeKey(s) {
   if (e.leaving) return `<button type="button" class="ability flee stay" data-command="stay" title="${esc('Stay: call off the jack out and fight on.')}" data-tt-kind="Command">${keyFace('cancel', 'Stay')}</button>`;
   const n = CONFIG.jackOut.cycles;
   const held = heldWarm(s); // the Warm cache's held XP: a jack out pays it (floorplan.mjs jackOut), a disconnect loses it
-  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: you leave the fight in ${n} cycles. Until then the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost.\n▸ You keep your pack and the Warm cache: its held XP and its Scavenge on the credits you bank.`)}" data-tt-kind="Command">${held ? `<template class="tt-more"><span class="rw" title="Warm cache XP held">${glyph('xp')}<b>${held}</b></span></template>` : ''}${keyFace('cancel', 'Jack out')}</button>`;
+  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: Leaves the fight in ${n} cycles. Until then, the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost. You keep your pack and the Warm cache, with its held XP and its Scavenge on banked credits.`)}" data-tt-kind="Command">${held ? `<template class="tt-more"><span class="rw" title="Warm cache XP held">${glyph('xp')}<b>${held}</b></span></template>` : ''}${keyFace('cancel', 'Jack out')}</button>`;
 }
 // The jack out's count on your row: a teal chip on the cycle you leave.
 function leaveChip(s, c) {
