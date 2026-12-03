@@ -204,7 +204,7 @@ function cond(s, V, line, a, b, tgt) {
 
 // A line: { n, text, kind: blank|bad|line|else, act, tgt, always, test, atoms, joins, spans, errs }.
 export function parseLine(s, V, raw) {
-  const line = String(raw ?? '').replace(/[’‘]/g, "'"), lo = low(line), spans = [], errs = [], L = { text: line, spans, errs, atoms: [], joins: [] };
+  const line = String(raw ?? '').replace(/[’‘]/g, "'"), lo = low(line), spans = [], errs = [], L = { text: line, spans, errs, atoms: [], joins: [], slots: [] };
   let i = skipWs(line, 0);
   if (i >= line.length) return { ...L, kind: 'blank' };
   if (line[i] === '#') { spans.push({ a: i, b: line.length, cls: 'k-cmt' }); return { ...L, kind: 'blank', comment: true }; }
@@ -218,14 +218,15 @@ export function parseLine(s, V, raw) {
     return { ...L, kind: 'bad', otherwise };
   }
   spans.push({ a: i, b: i + act.say.length, cls: act.kind === 'skill' ? 'k-skill' : 'k-cmd' });
+  L.slots.push({ kind: 'act', a: i, b: i + act.say.length, first: !otherwise });
   if (!act.on) errs.push({ a: i, b: i + act.say.length, msg: act.kind === 'hold' ? `Wait opens at level ${R.ROUTINES.holdFrom}` : `${act.say} on your bar`, lock: true });
   i = skipWs(line, i + act.say.length);
   let tgt = null;
   if (act.takes) {
     if (startsAt(lo, i, 'on')) { spans.push({ a: i, b: i + 2, cls: 'k-kw' }); i = skipWs(line, i + 2); }
     const t = longest(lo, i, TARGETS);
-    if (t) { tgt = { kind: t.kind, say: t.say }; spans.push({ a: i, b: i + t.say.length, cls: 'k-tgt' }); i = skipWs(line, i + t.say.length); }
-    else { const pa = partAt(V, lo, i); if (pa) { tgt = { kind: 'part', p: pa.p, ref: pa.p.ref, say: `the ${pa.p.name}` }; spans.push({ a: pa.a, b: pa.b, cls: 'k-part' }); i = skipWs(line, pa.b); } }
+    if (t) { tgt = { kind: t.kind, say: t.say }; spans.push({ a: i, b: i + t.say.length, cls: 'k-tgt' }); L.slots.push({ kind: 'tgt', a: i, b: i + t.say.length }); i = skipWs(line, i + t.say.length); }
+    else { const pa = partAt(V, lo, i); if (pa) { tgt = { kind: 'part', p: pa.p, ref: pa.p.ref, say: `the ${pa.p.name}` }; spans.push({ a: pa.a, b: pa.b, cls: 'k-part' }); L.slots.push({ kind: 'tgt', a: pa.a, b: pa.b }); i = skipWs(line, pa.b); } }
     const wi = lo.slice(i).search(/\b(when|every cycle)\b/);
     if (!tgt && (act.kind !== 'rotation' || (wi !== 0 && i < line.length))) {
       const end = wi < 0 ? line.length : i + wi, said = line.slice(i, end).trim();
@@ -250,6 +251,7 @@ export function parseLine(s, V, raw) {
   pieces.push([start, line.replace(/\s+$/, '').length]);
   const atoms = pieces.map(([a, b]) => {
     if (b <= a) { errs.push({ a: Math.max(0, a - 1), b: a + 1, msg: 'A condition is missing here.' }); return null; }
+    L.slots.push({ kind: 'cond', a, b, tgt });
     const c = cond(s, V, line, a, b, tgt);
     spans.push(...c.spans);
     if (c.err) errs.push(c.err);
@@ -440,4 +442,17 @@ export function findItems(s, body, q, here = new Set()) {
   const V = vocab(s, body), per = {};
   const all = [...condItems(s, V, { kind: 'soonest' }, { here, all: true }), ...actionItems(s, V, false), ...targetItems(V, here)];
   return rank(all, q).filter((it) => { const k = it.doc[1]; per[k] = (per[k] || 0) + 1; return per[k] <= 2; }).slice(0, 40); // two a subject at most, so a word's meanings all show
+}
+
+// Click a word to change it: the slot at pos in a line (its action, its target, one of its conditions) and what can
+// take its place, the words there now first. { from, to, frag: '', items, slot } or null.
+export function slotAt(s, body, line, pos, here = new Set()) {
+  const V = vocab(s, body), L = parseLine(s, V, line), x = L.slots.find((y) => pos >= y.a && pos <= y.b);
+  if (!x) return null;
+  const now = line.slice(x.a, x.b).trim().toLowerCase();
+  const items = x.kind === 'act' ? actionItems(s, V, false) : x.kind === 'tgt' ? targetItems(V, here).map((it) => ({ ...it, far: false })) : condItems(s, V, x.tgt, { here });
+  const list = rank(items, '').concat(items.filter((it) => it.far && !rank(items, '').includes(it))).map((it) => ({ ...it, then: 'end', score: it.score ?? 3 }));
+  const at = list.findIndex((it) => it.ins.toLowerCase() === now);
+  if (at > 0) list.unshift(...list.splice(at, 1));
+  return list.length ? { from: x.a, to: x.b, frag: '', items: list.slice(0, 40), slot: x.kind, now: at >= 0 } : null;
 }

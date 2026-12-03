@@ -1674,10 +1674,11 @@ its own from 10; Loadout → **Program** edits it.
   *Otherwise* with an action that never waits) is dead.
 - **The Program page** (Loadout → Program): the routine's file is the editor. Its head: ON, the file (each virus met,
   its lines and RAM), the RAM cells (their sources in the tooltip), builds 1 2 3 with the sample fight's result, Test, and
-  a drawer (the rails, Break ◆ first, the EXCEPTION lamp). Tab suggests the next words; Ctrl K finds any phrase by a
-  word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone against build 1, 2 or 3 of
-  the virus at your level, 30 cycles at most, on a copy of your save, on the real engine). The console under it holds
-  the fight's log; `test 2` and `bench` there. Presets open from the file's menu, or on an empty routine.
+  a drawer (the rails, Break ◆ first, the EXCEPTION lamp, Bench and its ledger). Tab suggests the next words, the best
+  one dim after the caret; clicking a word (an action, a target, a condition) offers what can take its place; Ctrl K
+  finds any phrase by a word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone
+  against build 1, 2 or 3 of the virus at your level, 30 cycles at most, on a copy of your save, on the real engine).
+  Presets open from the file's menu, or on an empty routine.
 - **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
@@ -1686,11 +1687,11 @@ its own from 10; Loadout → **Program** edits it.
 - **Test** (`program <virus> test [1–3]`; not in a fight): a practice fight against a mob of the virus at your level,
   the build picked, on the real fight screen, your routine playing every cycle (type to take one yourself). It runs on
   a copy of your save: nothing it gives or takes is kept (XP, drops, research, Integrity, kills, achievements), and a
-  loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, where the console
-  holds its log.
+  loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, whose lines then
+  say what they did in it.
 - **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
   virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
-  then lapses), and my moves alone the same way: the console's ledger, This against Rotation by wins, cycles and
+  then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
   Integrity lost, the better cell teal. It runs in slices with a bar, and dims once you change the routine.
 - **Break ◆ first** (on by default, `program <virus> armor off`): before a hit armor would take, the program fires your
   best ready armor-breaker at that part instead, or aims at a part with no ◆ if the target allows.

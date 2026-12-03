@@ -209,3 +209,15 @@ test('report: the old default line against the bare rotation, on the sample figh
   }
   console.log(rows.join('\n'));
 });
+
+test('click a word to change it: the slot under the caret and what can take its place, the words there now first', () => {
+  const s = who({ level: 15 });
+  const line = 'Crack the Cipher Block when it attacks within 2 cycles and it has armor';
+  const at = (k) => L.slotAt(s, 'ransomware', line, k);
+  assert.deepEqual([at(2).slot, at(2).from, at(2).to, at(2).items[0].label], ['act', 0, 5, 'Crack']);
+  assert.deepEqual([at(10).slot, at(10).items[0].label], ['tgt', 'the Cipher Block']);
+  const c = at(40);
+  assert.deepEqual([c.slot, line.slice(c.from, c.to), c.items[0].label], ['cond', 'it attacks within 2 cycles', 'it attacks within 2 cycles']);
+  assert.ok(c.items.every((x) => x.then === 'end'), 'a swap ends where the word did');
+  assert.equal(L.slotAt(s, 'ransomware', line, 25), null, 'when: no slot');
+});

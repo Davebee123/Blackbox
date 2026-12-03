@@ -27,12 +27,13 @@ function lockedMarkup(s) {
 
 // ---------- the words, coloured ----------
 // Skills and gear amber, I and it teal, parts in the part colour, when/and/or as keywords; an error underlined, a lock dotted.
-export function lineHtml(L) {
+export function lineHtml(L, mark = null) {
   const x = L.text || '', n = x.length;
   if (!n) return '';
   const cls = new Array(n).fill(''), er = new Array(n).fill('');
   for (const sp of L.spans || []) for (let i = Math.max(0, sp.a); i < Math.min(n, sp.b); i++) if (!cls[i] || sp.cls === 'k-num') cls[i] = sp.cls;
   for (const e of L.errs || []) for (let i = Math.max(0, e.a); i < Math.min(n, e.b); i++) er[i] = e.lock ? 'k-lock' : 'k-err';
+  if (mark) for (let i = Math.max(0, mark.a); i < Math.min(n, mark.b); i++) er[i] = `${er[i]} k-slot`.trim(); // the word being changed
   let out = '', i = 0;
   while (i < n) { let j = i + 1; while (j < n && cls[j] === cls[i] && er[j] === er[i]) j++; const c = [cls[i], er[i]].filter(Boolean).join(' '), seg = esc(x.slice(i, j)); out += c ? `<span class="${c}">${seg}</span>` : seg; i = j; }
   return out;
@@ -76,7 +77,8 @@ function drawerHtml(s, body) {
     ${lamp(P.rails.cues, `program cues ${P.rails.cues ? 'off' : 'on'}`, 'Cues', `While your program plays, a sound when ${Object.values(CUES).map((c) => c.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`, 'Rail')}
     <span class="pg-dsep" aria-hidden="true"></span>
     ${lamp(armor, `program ${body} armor ${armor ? 'off' : 'on'}`, 'Break <span class="pg-dia">◆</span> first', 'Before a hit that armor would take, your program breaks the armor first.', 'This routine')}
-    ${lamp(exc, `program ${body} confirm${exc ? ' off' : ''}`, EXCEPTION.label, exc ? 'On: a part this routine has no line for is yours to play. Unanswered for 2 cycles, my moves play it.' : 'Off: my moves play every part this routine has no line for.', 'This routine', 'exc')}</div>`;
+    ${lamp(exc, `program ${body} confirm${exc ? ' off' : ''}`, EXCEPTION.label, exc ? 'On: a part this routine has no line for is yours to play. Unanswered for 2 cycles, my moves play it.' : 'Off: my moves play every part this routine has no line for.', 'This routine', 'exc')}
+    ${benchable(body) ? `<span class="pg-dsep" aria-hidden="true"></span><button type="button" class="pg-lamp" data-command="program ${esc(body)} bench"${active(s) || benching.body ? ` disabled${tipAttrs('Benchmark', BENCH_BUSY, 'Program')}` : tipAttrs('Benchmark', `Plays this routine, and my moves alone, against ${ROUTINES.bench} builds of the ${bodyName(body)} at your level, on a copy of your save.`, 'Program')}>${glyph('clock')}Bench</button>${benchLedger(s, body)}` : ''}</div>`;
 }
 
 // ---------- the editor ----------
@@ -90,7 +92,7 @@ export function linesHtml(P, tr, ui) {
     const v = quiet ? null : verdictOf(L, tr), cur = L.n === ui.cur ? ' cur' : '', hit = ui.logSel != null && tr?.cyc[ui.logSel]?.line === L.n ? ' hit' : '';
     const g = `<span class="pg-g" aria-hidden="true"><span class="pg-n">${L.n}</span><span class="pg-mk ${v?.cls || ''}">${v?.mark === 'lock' ? glyph('lock') : v?.mark || ''}</span></span>`;
     const side = v && v.short ? `<span class="pg-v ${v.cls}" title="${esc(v.text)}">${L.ram && L.state !== 'error' ? ramCells(L.ram, L.state === 'ram' ? 'over' : '') : '<span class="pg-rc"></span>'}<span class="pg-vt">${esc(v.short)}${v.extra ? `<span class="pg-vx"> · ${esc(v.extra)}</span>` : ''}</span></span>` : '';
-    return `<div class="pg-l${cur}${hit}${L.state && L.state !== 'ok' ? ' ' + L.state : ''}" data-n="${L.n}">${g}<span class="pg-c">${lineHtml(L) || '​'}</span>${side}</div>`;
+    return `<div class="pg-l${cur}${hit}${L.state && L.state !== 'ok' ? ' ' + L.state : ''}" data-n="${L.n}">${g}<span class="pg-c">${lineHtml(L, ui.slot?.n === L.n ? ui.slot : null) || '​'}</span>${side}</div>`;
   }).join('') || '<div class="pg-l cur" data-n="1"><span class="pg-g" aria-hidden="true"><span class="pg-n">1</span><span class="pg-mk"></span></span><span class="pg-c">​</span></div>';
 }
 export function statusHtml(P, tr, ui) {
@@ -98,22 +100,7 @@ export function statusHtml(P, tr, ui) {
   return `<span class="pg-pos">Line ${ui.cur}</span><span class="pg-msg ${v?.cls || ''}">${v?.text ? esc(v.text) : !L || L.kind === 'blank' ? '<span class="k-cmt">Tab: what can go here</span>' : ''}</span><button type="button" class="pg-findb" data-pg-find${tipAttrs('Find', 'Searches every phrase by a word: health, armor, timer.', 'Keyword finder', 'Ctrl K')}>${glyph('eye')}Find <kbd>Ctrl K</kbd></button>`;
 }
 
-// ---------- the console: the sample fight's log ----------
-const partNm = (tr, id) => tr.parts.find((p) => p.id === id)?.name || id;
-function moveHtml(s, tr, t) {
-  if (!t) return '<span class="k-cmt">—</span>';
-  if (t === 'hold') return '<span class="k-cmd">Wait</span>';
-  const [id, at] = t.split(' ');
-  return `<span class="k-skill">${esc(skillName(s, id))}</span>${at ? ` <span class="k-op">→</span> <span class="k-part">${esc(partNm(tr, at))}</span>` : ''}`;
-}
-function logRows(s, tr, ui) {
-  return tr.cyc.map((c, k) => {
-    const dealt = tr.parts.filter((p) => (c.hp0[p.id] ?? 0) > (c.hp1[p.id] ?? 0) || (c.ar0[p.id] ?? 0) > (c.ar1[p.id] ?? 0)).map((p) => `${esc(p.name)} ${c.ar0[p.id] > c.ar1[p.id] ? `◆${c.ar0[p.id]}→${c.ar1[p.id]} ` : ''}${c.hp0[p.id] > c.hp1[p.id] ? `${c.hp0[p.id]}→${c.hp1[p.id]}` : ''}${c.hp1[p.id] <= 0 && c.hp0[p.id] > 0 ? ' <b class="pg-brk">broken</b>' : ''}`).join(' · ');
-    const took = c.you0 - c.you1;
-    const ln = c.line === -1 ? '<span class="pg-lnk you">you</span>' : c.line ? `<span class="pg-lnk">${c.line}</span>` : `<span class="pg-lnk rot"${tipAttrs('My moves', 'No line played: your rotation, your kit played well.', 'Fallback')}>⟳</span>`;
-    return `<li class="pg-lg${ui.logSel === k ? ' sel' : ''}${c.line && c.line === ui.cur ? ' mine' : ''}" data-pg-log="${k}" data-ln="${c.line || 0}"><span class="pg-cy">${c.n}</span>${ln}<span class="pg-mv">${moveHtml(s, tr, c.text)}</span><span class="pg-fx">${dealt || '<span class="k-cmt">—</span>'}${took > 0 ? ` <span class="pg-took">you −${took}</span>` : ''}</span></li>`;
-  }).join('');
-}
+// ---------- the sample fight in one line (the end card) ----------
 export function resultLine(tr, { test = false } = {}) {
   if (!tr) return '<p class="pg-out">No sample fight for this virus.</p>';
   const r = tr.result ? (tr.result.win ? `<b class="won">won</b> in ${tr.result.cycles} cycles` : '<b class="lost">lost</b>') : `${tr.cyc.length}+ cycles`;
@@ -130,20 +117,13 @@ function benchLedger(s, body) {
   };
   return `<table class="pg-ledger${b.stale ? ' stale' : ''}"${b.stale ? ' title="Measured before your last change. Run bench again."' : ''}><thead><tr><th></th><th>won</th><th>cycles</th><th>Integrity</th></tr></thead><tbody>${row('This', b, rot)}${rot ? row('Rotation', rot, b) : ''}</tbody></table>`;
 }
-export function consoleHtml(s, tr, ui) {
-  const body = ui.body, cmd = ui.ran === 'bench' ? `bench ${body}` : `test ${body} · build ${ui.seed + 1}`;
-  const log = tr ? `<ol class="pg-log"><li class="pg-lg pg-lh" aria-hidden="true"><span class="pg-cy">cycle</span><span class="pg-lnk">line</span><span class="pg-mv">move</span><span class="pg-fx">what it did</span></li>${logRows(s, tr, ui)}</ol>` : '';
-  return `<section class="pg-con" aria-label="Run" data-keep="pg-con"><p class="pg-cmdl"><span class="pg-ps">&gt;</span> ${esc(cmd)}</p>${ui.ran === 'bench' ? benchLedger(s, body) : ''}${resultLine(tr, { test: ui.fromTest })}${log}
-    <label class="pg-prompt"><span class="pg-ps">&gt;</span><input data-pg-cmd placeholder="test 2 · bench" aria-label="Console" autocomplete="off" spellcheck="false" autocapitalize="off"></label></section>`;
-}
-
 // ---------- the suggestions ----------
 export function popHtml(c, ui, { find = null } = {}) {
   const items = c.items, ix = Math.min(ui.popIx || 0, items.length - 1), sel = items[ix];
   const ico = (it) => (it.lock ? glyph('lock') : it.glyphOf && ABILITIES[it.glyphOf]?.icon ? `<span class="sk-ico" style="--icon:url('ui/icons/${esc(ABILITIES[it.glyphOf].icon)}.svg')" aria-hidden="true"></span>` : glyph(it.icon || 'part'));
   const row = (it, k) => `<li class="pg-it${k === ix ? ' on' : ''}${it.lock ? ' locked' : ''}" data-pg-pi="${k}" role="option" aria-selected="${k === ix}"><span class="pg-ico">${ico(it)}</span><span class="pg-lb ${it.cls}">${esc(it.label)}</span><span class="pg-kd">${it.why && it.score < 2 ? `≈ ${esc(it.why)}` : esc(it.kind || '')}</span>${it.ram ? ramCells(it.ram) : '<span class="pg-rc"></span>'}</li>`;
   const doc = sel ? `<div class="pg-doc"><b class="${sel.cls}">${esc(sel.doc[0])}</b><small>${esc(sel.doc[1])}</small>${sel.doc[2] ? `<p>${esc(sel.doc[2])}</p>` : ''}${sel.lock ? `<p class="pg-lockp">${glyph('lock')}${esc(sel.lock)}</p>` : sel.doc[3] ? `<p class="pg-ans">${esc(sel.doc[3])}</p>` : ''}</div>` : '';
-  return `${find != null ? `<label class="pg-find">${glyph('eye')}<input data-pg-findq value="${esc(find)}" placeholder="find a word: health, armor, timer" aria-label="Find a word" autocomplete="off" spellcheck="false"><button type="button" class="pg-x" data-pg-close aria-label="Close">×</button></label>` : ''}<div class="pg-popb"><ul class="pg-list" role="listbox" aria-label="Suggestions">${items.map(row).join('')}</ul>${doc}</div><p class="pg-keys"><kbd>Tab</kbd> takes it · <kbd>↑</kbd><kbd>↓</kbd> picks · <kbd>Esc</kbd> closes${find == null ? ' · <kbd>Ctrl</kbd><kbd>K</kbd> finds any word' : ''}</p>`;
+  return `${find != null ? `<label class="pg-find">${glyph('eye')}<input data-pg-findq value="${esc(find)}" placeholder="find a word: health, armor, timer" aria-label="Find a word" autocomplete="off" spellcheck="false"><button type="button" class="pg-x" data-pg-close aria-label="Close">×</button></label>` : ''}<div class="pg-popb"><ul class="pg-list" role="listbox" aria-label="Suggestions">${items.map(row).join('')}</ul>${doc}</div><p class="pg-keys"><kbd>Tab</kbd> ${c.slot ? 'swaps it in' : 'takes it'} · <kbd>↑</kbd><kbd>↓</kbd> picks · <kbd>Esc</kbd> closes${find == null ? ' · <kbd>Ctrl</kbd><kbd>K</kbd> finds any word' : ''}</p>`;
 }
 
 // ---------- presets (r13-page-presets B · Cards) ----------
@@ -158,7 +138,7 @@ export function presetsHtml(s, body) {
 // The whole page as markup (a first paint, and the tests'); routines-ui.mjs mounts it once and repaints its pieces.
 export function programPage(s, ui) {
   const P = scriptOf(s, ui.body, ui.lines), tr = ui.tr ?? null;
-  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-status">${statusHtml(P, tr, ui)}</div><div class="pg-conw">${consoleHtml(s, tr, ui)}</div></div>`;
+  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-ghost" aria-hidden="true" hidden></div><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-status">${statusHtml(P, tr, ui)}</div></div>`;
 }
 // The Loadout's Program tab: a host the page lives in (routines-ui.mjs mounts it), so a redraw never takes the editor
 // out from under your typing. Below level 5, the lock.

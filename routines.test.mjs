@@ -524,7 +524,7 @@ test('the Program page: a host on the Loadout, the routine\'s file as an editor 
   assert.match(loadoutMarkup(s, null, 'program'), /<div class="pg-host" data-pg-host="ransomware"><\/div>/, 'the page lives in a host the redraws leave alone');
   assert.match(loadoutMarkup(s, null, 'program'), /data-ltab="program"/);
   const html = page(s, 'ransomware', { menu: true, drawer: true });
-  for (const k of ['PROGRAM', 'pg-on on', 'data-command="program off"', '<b>Ransomware</b><span aria-hidden="true">▾</span>', 'pg-ram', 'data-pg-seed="2"', 'data-pg-test', 'data-pg-drawer', 'program jackout 30', 'program danger off', 'program ransomware armor off', 'program ransomware confirm off', 'class="pg-ta"', 'pg-status', 'data-pg-find', 'pg-con', 'data-pg-cmd']) assert.ok(html.includes(k), k);
+  for (const k of ['PROGRAM', 'pg-on on', 'data-command="program off"', '<b>Ransomware</b><span aria-hidden="true">▾</span>', 'pg-ram', 'data-pg-seed="2"', 'data-pg-test', 'data-pg-drawer', 'program jackout 30', 'program danger off', 'program ransomware armor off', 'program ransomware confirm off', 'class="pg-ta"', 'pg-status', 'data-pg-find', 'pg-ghost', 'program ransomware bench']) assert.ok(html.includes(k), k);
   assert.match(html, /data-pg-file="ransomware" aria-current="true">[\s\S]*?Ransomware<i class="pg-excm"[\s\S]*?1 line<\/small>/, 'the menu: each virus met, its lines, its exceptions mark');
   assert.match(html, /data-pg-file="ghostroot" aria-current="false">[\s\S]*?0 lines/);
   assert.doesNotMatch(html, /data-pg-file="trojan"/, 'not met: not listed');
@@ -534,9 +534,8 @@ test('the Program page: a host on the Loadout, the routine\'s file as an editor 
   // The sample fight: what each line did, and the log.
   const tr = R.sampleFight(s, 'ransomware', 0);
   const run = page(s, 'ransomware', { tr });
-  assert.match(run, /&gt;<\/span> test ransomware · build 1/);
-  assert.match(run, /pg-out">[A-Z]+ CRYPTJACK-0003 · (<b class="won">won<\/b> in \d+ cycles|<b class="lost">lost<\/b>) · Integrity 100% → \d+% · your lines played \d+ of \d+ cycles/);
-  assert.match(run, /class="pg-lg pg-lh"[\s\S]*cycle[\s\S]*line[\s\S]*move[\s\S]*what it did/);
+  assert.match(run, /pg-res"><b class="won">won in \d+<\/b>|pg-res"><b class="lost">lost/, 'the build\'s result in the head');
+  assert.doesNotMatch(run, /pg-con|pg-log/, 'no log under the editor: the room goes to the lines');
   command(s, 'program worm');
   assert.equal(R.focusBody(s), 'worm', 'picking a virus opens its routine');
   const tip = TIPS.find((t) => t.id === 'program-editor');
@@ -902,10 +901,10 @@ test('the benchmark runs your routine alone against the virus\'s builds at your 
   assert.ok(ev.some((e) => e.type === 'bench'));
   assert.equal(R.benchOf(s, 'worm').n, R.ROUTINES.bench);
   assert.equal(R.benchOf(s, 'worm').stale, false);
-  assert.match(page(s, 'worm', { ran: 'bench' }), /&gt;<\/span> bench worm<\/p><table class="pg-ledger"><thead>[\s\S]*<th>This<\/th><td[^>]*>\d+\/50<\/td>/, 'bench in the console prints the ledger');
+  assert.match(page(s, 'worm', { drawer: true }), /Bench<\/button><table class="pg-ledger"><thead>[\s\S]*<th>This<\/th><td[^>]*>\d+\/50<\/td>/, 'the drawer\'s Bench and its ledger');
   addH(s, 'worm', 'always', 'spike', 'soonest');
   assert.equal(R.benchOf(s, 'worm').stale, true);
-  assert.match(page(s, 'worm', { ran: 'bench' }), /pg-ledger stale/);
+  assert.match(page(s, 'worm', { drawer: true }), /pg-ledger stale/);
 });
 
 test('cues: while your program plays, a tell landing, Integrity crossing under 30% and a rare drop each sound once; typing silences them', () => {

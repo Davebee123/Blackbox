@@ -10,9 +10,9 @@
 //   openProgram()      app.js: the Loadout page on its Program tab
 //   test(body, k)      app.js: a practice fight against build k (Test)
 //   bench(body)        app.js: the benchmark, in slices
-import { programPage, headHtml, linesHtml, statusHtml, consoleHtml, popHtml, presetsHtml } from './routines-view.mjs';
+import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml } from './routines-view.mjs';
 import { scriptOf, sampleFight, routineOf, writeLines, SAMPLE, presetsFor } from './routines.mjs';
-import { complete, findItems } from './routine-lang.mjs';
+import { complete, findItems, slotAt } from './routine-lang.mjs';
 import { active } from './combat.mjs';
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
@@ -32,7 +32,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     const s = state();
     ui.body = body;
     ui.lines = [...routineOf(s, body).lines];
-    ui.cur = 1; ui.logSel = null; ui.menu = false; ui.typing = false; ui.fromTest = false; ui.ran = 'test';
+    ui.cur = 1; ui.logSel = null; ui.menu = false; ui.typing = false; ui.fromTest = false; ui.slot = null;
     ui.presets = !ui.lines.some((x) => x.trim()) && presetsFor(s, body).length > 0;
     ui.tr = null;
   }
@@ -51,7 +51,6 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     if (rerun) { ui.tr = trace(); ui.fromTest = ui.fromTest && ui.trKey === trKey(); }
     $('.pg-pre').innerHTML = linesHtml(P, ui.tr, ui);
     $('.pg-status').innerHTML = statusHtml(P, ui.tr, ui);
-    if (rerun) { const con = $('.pg-conw'), q = con.querySelector('[data-pg-cmd]'), had = document.activeElement === q; con.innerHTML = consoleHtml(s, ui.tr, ui); if (had) con.querySelector('[data-pg-cmd]')?.focus(); }
     if (head) paintHead();
   }
   const trKey = () => `${ui.body}|${ui.seed}|${ui.lines.join('\n')}`;
@@ -96,33 +95,51 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     mir.style.width = `${line.offsetWidth}px`;
     mir.innerHTML = `${esc(v.slice(ls, pos))}<span>​</span>`;
     const m = mir.querySelector('span');
-    return { x: line.offsetLeft + m.offsetLeft, y: row.offsetTop + m.offsetTop + m.offsetHeight };
+    return { x: row.offsetLeft + m.offsetLeft, y: row.offsetTop + m.offsetTop + m.offsetHeight, h: m.offsetHeight };
   }
-  function openPop(find = null) {
+  // The suggestions at the caret. find: Find's query (Ctrl K). slot: the word clicked, to change in place.
+  function openPop(find = null, slot = false) {
     const el = ta(), pop = $('.pg-pop'), s = state();
     const v = el.value, pos = el.selectionStart, ls = v.lastIndexOf('\n', pos - 1) + 1, le = v.indexOf('\n', pos), line = v.slice(ls, le < 0 ? v.length : le);
-    const c = find != null ? { from: pos - ls, to: pos - ls, frag: '', items: findItems(s, ui.body, find, here()) } : complete(s, ui.body, line, pos - ls, here());
+    const c = find != null ? { from: pos - ls, to: pos - ls, frag: '', items: findItems(s, ui.body, find, here()) } : slot ? slotAt(s, ui.body, line, pos - ls, here()) : complete(s, ui.body, line, pos - ls, here());
     if ((!c || !c.items.length) && find == null) return closePop();
     ui.pop = { ...(c || { from: pos - ls, to: pos - ls, items: [] }), ls, find, at: pos };
     if (ui.popIx >= ui.pop.items.length) ui.popIx = 0;
+    const n = v.slice(0, pos).split('\n').length, mark = c?.slot ? { n, a: c.from, b: c.to } : null;
+    if (JSON.stringify(mark) !== JSON.stringify(ui.slot || null)) { ui.slot = mark; $('.pg-pre').innerHTML = linesHtml(prog(), ui.tr, ui); }
     pop.innerHTML = popHtml(ui.pop, ui, { find });
+    pop.classList.toggle('slot', !!c?.slot);
     pop.hidden = false;
+    const xy = caretXY(el);
     if (phone()) { // a sheet along the foot: the line you're on scrolls up over it
       pop.style.cssText = '';
-      const n = v.slice(0, pos).split('\n').length, row = $(`.pg-pre .pg-l[data-n="${n}"]`), r = row?.getBoundingClientRect(), top = pop.getBoundingClientRect().top;
-      const sc = row && document.scrollingElement && row.closest('[data-keep], .lo-main, #page-view');
+      const row = $(`.pg-pre .pg-l[data-n="${n}"]`), r = row?.getBoundingClientRect(), top = pop.getBoundingClientRect().top;
+      const sc = row && row.closest('[data-keep], .lo-main, #page-view');
       if (r && r.bottom > top - 8) (sc && sc.scrollHeight > sc.clientHeight ? sc : document.scrollingElement).scrollBy(0, r.bottom - top + 12);
     } else {
-      const xy = caretXY(el), W = pop.parentElement.offsetWidth, pw = Math.min(640, W);
+      const W = pop.parentElement.offsetWidth, pw = Math.min(640, W);
       pop.style.width = `${pw}px`;
       pop.style.left = `${Math.max(0, Math.min(xy.x - 28, W - pw))}px`;
       pop.style.top = `${xy.y + 4}px`;
     }
     keepInView(pop);
+    ghost(xy, line, pos - ls);
     if (find != null) { const f = pop.querySelector('[data-pg-findq]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
   }
+  // The ghost: the rest of the picked suggestion, dim after the caret (Tab takes it). Only at a line's end, and laid
+  // over the text, so the lines under it never move.
+  function ghost(xy, line, col) {
+    const g = $('.pg-ghost'), it = ui.pop?.items[ui.popIx], frag = (ui.pop?.frag || '').toLowerCase();
+    const rest = it && ui.pop.find == null && !ui.pop.slot && !line.slice(col).trim() && it.ins.toLowerCase().startsWith(frag) ? it.ins.slice(frag.length) : '';
+    if (!rest || !xy) { g.hidden = true; return; }
+    g.textContent = rest;
+    g.style.left = `${xy.x}px`;
+    const lh = parseFloat(getComputedStyle(g).lineHeight) || xy.h;
+    g.style.top = `${xy.y - xy.h - (lh - xy.h) / 2}px`; // the line box's top: the caret's own box sits centred in it
+    g.hidden = false;
+  }
   function keepInView(pop) { const l = pop.querySelector('.pg-list'), r = pop.querySelector('.pg-it.on'); if (!l || !r) return; if (r.offsetTop < l.scrollTop) l.scrollTop = r.offsetTop - 4; else if (r.offsetTop + r.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = r.offsetTop + r.offsetHeight - l.clientHeight + 4; }
-  function closePop() { ui.pop = null; ui.popIx = 0; const p = $('.pg-pop'); if (p) { p.hidden = true; p.innerHTML = ''; } }
+  function closePop() { ui.pop = null; ui.popIx = 0; const p = $('.pg-pop'); if (p) { p.hidden = true; p.innerHTML = ''; } const g = $('.pg-ghost'); if (g) g.hidden = true; if (ui.slot) { ui.slot = null; const pre = $('.pg-pre'); if (pre) pre.innerHTML = linesHtml(prog(), ui.tr, ui); } }
   // Takes the picked suggestion: the word at the caret replaced, then what follows it. A number arrives selected.
   function accept(k = ui.popIx) {
     const el = ta(), c = ui.pop, it = c?.items[k];
@@ -137,15 +154,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     el.setSelectionRange(at, at);
     return it.then !== 'end';
   }
-  const step = (d) => { ui.popIx = (ui.popIx + d + ui.pop.items.length) % Math.max(1, ui.pop.items.length); openPop(ui.pop.find); };
-
-  // ---------- the console: test [1–3], bench ----------
-  function consoleCmd(text) {
-    const v = text.trim().toLowerCase(), m = /^test(?:\s+(?:build\s+)?([123]))?$/.exec(v);
-    if (m) { if (m[1]) ui.seed = Number(m[1]) - 1; ui.ran = 'test'; ui.fromTest = false; ui.logSel = null; paint(); return; }
-    if (v === 'bench') { commit(); ui.ran = 'bench'; bench(ui.body); paint(); return; }
-    if (v) run(/^program\b/.test(v) ? v : `program ${ui.body} ${v}`);
-  }
+  const step = (d) => { ui.popIx = (ui.popIx + d + ui.pop.items.length) % Math.max(1, ui.pop.items.length); openPop(ui.pop.find, !!ui.pop.slot); };
 
   function wire() {
     const el = ta();
@@ -159,12 +168,13 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); return; }
       const it = ui.pop.items[ui.popIx], fr = (ui.pop.frag || '').trim().toLowerCase();
       // Enter takes one only while a word is being completed; otherwise it makes a new line.
-      if (e.key === 'Enter' && (!it || !fr || it.ins.toLowerCase() === fr)) { closePop(); return; }
+      if (e.key === 'Enter' && !ui.pop.slot && (!it || !fr || it.ins.toLowerCase() === fr)) { closePop(); return; }
       if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); const more = accept(); edited(); if (more) openPop(); else closePop(); return; }
       if (e.key === 'Escape') { e.preventDefault(); closePop(); ui.typing = false; paint({ run: false }); }
     });
     const caret = () => { const n = el.value.slice(0, el.selectionStart).split('\n').length; if (n !== ui.cur) { ui.cur = n; ui.typing = false; paint({ run: false }); } };
-    el.addEventListener('click', () => { closePop(); ui.typing = false; caret(); if (phone()) openPop(); });
+    // A click on a word opens what can take its place (its action, target or condition); elsewhere, what goes next.
+    el.addEventListener('click', () => { closePop(); ui.typing = false; caret(); if (el.selectionStart !== el.selectionEnd) return; ui.popIx = 0; openPop(null, true); if (!ui.pop && phone()) openPop(); });
     el.addEventListener('keyup', (e) => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key) && !ui.pop) caret(); });
     el.addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a !== el && !a?.closest?.('.pg-pop')) { closePop(); if (ui.typing) { ui.typing = false; paint({ run: false }); } commit(); } }, 150));
     root.addEventListener('mousedown', (e) => { if (e.target.closest('.pg-pop .pg-it')) e.preventDefault(); });
@@ -183,13 +193,9 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
       if (pi) { e.preventDefault(); const more = accept(Number(pi.dataset.pgPi)); el.focus({ preventScroll: true }); ui.typing = true; edited(); if (more) openPop(); else closePop(); return; }
       if (t.closest('[data-pg-find]')) { el.focus({ preventScroll: true }); ui.popIx = 0; openPop(''); return; }
       if (t.closest('[data-pg-close]')) { closePop(); el.focus({ preventScroll: true }); return; }
-      const lg = t.closest('[data-pg-log]');
-      if (lg) { const k = Number(lg.dataset.pgLog); ui.logSel = ui.logSel === k ? null : k; const ln = Number(lg.dataset.ln); if (ln) ui.cur = ln; paint({ run: false }); root.querySelectorAll('.pg-lg').forEach((x) => { x.classList.toggle('sel', Number(x.dataset.pgLog) === ui.logSel); x.classList.toggle('mine', Number(x.dataset.ln) === ui.cur && x.dataset.ln !== '0'); }); return; }
     });
     root.addEventListener('input', (e) => { const f = e.target.closest('[data-pg-findq]'); if (!f) return; ui.popIx = 0; openPop(f.value); });
     root.addEventListener('keydown', (e) => {
-      const q = e.target.closest('[data-pg-cmd]');
-      if (q && e.key === 'Enter') { e.preventDefault(); const v = q.value; q.value = ''; consoleCmd(v); return; }
       const f = e.target.closest('[data-pg-findq]');
       if (!f) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); }
@@ -213,7 +219,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     }
   }
   // A test fight ended: the page opens on its log and its lines' verdicts.
-  function tested(body, tr) { if (ui.body !== body) load(body); ui.tr = tr; ui.fromTest = true; ui.trKey = trKey(); ui.ran = 'test'; if (root) paint({ run: false, head: true }), (root.querySelector('.pg-conw').innerHTML = consoleHtml(state(), tr, ui)); }
+  function tested(body, tr) { if (ui.body !== body) load(body); ui.tr = tr; ui.fromTest = true; ui.trKey = trKey(); if (root) paint({ run: false, head: true }); }
   // A line to land on (the Codex's + line): the page opens with the caret on it.
   function goLine(n) { ui.cur = n; if (root) { const el = ta(), at = el.value.split('\n').slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0); el.setSelectionRange(at, at); } }
 

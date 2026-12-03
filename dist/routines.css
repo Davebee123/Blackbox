@@ -16,7 +16,8 @@
 .ltabs { flex-wrap: wrap; }
 
 /* ---------- the Program page ---------- */
-.pg { --gut: 56px; --side: 380px; --lh: 22px; position: relative; background: var(--inset); border: 1px solid var(--line-strong); border-radius: var(--r-card); font: 13px/1.5 var(--mono); color: var(--text); }
+.pg-host, .pg-root { min-width: 0; max-width: 100%; }
+.pg { --gut: 60px; --side: 300px; --lh: 30px; position: relative; background: var(--inset); border: 1px solid var(--line-strong); border-radius: var(--r-card); font: 13px/1.5 var(--mono); color: var(--text); }
 .pg kbd { font: 600 10px/1 var(--mono); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 2px; padding: 1px 4px; margin: 0 1px; }
 .pg button { cursor: pointer; }
 /* the head */
@@ -81,18 +82,19 @@
 .pg-rc.over i { background: none; border: 1px solid var(--amber); }
 
 /* the editor: a text area over its own coloured copy; the gutter and what each line did sit outside it */
-.pg-ed { padding: 12px 0 14px; }
-.pg-code { position: relative; font: 14px/var(--lh) var(--mono); }
+.pg-ed { padding: 16px 0 20px; min-height: min(62vh, 640px); }
+.pg-code { position: relative; font: 16px/var(--lh) var(--mono); }
 .pg-pre { padding: 0 var(--side) 0 var(--gut); }
 .pg-l { position: relative; min-height: var(--lh); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pg-l.cur { background: rgba(255, 242, 200, 0.035); }
 .pg-l.hit { background: var(--amber-wash); }
 .pg-l.dead .pg-c, .pg-l.ram .pg-c { opacity: 0.45; }
-.pg-g { position: absolute; top: 0; left: calc(-1 * var(--gut)); width: var(--gut); display: flex; justify-content: flex-end; gap: 6px; padding-right: 10px; font-size: 12px; color: var(--dim); user-select: none; }
+.pg-g { position: absolute; top: 0; left: calc(-1 * var(--gut)); width: var(--gut); display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding-right: 12px; height: var(--lh); font-size: 12px; color: var(--dim); user-select: none; }
 .pg-l.cur .pg-n { color: var(--bright); }
 .pg-mk { width: 10px; text-align: center; display: inline-flex; justify-content: center; align-items: center; }
 .pg-mk .glyph { width: 10px; height: 10px; }
-.pg-v { position: absolute; top: 0; left: calc(100% + 24px); width: calc(var(--side) - 32px); display: flex; align-items: center; gap: 8px; min-height: var(--lh); font-size: 12px; line-height: 16px; }
+.pg-v { position: absolute; top: 0; left: calc(100% + 24px); width: calc(var(--side) - 32px); display: flex; align-items: center; gap: 8px; min-height: var(--lh); font-size: 11px; line-height: 16px; opacity: 0.8; }
+.pg-l.cur .pg-v { opacity: 1; }
 .pg-v .pg-rc { flex: 0 0 auto; width: 25px; }
 .pg-vt { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pg-vx { color: var(--dim); }
@@ -112,6 +114,10 @@
 .pg .k-tgt { color: var(--text); font-style: italic; }
 .pg .k-cmt { color: var(--gray); }
 .pg .k-err { text-decoration: underline wavy var(--bright); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.pg .k-slot { box-shadow: inset 0 -2px rgba(127, 209, 199, 0.75); background: rgba(127, 209, 199, 0.1); }
+.pg-ta { cursor: text; }
+/* the ghost: the rest of the picked suggestion, dim after the caret, laid over the text */
+.pg-ghost { position: absolute; z-index: 2; pointer-events: none; white-space: nowrap; overflow: hidden; max-width: calc(100% - var(--side) - 8px); color: var(--gray); font: inherit; line-height: var(--lh); }
 .pg .k-lock { text-decoration: underline dotted var(--muted); text-underline-offset: 4px; opacity: 0.75; }
 /* what a line did */
 .pg .fired { color: var(--you); }
@@ -210,8 +216,9 @@
 .pg-tacts .sp-go { position: static; }
 
 @media (max-width: 600px) {
-  .pg { --gut: 46px; --side: 0px; --lh: 21px; border-left: 0; border-right: 0; border-radius: 0; }
-  .pg-code { font-size: 13px; }
+  .pg { --gut: 44px; --side: 0px; --lh: 26px; border-left: 0; border-right: 0; border-radius: 0; }
+  .pg-code { font-size: 15px; }
+  .pg-ed { min-height: 52vh; }
   .pg-v { display: none; }
   .pg-g { padding-right: 6px; gap: 3px; }
   .pg-head { gap: 8px 10px; padding: 8px 10px; }

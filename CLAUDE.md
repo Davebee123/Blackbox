@@ -267,7 +267,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     *wick*;
   - the Program page: *A · Editor* (round 24: the routine's file is the editor, one sentence a line, coloured by kind,
     each line's RAM and what it did in the sample fight beside it; suggestions walk the sentence, Ctrl K finds any
-    phrase; a status bar and the sample fight's log under it; a drawer for the rails; routine-lang.mjs, routines-ui.mjs;
+    phrase, the best one a ghost after the caret; a click on a word offers what can take its place; a status bar under it,
+    no log; a drawer for the rails and the bench; routine-lang.mjs, routines-ui.mjs;
     *B · Shell* lives on only as the `program` commands); Test a practice fight on the real fight screen, on a copy of
     the save, ending on a card in the spoils card's grammar (Again, Back to the program);
   - the command line off a fight (build 6; prompt.mjs, prompt-view.mjs): a reply the *Callouts* (your line echoed in teal
