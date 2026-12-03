@@ -545,7 +545,11 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .ability .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; font-size: 14px; line-height: 1.2; color: var(--bright); }
 /* A name never breaks inside a word: a key too narrow for its icon and a whole word drops the icon (its keycap stays). */
 :root:not([data-form='phone']) .tray > .ability { container-type: inline-size; }
-@container (max-width: 79px) { .tray > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
+/* A sized-down tray (eleven keys or more) keeps its 16px icon under the keycap, so its name has 22px less to give than
+   its width: it drops the icon at 71px, where the full size drops it at 79 (both leave the name about 50px). A run's
+   twelfth key (Jack out, a practice fight's Stop) sizes the keys down to about 77px at 1280. */
+@container (max-width: 79px) { .tray:not(:has(> :nth-child(11 of .ability))) > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray:not(:has(> :nth-child(11 of .ability))) > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
+@container (max-width: 71px) { .tray:has(> :nth-child(11 of .ability)) > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray:has(> :nth-child(11 of .ability)) > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
 /* Ready or recharging, at a glance: a charge bar along the bottom (full amber = ready), and while it
    recharges striped and dimmed, the cycles to go over its icon. */
 .ability .charge { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--amber); transition: width 0.4s ease; }
@@ -1296,6 +1300,7 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .lamp.low i { background: radial-gradient(circle at 40% 35%, #b98d2a, #6e5214 60%, #3a2c0c); --glow: 0 0 4px 1px rgba(241, 185, 47, 0.25); box-shadow: var(--glow); }
 .lamp.hot i { background: radial-gradient(circle at 40% 35%, #ffc2b0, #ff5b3d 45%, #7a1d0d); --glow: 0 0 8px 2px rgba(255, 91, 61, 0.55); box-shadow: var(--glow); }
 .lamp.you i { background: radial-gradient(circle at 40% 35%, #d8fff9, #7fd1c7 45%, #245f58); --glow: 0 0 8px 2px rgba(127, 209, 199, 0.45); box-shadow: var(--glow); }
+.lamp.you.dim i { background: radial-gradient(circle at 40% 35%, #8fb3ad, #3f6f69 60%, #1d3532); --glow: 0 0 4px 1px rgba(127, 209, 199, 0.2); box-shadow: var(--glow); } /* PRG: your program on, you playing */
 .lamp.on, .lamp.hot, .lamp.you { color: var(--case-ink-on, #8a8378); }
 /* new terminal lines type themselves in */
 .shell-on li.typed { animation: type-in 0.3s steps(16, end) both; }

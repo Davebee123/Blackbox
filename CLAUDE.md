@@ -285,6 +285,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     no log; a drawer for the rails and the bench; routine-lang.mjs, routines-ui.mjs;
     *B · Shell* lives on only as the `program` commands); Test a practice fight on the real fight screen, on a copy of
     the save, ending on a card in the spoils card's grammar (Again, Back to the program);
+  - the program you can see (round 25): the PRG lamp *Calls you* (the casing's seventh lamp: dim while the program is
+    on, lit while it plays, a flick each cycle, amber blinking while a part is yours); its press the *Line tag* (its key
+    down softer than yours, a dashed teal edge, the line that pressed it on the corner); Test the *Dashed* (sim panes,
+    dashed frames, a SIM plate);
   - the program in a fight (round 13): who plays *The row* (the You row and the strip read ⟳ Program while it plays, a
     phone's HUD line ⟳ and the move's icon); its next move *Pips* (the key's icon and the skill on one chip, its line a
     teal corner tag; the script as pips under You, each line's reason marked); an exception *Hand back* (YOURS │ 1 hit ⟳

@@ -1703,7 +1703,8 @@ its own from 10; Loadout → **Program** edits it.
   the build picked, on the real fight screen, your routine playing every cycle (type to take one yourself). It runs on
   a copy of your save: nothing it gives or takes is kept (XP, drops, research, Integrity, kills, achievements), and a
   loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, whose lines then
-  say what they did in it.
+  say what they did in it. It reads as a sim: the panes' titles say *proc/sim*, *sim* and
+  *var/log/sim*, their frames dashed, a SIM plate on the picture.
 - **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
   virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
   then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
@@ -1728,6 +1729,10 @@ its own from 10; Loadout → **Program** edits it.
   on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
   lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
   pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
+- **Its press:** when the timer runs out and it plays, its key goes down by itself, softer than yours, with a dashed teal
+  edge and the line that pressed it on the key's corner (⟳ for my moves).
+- **PRG** (the casing's seventh lamp): off while the program is off, dim teal while it's on and you play, lit while it
+  plays your fights, a flick each cycle it acts; amber and blinking fast while a part is yours to play.
 - **The Door:** a walk you click that stops before danger holds the stop: the room ringed red, a bar across its door, a
   card at the door naming what holds it, with Walk in and Jack out. It stays until you act.
 - **While you were away:** when the auto jack-out takes you out after fights your program played (since your last

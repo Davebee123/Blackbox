@@ -168,6 +168,11 @@ test('a handler fires on what the board shows: the first that fits, top to botto
   assert.match(r.message, /^⟳ /, 'its move carries ⟳ in the log');
   assert.equal(r.auto, 'program');
   assert.match(logMarkup(s), /⟳ Overload pulse|⟳ overload pulse/i);
+  assert.equal(r.line, 1, 'its event names the line that pressed it (the key\'s Line tag, round 25)');
+  for (const p of livingParts(s)) if (p.attack) p.attack.due = 999;
+  R.routineOf(s, 'ransomware').lines = [];
+  const rot = mine(cycle(s))[0];
+  assert.equal(rot.auto, 'program'); assert.equal(rot.line, 0, 'my moves: line 0 (⟳ on the key)');
 });
 
 test('the program never takes the Sync Window: its move fires when the timer runs out, unsynced', () => {
