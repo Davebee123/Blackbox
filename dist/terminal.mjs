@@ -27,8 +27,8 @@ export const BOOT_LOOKS = () => (LOOKS ||= {
 });
 export const PROMPTS = {
   stock: { name: 'Stock', tip: 'Your handle at the box.' },
-  root: { name: 'Root', tip: 'Root at a faction you stand highest with.' },
-  title: { name: 'Titled', tip: 'Your handle at the title you show.' },
+  root: { name: 'Root', tip: 'Sets your prompt to root at the faction you stand highest with.' },
+  title: { name: 'Titled', tip: 'Your handle @ the title you show.' },
   arrow: { name: 'Arrow', tip: 'A bare arrow.' },
   lambda: { name: 'Lambda', tip: 'A bare lambda.' },
   powerline: { name: 'Two-line', tip: 'Your handle, class and level over the prompt.' },

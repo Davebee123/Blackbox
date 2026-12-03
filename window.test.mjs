@@ -50,7 +50,7 @@ test('thunder plays through Ambience, only with Sound on', () => {
   assert.match(app, /const heard = win && outsideSeen;/);
   assert.match(feel, /thunder\(delay\) \{ if \(settings\(\)\.sound\) track\.thunder\(delay\); \}/);
   assert.match(track, /function thunder\(delay\)/);
-  assert.match(read('./dist/view.mjs'), /'Ambience: rain, thunder, the street and the window\\'s sounds, and the room tone\.'/);
+  assert.match(read('./dist/view.mjs'), /'Ambience: Rain, thunder, the street, the window and the room tone\.'/);
 });
 
 test('the sky follows the hour: night as it always was, dawn, day and dusk only tint it', async () => {

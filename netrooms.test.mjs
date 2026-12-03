@@ -529,7 +529,7 @@ test('the fight\'s Jack out key says it keeps the Warm cache, its held XP as an 
   enterRoom(s, first.id); play(s, 'engage');
   s.rooms.visit.held = 40;
   const key = fleeKey(s);
-  assert.match(key, /▸ You keep your pack and the Warm cache: its held XP and its Scavenge on the credits you bank\./);
+  assert.match(key, /You keep your pack and the Warm cache, with its held XP and its Scavenge on banked credits\./);
   assert.match(key, /<template class="tt-more"><span class="rw" title="Warm cache XP held">[^]*<b>40<\/b>/);
 });
 

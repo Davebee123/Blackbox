@@ -690,7 +690,7 @@ document.addEventListener('click', (e) => {
 });
 try { codexShut = localStorage.getItem('bb-codex-side') === 'shut'; } catch { /* storage unavailable */ } // the Codex's index as you left it
 // The fight log shows its newest line until opened (style.css body.log-open), as you left it.
-const setLogOpen = (open) => { document.body.classList.toggle('log-open', open); $('log-more').setAttribute('aria-expanded', String(open)); $('log-more').title = open ? 'Fight log: shows the newest line only.' : 'Fight log: shows every line.'; };
+const setLogOpen = (open) => { document.body.classList.toggle('log-open', open); $('log-more').setAttribute('aria-expanded', String(open)); $('log-more').title = open ? 'Fight log: Shows the newest line only.' : 'Fight log: Shows every line.'; };
 try { setLogOpen(localStorage.getItem('bb-fight-log') === 'open'); } catch { setLogOpen(false); }
 $('log-more').addEventListener('click', () => { const open = !document.body.classList.contains('log-open'); setLogOpen(open); try { localStorage.setItem('bb-fight-log', open ? 'open' : 'line'); } catch { /* storage unavailable */ } $('log').scrollTop = $('log').scrollHeight; });
 // The collection log's search: it hides the index rows it doesn't match as you type, with no redraw (the next one draws
@@ -5692,7 +5692,7 @@ if (BENCH) {
   const panel = document.createElement('aside');
   panel.className = 'bench-panel';
   panel.setAttribute('aria-label', 'Developer panel');
-  panel.innerHTML = `<button type="button" class="bp-toggle" aria-expanded="${open}" aria-controls="bench-body" title="Developer panel: each button types a developer command"><span class="bp-ico" aria-hidden="true">⚒</span>Dev</button><div class="bp-body" id="bench-body"${open ? '' : ' hidden'}>${BN.panelMarkup(campaign)}</div>`;
+  panel.innerHTML = `<button type="button" class="bp-toggle" aria-expanded="${open}" aria-controls="bench-body" title="Developer panel: Each button types a developer command."><span class="bp-ico" aria-hidden="true">⚒</span>Dev</button><div class="bp-body" id="bench-body"${open ? '' : ' hidden'}>${BN.panelMarkup(campaign)}</div>`;
   document.body.append(panel);
   // The drawer sits just above the prompt, wherever the page puts it.
   const place = () => { const p = document.querySelector('.prompt-row'); if (p) panel.style.bottom = `${Math.max(12, innerHeight - p.getBoundingClientRect().top + 8)}px`; };

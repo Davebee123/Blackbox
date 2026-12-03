@@ -74,7 +74,7 @@ test('know what it pays: Mapped\'s XP beside Rooms, a kept Warm cache on Connect
   play(s, 'connect ' + loc.id); s.rooms.visit.rival = null;
   const html = roomsMarkup(s);
   assert.match(html, new RegExp(`<span class="rw">[\\s\\S]*?${FP.mappedXp(s).toLocaleString('en-US')}</span></div>`));
-  assert.match(html, /At \d+ the server is Mapped, and pays [\d,]+ XP, an item of level \d+/);
+  assert.match(html, /At \d+, the server is Mapped and pays [\d,]+ XP, a level \d+ item/);
   loc.floorplan.warmCarry = 6;
   assert.match(warmCarryChip(loc, 'small'), /<small class="warm-carry"[\s\S]*×6<\/small>/);
   assert.match(warmCarryChip(loc), /Deadman&#39;s Switch kept 6 stacks/);

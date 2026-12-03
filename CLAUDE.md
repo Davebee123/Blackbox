@@ -62,7 +62,11 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   (*not X, but Y*; *you don't X, you Y*; *it isn't X, it's Y*), in any form, and no stacked triplets or closing
   aphorisms.
 - **Tooltips use WoW's grammar:** a name, its kind, what it does, then the answer, muted. Use sentence case and good
-  grammar: whole sentences, never cryptic labels.
+  grammar: whole sentences, never cryptic labels. Audit every tooltip you add or change before committing: read it
+  as the player sees it (live numbers, the name as its title) against docs/style-guide.md §2 and rewrite it until it
+  reads like a WoW tooltip: a verb first, plain numbers, the effect before its condition, sentences of 25 words or
+  fewer, no semicolons or colon chains, a ▸ answer of 10 words or fewer, and 40 words in all where the rules allow.
+  Flag one that can't get under 40 without losing a rule. docs/tooltip-audit.md is the last full audit.
 - **Colours keep one meaning each:** teal is only ever the player, red is threat, amber is loot and what you use,
   violet is daemons, steel is armor.
 - **Friction, not spikes.** No loss aversion; reward attention, never punish its absence. A risk the player is shown
