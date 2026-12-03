@@ -1693,6 +1693,13 @@ its own from 10; Loadout → **Program** edits it.
   Under the editor, **Research**: each part in the build with three pips (decoded, rule, mastered), its tooltip what each
   tier lets you say of it, a click its Codex card. An empty routine shows a dim example line built from the virus's
   parts (Tab writes it); presets open from the file's menu. The first visit, wick walks the page through.
+- **Writing it:** a phrase your research hasn't opened shows as still static, the part's name readable (its lock says
+  what opens it); one a fight just opened decodes, left to right, the first time the list shows it. When you stop
+  typing, the line you changed gets a teal read as it compiles and its RAM cells click in the head; hovering a line
+  outlines its cells. The status bar reads like an editor's (*ransomware.rt · rev 7 · 5/6 RAM · saved*); the rev goes
+  up with each saved change, and the build's result carries the rev it ran on. **▸ Dry run** (before Test) replays
+  build 1's sample fight down your lines, a cycle each third of a second: the lines whose condition held light dim, the
+  one that fires bright, the status bar naming the cycle and the move; any edit stops it.
 - **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
