@@ -3450,7 +3450,7 @@ const TABLE_GLYPH = '<svg class="glyph x-gi" viewBox="0 0 16 16" aria-hidden="tr
 const ledgerMarkup = (lines) => `<ul class="x-led">${lines.map((l, j) => `<li class="x-li k-${l.k}" style="--j:${j}"${l.tip ? ` title="${esc(l.tip + (typeof l.n === 'number' ? `\n▸ +${l.n} XP.` : ''))}"` : ''}>${l.ico === 'table' ? TABLE_GLYPH : glyph(l.ico, 'x-gi')}<span class="x-l">${esc(l.label)}${l.sub ? ` <small>${esc(l.sub)}</small>` : ''}</span>${l.roll ? `<span class="x-roll" title="Loot roll\nBonus\nThe kill’s loot rolls once more.">${glyph('item', 'x-gi')}+1</span>` : ''}<b${l.k === 'split' ? ' class="m"' : ''}>${l.k === 'base' || l.k === 'split' ? '' : '+'}${typeof l.n === 'number' ? l.n.toLocaleString('en-US') : l.n}</b></li>`).join('')}</ul>`;
 
 const SPOIL_ICON = {
-  stop: '<rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" stroke="none"/>', // a sweep stopped at a door (sweep.mjs)
+  stop: '<rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" stroke="none"/>', // the auto jack-out's red row (away.mjs)
   xp: '<path d="M3 11l5-5 5 5M3 7l5-5 5 5"/>',
   code: '<path d="M6 3L2 8l4 5M10 3l4 5-4 5"/>',
   exploit: '<path d="M8 2l2 4 4 .5-3 3 .8 4.5L8 12l-3.8 2 .8-4.5-3-3L6 6z"/>',

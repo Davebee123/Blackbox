@@ -672,7 +672,7 @@ const lineNames = (L) => (L.names ||= [
   ...L.atoms.flatMap((a) => (a.kind === 'part' ? [{ kind: 'part', ref: a.ref, cond: a.chip || a.x.id, id: `${a.ref}:${a.chip || a.x.id}` }] : a.kind !== 'it' && a.chip && GLOBAL_WHEN[a.chip] ? [{ kind: 'global', id: a.chip }] : [])),
   ...(L.tgt?.kind === 'part' ? [{ kind: 'part', ref: L.tgt.ref, cond: 'present', id: `${L.tgt.ref}:present` }] : [])]);
 const names = (s, w, ref) => w.kind === 'part' && sameRef(s, ref, w.ref);
-export const EXCEPTION = { label: 'EXCEPTION', phrase: 'no available handler', tip: 'Your program has no handler for this part yet. Play it yourself, or research it in fights.', lever: 'Your program has no handler for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', unread: 'Your program has no handler for this part\'s rule. Play it yourself, or research its rule in fights to open its preset.', lapse: `Nobody played it for ${ROUTINES.lapse} cycles, so the rotation plays it now.`, sync: 'Only a command fired in the Sync Window hurts this part, and your program fires when the timer runs out. Play it yourself.', fight: 'Your program leaves this fight to you: a boss is always yours to play.', wait: 'The fight waits for your first move. After it, your program plays any cycle you leave.' };
+export const EXCEPTION = { label: 'YOURS', phrase: 'no line', tip: 'Your program has no line for this part yet. Play it yourself, or research it in fights.', lever: 'Your program has no line for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', unread: 'Your program has no line for this part\'s rule. Play it yourself, or research its rule in fights to open its preset.', lapse: `Nobody played it for ${ROUTINES.lapse} cycles, so the rotation plays it now.`, sync: 'Only a command fired in the Sync Window hurts this part, and your program fires when the timer runs out. Play it yourself.', fight: 'Your program leaves this fight to you: a boss is always yours to play.', wait: 'The fight waits for your first move. After it, your program plays any cycle you leave.' };
 // A lever's tip: its preset once you've researched its rule, else research it (no preset exists before).
 export const leverTip = (s, x) => (s.encounter && researchAt(s, refOf(s.encounter.virus, part(s, x.part) || { id: x.part })) >= TIER.rule ? EXCEPTION.lever : EXCEPTION.unread);
 // What the program doesn't cover on the board now: [{ key, kind, part, name }], before the parts you've acted on.
@@ -865,7 +865,8 @@ export function dangerous(s, room) {
 export function walkStop(s, room) {
   if (!unlocked(s) || !rails(s).danger || !dangerous(s, room)) return false;
   const label = room.kind === 'core' ? 'the Resident' : room.kind === 'boss' ? 'a boss' : room.kind === 'guard' ? 'a vault guard' : 'an elite';
-  emit(s, 'rail', `Stopped before ${room.path}: ${label} holds it. Walk in when you're ready.`, { rail: 'danger', room: room.id });
+  if (s.rooms) s.rooms.stop = { room: room.id, why: 'danger' }; // the Door (away.mjs): held until you act
+  emit(s, 'rail', `Stopped before ${room.path}: ${label} holds it. Walk in when you're ready.`, { rail: 'danger', room: room.id, door: true });
   return true;
 }
 

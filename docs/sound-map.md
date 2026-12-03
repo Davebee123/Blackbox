@@ -48,7 +48,7 @@ chain has settled; the prototypes measured on a fresh chain, which read them 2 t
 | NO CARRIER | A Snow | −31 |
 | The Reboot | A Trace, ending on Mend | −29 |
 | The No carrier card | A Quiet | −42 |
-| EXCEPTION | B Over to you | −31 |
+| YOURS (a part left to you) | B Over to you | −31 |
 | A crewmate hit | A Their line | −26.5 |
 | LANTERN's cancel round | A Numbers | −30 |
 | A runner drops out | the hang-up, 8 dB down, aside | |
