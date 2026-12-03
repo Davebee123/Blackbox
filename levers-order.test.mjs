@@ -7,6 +7,7 @@ import { fresh, command, resolveCycle, selectEncounter, part, livingParts, activ
 import { CONFIG } from './dist/data.mjs';
 import * as FP from './dist/floorplan.mjs';
 import { planner } from './dist/planner.mjs';
+import * as L from './dist/routine-lang.mjs';
 import * as R from './dist/routines.mjs';
 import * as O from './dist/order.mjs';
 import { boardMarkup } from './dist/view.mjs';
@@ -196,9 +197,10 @@ test('each order lever brings a rule-tier WHEN chip on its own part, and a prese
     assert.ok(R.whenOpen(s, `${ref}:${cond}`), `${cond} opens with ${p.name}'s rule`);
     const other = livingParts(s).find((x) => x !== p && !x[key]);
     assert.equal(R.parseWhen(`${codexKey(s.encounter.virus, other)}:${cond}`), null, `${cond} only on the part it reads`);
-    const pal = R.palette(s, family);
-    assert.ok(pal.parts.find((x) => x.ref === ref).chips.some((c) => c.cond === cond));
-    assert.ok(!pal.parts.filter((x) => x.ref !== ref).some((x) => x.chips.some((c) => c.cond === cond)));
+    // Its phrase in a routine (routine-lang.mjs): said of its own part, never of another.
+    const say = L.PART_SAY.find((x) => x.chip === cond).say;
+    assert.equal(L.compile(s, family, [`My moves on the ${p.name} when it ${say}`]).lines[0].state, 'ok', say);
+    assert.match(L.compile(s, family, [`My moves on the ${other.name} when it ${say}`]).lines[0].errs[0]?.msg || '', /has no such rule/);
     const pre = R.presetsFor(s, family).find((x) => x.id === `${preset}:${p.id}`);
     assert.ok(pre, `${preset} preset`);
     assert.deepEqual(pre.handlers[0], { when: `${ref}:${cond}`, do: 'rotation', target: 'that' });

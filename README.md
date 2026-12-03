@@ -226,8 +226,9 @@ comment saying what it does.
 | `dist/fightread.mjs` | Reading a fight: what a tell does, live gear rules, decoded parts. |
 | `dist/ruletext.mjs` | Picks out a rule's key facts (numbers, ◆, statuses) for highlighting. |
 | `dist/skills-view.mjs` | Loadout → Skills and talents (the class page, where you choose your subclass) and the Toolkit (key T). |
-| `dist/routines.mjs` | Routines: a program per virus that plays your moves when you don't; its RAM, exceptions and their lapse, the rails (the forecast jack-out, the attention fights' wait), the sliced benchmark and cues. |
-| `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program tab, its drag and drop, and the program's marks on the board. |
+| `dist/routines.mjs` | Routines: a program per virus that plays your moves when you don't; its lines played each cycle, RAM, exceptions and their lapse, the rails (the forecast jack-out, the attention fights' wait), the sample fight, Test's practice fight, the sliced benchmark and cues. |
+| `dist/routine-lang.mjs` | A routine's sentences: the phrases, parsing, RAM, locks, dead lines, the did-you-mean, old handlers said as lines, and what the page suggests. |
+| `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program page (round 24's terminal: the editor, its suggestions and Find, the console), Test's card, and the program's marks on the board. |
 | `dist/levelup-view.mjs`, `dist/levelup-ui.mjs`, `dist/levelup.css` | The level-up: a firmware update under the top bar. |
 | `dist/codex.mjs`, `dist/codex-view.mjs`, `dist/codex.css` | The Codex: every virus you can meet, and what you know of it. |
 | `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger; a Hall of Fame's or head start's odds, `tierOdds`). |

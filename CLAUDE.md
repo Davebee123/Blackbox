@@ -265,6 +265,11 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     chip); clocks *On the thing* (a ring and minutes on Deadman's Switch, a Leaves row on the runner card); unlocks
     *Delivered* (an achievement's rewards fly from its line to Rig, which counts them New); the first Settlement run's
     *wick*;
+  - the Program page: *A · Editor* (round 24: the routine's file is the editor, one sentence a line, coloured by kind,
+    each line's RAM and what it did in the sample fight beside it; suggestions walk the sentence, Ctrl K finds any
+    phrase; a status bar and the sample fight's log under it; a drawer for the rails; routine-lang.mjs, routines-ui.mjs;
+    *B · Shell* lives on only as the `program` commands); Test a practice fight on the real fight screen, on a copy of
+    the save, ending on a card in the spoils card's grammar (Again, Back to the program);
   - the command line off a fight (build 6; prompt.mjs, prompt-view.mjs): a reply the *Callouts* (your line echoed in teal
     over the prompt, the answer in mono under it, the last exchange dimmed; ls's tags under the rooms it names);
     completion the *Ghost and column* (the rest of the best completion dim after the caret, the others in a column at

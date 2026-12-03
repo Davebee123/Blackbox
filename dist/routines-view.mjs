@@ -1,164 +1,170 @@
-// Routines on screen (routines.mjs is the model): the Loadout's Program tab (the viruses you've met down the left; the
-// picked one's routine: its presets, its handler stack, the chips for its parts, the rails) and the program's marks on
-// the fight board (its next move ghosted on the part it will hit; a part that's yours to play in the exception colour).
-// Show it, don't explain it (docs/style-guide.md 0): chips with icons, RAM as cells, the rules in tooltips. app.js
-// wires the drag and drop (routines-ui.mjs).
+// Routines on screen (routines.mjs is the model, routine-lang.mjs the words): the Loadout's Program page and the
+// program's marks on the fight board. The page is round 24's terminal (*A · Editor*): the routine's file is the editor,
+// one sentence a line, each line's RAM and what it did in the sample fight beside it; the head (ON, the file, RAM,
+// builds, Test, the drawer), the status bar and the console under it. routines-ui.mjs keeps the page alive (the text
+// area, the suggestions, Find) and paints these pieces into it.
 import { glyph } from './glyphs.mjs';
 import { ABILITIES } from './data.mjs';
 import { said, active, hackerLevel } from './combat.mjs';
 import { entries } from './codex.mjs';
-import { researchAt, TIER } from './research.mjs';
-import { unrotated, ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, benching, elseReached, lapsed, leverTip, confirmed, TARGETS, unlocked, programsOf, programName, routineOf, focusBody, bodyName, bodyDecoded, isBody, handlerRows, ramFor, ramUsed, doSkills, takesPart, HOLD, ROTATE, palette, presetsFor, presetNow, armorFirst, whenLabel, whenTip, whenIcon, whenRam, isLong, parseWhen, refName, live, preview, exceptionsOf, wholeFight, ramParts, masteredParts, bodyRefs, benchable, benchOf, CUES } from './routines.mjs';
+import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, armorFirst, live, preview, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-// A RAM cost: a small circle on the left of a chip, "2R".
-const ramCost = (n, cls = '') => `<span class="rt-rc${cls ? ' ' + cls : ''}" title="${n} RAM" aria-label="${n} RAM">${n}R</span>`;
-const skillName = (s, id) => (id === 'spike' ? said(s, 'spike').replace(/^./, (c) => c.toUpperCase()) : id === HOLD.id ? HOLD.name : id === ROTATE.id ? ROTATE.name : ABILITIES[id]?.name || id);
-const verbOf = (id) => ABILITIES[id]?.verb || 'hit';
-const BODY_GROUPS = ['family', 'strain', 'guard', 'runner'];
 const cap = (t) => String(t).replace(/^./, (c) => c.toUpperCase());
-const ruleOf = (id) => String(ABILITIES[id]?.help || '').replace(/^[^—]*— /, '') || ABILITIES[id]?.short || '';
 // A tooltip in WoW's grammar (app.js ttCardHtml): "Name: what it does.\n▸ the answer", its kind line in data-tt-kind.
 const tipAttrs = (name, does, kind, answer = '') => ` title="${esc(`${cap(name)}: ${does}${answer ? `\n▸ ${answer}` : ''}`)}" data-tt-kind="${esc(kind)}"`;
-// The research tiers by name, each with its icon (the Codex's marks at 3, 15 and 60).
-const TIERS = { [TIER.decoded]: { name: 'Decoded', icon: 'unlock' }, [TIER.rule]: { name: 'Rule', icon: 'eye' }, [TIER.mastered]: { name: 'Mastered', icon: 'mastered' } };
-// How far a part's research is toward a tier: the tier's icon and name, then a bar (the Codex's) and n/tier.
-const tierBar = (n, tier) => `<span class="rt-tier">${glyph(TIERS[tier].icon)}<b>${TIERS[tier].name}</b><span class="cxr-bar"><b style="width:${Math.min(100, Math.round((n / tier) * 100))}%"></b></span><small>${n}/${tier}</small></span>`;
+const skillName = (s, id) => (id === 'spike' ? said(s, 'spike').replace(/^./, (c) => c.toUpperCase()) : ABILITIES[id]?.name || id);
+// RAM as cells, one a point (amber; hollow when out of RAM).
+export const ramCells = (n, cls = '') => `<span class="pg-rc${cls ? ' ' + cls : ''}" aria-label="${n} RAM">${Array.from({ length: n }, () => '<i></i>').join('')}</span>`;
+const bodyIcon = (s, body) => entries(s).flatMap((g) => g.rows).find((r) => r.id === body)?.icon || 'cipher';
 
-// ---------- chips ----------
-function whenChip(s, id, { drag = true, open = true, extra = '', short = false, cost = true } = {}) {
-  const w = parseWhen(id), ram = whenRam(id), label = short && w?.kind === 'part' ? w.def.short : whenLabel(id);
-  const tier = w?.def.tier, n = w?.ref ? researchAt(s, w.ref) : 0;
-  const tip = open ? tipAttrs(whenLabel(id), whenTip(id), `WHEN chip · ${ram} RAM`)
-    : tipAttrs(whenLabel(id), whenTip(id), `WHEN chip · ${TIERS[tier]?.name || 'locked'}`, `Opens at the ${TIERS[tier]?.name.toLowerCase()} tier, research ${tier} on the ${refName(w?.ref)}. It has ${n}: fight it to research it.`);
-  const more = open || !TIERS[tier] ? '' : `<template class="tt-more">${tierBar(n, tier)}</template>`;
-  return `<span class="rt-chip rt-when${open ? '' : ' locked'}"${drag && open ? ` draggable="true" data-rt-drag="when:${esc(id)}"` : ''}${tip}>${more}${cost ? ramCost(ram) : ''}${glyph(open ? whenIcon(id) : TIERS[tier]?.icon || 'lock')}<b>${esc(label)}</b>${extra}</span>`;
-}
-function doChip(s, x, { drag = true } = {}) {
-  // Hold (nothing fired) and Rotation (your rotation's move at the part): no skill of their own, no RAM of their own.
-  const own = x.id === HOLD.id ? HOLD : x.id === ROTATE.id ? ROTATE : null;
-  if (own) return `<span class="rt-chip rt-do verb-${own.id}"${drag ? ` draggable="true" data-rt-drag="do:${own.id}"` : ''}${tipAttrs(own.name, own.tip, 'DO chip · no RAM')}>${glyph(own.icon, 'verb-' + own.id)}<b>${own.name}</b></span>`;
-  const long = isLong(s, x.id);
-  return `<span class="rt-chip rt-do verb-${esc(verbOf(x.id))}"${drag ? ` draggable="true" data-rt-drag="do:${esc(x.id)}"` : ''}${tipAttrs(skillName(s, x.id), ruleOf(x.id), `DO chip · ${long ? '1 RAM, a long cooldown' : 'no RAM'}${x.key ? ` · Key ${x.key}` : ''}`, unrotated(x.id) ? 'The rotation never fires it. A handler that names it can.' : long ? 'The rotation fires it when it\'s ready. A handler that names it picks the moment.' : '')}>${x.key ? `<kbd>${esc(x.key)}</kbd>` : ''}${glyph(verbOf(x.id), 'verb-' + verbOf(x.id))}<b>${esc(skillName(s, x.id))}</b>${long ? '<small class="rt-long">⟳6+</small>' : ''}</span>`;
-}
-const targetChip = (id, { drag = true } = {}) => `<span class="rt-chip rt-tgt"${drag ? ` draggable="true" data-rt-drag="target:${esc(id)}"` : ''}${tipAttrs(TARGETS[id].label, TARGETS[id].tip, 'TARGET chip')}>${glyph(TARGETS[id].icon)}<b>${esc(TARGETS[id].label)}</b></span>`;
-
-// A handler's slot: the chip, a drop zone, and a dropdown over it (the phone's way, and the keyboard's).
-function slot(kind, i, chip, options, value, disabled = false) {
-  const sel = disabled ? '' : `<select class="rt-sel" data-rt-set="${i + 1} ${kind}" aria-label="${esc(kind.toUpperCase())} for handler ${i + 1}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-  return `<span class="rt-slot rt-s-${kind}${disabled ? ' off' : ''}" data-rt-drop="${kind}:${i}"><span class="rt-kind">${kind === 'when' ? 'WHEN' : kind === 'do' ? 'DO' : 'TARGET'}</span>${chip}${sel}</span>`;
-}
-// RAM in use against the budget: one continuous meter, so it reads the same at 6 or 60.
-const ramMeter = (used, budget) => `<span class="rt-meter${used > budget ? ' over' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${budget}" aria-valuenow="${used}"><i style="width:${budget ? Math.min(100, Math.round((used / budget) * 100)) : 0}%"></i></span>`;
-
-// Break ◆ first, on each routine: a small switch by the RAM meter (its cost circle, if it has one; routines.mjs ROUTINES.armorRam).
-const ARMOR_TIP = 'Break ◆ first: before a big hit would be absorbed by armor, your program cracks the armor first.';
-function armorToggle(s, body) {
-  const on = armorFirst(s, body), cost = ROUTINES.armorRam;
-  return `<span class="settings-grid rt-armor-g"><button type="button" class="btn small rt-armor${on ? ' on' : ''}" aria-pressed="${on}" aria-label="Break ◆ first" data-command="program ${esc(body)} armor ${on ? 'off' : 'on'}" title="${esc(ARMOR_TIP)}">${cost ? ramCost(cost, on ? '' : 'off') : ''}<b>Break <span class="rt-dia">◆</span> first</b></button></span>`;
-}
-
-// RAM in use against the budget, and where the budget comes from: level, Codex mastery, gear (each its own tag).
-const RAM_SRC = {
-  level: { icon: 'xp', tip: (n) => `Class level: ${n} RAM. Every routine gets it, ${ROUTINES.ram[0]} at level 1 to ${ROUTINES.ram[1]} at 50.` },
-  mastery: { icon: 'mastered', tip: (n, s, body) => `Codex mastery: ${n} RAM. Each 3 of this virus's parts you master add 1, up to ${ROUTINES.mastery.cap}, and mastering all of them adds ${ROUTINES.mastery.full} more. ${masteredParts(s, body)} of ${bodyRefs(body).length} mastered.` },
-  gear: { icon: 'ram', tip: (n) => `Gear: ${n} RAM. The RAM stat on your protocols adds to every routine, up to ${ROUTINES.gearRam}.` },
-};
-function ramMarkup(s, body, used, budget) {
-  const src = ramParts(s, body);
-  const tags = Object.entries(RAM_SRC).map(([k, x]) => `<span class="rt-src${src[k] ? '' : ' none'}" title="${esc(x.tip(src[k], s, body))}">${glyph(x.icon)}<b>${src[k]}</b></span>`).join('');
-  return `<div class="rt-ram" title="${esc(`RAM: ${used} of ${budget} in use. Each virus's routine has its own.`)}"><span class="rt-label">RAM</span><b class="rt-ramnum${used > budget ? ' over' : ''}">${used}<small> / ${budget}</small></b>${ramMeter(used, budget)}<span class="rt-srcs">${tags}</span></div>`;
-}
-// The benchmark: this routine alone against the virus's builds at your level. Its numbers once run (dimmed once the
-// routine changes).
-function benchMarkup(s, body) {
-  if (!benchable(body)) return '';
-  const b = benchOf(s, body), n = ROUTINES.bench, busy = active(s), run = benching.body === body;
-  const tip = busy ? tipAttrs('Benchmark', BENCH_BUSY, 'Program') : tipAttrs('Benchmark', `Plays this routine against ${n} builds of the ${bodyName(body)} at your level, on a copy of your save, as it would with you away.`, 'Program', `A part left to you waits ${ROUTINES.lapse} cycles, then the rotation plays it.`);
-  const btn = `<button type="button" class="btn small rt-bench-go" data-command="program ${esc(body)} bench"${busy || run ? ' disabled' : ''}${tip}>${glyph('clock')}Benchmark</button>`;
-  if (run) return `<div class="rt-bench">${btn}<span class="rt-bench-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${benching.n}" aria-valuenow="${benching.at}" title="${esc(`Benchmark: ${benching.at} of ${benching.n} fights.`)}"><i style="transform:scaleX(${benching.n ? benching.at / benching.n : 0})"></i></span></div>`;
-  if (!b) return `<div class="rt-bench">${btn}</div>`;
-  const pct = Math.round((b.wins / (b.n || 1)) * 100);
-  const stat = (cls, icon, v, t) => `<span class="rt-bs ${cls}" title="${esc(t)}">${glyph(icon)}<b>${v}</b></span>`;
-  return `<div class="rt-bench${b.stale ? ' stale' : ''}"${b.stale ? ' title="Measured before your last change. Run it again."' : ''}>${btn}
-    ${stat('win', 'kill', `${pct}%`, `Won ${b.wins} of ${b.n}.`)}${stat('cyc', 'clock', b.cycles || '—', 'Cycles a win takes, on average.')}${stat('lost', 'signal', `−${b.lost}%`, 'Integrity lost, on average. A loss loses all of it.')}${b.asked ? stat('asked', 'lock', b.asked, `${b.asked} of ${b.n} fights left a part to you (${EXCEPTION.label}). It waited ${ROUTINES.lapse} cycles each time, then the rotation played it.`) : ''}</div>`;
-}
-
-// ---------- the Program tab ----------
-// Below level 5: one locked card, your level against the one it opens at.
+// ---------- below level 5 ----------
 function lockedMarkup(s) {
   const lv = hackerLevel(s), need = ROUTINES.unlockLevel;
   return `<section class="card rt-locked" title="${esc(LOCKED)}"><h2>Program</h2><h1>${glyph('lock')}${esc(LOCKED)}</h1>
     <span class="rt-lv" aria-label="Level ${lv} of ${need}">${Array.from({ length: need }, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}<b>Lv ${lv}/${need}</b></span></section>`;
 }
-// The viruses you've met, the Codex's way (families, strains, guards, the Exfil); a met one you haven't decoded greyed.
-function virusList(s, body) {
-  const groups = entries(s).filter((g) => BODY_GROUPS.includes(g.id)).map((g) => ({ ...g, rows: g.rows.filter((r) => r.known && isBody(r.id)) })).filter((g) => g.rows.length);
-  const row = (r) => {
-    const n = routineOf(s, r.id).handlers.length, pre = presetsFor(s, r.id).find((p) => p.id === presetNow(s, r.id)), dec = bodyDecoded(s, r.id);
-    const own = confirmed(s, r.id), state = pre ? pre.name : n ? `${n} handler${n === 1 ? '' : 's'}` : own ? 'Rotation' : 'no routine';
-    const tip = `${r.name}: ${pre ? `${pre.name}, ` : ''}${n ? `${n} handler${n === 1 ? '' : 's'}` : own ? 'the rotation, confirmed' : 'no routine, the rotation plays'}. RAM ${ramUsed(s, r.id)} of ${ramFor(s, r.id)}.${dec ? '' : ' Research its parts in fights to open their chips.'}`;
-    return `<li><button type="button" class="rt-v${r.id === body ? ' on' : ''}${dec ? '' : ' dim'}${own ? ' set' : ''}" data-command="program ${esc(r.id)}" aria-current="${r.id === body}" title="${esc(tip)}"><span class="rt-v-ico" aria-hidden="true">${glyph(r.icon)}</span><span class="rt-v-name">${esc(r.name)}</span><small class="rt-v-state">${esc(state)}</small><small class="rt-v-ram">${ramUsed(s, r.id)}/${ramFor(s, r.id)}</small></button></li>`;
+
+// ---------- the words, coloured ----------
+// Skills and gear amber, I and it teal, parts in the part colour, when/and/or as keywords; an error underlined, a lock dotted.
+export function lineHtml(L) {
+  const x = L.text || '', n = x.length;
+  if (!n) return '';
+  const cls = new Array(n).fill(''), er = new Array(n).fill('');
+  for (const sp of L.spans || []) for (let i = Math.max(0, sp.a); i < Math.min(n, sp.b); i++) if (!cls[i] || sp.cls === 'k-num') cls[i] = sp.cls;
+  for (const e of L.errs || []) for (let i = Math.max(0, e.a); i < Math.min(n, e.b); i++) er[i] = e.lock ? 'k-lock' : 'k-err';
+  let out = '', i = 0;
+  while (i < n) { let j = i + 1; while (j < n && cls[j] === cls[i] && er[j] === er[i]) j++; const c = [cls[i], er[i]].filter(Boolean).join(' '), seg = esc(x.slice(i, j)); out += c ? `<span class="${c}">${seg}</span>` : seg; i = j; }
+  return out;
+}
+
+// ---------- the head: PROGRAM, ON, the file, RAM, the builds, Test, the drawer ----------
+const RAM_SRC = {
+  level: (n, s) => `Level ${hackerLevel(s)} · ${n}`,
+  mastery: (n, s, body) => `Mastered ${masteredParts(s, body)}/${bodyRefs(body).length} · ${n}`,
+  gear: (n) => `Gear · up to ${ROUTINES.gearRam} · ${n}`,
+};
+function ramHead(s, body, used, budget) {
+  const src = ramParts(s, body), lv = hackerLevel(s), next = Array.from({ length: 50 - lv }, (_, k) => lv + 1 + k).find((x) => ramOf(x) > src.level) || null;
+  const per = ROUTINES.mastery.per, m = masteredParts(s, body), toNext = src.mastery < ROUTINES.mastery.cap ? per - (m % per) : null;
+  const ledger = [`${RAM_SRC.level(src.level, s)}${next ? ` · +1 at ${next}` : ''}`, `${RAM_SRC.mastery(src.mastery, s, body)}${toNext ? ` · +1 at ${m + toNext}` : ''}`, RAM_SRC.gear(src.gear)].join('\n');
+  const over = used > budget;
+  return `<span class="pg-ram${over ? ' over' : ''}" title="${esc(`RAM: ${used} of ${budget} in use. Each line costs what its conditions read; a line past your RAM never runs.\n${ledger}`)}" data-tt-kind="Resource"><small>RAM</small><span class="pg-rc big">${Array.from({ length: Math.max(budget, used) }, (_, k) => `<i class="${k < used ? 'on' : ''}${k >= budget ? ' x' : ''}"></i>`).join('')}</span><b>${used}</b><small>/${budget}</small></span>`;
+}
+export function headHtml(s, ui, P, tr) {
+  const body = ui.body, on = programsOf(s).on, busy = active(s);
+  const res = tr?.result ? (tr.result.win ? `<b class="won">won in ${tr.result.cycles}</b><small> · −${tr.result.lost}%</small>` : '<b class="lost">lost</b>') : '';
+  const menu = ui.menu ? `<ul class="pg-menu" role="menu">${metBodies(s).filter(isBody).map((b) => {
+    const C = scriptOf(s, b), n = C.rules.length, exc = confirmed(s, b);
+    return `<li><button type="button" role="menuitem" data-pg-file="${esc(b)}" aria-current="${b === body}"><span class="pg-fg">${glyph(bodyIcon(s, b))}</span><span class="pg-fn">${esc(bodyName(b))}${exc ? `<i class="pg-excm" title="${esc('Exceptions on: a part this routine doesn\'t cover is yours to play.')}"></i>` : ''}</span><small>${n} line${n === 1 ? '' : 's'}</small>${ramCells(C.used, C.used > C.budget ? 'over' : '')}</button></li>`;
+  }).join('')}<li class="pg-mfoot"><button type="button" role="menuitem" data-pg-presets>${glyph('blueprint')}<span>Presets</span></button></li></ul>` : '';
+  const test = benchable(body) ? `<button type="button" class="btn small pg-test" data-pg-test${busy ? ` disabled${tipAttrs('Test', TEST_BUSY, 'Practice fight')}` : tipAttrs('Test', `A practice fight against a ${bodyName(body)} at your level, build ${ui.seed + 1}, your routine playing every cycle.`, 'Practice fight', 'Nothing it gives or takes is kept.')}>${glyph('run')}Test</button>` : '';
+  return `<header class="pg-head"><span class="pg-title">PROGRAM</span>
+    <button type="button" class="pg-on${on ? ' on' : ''}" data-command="program ${on ? 'off' : 'on'}" aria-pressed="${on}"${tipAttrs('Program', on ? 'On. When the timer runs out and you typed nothing, your routine plays the cycle.' : 'Off. When the timer runs out, you repeat your last hit.', 'Switch')}><i></i>${on ? 'ON' : 'OFF'}</button>
+    <span class="pg-file"><button type="button" class="pg-fbtn" data-pg-menu aria-expanded="${!!ui.menu}" aria-haspopup="menu"${tipAttrs(bodyName(body), `What your program does against the ${bodyName(body)}. Each virus you've met has its own.`, 'Routine')}>${glyph(bodyIcon(s, body))}<b>${esc(bodyName(body))}</b><span aria-hidden="true">▾</span></button>${menu}</span>
+    ${ramHead(s, body, P.used, P.budget)}
+    <span class="pg-build" role="group" aria-label="Sample build"${tipAttrs('Sample build', `A ${bodyName(body)} at your level, played by your routine on the real engine.`, 'Build')}><small>build</small>${SAMPLE.seeds.map((x, k) => `<button type="button" data-pg-seed="${k}" aria-pressed="${ui.seed === k}">${k + 1}</button>`).join('')}<span class="pg-res">${res}</span></span>
+    ${test}<button type="button" class="pg-gear${ui.drawer ? ' on' : ''}" data-pg-drawer aria-expanded="${!!ui.drawer}"${tipAttrs('Settings', 'The rails, Break ◆ first and exceptions.', 'Program')}>${glyph('config')}</button></header>${ui.drawer ? drawerHtml(s, body) : ''}`;
+}
+// The drawer (r14-layout B): the rails, then this routine's Break ◆ first and its EXCEPTION lamp.
+function drawerHtml(s, body) {
+  const P = programsOf(s), jo = P.rails.jackOut, armor = armorFirst(s, body), exc = confirmed(s, body);
+  const lamp = (on, cmd, label, tip, kind, cls = '') => `<button type="button" class="pg-lamp${on ? ' on' : ''}${cls ? ' ' + cls : ''}" data-command="${esc(cmd)}" aria-pressed="${on}"${tipAttrs(label.replace(/<[^>]+>/g, ''), tip, kind)}><i></i>${label}</button>`;
+  return `<div class="pg-drawer" role="group" aria-label="Settings">
+    <span class="pg-dk">Auto jack-out</span><span class="pg-seg" role="group" aria-label="Auto jack-out"${tipAttrs('Auto jack-out', 'On a run, crossing this Integrity line jacks you out with your pack.', 'Rail')}>${ROUTINES.jackOut.map((v) => `<button type="button" data-command="program jackout ${v || 'off'}" aria-pressed="${jo === v}">${v ? v + '%' : 'Off'}</button>`).join('')}</span>
+    ${lamp(P.rails.danger, `program danger ${P.rails.danger ? 'off' : 'on'}`, 'Stop before danger', 'A walk stops before an elite, a boss, the Resident or a vault guard, and waits for you.', 'Rail')}
+    ${lamp(P.rails.cues, `program cues ${P.rails.cues ? 'off' : 'on'}`, 'Cues', `While your program plays, a sound when ${Object.values(CUES).map((c) => c.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`, 'Rail')}
+    <span class="pg-dsep" aria-hidden="true"></span>
+    ${lamp(armor, `program ${body} armor ${armor ? 'off' : 'on'}`, 'Break <span class="pg-dia">◆</span> first', 'Before a hit that armor would take, your program breaks the armor first.', 'This routine')}
+    ${lamp(exc, `program ${body} confirm${exc ? ' off' : ''}`, EXCEPTION.label, exc ? 'On: a part this routine has no line for is yours to play. Unanswered for 2 cycles, my moves play it.' : 'Off: my moves play every part this routine has no line for.', 'This routine', 'exc')}</div>`;
+}
+
+// ---------- the editor ----------
+// Each line: its number and mark in the gutter (● plays, R out of RAM, a lock, · dead, ! an error), the words, and beside
+// it its RAM and what it did in the sample fight.
+export function linesHtml(P, tr, ui) {
+  return P.lines.map((L0) => {
+    let L = L0;
+    const quiet = ui.typing && L.n === ui.cur && (L.state === 'error' || L.state === 'lock');
+    if (quiet) L = { ...L, errs: [], state: 'typing' };
+    const v = quiet ? null : verdictOf(L, tr), cur = L.n === ui.cur ? ' cur' : '', hit = ui.logSel != null && tr?.cyc[ui.logSel]?.line === L.n ? ' hit' : '';
+    const g = `<span class="pg-g" aria-hidden="true"><span class="pg-n">${L.n}</span><span class="pg-mk ${v?.cls || ''}">${v?.mark === 'lock' ? glyph('lock') : v?.mark || ''}</span></span>`;
+    const side = v && v.short ? `<span class="pg-v ${v.cls}" title="${esc(v.text)}">${L.ram && L.state !== 'error' ? ramCells(L.ram, L.state === 'ram' ? 'over' : '') : '<span class="pg-rc"></span>'}<span class="pg-vt">${esc(v.short)}${v.extra ? `<span class="pg-vx"> · ${esc(v.extra)}</span>` : ''}</span></span>` : '';
+    return `<div class="pg-l${cur}${hit}${L.state && L.state !== 'ok' ? ' ' + L.state : ''}" data-n="${L.n}">${g}<span class="pg-c">${lineHtml(L) || '​'}</span>${side}</div>`;
+  }).join('') || '<div class="pg-l cur" data-n="1"><span class="pg-g" aria-hidden="true"><span class="pg-n">1</span><span class="pg-mk"></span></span><span class="pg-c">​</span></div>';
+}
+export function statusHtml(P, tr, ui) {
+  const L = P.lines[ui.cur - 1], v = L && !(ui.typing && (L.state === 'error' || L.state === 'lock')) ? verdictOf(L, tr) : null;
+  return `<span class="pg-pos">Line ${ui.cur}</span><span class="pg-msg ${v?.cls || ''}">${v?.text ? esc(v.text) : !L || L.kind === 'blank' ? '<span class="k-cmt">Tab: what can go here</span>' : ''}</span><button type="button" class="pg-findb" data-pg-find${tipAttrs('Find', 'Searches every phrase by a word: health, armor, timer.', 'Keyword finder', 'Ctrl K')}>${glyph('eye')}Find <kbd>Ctrl K</kbd></button>`;
+}
+
+// ---------- the console: the sample fight's log ----------
+const partNm = (tr, id) => tr.parts.find((p) => p.id === id)?.name || id;
+function moveHtml(s, tr, t) {
+  if (!t) return '<span class="k-cmt">—</span>';
+  if (t === 'hold') return '<span class="k-cmd">Wait</span>';
+  const [id, at] = t.split(' ');
+  return `<span class="k-skill">${esc(skillName(s, id))}</span>${at ? ` <span class="k-op">→</span> <span class="k-part">${esc(partNm(tr, at))}</span>` : ''}`;
+}
+function logRows(s, tr, ui) {
+  return tr.cyc.map((c, k) => {
+    const dealt = tr.parts.filter((p) => (c.hp0[p.id] ?? 0) > (c.hp1[p.id] ?? 0) || (c.ar0[p.id] ?? 0) > (c.ar1[p.id] ?? 0)).map((p) => `${esc(p.name)} ${c.ar0[p.id] > c.ar1[p.id] ? `◆${c.ar0[p.id]}→${c.ar1[p.id]} ` : ''}${c.hp0[p.id] > c.hp1[p.id] ? `${c.hp0[p.id]}→${c.hp1[p.id]}` : ''}${c.hp1[p.id] <= 0 && c.hp0[p.id] > 0 ? ' <b class="pg-brk">broken</b>' : ''}`).join(' · ');
+    const took = c.you0 - c.you1;
+    const ln = c.line === -1 ? '<span class="pg-lnk you">you</span>' : c.line ? `<span class="pg-lnk">${c.line}</span>` : `<span class="pg-lnk rot"${tipAttrs('My moves', 'No line played: your rotation, your kit played well.', 'Fallback')}>⟳</span>`;
+    return `<li class="pg-lg${ui.logSel === k ? ' sel' : ''}${c.line && c.line === ui.cur ? ' mine' : ''}" data-pg-log="${k}" data-ln="${c.line || 0}"><span class="pg-cy">${c.n}</span>${ln}<span class="pg-mv">${moveHtml(s, tr, c.text)}</span><span class="pg-fx">${dealt || '<span class="k-cmt">—</span>'}${took > 0 ? ` <span class="pg-took">you −${took}</span>` : ''}</span></li>`;
+  }).join('');
+}
+export function resultLine(tr, { test = false } = {}) {
+  if (!tr) return '<p class="pg-out">No sample fight for this virus.</p>';
+  const r = tr.result ? (tr.result.win ? `<b class="won">won</b> in ${tr.result.cycles} cycles` : '<b class="lost">lost</b>') : `${tr.cyc.length}+ cycles`;
+  return `<p class="pg-out">${test ? '<b class="pg-tag">TEST</b> · ' : ''}${esc(tr.name)} · ${r} · Integrity 100% → ${tr.end}% · your lines played ${tr.played} of ${tr.cyc.length} cycles</p>`;
+}
+// The benchmark's ledger (r13-page-readouts B): This and Rotation by wins, cycles and Integrity lost, the better cell teal.
+function benchLedger(s, body) {
+  const b = benchOf(s, body), rot = routineOf(s, body).benchRot;
+  if (benching.body === body) return `<p class="pg-bench"><span class="pg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${benching.n}" aria-valuenow="${benching.at}"><i style="transform:scaleX(${benching.n ? benching.at / benching.n : 0})"></i></span><small>${benching.at}/${benching.n}</small></p>`;
+  if (!b) return '';
+  const row = (name, x, o, lead) => {
+    const c = (v, w, lower) => (v === w ? '' : (lower ? v < w : v > w) ? ' better' : ' worse');
+    return `<tr><th>${name}</th><td class="${o ? c(x.wins, o.wins, false) : ''}">${x.wins}/${x.n}</td><td class="${o ? c(x.cycles || 99, o.cycles || 99, true) : ''}">${x.cycles || '—'}</td><td class="${o ? c(x.lost, o.lost, true) : ''}">−${x.lost}%</td></tr>`;
   };
-  const list = groups.map((g) => `<li class="rt-vg"><h3 class="rt-label">${esc(g.name)}</h3><ul>${g.rows.map(row).join('')}</ul></li>`).join('');
-  return `<section class="card rt-viruses"><h2>Viruses</h2>${list ? `<ul class="rt-vlist">${list}</ul>` : `<p class="rt-empty" title="Meet a virus in a fight and its routine opens here.">${glyph('lock')}???</p>`}</section>`;
+  return `<table class="pg-ledger${b.stale ? ' stale' : ''}"${b.stale ? ' title="Measured before your last change. Run bench again."' : ''}><thead><tr><th></th><th>won</th><th>cycles</th><th>Integrity</th></tr></thead><tbody>${row('This', b, rot)}${rot ? row('Rotation', rot, b) : ''}</tbody></table>`;
 }
-// The ready-made routines for a virus: the rotation alone, then its presets; the one the stack is now lit.
-function presetRow(s, body) {
-  const R = routineOf(s, body), now = presetNow(s, body), empty = !R.handlers.length, own = confirmed(s, body);
-  const ramOf = (hs) => hs.reduce((n, h) => n + whenRam(h.when) + (isLong(s, h.do) ? 1 : 0), 0);
-  const line = (h) => `${cap(whenLabel(h.when))} → ${skillName(s, h.do)}${takesPart(h.do) ? ` → ${TARGETS[h.target].label}` : ''}`;
-  const chip = (id, name, icon, tip, on, hs = []) => `<button type="button" class="rt-pre${on ? ' on' : ''}" data-command="program ${esc(body)} preset ${esc(id)}" aria-pressed="${on}"${tipAttrs(name, tip, `Preset · ${ramOf(hs)} RAM`, hs.length ? `${hs.length === 1 ? 'Its handler' : 'Its handlers'}: ${hs.map(line).join('; ')}.` : '')}>${hs.length ? ramCost(ramOf(hs)) : ''}${glyph(icon)}<b>${esc(name)}</b></button>`;
-  const list = [chip('rotation', 'Rotation', 'cron', `No handlers. Your ${programName(s)} rotation plays the whole fight.`, empty && own), ...presetsFor(s, body).map((p) => chip(p.id, p.name, p.icon, p.tip, p.id === now, p.handlers))].join('');
-  const undo = R.undo ? `<button type="button" class="btn small rt-undo" data-command="program ${esc(body)} undo" title="Bring back the handlers you had before">↶ Undo</button>` : '';
-  const mark = !empty && !now ? '<span class="rt-pre-own" title="Your own stack: a preset replaces it, and Undo brings it back">edited</span>' : '';
-  // Confirm waits for research: with no part's rule known, a routine of your own could only leave parts to you.
-  const ruled = bodyRefs(body).some((ref) => researchAt(s, ref) >= TIER.rule);
-  const ok = own ? '' : `<button type="button" class="btn small rt-confirm" data-command="program ${esc(body)} confirm"${ruled ? '' : ' disabled'}${tipAttrs('Confirm', `Makes this routine yours as it stands. Until you do (or pick a preset, or change a handler), the rotation plays the ${bodyName(body)} and nothing is left to you.`, 'Program', ruled ? `Once it's yours, a part it doesn't cover shows ${EXCEPTION.label} and waits ${ROUTINES.lapse} cycles for you, then the rotation plays it.` : `Research one of its parts to the rule tier (${TIER.rule}) in fights first.`)}>Confirm</button>`;
-  return `<div class="rt-presets" role="group" aria-label="Ready-made routines">${list}${mark}${undo}${ok}</div>`;
+export function consoleHtml(s, tr, ui) {
+  const body = ui.body, cmd = ui.ran === 'bench' ? `bench ${body}` : `test ${body} · build ${ui.seed + 1}`;
+  const log = tr ? `<ol class="pg-log"><li class="pg-lg pg-lh" aria-hidden="true"><span class="pg-cy">cycle</span><span class="pg-lnk">line</span><span class="pg-mv">move</span><span class="pg-fx">what it did</span></li>${logRows(s, tr, ui)}</ol>` : '';
+  return `<section class="pg-con" aria-label="Run" data-keep="pg-con"><p class="pg-cmdl"><span class="pg-ps">&gt;</span> ${esc(cmd)}</p>${ui.ran === 'bench' ? benchLedger(s, body) : ''}${resultLine(tr, { test: ui.fromTest })}${log}
+    <label class="pg-prompt"><span class="pg-ps">&gt;</span><input data-pg-cmd placeholder="test 2 · bench" aria-label="Console" autocomplete="off" spellcheck="false" autocapitalize="off"></label></section>`;
 }
+
+// ---------- the suggestions ----------
+export function popHtml(c, ui, { find = null } = {}) {
+  const items = c.items, ix = Math.min(ui.popIx || 0, items.length - 1), sel = items[ix];
+  const ico = (it) => (it.lock ? glyph('lock') : it.glyphOf && ABILITIES[it.glyphOf]?.icon ? `<span class="sk-ico" style="--icon:url('ui/icons/${esc(ABILITIES[it.glyphOf].icon)}.svg')" aria-hidden="true"></span>` : glyph(it.icon || 'part'));
+  const row = (it, k) => `<li class="pg-it${k === ix ? ' on' : ''}${it.lock ? ' locked' : ''}" data-pg-pi="${k}" role="option" aria-selected="${k === ix}"><span class="pg-ico">${ico(it)}</span><span class="pg-lb ${it.cls}">${esc(it.label)}</span><span class="pg-kd">${it.why && it.score < 2 ? `≈ ${esc(it.why)}` : esc(it.kind || '')}</span>${it.ram ? ramCells(it.ram) : '<span class="pg-rc"></span>'}</li>`;
+  const doc = sel ? `<div class="pg-doc"><b class="${sel.cls}">${esc(sel.doc[0])}</b><small>${esc(sel.doc[1])}</small>${sel.doc[2] ? `<p>${esc(sel.doc[2])}</p>` : ''}${sel.lock ? `<p class="pg-lockp">${glyph('lock')}${esc(sel.lock)}</p>` : sel.doc[3] ? `<p class="pg-ans">${esc(sel.doc[3])}</p>` : ''}</div>` : '';
+  return `${find != null ? `<label class="pg-find">${glyph('eye')}<input data-pg-findq value="${esc(find)}" placeholder="find a word: health, armor, timer" aria-label="Find a word" autocomplete="off" spellcheck="false"><button type="button" class="pg-x" data-pg-close aria-label="Close">×</button></label>` : ''}<div class="pg-popb"><ul class="pg-list" role="listbox" aria-label="Suggestions">${items.map(row).join('')}</ul>${doc}</div><p class="pg-keys"><kbd>Tab</kbd> takes it · <kbd>↑</kbd><kbd>↓</kbd> picks · <kbd>Esc</kbd> closes${find == null ? ' · <kbd>Ctrl</kbd><kbd>K</kbd> finds any word' : ''}</p>`;
+}
+
+// ---------- presets (r13-page-presets B · Cards) ----------
+export function presetsHtml(s, body) {
+  const now = presetNow(s, body), R = routineOf(s, body);
+  const card = (id, name, icon, tip, lines, on) => `<button type="button" class="pg-card${on ? ' on' : ''}" data-command="program ${esc(body)} preset ${esc(id)}" aria-pressed="${on}" title="${esc(tip)}"><span class="pg-ch">${glyph(icon)}<b>${esc(name)}</b>${ramCells(scriptOf(s, body, lines).used)}</span>${lines.length ? `<ol>${lines.map((x) => `<li>${lineHtml(scriptOf(s, body, [x]).lines[0])}</li>`).join('')}</ol>` : '<p class="k-cmt">No lines: my moves play every cycle.</p>'}</button>`;
+  return `<section class="pg-presets" aria-label="Presets"><p class="pg-cmdl"><span class="pg-ps">&gt;</span> presets ${esc(body)}${R.undo ? ` <button type="button" class="btn small" data-command="program ${esc(body)} undo">↶ Undo</button>` : ''}<button type="button" class="pg-x" data-pg-presets aria-label="Close">×</button></p>
+    <div class="pg-cards">${card('rotation', 'My moves', 'cron', 'No lines: your rotation plays the whole fight.', [], !R.lines.some((x) => x.trim()))}${presetsFor(s, body).map((p) => card(p.id, p.name, p.icon, p.tip, p.lines, p.id === now)).join('')}</div></section>`;
+}
+
+// ---------- the page ----------
+// The whole page as markup (a first paint, and the tests'); routines-ui.mjs mounts it once and repaints its pieces.
+export function programPage(s, ui) {
+  const P = scriptOf(s, ui.body, ui.lines), tr = ui.tr ?? null;
+  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-status">${statusHtml(P, tr, ui)}</div><div class="pg-conw">${consoleHtml(s, tr, ui)}</div></div>`;
+}
+// The Loadout's Program tab: a host the page lives in (routines-ui.mjs mounts it), so a redraw never takes the editor
+// out from under your typing. Below level 5, the lock.
 export function programMarkup(s) {
   if (!unlocked(s)) return lockedMarkup(s);
-  const P = programsOf(s), body = focusBody(s), rows = handlerRows(s, body), budget = ramFor(s, body), used = ramUsed(s, body);
-  const pal = palette(s, body), bar = doSkills(s);
-  const whenOpts = [...pal.glob.filter((x) => x.open).map((x) => x.id), ...pal.muts.map((x) => x.id), ...pal.parts.flatMap((p) => p.chips.filter((c) => c.open).map((c) => c.id))].map((id) => [id, whenLabel(id)]);
-  const doOpts = bar.map((x) => [x.id, `${x.key ? x.key + ' ' : ''}${skillName(s, x.id)}`]);
-  const tgtOpts = Object.keys(TARGETS).map((id) => [id, TARGETS[id].label]);
-  const ramBar = ramMarkup(s, body, used, budget);
-  const list = rows.map((r) => {
-    const h = r.h, x = bar.find((b) => b.id === h.do) || { id: h.do, key: '' };
-    const state = !r.fits ? 'over' : !r.open || !r.onBar || !r.reached ? 'shut' : '';
-    const why = !r.fits ? 'Out of RAM: it sits out.' : !r.open ? 'Its WHEN chip needs research.' : !r.onBar ? 'Its skill is not on your bar.' : !r.reached ? 'Never reached: a handler above it fires every cycle.' : '';
-    const noTgt = !takesPart(h.do);
-    return `<li class="rt-h${state ? ' ' + state : ''}" data-rt-drop="row:${r.i}"${why ? ` title="${esc(why)}"` : ''}>
-      <span class="rt-grip" draggable="true" data-rt-drag="row:${r.i}" title="Drag to reorder" aria-hidden="true">⋮⋮</span><span class="rt-n">${r.i + 1}</span><span class="rt-cost">${ramCost(r.ram, r.fits ? '' : 'over')}</span>
-      ${slot('when', r.i, whenChip(s, h.when, { drag: false, open: r.open, cost: false }), whenOpts.some(([v]) => v === h.when) ? whenOpts : [[h.when, whenLabel(h.when)], ...whenOpts], h.when)}
-      ${slot('do', r.i, doChip(s, x, { drag: false }), doOpts.some(([v]) => v === h.do) ? doOpts : [[h.do, skillName(s, h.do)], ...doOpts], h.do)}
-      ${slot('target', r.i, noTgt ? '<span class="rt-chip rt-tgt none"><b>—</b></span>' : targetChip(h.target, { drag: false }), tgtOpts, h.target, noTgt)}
-      <button type="button" class="rt-x" data-command="program ${esc(body)} remove ${r.i + 1}" aria-label="Remove handler ${r.i + 1}" title="Remove">×</button></li>`;
-  }).join('');
-  const reach = elseReached(s, body);
-  const rot = `<li class="rt-h rt-rot${reach ? '' : ' shut'}" title="${esc(reach ? `When no handler fits: your ${programName(s)} rotation. It plays your kit well and reads the timers, but nothing of the virus: no tell and no part's rule. It fires a long cooldown when it's ready, and never SIGINT or a once-a-fight skill.` : 'Never reached: a handler above it fires every cycle.')}"><span class="rt-grip" aria-hidden="true"></span><span class="rt-n">⟳</span><span class="rt-chip rt-when rot">${glyph('cron')}<b>else</b></span><span class="rt-chip rt-do rot">${glyph('chain')}<b>${esc(programName(s))} rotation</b></span></li>`;
-  const add = `<li class="rt-h rt-add" data-rt-drop="add"><button type="button" class="btn small" data-command="program ${esc(body)} add" ${used + 1 > budget ? `disabled title="Out of RAM"` : 'title="+ Handler: A new handler at the bottom: every cycle, Rotation, the soonest attacker. Drop chips on it."'}>+ Handler</button><span class="rt-drop-hint">${glyph('item')}</span></li>`;
-  const stack = `<section class="card rt-stack"><div class="thead"><div><h2>${esc(programName(s))} program</h2><h1>${esc(bodyName(body))}</h1></div>
-      <div class="settings-grid rt-power"><button type="button" class="btn small" data-command="program ${P.on ? 'off' : 'on'}" aria-pressed="${P.on}" ${tipAttrs('Program', P.on ? 'On. When the timer runs out, your program moves. It plays on while you\'re on another page or tab; a fight that\'s yours (a boss) pauses.' : 'Off. When the timer runs out, you repeat your last hit.', 'Program')}>Program</button></div></div>
-    <div class="rt-top">${ramBar}${armorToggle(s, body)}</div>${presetRow(s, body)}${benchMarkup(s, body)}
-    <ol class="rt-list" aria-label="Handlers, checked top to bottom">${list}${add}${rot}</ol></section>`;
-  // The chips you can drag in: yours, the fight's, then this virus's parts you've met with their chips by research tier.
-  const cx = entries(s).flatMap((g) => g.rows).find((r) => r.id === body)?.key;
-  const next = (n) => [TIER.decoded, TIER.rule, TIER.mastered].find((x) => n < x);
-  const partRow = (p) => `<li class="rt-prow"><button type="button" class="rt-pname"${cx ? ` data-codex="${esc(cx)}"` : ''}${tipAttrs(p.name, `Research ${p.n}. Fight it to research it: each tier opens more chips.`, next(p.n) ? `Part · next: ${TIERS[next(p.n)].name}` : 'Part · Mastered', cx ? 'Opens its Codex card.' : '')}>${next(p.n) ? `<template class="tt-more">${tierBar(p.n, next(p.n))}</template>` : ''}${glyph('part')}${esc(p.name)}</button><span class="rt-pchips">${p.chips.map((c) => whenChip(s, c.id, { open: c.open, short: true })).join('')}</span></li>`;
-  const chips = `<section class="card rt-palette"><h2>Chips</h2>
-    <div class="rt-group"><h3 class="rt-label">WHEN</h3><div class="rt-row">${pal.glob.filter((x) => x.open).map((x) => whenChip(s, x.id)).join('')}${pal.muts.map((x) => whenChip(s, x.id)).join('')}</div>
-      ${pal.parts.length ? `<ul class="rt-parts">${pal.parts.map(partRow).join('')}</ul>` : `<p class="rt-empty" title="Fight it to research its parts. Each tier opens more chips.">${glyph('lock')}???</p>`}</div>
-    <div class="rt-group"><h3 class="rt-label">DO</h3><div class="rt-row">${bar.map((x) => doChip(s, x)).join('')}</div></div>
-    <div class="rt-group"><h3 class="rt-label">TARGET</h3><div class="rt-row">${Object.keys(TARGETS).map((id) => targetChip(id)).join('')}</div></div></section>`;
-  const jo = P.rails.jackOut;
-  const railsCard = `<section class="card rt-rails"><h2>Rails</h2>
-    <div class="rt-rail"><span class="rt-label" title="On a run, crossing this Integrity line jacks you out with your pack.">Auto jack-out</span><span class="rt-seg" role="group" aria-label="Auto jack-out">${ROUTINES.jackOut.map((v) => `<button type="button" class="btn small" data-command="program jackout ${v || 'off'}" aria-pressed="${jo === v}">${v ? v + '%' : 'Off'}</button>`).join('')}</span></div>
-    <div class="rt-rail"><span class="rt-label" title="A walk stops before an elite, a boss, the Resident or a vault guard, and waits for you.">Stop before danger</span><span class="settings-grid"><button type="button" class="btn small" data-command="program danger ${P.rails.danger ? 'off' : 'on'}" aria-pressed="${P.rails.danger}">${glyph('ids')}Elites, bosses</button></span></div>
-    <div class="rt-rail"><span class="rt-label" title="${esc(`Cues: while your program plays, a sound when ${Object.values(CUES).map((c) => c.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}. Each has its own.`)}">Cues</span><span class="settings-grid"><button type="button" class="btn small" data-command="program cues ${P.rails.cues ? 'off' : 'on'}" aria-pressed="${P.rails.cues}">${glyph('signal')}Sound</button></span></div></section>`;
-  return `<div class="rt-editor" data-rt-body="${esc(body)}">${virusList(s, body)}<div class="rt-main">${stack}</div><div class="rt-side">${chips}${railsCard}</div></div>`;
+  return `<div class="pg-host" data-pg-host="${esc(focusBody(s))}"></div>`;
 }
 
 // ---------- the board ----------
@@ -171,7 +177,7 @@ export function progNow(s) {
   const d = preview(s);
   if (!d) return null;
   if (d.hold) return excMark('mine exc', d.whole ? EXCEPTION.fight : `${EXCEPTION.tip} Nothing fires when the timer runs out.`, ` data-k="you@${s.encounter.cycle}"`);
-  const by = d.handler >= 0 ? `handler ${d.handler + 1}${d.armor === 'break' ? ', breaking ◆ first' : d.armor === 'retarget' ? ', at a part with no ◆' : ''}` : 'rotation';
+  const by = d.line ? `line ${d.line}${d.armor === 'break' ? ', breaking ◆ first' : d.armor === 'retarget' ? ', at a part with no ◆' : ''}` : 'my moves';
   return `<div class="intent mine prog ghost" data-k="you@${s.encounter.cycle}" data-at="${esc(d.target || '')}" title="${esc(`Your program's next move (${by}). Type anything to override it this cycle.`)}">⟳ ${esc(said(s, d.text))}</div>`;
 }
 // A boss, a lair's boss, a Resident or a crew boss: one mark on the fight's header, the whole fight is yours.
@@ -214,3 +220,19 @@ export function progTag(s, p) {
   return x ? `<span class="tag rt-exc-tag" title="${esc(excTip(x, s))}">${excLabel}</span>` : '';
 }
 export const progExc = (s, p) => !!live(s) && active(s) && exceptionsOf(s).some((x) => x.part === p.id);
+
+// ---------- Test: a practice fight ----------
+// The board's head says it's a test (a teal tag: your program at practice).
+export function progTest(s) {
+  const T = s.encounter?.test;
+  return T ? `<span class="tag pg-test-tag"${tipAttrs('Test', 'A practice fight on a copy of your save. Nothing it gives or takes is kept.', 'Practice fight', 'Esc or Stop leaves it.')}>TEST · build ${T.k + 1}</span>` : '';
+}
+// Its end: a small card in the spoils card's grammar, with Again and Back to the program.
+export function testCardMarkup(tr) {
+  if (!tr) return '';
+  const r = tr.result, k = tr.test?.k ?? 0;
+  const res = r ? (r.win ? `<b class="won">won</b> in ${r.cycles} cycles` : '<b class="lost">lost</b>') : `stopped at ${tr.cyc.length}`;
+  return `<div class="sp-card pg-tcard" role="status"><i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
+    <header class="sp-head"><span class="sp-kicker">TEST · build ${k + 1}</span><strong class="sp-name">${esc(tr.name)}</strong><span class="sp-meta">${res} · Integrity 100% → ${tr.end}% · your lines played ${tr.played} of ${tr.cyc.length}</span></header>
+    <div class="pg-tacts"><button type="button" class="btn" data-test-again>Again</button><button type="button" class="sp-go" data-spoils-go data-test-back>Back to the program <kbd>Enter</kbd></button></div></div>`;
+}

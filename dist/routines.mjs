@@ -44,7 +44,8 @@
 // { handlers: [], confirmed, undo, armor } } } } } (armor: false when Break ◆ first is off; missing is on), made on
 // first use (an older save gets the defaults: no SAVE_VERSION change; an R1 save's single stack moves into its viruses'
 // routines, migrate). A fight's exceptions live on e.program.
-import { startLeave, hooks, emit, warn, gearStat, selectEncounter, command as runCommand, resolveCycle, active, alive, part, livingParts, intents, toIntent, said, classOf, subOf, hackerLevel, barKeys, cooldownOf, codexKey, defender, maxSignal, timersHidden, armorTakes, frontOf, buffed, frozenNow, packed, mirrorOn, bendOf } from './combat.mjs';
+import { startLeave, hooks, emit, warn, gearStat, selectEncounter, command as runCommand, resolveCycle, active, alive, part, livingParts, intents, toIntent, said, classOf, subOf, hackerLevel, barKeys, cooldownOf, codexKey, defender, maxSignal, timersHidden, armorTakes, frontOf, buffed, frozenNow, packed, mirrorOn, bendOf, readyIn, momentumStacks, gearFx } from './combat.mjs';
+import { compile, fromHandlers, canon, vocab, parseLine } from './routine-lang.mjs';
 import { copyOf, dearCopy, beatOn, beatBlind } from './tells.mjs';
 import { CONFIG, ABILITIES, MUTATIONS, FAMILIES, ROOM_FAMILIES, GUARDS, STRAINS, BOSSES, ARCHETYPES, SUBS, TELL, TELLS, TELL_SETS } from './data.mjs';
 import { researchAt, TIER } from './research.mjs';
@@ -168,7 +169,7 @@ export const bodyRefs = (body) => [...new Set(bodySpecs(body).map((x) => `${body
 export const bodyDecoded = (s, body) => bodyRefs(body).some((ref) => researchAt(s, ref) >= TIER.decoded);
 
 // A part's name from its Codex key, from the tables (a strain's, a family's, a guard's, a boss's extra parts).
-function specOf(ref) {
+export function specOf(ref) {
   const [body, id] = String(ref).split(':');
   return bodySpecs(body).find((x) => x.id === id) || null;
 }
@@ -183,7 +184,7 @@ const researchOfRef = (s, ref) => researchAt(s, ref);
 export const fightBody = (s) => (s.encounter?.virus ? s.encounter.virus.strain || s.encounter.virus.family : null);
 // The routine that plays the fight: its virus's, or for a strain with none of its own (no handler, never confirmed), its
 // lineage's. A lineage's handler that names a part names the strain's part of the same id (sameRef).
-const setUp = (s, body) => !!programOf(s).routines[body]?.confirmed || !!programOf(s).routines[body]?.handlers?.length;
+const setUp = (s, body) => !!programOf(s).routines[body]?.confirmed || !!programOf(s).routines[body]?.lines?.some((x) => String(x).trim());
 export function playBody(s, body = fightBody(s)) {
   const from = STRAINS[body]?.lineage;
   return from && !setUp(s, body) && setUp(s, from) ? from : body;
@@ -236,8 +237,19 @@ export function programsOf(s) {
   if (P.rails.danger === undefined) P.rails.danger = true;
   if (P.rails.cues === undefined) P.rails.cues = true;
   P.by ||= {};
-  for (const key of Object.keys(P.by)) if (Array.isArray(P.by[key].handlers)) migrate(s, key, P.by[key]);
+  for (const key of Object.keys(P.by)) {
+    if (Array.isArray(P.by[key].handlers)) migrate(s, key, P.by[key]);
+    for (const r of Object.values(P.by[key].routines || {})) toLines(r);
+  }
   return P;
+}
+// A routine's handlers become sentences once (routine-lang.mjs fromHandlers): keyed on the field, so it's safe to run
+// twice. Its undo too.
+function toLines(r) {
+  if (!r) return;
+  if (Array.isArray(r.handlers)) { r.lines = fromHandlers(r.handlers); delete r.handlers; }
+  if (Array.isArray(r.undo) && r.undo.some((x) => x && typeof x === 'object')) r.undo = fromHandlers(r.undo);
+  r.lines ||= [];
 }
 // An R1 save kept one stack a class: each handler moves into the routine of the virus whose part it names; one that
 // names no part goes into every routine of a virus you've met that has room for it, else it's dropped.
@@ -262,7 +274,7 @@ export function programOf(s, key = programKey(s)) {
   if (!P.by[key]) {
     // A subclass's first program starts as its class's (the routines you wrote before level 10).
     const from = SUBS[key] && P.by[SUBS[key].cls];
-    P.by[key] = { routines: Object.fromEntries(Object.entries(from?.routines || {}).map(([b, r]) => [b, { handlers: r.handlers.map((h) => ({ ...h })), ...(r.armor === false ? { armor: false } : {}) }])) };
+    P.by[key] = { routines: Object.fromEntries(Object.entries(from?.routines || {}).map(([b, r]) => [b, { lines: [...(r.lines || [])], ...(r.armor === false ? { armor: false } : {}) }])) };
   }
   P.by[key].routines ||= {};
   return P.by[key];
@@ -278,7 +290,7 @@ export function focusBody(s) {
 const currentBody = (s) => (active(s) && isBody(fightBody(s)) ? fightBody(s) : focusBody(s));
 export function routineOf(s, body = currentBody(s), key = programKey(s)) {
   const R = programOf(s, key).routines;
-  return (R[body] ||= { handlers: [] });
+  return (R[body] ||= { lines: [] });
 }
 export const rails = (s) => programsOf(s).rails;
 // Break ◆ first: on unless you turned it off (a new routine, a preset and an older save's routine all have it on).
@@ -295,25 +307,23 @@ export const holdOpen = (s) => hackerLevel(s) >= ROUTINES.holdFrom;
 export const ROTATE = { id: 'rotation', name: 'Rotation', icon: 'cron', tip: 'Your rotation\'s move, at that part.' };
 export const doSkills = (s) => [...barSkills(s), { key: '', id: ROTATE.id }, ...(holdOpen(s) ? [{ key: '', id: HOLD.id }] : [])];
 export const takesPart = (id) => id !== HOLD.id && (id === ROTATE.id || !['none', 'aggro'].includes(ABILITIES[id]?.target));
-// Each handler with what it costs and whether it runs: in budget (top to bottom), its WHEN researched, its skill on your bar.
-export function handlerRows(s, body = currentBody(s)) {
-  const budget = ramFor(s, body) - armorRam(s, body), bar = new Set(doSkills(s).map((x) => x.id));
-  let used = 0, shut = false;
-  return routineOf(s, body).handlers.map((h, i) => {
-    const ram = handlerRam(s, h), fits = used + ram <= budget;
-    if (fits) used += ram;
-    const open = whenOpen(s, h.when), onBar = bar.has(h.do), runs = fits && open && onBar, reached = !shut;
-    if (runs && always(s, h)) shut = true;
-    return { h, i, ram, fits, open, onBar, runs, reached };
-  });
+// The routine as compiled lines (routine-lang.mjs compile: each line's RAM and state: ok, error, lock, dead, ram),
+// cached on the save's serial and the words. lines: other words than the routine's (the page's while you type).
+const compiled = { key: '', out: null, s: null };
+export function scriptOf(s, body = currentBody(s), lines = routineOf(s, body).lines) {
+  const key = `${body}|${s.serial}|${classOf(s)}|${subOf(s)}|${hackerLevel(s)}|${armorFirst(s, body)}|${JSON.stringify(s.loadout?.equipped || null)}|${lines.join('\n')}`; // the bar's keys by what fills it (barKeys is dear)
+  if (compiled.s === s && compiled.key === key) return compiled.out;
+  Object.assign(compiled, { s, key, out: compile(s, body, lines) });
+  return compiled.out;
 }
-// A handler that fires every cycle (every cycle, a skill that never cools or Rotation or Hold, a target that always
-// finds a part): nothing under it, the rotation's else included, is ever reached.
-const always = (s, h) => h.when === 'always' && (h.do === ROTATE.id || h.do === HOLD.id || !(cooldownOf(s, h.do) > 1)) && (!takesPart(h.do) || ['soonest', 'lowest', 'nobeat'].includes(h.target));
-// Whether the rotation's else is ever reached.
-export const elseReached = (s, body = currentBody(s)) => !handlerRows(s, body).some((r) => r.runs && always(s, r.h));
-export const ramUsed = (s, body = currentBody(s)) => armorRam(s, body) + handlerRows(s, body).filter((r) => r.fits).reduce((n, r) => n + r.ram, 0);
-const liveHandlers = (s, body) => handlerRows(s, body).filter((r) => r.runs).map((r) => r.h);
+// The lines that run, in order.
+const runLines = (s, body) => scriptOf(s, body).rules.filter((L) => L.state === 'ok');
+// Whether the rotation's fallback is ever reached (no line that runs plays every cycle).
+export const elseReached = (s, body = currentBody(s)) => !scriptOf(s, body).lines.some((L) => L.state === 'ok' && (L.kind === 'else' || L.always) && covered(s, L));
+const covered = (s, L) => L.act.kind !== 'skill' || ((cooldownOf(s, L.act.id) || 0) <= 1 && (!L.act.takes || (!!L.tgt && !['part', 'that'].includes(L.tgt.kind))));
+export const ramUsed = (s, body = currentBody(s)) => armorRam(s, body) + scriptOf(s, body).used;
+// The RAM a stack of handlers takes (a preset's, an R1 save's).
+const stackRam = (s, hs) => hs.reduce((n, h) => n + handlerRam(s, h), 0);
 
 // ---------- the levers ----------
 // A lever (docs/puzzle-fights.md 3) is a part whose rule makes the default move the wrong one: a beat (fire nothing
@@ -356,25 +366,25 @@ export function presetsFor(s, body) {
       used += ram;
       hs.push(h);
     }
-    if (hs.length && ![...out, ...levers].some((p) => same(p.handlers, hs))) (lever ? levers : out).push({ id, name, icon, tip, handlers: hs, ...(lever ? { part: lever } : {}) });
+    if (hs.length && ![...out, ...levers].some((p) => same(p.handlers, hs))) (lever ? levers : out).push({ id, name, icon, tip, handlers: hs, lines: fromHandlers(hs), ...(lever ? { part: lever } : {}) });
   };
   // A preset for each lever whose part's rule you've researched: the trick's answer, the rotation doing the rest. One
   // in the fight comes first.
   const here = new Set(active(s) && fightBody(s) === body ? s.encounter.virus.parts.map((p) => p.id) : []);
   for (const x of specs.filter((y) => leverOf(y) && at(y, TIER.rule)).sort((a, b) => here.has(b.id) - here.has(a.id))) {
     const ref = `${body}:${x.id}`, lever = leverOf(x);
-    // A beat (docs/puzzle-levers.md 7): the Mimic's, hold when the copy of your rotation's move would be dear; the
-    // Decoy's, when its beat points at a part that must not be hit, your rotation fires nothing it can bend.
-    if (lever === 'beat' && x.mimic && holdOpen(s)) add(`beat:${x.id}`, 'Hold on a dear copy', 'echo', `On the ${x.name}'s beat, hold when the copy of your rotation's move would cost ${Math.round(TELL.copy.dear * 100)}% of your max or more.`, [{ when: 'dearcopy', do: HOLD.id, target: 'that' }], x.id);
-    else if (lever === 'beat' && x.reflect) add(`beat:${x.id}`, 'Quiet when bent', 'echo', `When the ${x.name}'s beat points at a part that must not be hit, your rotation fires nothing it can bend: a shield, a buff or an area command.`, [{ when: 'bent', do: ROTATE.id, target: 'nobeat' }], x.id);
-    else if (lever === 'beat') add(`beat:${x.id}`, 'Quiet on the beat', 'echo', `On the ${x.name}'s beat, your rotation fires what costs least to have copied.`, [{ when: 'beat1', do: ROTATE.id, target: 'nobeat' }], x.id);
+    // A beat (docs/puzzle-levers.md 7): the Mimic's, hold when the copy of my move would be dear; the
+    // Decoy's, when its beat points at a part that must not be hit, my moves fire nothing it can bend.
+    if (lever === 'beat' && x.mimic && holdOpen(s)) add(`beat:${x.id}`, 'Hold on a dear copy', 'echo', `On the ${x.name}'s beat, hold when the copy of my move would cost ${Math.round(TELL.copy.dear * 100)}% of your max or more.`, [{ when: 'dearcopy', do: HOLD.id, target: 'that' }], x.id);
+    else if (lever === 'beat' && x.reflect) add(`beat:${x.id}`, 'Quiet when bent', 'echo', `When the ${x.name}'s beat points at a part that must not be hit, my moves fire nothing it can bend: a shield, a buff or an area command.`, [{ when: 'bent', do: ROTATE.id, target: 'nobeat' }], x.id);
+    else if (lever === 'beat') add(`beat:${x.id}`, 'Quiet on the beat', 'echo', `On the ${x.name}'s beat, my moves fire what costs least to have copied.`, [{ when: 'beat1', do: ROTATE.id, target: 'nobeat' }], x.id);
     // The order levers' reading presets (docs/puzzle-levers.md 7): the lever's chip first, then its plain answer.
-    if (x.deadman) add(`loud:${x.id}`, 'Trip when loud wins', 'trace', `Your rotation on the ${x.name} when loud wins, else on the other parts while it stands.`, [{ when: `${ref}:loudwins`, do: ROTATE.id, target: 'that' }, { when: `${ref}:present`, do: ROTATE.id, target: 'others' }], x.id);
-    if (x.fuse) add(`blast:${x.id}`, 'Blast when it pays', 'payload', `Your rotation on the ${x.name} when its blast pays, else on the other parts while it stands.`, [{ when: `${ref}:blastpays`, do: ROTATE.id, target: 'that' }, { when: `${ref}:present`, do: ROTATE.id, target: 'others' }], x.id);
-    if (x.ward) add(`cash:${x.id}`, 'Cash in', 'unlock', `Your rotation on the ${x.name} when half of what it holds would break its partner. Until then, your rotation plays the rest.`, [{ when: `${ref}:cashin`, do: ROTATE.id, target: 'that' }], x.id);
-    if (lever === 'last') add(`last:${x.id}`, `${x.name} last`, 'part', `Your rotation on the other parts while the ${x.name} stands, then on it.`, [{ when: `${ref}:present`, do: ROTATE.id, target: 'others' }], x.id);
-    if (lever === 'together') add(`together:${x.id}`, 'Twins together', 'part', `Your rotation on whichever of the ${x.name} and its twin has more left, so they break close together.`, [{ when: `${ref}:present`, do: ROTATE.id, target: 'twins' }], x.id);
-    if (lever === 'first') add(`first:${x.id}`, `${x.name} first`, 'part', `Your rotation on the ${x.name} before the other parts.`, [{ when: `${ref}:present`, do: ROTATE.id, target: 'that' }], x.id);
+    if (x.deadman) add(`loud:${x.id}`, 'Trip when loud wins', 'trace', `My moves on the ${x.name} when loud wins, else on the other parts while it stands.`, [{ when: `${ref}:loudwins`, do: ROTATE.id, target: 'that' }, { when: `${ref}:present`, do: ROTATE.id, target: 'others' }], x.id);
+    if (x.fuse) add(`blast:${x.id}`, 'Blast when it pays', 'payload', `My moves on the ${x.name} when its blast pays, else on the other parts while it stands.`, [{ when: `${ref}:blastpays`, do: ROTATE.id, target: 'that' }, { when: `${ref}:present`, do: ROTATE.id, target: 'others' }], x.id);
+    if (x.ward) add(`cash:${x.id}`, 'Cash in', 'unlock', `My moves on the ${x.name} when half of what it holds would break its partner. Until then, your rotation plays the rest.`, [{ when: `${ref}:cashin`, do: ROTATE.id, target: 'that' }], x.id);
+    if (lever === 'last') add(`last:${x.id}`, `${x.name} last`, 'part', `My moves on the other parts while the ${x.name} stands, then on it.`, [{ when: `${ref}:present`, do: ROTATE.id, target: 'others' }], x.id);
+    if (lever === 'together') add(`together:${x.id}`, 'Twins together', 'part', `My moves on whichever of the ${x.name} and its twin has more left, so they break close together.`, [{ when: `${ref}:present`, do: ROTATE.id, target: 'twins' }], x.id);
+    if (lever === 'first') add(`first:${x.id}`, `${x.name} first`, 'part', `My moves on the ${x.name} before the other parts.`, [{ when: `${ref}:present`, do: ROTATE.id, target: 'that' }], x.id);
   }
   // A seal (docs/puzzle-levers.md 3.5, 7), for a virus that brings one: your best strip on a part whose seal would
   // hand out a lot (seal dear → your strip → that part), as a lever's preset.
@@ -393,23 +403,23 @@ export function presetsFor(s, body) {
       : `The ${sig.name} before anything else: ${ABILITIES[hit].name} it${crackFirst ? ', its ◆ broken first' : ''}.`,
       through ? [{ when: `${ref}:bare`, do: hit, target: 'that' }, { when: `${ref}:present`, do: through, target: 'that' }] : [{ when: `${ref}:present`, do: hit, target: 'that' }]);
   }
-  // Tells: your rotation on the part whose tell can be answered (it cuts a charge or a cast on its cycle, strips a
+  // Tells: my moves on the part whose tell can be answered (it cuts a charge or a cast on its cycle, strips a
   // sealing part, or breaks it). SIGINT on the dearer of a cast and a charge (docs/puzzle-levers.md 3.6, 7): its own
   // preset, since SIGINT fired into a cycle a kill was due costs the kill.
-  add('tells', 'Answer the tells', 'counter', 'Your rotation on a part whose tell can be answered.', [{ when: 'anytell', do: ROTATE.id, target: 'that' }]);
+  add('tells', 'Answer the tells', 'counter', 'My moves on a part whose tell can be answered.', [{ when: 'anytell', do: ROTATE.id, target: 'that' }]);
   if (barSkills(s).some((x) => x.id === 'sigint')) add('sigint', 'SIGINT the dearer', 'interrupt', 'SIGINT the cast or charge you can stop now when it costs more than the other one on the board.', [{ when: 'dearer', do: 'sigint', target: 'that' }]);
   const hitters = specs.filter((x) => at(x, TIER.rule) && x.attack);
   if (hitters.length) add('hits', 'Before it hits', 'clock', `${ABILITIES[hit].name} each part whose attack lands this cycle, signature first.`, hitters.sort((a, b) => !!b.special - !!a.special).map((x) => ({ when: `${body}:${x.id}:due`, do: hit, target: 'that' })));
   if (guard) add('guard', 'Guard when low', 'signal', `${ABILITIES[guard].name} when you're under half, else focus the lowest.`, [{ when: 'hurt', do: guard, target: 'soonest' }, { when: 'always', do: hit, target: 'lowest' }]);
   add('lowest', 'Focus the lowest', 'kill', `${ABILITIES[hit].name} the part with the least Integrity left.`, [{ when: 'always', do: hit, target: 'lowest' }]);
-  if (out.length < 2) add('bare', 'No ◆ first', 'cracker', `${ABILITIES[hit].name} the lowest part with no armor; the rotation does the rest.`, [{ when: 'always', do: hit, target: 'bare' }]);
+  if (out.length < 2) add('bare', 'No ◆ first', 'cracker', `${ABILITIES[hit].name} the lowest part with no armor; my moves do the rest.`, [{ when: 'always', do: hit, target: 'bare' }]);
   return [...levers, ...out.slice(0, ROUTINES.presets)];
 }
 const same = (a, b) => a.length === b.length && a.every((h, i) => h.when === b[i].when && h.do === b[i].do && h.target === b[i].target);
 // A body whose tells include a seal (data.mjs TELL_SETS: a family's, a strain's lineage's, a guard's).
 const sealsOf = (body) => (TELL_SETS[body] || TELL_SETS[STRAINS[body]?.lineage] || []).some((id) => TELLS[id]?.kind === 'seal');
 // The preset the stack is now, or null (edited, or empty: the rotation).
-export const presetNow = (s, body) => (routineOf(s, body).handlers.length ? presetsFor(s, body).find((p) => same(p.handlers, routineOf(s, body).handlers))?.id || null : null);
+export const presetNow = (s, body) => { const L = routineOf(s, body).lines.filter((x) => String(x).trim()); return L.length ? presetsFor(s, body).find((p) => p.lines.length === L.length && p.lines.every((x, i) => x === L[i]))?.id || null : null; };
 
 // ---------- reading the board (only what it shows) ----------
 const isFrag = (p) => p.kind === 'fragment';
@@ -420,7 +430,7 @@ const beatParts = (s, upto) => [...new Set(shown(s).filter((i) => (i.tell === 'm
 const isBeat = (i) => i.tell === 'mimic';
 const attackNow = (i, upto) => !i.tell && !i.hidden && i.col <= upto && ['damage', 'encrypt', 'replicate', 'scramble', 'heal', 'fuse'].includes(i.effect);
 // The parts a WHEN chip holds for right now (null: it doesn't hold; [] for a chip that names no part but holds).
-function holds(s, w) {
+export function holds(s, w) {
   const e = s.encounter, list = shown(s);
   if (w.kind === 'global') {
     if (w.id === 'always') return [];
@@ -505,27 +515,113 @@ function armorMove(s, h, ps, t, text) {
   if (alt && fires(s, `${h.do} ${alt.id}`)) return { text: `${h.do} ${alt.id}`, armor: 'retarget' };
   return { text, armor: 'through' };
 }
-// The move a handler makes now ({ text, armor? }), or null when it doesn't fit (its WHEN doesn't hold, its skill is
-// cooling, no target).
-function handlerMove(s, h, body) {
-  const w = parseWhen(h.when);
-  if (!w || !whenOpen(s, h.when)) return null;
-  const ps = holds(s, w);
-  if (!ps) return null;
+// The move a handler makes with its WHEN's parts in hand (ps): { text, armor? }, or null when it can't act (its skill
+// cooling or spent, nothing to hit). reads: the beat or the tell its conditions read (a Rotation it fires reads it too).
+function moveOf(s, h, ps, body, reads = {}) {
   if (!takesPart(h.do)) return fires(s, h.do) ? { text: h.do } : null;
   // Rotation at no beat, with only beat parts left: at the beat's part (a beat chip's Rotation reads the beat anyway).
-  const t = targetOf(s, h, ps) || (h.do === ROTATE.id && h.target === 'nobeat' && READS.has(w.id) ? ps[0] : null);
+  const t = targetOf(s, h, ps) || (h.do === ROTATE.id && h.target === 'nobeat' && reads.beat ? ps?.[0] : null);
   if (!t) return null;
-  if (h.do === ROTATE.id) { const text = h.target === 'others' ? without(s, new Set((ps || []).map((p) => p.id)), () => rotation(s)) : aimed(s, t, READS.has(w.id) ? BEAT_GENES : TELL_CHIP(w) ? [READ_TELLS] : null); return fires(s, text) ? { text } : null; }
+  if (h.do === ROTATE.id) { const text = h.target === 'others' ? without(s, new Set((ps || []).map((p) => p.id)), () => rotation(s)) : aimed(s, t, reads.beat ? BEAT_GENES : reads.tell ? [READ_TELLS] : null); return fires(s, text) ? { text } : null; }
   const text = `${h.do} ${t.id}`;
   if (!fires(s, text)) return null;
   return armorFirst(s, body) ? armorMove(s, h, ps, t, text) : { text };
 }
-// The part a handler aims at when its WHEN holds but its skill can't fire: its own part (TARGET that part), else none.
-function aimOf(s, h) {
+// A handler (a preset's, an old stack's: { when, do, target }): its move now, or null.
+export function handlerMove(s, h, body = playBody(s)) {
   const w = parseWhen(h.when);
-  if (!w || h.target !== 'that' || !takesPart(h.do) || !whenOpen(s, h.when)) return null;
-  return (holds(s, w) || []).filter((p) => alive(p) && !frozenNow(s, p))[0] || null;
+  if (!w || !whenOpen(s, h.when)) return null;
+  const ps = holds(s, w);
+  if (!ps) return null;
+  return moveOf(s, h, ps, body, { beat: READS.has(w.id), tell: TELL_CHIP(w) });
+}
+
+// ---------- a line ----------
+// What one condition reads now: the parts it holds on ([] for one that names none), or null when it doesn't hold. it:
+// the part a broad target picks (a condition on it reads that part).
+function partFact(s, p, a) {
+  const n = a.n;
+  switch (a.x.id) {
+    case 'hpUnder': return p.integrity < (p.max * n) / 100;
+    case 'hpOver': return p.integrity > (p.max * n) / 100;
+    case 'armored': return p.armor > 0;
+    case 'armorN': return (p.armor || 0) >= n;
+    case 'within': return !timersHidden(s, p) && shown(s).some((i) => i.source === p.id && attackNow(i, n - 1));
+    case 'exposed': return p.exposedUntil >= s.encounter.cycle;
+    default: return false;
+  }
+}
+function fightFact(s, a) {
+  const e = s.encounter, d = defender(s), n = a.n, yes = (b) => (b ? [] : null);
+  switch (a.x.id) {
+    case 'meUnder': return yes(d && d.integrity < (d.max * n) / 100);
+    case 'meOver': return yes(d && d.integrity > (d.max * n) / 100);
+    case 'shield': return yes((e.shield || 0) > 0);
+    case 'noshield': return yes(!(e.shield > 0));
+    case 'momentum': return yes(momentumStacks(s) >= 1);
+    case 'momentumN': return yes(momentumStacks(s) >= n);
+    case 'encrypt': return yes((e.encrypt || 0) >= n);
+    case 'fragments': { const f = livingParts(s).filter(isFrag).sort((x, y) => x.integrity - y.integrity); return f.length >= n ? f : null; }
+    case 'cycleFrom': return yes(e.cycle >= n);
+    case 'cycleBefore': return yes(e.cycle < n);
+    case 'onePart': return yes(livingParts(s).filter((p) => !isFrag(p)).length === 1);
+    default: return null;
+  }
+}
+export function atomHolds(s, a, it = null) {
+  const e = s.encounter;
+  if (a.kind === 'part' || a.kind === 'it') {
+    if (a.kind === 'it' && !it?.length) return null;
+    if (a.x.id === 'broken') return partsFor(s, a.ref).length ? null : [];
+    if (a.chip && a.kind === 'part') return holds(s, parseWhen(`${a.ref}:${a.chip}`));
+    if (a.chip) { const t = it[0], w = parseWhen(`${refOf(e.virus, t)}:${a.chip}`), hs = w && holds(s, w); return hs?.includes(t) ? [t] : null; }
+    const ps = (a.kind === 'it' ? it : partsFor(s, a.ref)).filter((p) => partFact(s, p, a));
+    return ps.length ? ps : null;
+  }
+  if (a.chip) return holds(s, parseWhen(a.chip));
+  if (a.kind === 'skill') { const ready = !readyIn(s, a.id) && !(ABILITIES[a.id]?.once && e.once?.[a.id]); return (a.x.id === 'ready') === ready ? [] : null; }
+  if (a.kind === 'gear') { const spent = !!e.once?.['fx:rule:' + a.rule]; return (a.x.id === 'spent') === spent ? [] : null; }
+  return fightFact(s, a);
+}
+// A line's conditions: the and-groups, any of which holds; its parts are the first condition's that points at any.
+function testHolds(s, L, it) {
+  if (L.kind === 'else' || L.always) return [];
+  for (const group of L.test || []) {
+    let parts = null, ok = true;
+    for (const a of group) { const ps = atomHolds(s, a, it); if (!ps) { ok = false; break; } if (!parts?.length) parts = ps; }
+    if (ok) return parts || [];
+  }
+  return null;
+}
+// A line as the handler it plays: { h: { do, target }, reads }. My moves on the next to attack, on a line that reads a
+// replay, is the next to attack with no replay on it.
+function lineHandler(L) {
+  const act = L.act, tk = L.tgt?.kind;
+  const reads = { beat: L.atoms.some((a) => READS.has(a.chip)), tell: L.atoms.some((a) => a.chip === 'anytell' || (a.kind !== 'fight' && ['tell', 'pretell'].includes(a.chip))) };
+  const target = !act.takes || !tk ? null : tk === 'part' ? 'that' : tk === 'soonest' && act.kind === 'rotation' && reads.beat ? 'nobeat' : tk;
+  return { h: { do: act.kind === 'skill' ? act.id : act.kind === 'rotation' ? ROTATE.id : HOLD.id, target }, reads };
+}
+// Why a line whose conditions hold can't act (the sample fight's verdicts).
+function whyNot(s, h, parts) {
+  const a = ABILITIES[h.do];
+  if (a && readyIn(s, h.do)) return `${a.name} cooling`;
+  if (a?.once && s.encounter.once?.[h.do]) return `${a.name} spent`;
+  if (takesPart(h.do) && !targetOf(s, h, parts)) return 'nothing to hit';
+  const err = toIntent(s, takesPart(h.do) ? `${h.do} ${targetOf(s, h, parts)?.id}` : h.do).error;
+  return err ? err.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()) : 'nothing to hit';
+}
+// A line's move now: { text, armor? }, or { st: 'false' } (its conditions don't hold) or { st: 'blocked', why } (they
+// hold, but it can't act: it passes to the next line).
+export function lineMove(s, L, body = playBody(s)) {
+  const { h, reads } = (L.plays ||= lineHandler(L));
+  let it = null;
+  if (L.tgt && !['part', 'that'].includes(L.tgt.kind) && L.atoms.some((a) => a.kind === 'it')) { const t = targetOf(s, h, null); it = t ? [t] : []; }
+  const ps = testHolds(s, L, it);
+  if (!ps) return { st: 'false' };
+  if (h.do === ROTATE.id && !h.target) return { text: rotation(s) };
+  let parts = ps;
+  if (L.tgt?.kind === 'part') { const own = ps.filter((p) => sameRef(s, refOf(s.encounter.virus, p), L.tgt.ref)); parts = own.length ? own : partsFor(s, L.tgt.ref); }
+  return moveOf(s, h, parts, body, reads) || { st: 'blocked', why: whyNot(s, h, parts) };
 }
 // The rotation: the kit player (planner.mjs kitPlanner: your kit played well, the timers read, nothing of the virus:
 // no tell, no part's rule; docs/puzzle-fights.md 3.1). It fires a long cooldown when it's ready (never saved for the
@@ -569,7 +665,12 @@ const lone = (s, p) => leverOf(p) === 'last' && !livingParts(s).some((x) => x !=
 // lever, and what makes the Rotation it fires read the beat.
 const READS = new Set([...BEATS, 'dearcopy', 'bent']);
 const coversBeat = (w, p) => BEATS.has(w.id) || (w.id === 'dearcopy' && !!p?.mimic) || (w.id === 'bent' && !!p?.reflect);
-const named = (s, pred) => liveHandlers(s, playBody(s)).some((h) => { const w = parseWhen(h.when); return !!w && pred(w); });
+const named = (s, pred) => runLines(s, playBody(s)).some((L) => lineNames(L).some(pred));
+// What a line names, as WHEN chips (an exception reads them): each condition on a part, the part it targets, and each
+// fight-wide chip it reads.
+const lineNames = (L) => (L.names ||= [
+  ...L.atoms.flatMap((a) => (a.kind === 'part' ? [{ kind: 'part', ref: a.ref, cond: a.chip || a.x.id, id: `${a.ref}:${a.chip || a.x.id}` }] : a.kind !== 'it' && a.chip && GLOBAL_WHEN[a.chip] ? [{ kind: 'global', id: a.chip }] : [])),
+  ...(L.tgt?.kind === 'part' ? [{ kind: 'part', ref: L.tgt.ref, cond: 'present', id: `${L.tgt.ref}:present` }] : [])]);
 const names = (s, w, ref) => w.kind === 'part' && sameRef(s, ref, w.ref);
 export const EXCEPTION = { label: 'EXCEPTION', phrase: 'no available handler', tip: 'Your program has no handler for this part yet. Play it yourself, or research it in fights.', lever: 'Your program has no handler for this part\'s rule. Play it yourself, or pick its preset in the Program tab.', unread: 'Your program has no handler for this part\'s rule. Play it yourself, or research its rule in fights to open its preset.', lapse: `Nobody played it for ${ROUTINES.lapse} cycles, so the rotation plays it now.`, sync: 'Only a command fired in the Sync Window hurts this part, and your program fires when the timer runs out. Play it yourself.', fight: 'Your program leaves this fight to you: a boss is always yours to play.', wait: 'The fight waits for your first move. After it, your program plays any cycle you leave.' };
 // A lever's tip: its preset once you've researched its rule, else research it (no preset exists before).
@@ -637,6 +738,8 @@ export function noteExceptions(s) {
 }
 // You acted on a part that was yours (combat.mjs playerPhase, your typed command): the program takes it from here.
 function acted(s, q) {
+  const T = s.encounter?.test?.cur;
+  if (T) { T.line = -1; T.text = q.target ? `${q.ability} ${q.target}` : q.ability; } // a cycle you took yourself
   if (!q?.target || !live(s) || !active(s)) return;
   if (exceptionsOf(s).some((x) => x.part === q.target)) progE(s.encounter).played[q.target] = s.encounter.cycle;
 }
@@ -647,23 +750,27 @@ function acted(s, q) {
 export const live = (s) => !!hooks.program && (!s?.who || !!s?.seat) && unlocked(s) && programsOf(s).on;
 // What the program does when the timer runs out: { text, handler } (handler: its index, or -1 for the rotation), or
 // { hold } when nothing is left for it (only parts that are yours, or a boss: the whole fight). null when it's off.
-export function decide(s) {
+export function decide(s, all = false) {
   if (!live(s) || !active(s)) return null;
   const xs = exceptionsOf(s), mine = new Set(xs.filter((x) => !lapsed(s, x)).map((x) => x.part).filter(Boolean));
   if (xs.some((x) => x.kind === 'fight')) return { hold: true, whole: true, exceptions: xs, part: null };
   if (livingParts(s).every((p) => mine.has(p.id))) return { hold: true, exceptions: xs, part: xs.find((x) => mine.has(x.part))?.part || null };
   const body = playBody(s);
   return without(s, mine, () => {
-    let aim = null;
-    for (const r of handlerRows(s, body)) {
-      if (!r.runs) continue;
-      const m = handlerMove(s, r.h, body);
-      if (m) return m.armor && m.armor !== 'through' ? { text: m.text, handler: r.i, armor: m.armor } : { text: m.text, handler: r.i };
-      aim ||= aimOf(s, r.h);
+    const st = all ? {} : null;
+    let pick = null;
+    // The first line whose conditions hold and whose move can act plays it; a line that can't act passes.
+    for (const L of runLines(s, body)) {
+      const m = lineMove(s, L, body);
+      if (m.st) { if (st) st[L.n] = m; continue; }
+      if (pick) { st[L.n] = { st: 'waits', behind: pick.n }; continue; }
+      pick = { n: L.n, m };
+      if (!st) break;
+      st[L.n] = { st: 'fired' };
     }
-    // A handler that names its part (that part) holds but can't fire (its skill cooling): the rotation plays that part.
-    if (aim) { const text = aimed(s, aim); if (fires(s, text)) return { text, handler: -1, aim: aim.id }; }
-    return { text: rotation(s), handler: -1 };
+    const out = pick ? { text: pick.m.text, handler: pick.n - 1, line: pick.n, ...(pick.m.armor && pick.m.armor !== 'through' ? { armor: pick.m.armor } : {}) } : { text: rotation(s), handler: -1, line: 0 };
+    if (st) out.st = st;
+    return out;
   });
 }
 // The same, for the board: nothing it reads may move the game's dice or log.
@@ -682,7 +789,10 @@ const cache = { e: null, key: '', out: null };
 // The engine's hook (combat.mjs playerPhase): the move, or a hold with its line.
 function programHook(s) {
   if (live(s) && active(s)) noteExceptions(s);
+  const T = s.encounter?.test?.cur;
+  if (T) { const rng = s.rng, serial = s.serial, logs = s.logs.length; try { T.st = decide(s, true)?.st || {}; } catch { T.st = {}; } finally { s.rng = rng; s.serial = serial; s.logs.length = logs; } }
   const d = decide(s);
+  if (T) { T.line = d && !d.hold ? d.line : 0; T.text = d?.hold ? 'hold' : d?.text || ''; }
   if (!d) return null;
   if (!d.hold) return d;
   const P = progE(s.encounter);
@@ -725,26 +835,39 @@ export function walkStop(s, room) {
 }
 
 // ---------- the command ----------
-// program [<virus>] · program on|off · program [<virus>] add [when] [do] [target] · program [<virus>] set <n>
-// when|do|target <id> · program [<virus>] move <n> <to> · program [<virus>] remove <n> · program [<virus>] clear ·
-// program [<virus>] preset <id> · program [<virus>] undo · program [<virus>] confirm · program [<virus>] armor on|off ·
-// program jackout off|10–50 · program danger on|off.
-// A virus named picks it (the Program tab opens on it); with none, the one picked last (focusBody).
-const line = (s, h) => `${whenLabel(h.when)} → ${said(s, h.do)} → ${TARGETS[h.target]?.label || h.target}`;
+// program [<virus>] · program on|off · program [<virus>] add <sentence> · set <n> <sentence> · move <n> <to> ·
+// remove <n> · clear · undo · preset <id> · confirm · armor on|off · test [1–3] · bench · program jackout off|10–50 ·
+// program danger on|off · program cues on|off. A virus named picks it (the Program page opens on it); with none, the
+// one picked last (focusBody). A sentence is said back in its own words (routine-lang.mjs canon).
+const listed = (lines) => lines.map((x, i) => `${i + 1}. ${x}`).join(' ');
+// The page's edits: the routine's lines as typed (an error stays on its line, which never runs). Makes the routine yours.
+export function writeLines(s, body, lines) {
+  const R = routineOf(s, body), next = lines.map((x) => String(x).replace(/\s+$/, ''));
+  while (next.length && !next.at(-1).trim()) next.pop();
+  if (next.length === R.lines.length && next.every((x, i) => x === R.lines[i])) return false;
+  R.lines = next;
+  delete R.undo;
+  if (R.confirmed !== false) R.confirmed = true;
+  return true;
+}
 export function programCommand(s, text) {
   if (!unlocked(s)) return warn(s, LOCKED);
-  let [, verb = '', ...args] = text.trim().split(/\s+/);
+  const raw = text.trim().split(/\s+/);
+  let [, verb = '', ...args] = raw;
   const P = programsOf(s);
   if (isBody(verb)) { P.focus = verb; [verb = '', ...args] = args; }
-  const body = focusBody(s), R = routineOf(s, body), H = R.handlers, name = bodyName(body), budget = ramFor(s, body);
-  const n = (x) => { const i = Number(x) - 1; return Number.isInteger(i) && i >= 0 && i < H.length ? i : -1; };
-  const fits = (list, opt = armorRam(s, body)) => { const used = opt + list.reduce((a, h) => a + handlerRam(s, h), 0); return used <= budget ? null : `That needs ${used} RAM. ${name} has ${budget}.`; };
-  const checkWhen = (id) => (!parseWhen(id) ? `No WHEN chip ${id}.` : !whenOpen(s, id) ? `${whenLabel(id)}: research it first.` : null);
-  const bar = new Set(doSkills(s).map((x) => x.id));
-  const checkDo = (id) => (!ABILITIES[id] && id !== HOLD.id && id !== ROTATE.id ? `No skill ${id}.` : !bar.has(id) ? (id === HOLD.id ? `Hold opens at level ${ROUTINES.holdFrom}.` : `${ABILITIES[id].name} is not on your bar.`) : null);
-  const checkTarget = (id) => (TARGETS[id] ? null : `No TARGET chip ${id}. Try: ${Object.keys(TARGETS).join(', ')}.`);
-  const edited = () => { delete R.undo; R.confirmed = true; };
-  if (!verb) return emit(s, 'info', `${programName(s)} program: ${P.on ? 'on' : 'off'}. ${name}: ${ramUsed(s, body)}/${budget} RAM, break ◆ first ${armorFirst(s, body) ? 'on' : 'off'}. ${H.length ? H.map((h, i) => `${i + 1}. ${line(s, h)}`).join('. ') + '.' : 'No handlers: the rotation plays.'}`);
+  const body = focusBody(s), R = routineOf(s, body), L = R.lines, name = bodyName(body), budget = ramFor(s, body);
+  const n = (x) => { const i = Number(x) - 1; return Number.isInteger(i) && i >= 0 && i < L.length ? i : -1; };
+  // A sentence, read: its own words, or the error that stops it (a lock still goes in: it never runs until it opens).
+  const read = (words) => {
+    const C = compile(s, body, [words.join(' ')]).lines[0];
+    if (C.kind === 'blank') return { err: 'Say a line: Overload the Encryptor when it is on the board.' };
+    const said = canon(C);
+    return said == null ? { err: C.errs.find((e) => !e.lock)?.msg || 'That line can\'t run.' } : { said, lock: C.lock };
+  };
+  const after = (i) => { const C = scriptOf(s, body).lines[i]; return C?.state === 'lock' ? ` Locked: ${C.lock}.` : C?.state === 'ram' ? ' Out of RAM: it never runs.' : C?.state === 'dead' ? ` Never reached: line ${C.deadBy} plays every cycle.` : ''; };
+  const edited = () => { delete R.undo; if (R.confirmed !== false) R.confirmed = true; };
+  if (!verb) return emit(s, 'info', `${programName(s)} program: ${P.on ? 'on' : 'off'}. ${name}: ${ramUsed(s, body)}/${budget} RAM, break ◆ first ${armorFirst(s, body) ? 'on' : 'off'}. ${L.length ? listed(L) : 'No lines: my moves play.'}`);
   if (verb === 'on' || verb === 'off') { P.on = verb === 'on'; return emit(s, 'info', `Program ${verb}.${P.on ? '' : ' The timer repeats your last hit again.'}`); }
   if (verb === 'jackout') {
     const v = args[0] === 'off' ? 0 : Number(String(args[0]).replace('%', ''));
@@ -754,80 +877,81 @@ export function programCommand(s, text) {
     return emit(s, 'info', v ? `Auto jack-out at ${v}% Integrity.` : 'Auto jack-out off.');
   }
   if (verb === 'cues') { if (!['on', 'off'].includes(args[0])) return warn(s, 'program cues on or off.'); P.rails.cues = args[0] === 'on'; return emit(s, 'info', `Cues ${args[0]}.`); }
+  if (verb === 'danger') { if (!['on', 'off'].includes(args[0])) return warn(s, 'program danger on or off.'); P.rails.danger = args[0] === 'on'; return emit(s, 'info', `Stop before danger ${args[0]}.`); }
   if (verb === 'bench') {
     if (!benchable(body)) return warn(s, `${name} can't be benchmarked.`);
     if (active(s)) return warn(s, BENCH_BUSY);
     const b = R.bench = benchmark(s, body);
     return emit(s, 'bench', `Benchmark, ${name} ×${b.n}: won ${b.wins}, ${b.cycles} cycles to kill, ${b.lost}% Integrity lost${b.asked ? `, ${b.asked} left a part to you` : ''}.`, { body, ...b });
   }
-  if (verb === 'danger') { if (!['on', 'off'].includes(args[0])) return warn(s, 'program danger on or off.'); P.rails.danger = args[0] === 'on'; return emit(s, 'info', `Stop before danger ${args[0]}.`); }
+  // test: the sample fight against build 1–3 (the page plays it as a practice fight; here, its result).
+  if (verb === 'test') {
+    const k = args[0] ? Number(args[0]) - 1 : 0;
+    if (!(k >= 0 && k < SAMPLE.seeds.length)) return warn(s, 'program test 1, 2 or 3.');
+    if (!benchable(body)) return warn(s, `${name} has no sample fight.`);
+    if (active(s)) return warn(s, TEST_BUSY);
+    const tr = sampleFight(s, body, k);
+    return emit(s, 'info', tr ? `test ${body} · build ${k + 1}: ${tr.name} · ${tr.result ? (tr.result.win ? `won in ${tr.result.cycles} cycles` : 'lost') : `${tr.cyc.length}+ cycles`} · Integrity 100% → ${tr.end}% · your lines played ${tr.played} of ${tr.cyc.length} cycles.` : `${name} has no sample fight.`);
+  }
   if (verb === 'add') {
-    const h = { when: args[0] || 'always', do: args[1] || ROTATE.id, target: args[2] || (parseWhen(args[0])?.kind === 'part' ? 'that' : 'soonest') };
-    const bad = checkWhen(h.when) || checkDo(h.do) || checkTarget(h.target) || fits([...H, h]);
-    if (bad) return warn(s, bad);
-    H.push(h); edited();
-    return emit(s, 'info', `${name}, handler ${H.length}: ${line(s, h)}.`);
+    const x = read(args);
+    if (x.err) return warn(s, x.err);
+    const at = L.findIndex((y) => /^\s*otherwise\b/i.test(y)), i = at < 0 ? L.length : at;
+    L.splice(i, 0, x.said); edited();
+    return emit(s, 'info', `${name}, line ${i + 1}: ${x.said}${after(i)}`);
   }
   if (verb === 'set') {
-    const i = n(args[0]), slot = args[1], id = args[2];
-    if (i < 0) return warn(s, `No handler ${args[0]}.`);
-    if (!['when', 'do', 'target'].includes(slot) || !id) return warn(s, 'program set <n> when|do|target <chip>.');
-    const bad = slot === 'when' ? checkWhen(id) : slot === 'do' ? checkDo(id) : checkTarget(id);
-    if (bad) return warn(s, bad);
-    const next = H.map((h, j) => (j === i ? { ...h, [slot]: id } : h));
-    const over = fits(next);
-    if (over) return warn(s, over);
-    H[i] = next[i]; edited();
-    return emit(s, 'info', `${name}, handler ${i + 1}: ${line(s, H[i])}.`);
+    const i = n(args[0]);
+    if (i < 0) return warn(s, `No line ${args[0] || ''}.`.replace(' .', '.'));
+    const x = read(args.slice(1));
+    if (x.err) return warn(s, x.err);
+    L[i] = x.said; edited();
+    return emit(s, 'info', `${name}, line ${i + 1}: ${x.said}${after(i)}`);
   }
   if (verb === 'move') {
-    const i = n(args[0]), j = Math.max(0, Math.min(H.length - 1, Number(args[1]) - 1));
-    if (i < 0 || !Number.isInteger(j)) return warn(s, 'program move <n> <to>.');
-    const [h] = H.splice(i, 1);
-    H.splice(j, 0, h); edited();
-    return emit(s, 'info', `${name}: handler moved to ${j + 1}.`);
+    const i = n(args[0]), to = Number(args.at(-1)) - 1, j = Math.max(0, Math.min(L.length - 1, to));
+    if (i < 0 || !Number.isInteger(to)) return warn(s, 'program move <n> <to>.');
+    const [x] = L.splice(i, 1);
+    L.splice(j, 0, x); edited();
+    return emit(s, 'info', `${name}: line ${i + 1} is now line ${j + 1}.`);
   }
-  if (verb === 'remove') { const i = n(args[0]); if (i < 0) return warn(s, `No handler ${args[0]}.`); H.splice(i, 1); edited(); return emit(s, 'info', `${name}: handler ${i + 1} removed.`); }
+  if (verb === 'remove') { const i = n(args[0]); if (i < 0) return warn(s, `No line ${args[0] || ''}.`.replace(' .', '.')); L.splice(i, 1); edited(); return emit(s, 'info', `${name}: line ${i + 1} removed.`); }
   if (verb === 'clear' || (verb === 'preset' && args[0] === 'rotation')) {
-    if (H.length && !presetNow(s, body)) R.undo = H.map((h) => ({ ...h }));
-    H.length = 0;
+    if (L.length && !presetNow(s, body)) R.undo = [...L];
+    L.length = 0;
     R.confirmed = true;
-    return emit(s, 'info', `${name}: no handlers, the rotation plays.`);
+    return emit(s, 'info', `${name}: no lines, my moves play.`);
   }
   if (verb === 'preset') {
     const p = presetsFor(s, body).find((x) => x.id === args[0]);
     if (!p) return warn(s, `No preset ${args[0] || ''} for ${name}. Try: ${['rotation', ...presetsFor(s, body).map((x) => x.id)].join(', ')}.`);
-    if (H.length && !presetNow(s, body)) R.undo = H.map((h) => ({ ...h })); // an edited stack: program undo brings it back
-    H.splice(0, H.length, ...p.handlers.map((h) => ({ ...h })));
+    if (L.length && !presetNow(s, body)) R.undo = [...L]; // your own lines: program undo brings them back
+    L.splice(0, L.length, ...p.lines);
     delete R.armor; // a ready-made routine comes with Break ◆ first on
     R.confirmed = true;
     return emit(s, 'info', `${name}: ${p.name}.${R.undo ? ' program undo brings your own back.' : ''}`);
   }
-  // Break ◆ first: a setting of the routine, not a handler, so it doesn't make the routine yours (exceptions stay as they were).
+  // Break ◆ first: a setting of the routine, not a line, so it doesn't make the routine yours (exceptions stay as they were).
   if (verb === 'armor') {
     if (!['on', 'off'].includes(args[0])) return warn(s, 'program [virus] armor on or off.');
-    if (args[0] === 'on') { const over = R.armor === false && fits(H, ROUTINES.armorRam); if (over) return warn(s, over); delete R.armor; } else R.armor = false;
+    if (args[0] === 'on') { if (R.armor === false && ramUsed(s, body) + ROUTINES.armorRam > budget) return warn(s, `That needs ${ramUsed(s, body) + ROUTINES.armorRam} RAM. ${name} has ${budget}.`); delete R.armor; } else R.armor = false;
     return emit(s, 'info', `${name}: break ◆ first ${args[0]}.`);
   }
-  if (verb === 'confirm') { R.confirmed = true; return emit(s, 'info', `${name}: routine confirmed. A part it doesn't cover is yours to play.`); }
+  if (verb === 'confirm') {
+    if (args[0] === 'off') { R.confirmed = false; return emit(s, 'info', `${name}: exceptions off. My moves play every part it has no line for.`); }
+    R.confirmed = true;
+    return emit(s, 'info', `${name}: routine confirmed. A part it doesn't cover is yours to play.`);
+  }
   if (verb === 'undo') {
     if (!R.undo) return warn(s, `Nothing to undo for ${name}.`);
-    H.splice(0, H.length, ...R.undo);
+    L.splice(0, L.length, ...R.undo);
     delete R.undo;
     R.confirmed = true;
-    return emit(s, 'info', `${name}: your own handlers are back.`);
+    return emit(s, 'info', `${name}: your own lines are back.`);
   }
-  return warn(s, 'program [virus] [on|off|add|set|move|remove|clear|preset|undo|confirm|armor|bench|jackout|danger|cues].');
+  return warn(s, 'program [virus] [on|off|add|set|move|remove|clear|preset|undo|confirm|armor|test|bench|jackout|danger|cues].');
 }
 
-// The palette for a virus: the fight-wide chips, then its parts you've met (research above 0) with their chips.
-export function palette(s, body = focusBody(s)) {
-  const glob = Object.keys(GLOBAL_WHEN).map((id) => ({ id, open: whenOpen(s, id) }));
-  const muts = Object.keys(MUTATIONS).filter((m) => !MUTATIONS[m].retired).map((m) => ({ id: 'mut:' + m, open: whenOpen(s, 'mut:' + m) })).filter((x) => x.open);
-  const refs = bodyRefs(body).filter((k) => researchAt(s, k) > 0);
-  const parts = refs.map((ref) => ({ ref, name: refName(ref), body: bodyName(body), n: researchAt(s, ref), chips: Object.keys(PART_WHEN).filter((c) => chipFits(c, specOf(ref))).map((c) => ({ id: `${ref}:${c}`, cond: c, open: researchAt(s, ref) >= PART_WHEN[c].tier, tier: PART_WHEN[c].tier })) }));
-  return { glob, muts, parts };
-}
 
 // Install: the browser's fights run your program (app.js). Tests install it too.
 // ---------- the benchmark ----------
@@ -839,13 +963,14 @@ export function palette(s, body = focusBody(s)) {
 const BENCH_HOOKS = ['stepped', 'runWon', 'flee', 'jackOut', 'crewEngage', 'crewTurns', 'crewMates', 'crewAll', 'crewAllies', 'crewGuests']; // stepped: the browser's cycles play out in beats; a bench run plays them at once
 export const BENCH_BUSY = 'Finish the current fight first: the benchmark runs between fights.';
 export const benchable = (body) => ['family', 'strain', 'guard'].includes(groupOf(body)) && !ROOM_FAMILIES[body];
-export const benchSig = (s, body) => JSON.stringify([routineOf(s, body).handlers, armorFirst(s, body), hackerLevel(s), ramFor(s, body)]);
+export const benchSig = (s, body) => JSON.stringify([routineOf(s, body).lines, armorFirst(s, body), hackerLevel(s), ramFor(s, body)]);
 // One fight at a time (benchRun(...).step()), so the page can run it in slices with a bar filling (app.js); benchmark()
 // runs them all at once. A routine you made plays as it would with you away: a part left to you is held until it
 // lapses (ROUTINES.lapse), then the rotation plays it.
-export function benchRun(s, body, n = ROUTINES.bench) {
-  const level = hackerLevel(s), g = groupOf(body), base = JSON.parse(JSON.stringify({ ...s, logs: [], reports: [], encounter: null, run: null, breach: null, crew: null }));
+export function benchRun(s, body, n = ROUTINES.bench, lines = null) {
+  const level = hackerLevel(s), base = benchCopy(s);
   const P = programsOf(base);
+  if (lines) routineOf(base, body).lines = [...lines]; // another routine's words (the ledger's Rotation: none)
   P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
   const runs = [];
   let seed = 0;
@@ -856,11 +981,8 @@ export function benchRun(s, body, n = ROUTINES.bench) {
     BENCH_HOOKS.forEach((k) => { hooks[k] = null; }); // a bench run has no folders, no trace, no crew and no exit
     try {
       const c = structuredClone(base);
-      c.rng = (seed * 2654435761) >>> 0;
       c.run = { loc: 'bench', cwd: '/', integrity: maxSignal(c), max: maxSignal(c), pack: [], visited: ['/'] };
-      if (g === 'guard') selectEncounter(c, body, seed, { mode: 'run', room: '/bench', level, quiet: true });
-      else selectEncounter(c, 'random', seed, { mode: 'run', room: '/bench', level, zone: true, quiet: true, ...(g === 'strain' ? { strain: body } : { family: body }) });
-      if (!c.encounter) return true;
+      if (!benchFight(c, body, seed, level)) return true;
       runCommand(c, 'engage');
       c.encounter.paused = false; // an attention fight's wait: the bench presses on
       let asked = false;
@@ -884,6 +1006,139 @@ export function benchmark(s, body, n = ROUTINES.bench) {
   while (b.step());
   return b.result();
 }
+// ---------- the sample fight ----------
+// The Program page's run (docs/routines.md 1): the routine alone against build 1, 2 or 3 of the virus at your level
+// (seeds SAMPLE.seeds), 30 cycles at most, on a copy of your save, on the real engine with the quiet hooks off. Each
+// cycle: the line that played (0: my moves), its move, each line's state (fired, waits behind a line above, false,
+// blocked and why), what each part and you took. Cached on the words, the build, your level, bar and gear.
+export const SAMPLE = { seeds: [3, 11, 7], cycles: 30 };
+export const TEST_BUSY = 'Finish the current fight first: a test runs between fights.';
+const sampled = new Map();
+const gearKey = (s) => `${hackerLevel(s)}|${subOf(s)}|${barKeys(s).map((x) => x[1]).join(',')}|${maxSignal(s)}|${gearFx(s).map((x) => `${x.id}:${x.fx?.value ?? ''}`).join(',')}|${ramFor(s)}`;
+// A copy of the save with nothing of the run, the fight or the logs: what a bench, a sample or a test plays on.
+export const benchCopy = (s) => JSON.parse(JSON.stringify({ ...s, logs: [], reports: [], encounter: null, run: null, breach: null, crew: null }));
+// Starts a fight against build seed of body on c (a copy) at level: as a fight would roll it.
+export function benchFight(c, body, seed, level, opts = {}) {
+  const g = groupOf(body);
+  c.rng = (seed * 2654435761) >>> 0;
+  if (g === 'guard') selectEncounter(c, body, seed, { mode: 'run', room: '/bench', level, quiet: true, ...opts });
+  else selectEncounter(c, 'random', seed, { mode: 'run', room: '/bench', level, zone: true, quiet: true, ...opts, ...(g === 'strain' ? { strain: body } : { family: body }) });
+  return c.encounter;
+}
+export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
+  if (!benchable(body)) return null;
+  const key = `${body}|${k}|${armorFirst(s, body)}|${gearKey(s)}|${lines.join('\n')}`;
+  if (sampled.has(key)) return sampled.get(key);
+  const keep = BENCH_HOOKS.map((x) => hooks[x]), hook = hooks.program;
+  BENCH_HOOKS.forEach((x) => { hooks[x] = null; });
+  let out = null;
+  try {
+    const level = hackerLevel(s), c = benchCopy(s), P = programsOf(c);
+    P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
+    const rt = routineOf(c, body);
+    rt.lines = [...lines]; rt.confirmed = false; // the lines alone: nothing is left to you
+    const mx = maxSignal(c);
+    c.run = { loc: 'bench', cwd: '/', integrity: mx, max: mx, pack: [], visited: ['/'] };
+    if (!benchFight(c, body, SAMPLE.seeds[k], level)) return null;
+    runCommand(c, 'engage');
+    c.encounter.paused = false;
+    const e = c.encounter, parts = e.virus.parts.map((p) => ({ id: p.id, name: p.name, ref: refOf(e.virus, p) }));
+    const cyc = [];
+    let cur = null;
+    hooks.program = (cc) => {
+      const rng = cc.rng, serial = cc.serial, logs = cc.logs.length;
+      let all = null;
+      try { all = decide(cc, true); } catch { all = null; } finally { cc.rng = rng; cc.serial = serial; cc.logs.length = logs; }
+      const d = programHook(cc);
+      cur.st = all?.st || {};
+      cur.line = d && !d.hold ? d.line : null;
+      cur.text = d?.hold ? 'hold' : d?.text || '';
+      return d;
+    };
+    for (let j = 0; j < SAMPLE.cycles && active(c); j++) {
+      const hp = () => Object.fromEntries(e.virus.parts.map((p) => [p.id, Math.max(0, p.integrity)])), ar = () => Object.fromEntries(e.virus.parts.map((p) => [p.id, p.armor || 0]));
+      cur = { n: e.cycle, st: {}, line: null, text: '', you0: c.run.integrity, hp0: hp(), ar0: ar() };
+      resolveCycle(c);
+      Object.assign(cur, { hp1: hp(), ar1: ar(), you1: c.run.integrity });
+      for (const p of e.virus.parts) if (!parts.some((x) => x.id === p.id)) parts.push({ id: p.id, name: p.name, ref: refOf(e.virus, p) }); // a fragment, a copy
+      cyc.push(cur);
+    }
+    const rep = c.reports.at(-1), over = !active(c);
+    out = { name: e.virus.name, parts, cyc, youMax: c.run.max, played: cyc.filter((x) => x.line).length, end: Math.round(((cyc.at(-1)?.you1 ?? c.run.max) / c.run.max) * 100),
+      result: over && rep ? { win: rep.result === 'victory', cycles: rep.cycles, lost: Math.round(((c.run.max - c.run.integrity) / c.run.max) * 100) } : null };
+  } finally { BENCH_HOOKS.forEach((x, i) => { hooks[x] = keep[i]; }); hooks.program = hook; }
+  if (sampled.size > 60) sampled.clear();
+  sampled.set(key, out);
+  return out;
+}
+// ---------- Test: a practice fight ----------
+// The Program page's Test (docs/routines.md 1): a normal fight against a mob of the virus at your level, build k, on
+// a copy of your save (benchCopy: nothing it gives or takes is kept; combat.mjs finish pays nothing for e.test, and
+// research.mjs researches nothing). Your routine plays every cycle; you can take any cycle yourself. Its cycles are kept
+// as a sample fight's are (testTrace), so the page can show its log when you come back.
+export function startTest(s, body, k = 0) {
+  if (!benchable(body) || active(s)) return null;
+  const level = hackerLevel(s), c = benchCopy(s), P = programsOf(c);
+  P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
+  const mx = maxSignal(c);
+  c.run = { loc: 'bench', cwd: '/', integrity: mx, max: mx, pack: [], visited: ['/'] };
+  if (!benchFight(c, body, SAMPLE.seeds[k], level)) return null;
+  c.encounter.test = { body, k, cyc: [], parts: [] };
+  runCommand(c, 'engage');
+  c.encounter.paused = false; // no wait for your first move
+  testOpen(c);
+  return c;
+}
+const testSnap = (s) => { const e = s.encounter; return { hp: Object.fromEntries(e.virus.parts.map((p) => [p.id, Math.max(0, p.integrity)])), ar: Object.fromEntries(e.virus.parts.map((p) => [p.id, p.armor || 0])), you: defender(s)?.integrity ?? 0 }; };
+function testOpen(s) {
+  const T = s.encounter?.test;
+  if (!T) return;
+  const x = testSnap(s);
+  T.cur = { n: s.encounter.cycle, st: {}, line: null, text: '', you0: x.you, hp0: x.hp, ar0: x.ar };
+}
+function testClose(s) {
+  const T = s.encounter?.test, c = T?.cur;
+  if (!c) return;
+  const x = testSnap(s);
+  Object.assign(c, { you1: x.you, hp1: x.hp, ar1: x.ar });
+  for (const p of s.encounter.virus.parts) if (!T.parts.some((y) => y.id === p.id)) T.parts.push({ id: p.id, name: p.name, ref: refOf(s.encounter.virus, p) });
+  if (c.line !== null || c.text) T.cyc.push(c);
+  T.cur = null;
+}
+// The test's record as a sample fight's trace (routines-view.mjs draws it on the page).
+export function testTrace(s) {
+  const e = s.encounter, T = e?.test;
+  if (!T) return null;
+  const rep = s.reports.at(-1), over = !active(s), max = s.run?.max || maxSignal(s);
+  return { name: e.virus.name, parts: T.parts, cyc: T.cyc, youMax: max, played: T.cyc.filter((x) => x.line > 0).length, end: Math.round(((s.run?.integrity ?? max) / max) * 100),
+    result: over && rep && e.phase !== 'active' ? { win: rep.result === 'victory', cycles: rep.cycles, lost: Math.round(((max - (s.run?.integrity ?? 0)) / max) * 100) } : null, test: { body: T.body, k: T.k } };
+}
+
+// What one line did in a sample fight: { cls, mark, short, extra, text } (the page's side column, status bar and title).
+const ranges = (ns) => { const out = []; for (const n of ns) { const r = out.at(-1); if (r && n === r[1] + 1) r[1] = n; else out.push([n, n]); } return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', '); };
+export function verdictOf(L, tr) {
+  if (!L || L.kind === 'blank') return null;
+  const one = (cls, mark, short, extra = '') => ({ cls, mark, short, extra, text: `${short}${extra ? `; ${extra}` : ''}`.replace(/([^.?!])$/, '$1.').replace(/^./, (c) => c.toUpperCase()) });
+  if (L.state === 'error') return one('err', '!', (L.errs.find((e) => !e.lock)?.msg || 'this line can\'t run').replace(/\.$/, ''));
+  if (L.state === 'lock') return one('lock', 'lock', `locked: ${L.lock.replace(/\.$/, '')}`);
+  if (L.state === 'dead') return one('dead', '·', `never reached: line ${L.deadBy} plays every cycle`);
+  if (L.state === 'ram') return one('ram', 'R', 'out of RAM: never runs');
+  if (!tr) return { cls: 'none', mark: '', short: '', extra: '', text: '' };
+  const fired = [], why = {}, waits = {}, held = [];
+  for (const c of tr.cyc) {
+    const x = c.st[L.n];
+    if (!x) continue;
+    if (x.st !== 'false') held.push(c.n);
+    if (x.st === 'fired') fired.push(c.n);
+    if (x.st === 'blocked') (why[x.why] ||= []).push(c.n);
+    if (x.st === 'waits') (waits[x.behind] ||= []).push(c.n);
+  }
+  const extra = [...Object.entries(why).map(([w, ns]) => `${w} on ${ranges(ns)}`), ...(L.kind === 'else' ? [] : Object.entries(waits).map(([k, ns]) => `waited for line ${k} on ${ranges(ns)}`))].join(' · ');
+  if (fired.length) return { ...one('fired', '●', `fired on ${ranges(fired)}`, extra), fired };
+  if (held.length) return one('never', '○', `true on ${ranges(held)}, never fired`, extra);
+  return one('never', '○', L.kind === 'else' ? 'never needed' : 'never true in this fight');
+}
+
 // The page's bench while it runs in slices: { body, at, n } (routines-view.mjs draws its bar).
 export const benching = { body: null, at: 0, n: 0 };
 export const benchOf = (s, body) => { const b = routineOf(s, body).bench; return b ? { ...b, stale: b.sig !== benchSig(s, body) } : null; };
@@ -940,7 +1195,8 @@ function programBoot(s) {
 export function installPrograms() {
   hooks.programBoot = programBoot;
   hooks.program = programHook;
-  hooks.programCycle = (s) => { if (s.who) return; noteExceptions(s); railCheck(s); };
+  hooks.programCycle = (s) => { if (s.who) return; if (s.encounter?.test) { testClose(s); testOpen(s); } noteExceptions(s); railCheck(s); };
+  hooks.testEnd = (s) => testClose(s);
   hooks.programActed = acted;
   hooks.railCheck = railCheck;
   hooks.walkStop = walkStop;

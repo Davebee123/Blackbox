@@ -2652,6 +2652,15 @@ export function finish(s, result) {
   e.plan = [];
   e.paused = false;
   const d = defender(s);
+  // A practice fight (routines.mjs startTest: the Program page's Test, on a copy of your save): it ends, and pays,
+  // counts and records nothing.
+  if (e.test) {
+    Object.assign(e.metrics, { cycles: e.cycle, endIntegrity: d.integrity, result });
+    s.reports.push(structuredClone(e.metrics));
+    hooks.testEnd?.(s, result);
+    emit(s, result === 'victory' ? 'victory' : 'crashed', result === 'victory' ? `${e.virus.name} down in ${e.cycle} cycles. A test: nothing is kept.` : `${e.virus.name} burned your Integrity to zero. A test: nothing is lost.`, { mode: 'test' });
+    return;
+  }
   let lead = 0;
   // Lead falls with the level gap like XP does: a grey kill (10+ levels under you) traces nothing.
   if ((e.mode === 'home' || e.zone) && result === 'victory') lead = Math.round(CONFIG.leadBase * Math.min(1, xpScale(e.virus.level - hackerLevel(s))) * (e.virus.strain && e.virus.strain === hotStrain(s) ? 1 + HOT.bonus : 1));
@@ -3828,13 +3837,13 @@ function breakPart(s, p) {
   if (p.loot) e.lastLoot = p.loot; // a part that drops components broke (a Harvester's and an elite's one more: floorplan.mjs)
   // Components: 60% in a room fight, an elite's always, 35% elsewhere (sockets.mjs); a network rich in components
   // (network.mjs) and a part you've mastered (research.mjs, 25% more) on top.
-  if (p.loot && !again && rand(s) < componentChance(s, e, CONFIG.salvageChance) * richMult(s, fightNet(s), 'salvage') * masteryDrop(s, e.virus, p)) {
+  if (p.loot && !again && rand(s) < componentChance(s, e, CONFIG.salvageChance) * richMult(s, fightNet(s), 'salvage') * masteryDrop(s, e.virus, p) && !e.test) { // a practice fight drops nothing
     gainComponents(s, 1);
     e.metrics?.loot?.push(p.loot);
     emit(s, 'loot', 'Component recovered.', { target: p.id });
   }
   // An .exe build (exe.mjs) broken: one more component, and the Codex learns the build (codex-view.mjs).
-  if (p.exe && !again) {
+  if (p.exe && !again && !e.test) {
     gainComponents(s, 1);
     emit(s, 'loot', `The ${p.name} gives up a component.`, { target: p.id });
     (s.exeSeen ||= {})[p.exe] = true;

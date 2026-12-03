@@ -164,7 +164,7 @@ export const TIPS = [
   { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
   { id: 'loadout-talents', page: 'loadout', at: '.cls-tree', when: (s) => hackerLevel(s) >= 10, text: 'at level 10 your subclass\'s tree opens a talent tier. pick one of its three; changing picks at home is free.' },
   // Your program (routines.mjs): the handler editor on Loadout → Program.
-  { id: 'program-editor', page: 'loadout', at: '.rt-editor', text: 'when the timer runs out, your program moves. pick a virus, then a ready-made routine, or drag when, do and target chips onto a handler. the first that fits fires, else the rotation.' },
+  { id: 'program-editor', page: 'loadout', at: '.pg', text: 'when the timer runs out, your program moves. write it in sentences, one a line: tab suggests the next words. the first line that can act plays, else your moves.' },
 
   // ---------- daemons ----------
   { id: 'daemons', page: 'loadout', at: '.daemon-slots', text: 'daemons come from invasions. a slotted one fights beside you, on its own cooldown or when its moment comes. a higher-level copy replaces the one you have.' },

@@ -38,7 +38,7 @@ export function gainItem(g, e, keys = []) {
   if ((m = g.match(/^(.+) in your kit$/))) return { kind: 'kit', label: m[1], value: 'kit talent', tip: `${m[1]}: ${specRule(kitTalent(arch))} Part of your kit.` };
   if (g === 'a daemon slot') return { kind: 'daemon', label: 'Daemon slot', value: '+1', n: 1, tip: 'Daemon slot: One more daemon runs on your server.' };
   if (g === 'your program') return { kind: 'program', label: 'Program', value: 'on', tip: 'Program: When the timer runs out and you typed nothing, your program moves instead of repeating your last hit. Set it up under Loadout, Program.' };
-  if (g === 'Hold in your program') return { kind: 'program', label: 'Hold', value: 'program chip', tip: 'Hold: A DO chip for your program that fires nothing that cycle, to sit out a beat.' };
+  if (g === 'Wait in your program') return { kind: 'program', label: 'Wait', value: 'program action', tip: 'Wait: An action for your program that fires nothing that cycle, to sit out a replay.' };
   if (/^server memory \+1$/.test(g)) return { kind: 'memory', label: 'Server memory', value: '+1', n: 1, tip: 'Server memory: One more server fits on your network.' };
   const id = skillId(arch, g, e.unlocked || []), key = keys.find(([, x]) => x === id)?.[0] || (id === 'sigint' ? '-' : null);
   // SIGINT says what it is: an interrupt, on its row and its tooltip's kind line (WoW's grammar).

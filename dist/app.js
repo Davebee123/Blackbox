@@ -91,7 +91,8 @@ import * as F from './form.mjs';
 import * as PH from './phone-shell.mjs';
 import { openSheet, closeSheet, sheetKey, sheetBody } from './sheet.mjs';
 import { PARTS } from './parts.mjs';
-import { installPrograms, noteExceptions, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName } from './routines.mjs';
+import { installPrograms, noteExceptions, cuesOf, live as programLive, wholeFight, benchRun as programBench, benching, benchable, BENCH_BUSY, routineOf as routineFor, focusBody, isBody, bodyName, startTest, testTrace, TEST_BUSY } from './routines.mjs';
+import { testCardMarkup } from './routines-view.mjs';
 import { wireRoutines } from './routines-ui.mjs';
 import { createCoop } from './coop-ui.mjs';
 import { humansReady } from './coop.mjs';
@@ -348,7 +349,10 @@ function newRng() { return (Math.random() * 2 ** 32) >>> 0; }
 // A co-op guest (coop.mjs, docs/coop.md): while the host is on a run, the page shows the guest's view of the host's world
 // (campaign) and keeps the guest's own save here. Saving always writes the real save, never the view.
 let realSave = null;
-const own = () => realSave || campaign;
+const own = () => realSave || testHold || campaign;
+// A practice fight (Test on the Program page): the real save waits here while a copy plays (startTestFight).
+let testHold = null;
+let programUi = null; // the Program page (routines-ui.mjs), kept alive across redraws
 let coop = null; // the Co-op panel and session (coop-ui.mjs), with ?dev: set up below, once the page's functions exist
 let saveTimer = 0, swapping = false; // swapping: an imported save is going in, and the page reloads onto it
 function save() {
@@ -1384,6 +1388,7 @@ let spoilsWarmed = false; // the won room grew the Warm cache
 let spoilsHeld = 0; // the won fight's held XP (the Spark: warmSpark)
 let stakeShown = null; // the fight whose stake (view.mjs stakeIn) has had its arrival
 function showSpoils(events) {
+  if (ended === 'test') return testCard(); // a practice fight: its own card, no rewards
   const el = $('spoils');
   const rows = V.spoilsOf(events);
   const e = campaign.encounter;
@@ -1428,6 +1433,7 @@ function decode(node) {
 // Back from a won fight's kill screen. The page folds to a teal line and the next one opens out of it (bootfx.mjs,
 // Channel cut); Screen effects off or Motion off: straight there. A second press mid-cut finishes it.
 function leaveFight() {
+  if (testHold) return endTest();
   if (leaving()) return stopCut();
   const to = ended === 'rooms' || campaign.rooms ? 'rooms' : ended === 'run' && campaign.run ? 'net' : 'map';
   // Mapped with every fight room down: the server goes offline to reboot, and you're jacked out (floorplan.mjs offlineLeft).
@@ -2191,7 +2197,7 @@ function react(events) {
         ending = true; fightTipOff(); ended = e.mode || 'home'; endedAt = performance.now();
         setTimeout(() => { ending = false; }, delay(e) + 900);
         break;
-      case 'crashed': if (e.mode === 'run' || e.mode === 'rooms') dropNet(); else flash('HELD AT 1'); // a disconnect's hold has no word: NET stutters out (the *Drop*) feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
+      case 'crashed': if (e.mode === 'test') { feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); fightTipOff(); ended = 'test'; setTimeout(() => { if (testHold && ended === 'test') testCard(); }, 1600); break; } if (e.mode === 'run' || e.mode === 'rooms') dropNet(); else flash('HELD AT 1'); // a disconnect's hold has no word: NET stutters out (the *Drop*) feel.fightOver('loss'); feel.add('lose', MINE); feel.add(() => feel.fightEnd('loss')); if (e.invader && !active(campaign)) notice(e.message, true); if (e.mode === 'breach') { fightTipOff(); setTimeout(() => go('breach'), 1600); } if (e.mode === 'rooms') { fightTipOff(); setTimeout(() => { if (!active(campaign) && !lossHold && !document.querySelector('.nocarrier')) go('rooms'); }, 1600); } break;
       case 'cut': feel.add('cut', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, f?.text || (e.phase ? 'PHASE' : e.vent ? 'VENTED' : e.delay ? 'DELAYED' : 'INTERRUPTED'), { src }); break;
       case 'escaped': flash('UPLOAD COMPLETE'); feel.add('nope', null); fightTipOff(); setTimeout(() => { if (!active(campaign) && campaign.rooms) go('rooms', true); }, 1600); break; // a runner got away (the Exfil's upload completed): back to the rooms
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
@@ -2308,6 +2314,8 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   if (coop?.live() && /^(reset game|new game|bench( |$))/.test(text)) return notice('Leave the co-op session first (coop leave).', true);
   if (/^bench( |$)/.test(text)) return benchRun(text); // the test bench (bench.mjs)
   { const m = text.match(/^program(?: (\S+))? bench$/); if (m && (!m[1] || isBody(m[1]))) return benchSliced(m[1] || focusBody(campaign)); } // routines.mjs: in slices, with its bar
+  { const m = text.match(/^program(?: (\S+))? test(?: ([123]))?$/); if (m && (!m[1] || isBody(m[1]))) return startTestFight(m[1] || focusBody(campaign), m[2] ? Number(m[2]) - 1 : 0); } // a practice fight on the real screen
+  if (testHold && /^(test stop|stop|jack out|jackout|flee|leave)$/.test(text)) return endTest(); // a practice fight: leave it any time
   // A server you found but never connected: typing connect asks first, on its map card.
   const join = text.match(/^connect (\S+)$/);
   const found = join && campaign.locations?.find((l) => (l.id === join[1] || l.name.toLowerCase() === join[1]) && l.fresh && l.detached);
@@ -3425,6 +3433,7 @@ function render(force = false) {
     const focusRowAt = focusRow ? [...focusRow.parentElement.children].indexOf(focusRow) : -1;
     if (module === 'rooms') putRooms();
     else if (!(module === 'hub' && mkDrag)) put('page-view', pageOrError(() => (pages[module] || pages.map)(campaign))); // not while you drag a ticket's slider
+    programUi?.mount(module === 'loadout' ? $('page-view').querySelector('[data-pg-host]') : null); // the Program page lives on in its host
     if (focusRoom && !document.activeElement?.closest?.('.fp-room')) [...$('page-view').querySelectorAll(`.fp-room[data-room="${CSS.escape(focusRoom)}"][tabindex]`)].find((t) => t.getBoundingClientRect().width)?.focus({ preventScroll: true });
     if (module === 'codex') codexDrawn(focusCxKey);
     if (findAt != null && document.activeElement?.id !== 'lg-find') { const f = $('lg-find'); f?.focus({ preventScroll: true }); f?.setSelectionRange(findAt, findAt); }
@@ -3505,7 +3514,7 @@ function renderPrompt() {
     $('command-input').placeholder = active(campaign) ? '' : here ? 'go <room> · wait · ls' : campaign.roomsPlay ? 'connect' : '';
   } else if (r) {
     el.className = 'prompt run ' + V.signalLevel(r);
-    el.innerHTML = `<span class="p-sig">[${r.integrity}/${r.max}]</span> <span class="p-loc">${V.esc(currentLocation(campaign).id)}:</span><span class="p-cwd">${V.esc(r.cwd)}$</span>`;
+    el.innerHTML = `<span class="p-sig">[${r.integrity}/${r.max}]</span> <span class="p-loc">${V.esc(currentLocation(campaign)?.id || (campaign.encounter?.test ? "test" : r.loc))}:</span><span class="p-cwd">${V.esc(r.cwd)}$</span>`;
     $('command-input').placeholder = '';
   } else if (hubShown()) {
     el.className = 'prompt hub';
@@ -4039,7 +4048,7 @@ function applySideMarks() {
 // combat.mjs), so you can follow who did what. The virus's answer waits a little longer.
 hooks.stepped = true;
 installPrograms(); // routines.mjs: when the timer runs out, your program moves (Loadout → Program)
-wireRoutines({ run: (t) => run(t), openProgram: () => { loadoutTab = 'program'; go('loadout'); } });
+programUi = wireRoutines({ run: (t) => run(t), state: () => campaign, saved: () => { save(); markDirty(); }, openProgram: () => { loadoutTab = 'program'; go('loadout'); }, test: (body, k) => startTestFight(body, k), bench: (body) => benchSliced(body) });
 const STEP_MS = { relaxed: 380, normal: 330, fast: 260 };
 const VIRUS_BEAT = 4; // × a step: the virus's half (red) plays about 1.3 s before its first hit, not after it
 let stepTimer = null;
@@ -4576,12 +4585,44 @@ function benchSliced(body) {
     benching.at = b.at();
     if (!b.done()) { markDirty(); setTimeout(slice, 0); return; }
     const r = routineFor(campaign, body).bench = b.result();
+    routineFor(campaign, body).benchRot = (() => { const x = programBench(campaign, body, b.n, []); while (x.step()); return x.result(); })(); // the ledger's other row: my moves alone
     Object.assign(benching, { body: null, at: 0, n: 0 });
     notice(`Benchmark, ${bodyName(body)} ×${r.n}: won ${r.wins}, ${r.cycles} cycles to kill, ${r.lost}% Integrity lost${r.asked ? `, ${r.asked} left a part to you` : ''}.`);
     save(); markDirty();
   };
   setTimeout(slice, 0);
 }
+// Test (routines.mjs startTest): a practice fight against a mob of the virus, on the real fight screen, on a copy of the
+// save. The real save waits in testHold, and save() writes only it: nothing the test gives or takes is kept, and a
+// reload puts you back. It ends on a small card (Again, Back to the program); Esc or the board's Stop leaves at once.
+function startTestFight(body, k = 0) {
+  const real = testHold || campaign;
+  if (active(real)) return notice(TEST_BUSY, true);
+  programUi?.flush();
+  const c = startTest(real, body, k);
+  if (!c) return notice(`${bodyName(body)} has no practice fight.`, true);
+  testHold = real; campaign = c; ended = null; hideSpoils();
+  go('combat');
+  react(c.logs.slice());
+  markDirty();
+}
+function endTest(again = false) {
+  if (!testHold) return;
+  const tr = testTrace(campaign), T = campaign.encounter?.test;
+  campaign = testHold; testHold = null; ended = null; hideSpoils();
+  if (again && T) return startTestFight(T.body, T.k);
+  loadoutTab = 'program'; go('loadout');
+  if (T) programUi?.tested(T.body, tr);
+  markDirty();
+}
+function testCard() {
+  const el = $('spoils');
+  el.innerHTML = testCardMarkup(testTrace(campaign));
+  el.hidden = false;
+  document.body.classList.add('fight-over');
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && testHold && module === 'combat' && !e.defaultPrevented) { e.preventDefault(); endTest(); } });
+document.addEventListener('click', (e) => { const a = e.target.closest?.('[data-test-again]'); if (a) { endTest(true); return; } if (e.target.closest?.('[data-test-back]')) endTest(); });
 // A hidden tab: your program's fight plays on (docs/routines.md: you can look away), on a timer a hidden tab still runs
 // (about once a second, the clock catching up each time). A fight that's yours (a boss) pauses, as any fight did.
 function awayPlays() { return !realSave && programLive(campaign) && active(campaign) && !wholeFight(campaign); } // hoisted: go() asks it before this line runs
