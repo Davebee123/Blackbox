@@ -173,3 +173,24 @@ test('on the network: dealt on connect to a traced server, its kills pay into th
   play(s, 'jack out');
   assert.ok(!s.rooms?.visit?.card || s.rooms.visit.card.state !== 'on');
 });
+
+test('open vault on the network: twice its files, each a second copy', () => {
+  const pack = (card) => {
+    const s = fresh(); s.tutorialCompleted = true; s.hackers = { breaker: { level: 12, xp: 0 } };
+    addLocation(s, 'worm');
+    const loc = s.locations.at(-1); loc.rogue = false; loc.runs = 1; roomsFor(s, loc);
+    s.director = { next: 9e9, n: 0, last: null, blipNext: 9e9, ...(card ? { forceCard: 'vault' } : {}) };
+    const chance = RIVAL.chance; RIVAL.chance = 0;
+    try { play(s, 'connect ' + loc.id); } finally { RIVAL.chance = chance; }
+    const R = s.rooms, v = R.graph.vaults[0];
+    if (!card) R.visit.keys.push(v);
+    R.at = FP.neighbours(R.graph, v)[0]; R.screen = null;
+    const before = s.run.pack.length;
+    FP.go(s, v); FP.act(s, 'open');
+    return s.run.pack.slice(before).filter((f) => f.path.includes('/vault/'));
+  };
+  const plain = pack(false), open = pack(true);
+  assert.ok(plain.length > 0);
+  assert.equal(open.length, plain.length * 2, 'twice its files');
+  assert.ok(open.some((f) => f.path.endsWith('#open')));
+});
