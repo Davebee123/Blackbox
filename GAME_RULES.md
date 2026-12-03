@@ -1584,8 +1584,8 @@ docs/subclasses/ has every skill.
 | Operator | Hijacker | **Man in the Middle**: Jammed parts take 20% more from everyone, and a part with your helper on it 20% more from you |
 
 **The Overclocker in a crew**: its Turbo Boost (from level 18, cooldown 15) runs every crewmate hot for 3 cycles: they
-deal 30% more damage and take 20% more, crew-boss mechanics included (**Turbo** on their bar), and their cooldowns tick 1
-cycle.
+deal 30% more damage and take 20% more, crew-boss mechanics included (**Turbo** on their bar), and their cooldowns drop by
+1 cycle at once.
 
 **The Sysop** is the healer, built for a crew (Multicast heals everyone; Checksum heals the lowest). Alone its hits and
 burns deal 75% (`SUBS.sysop.alone`), though its heals still come from the full hit: it fights slowly and ends most fights
