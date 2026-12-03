@@ -340,6 +340,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     beat later; a full tally's part flying to Loadout with Pack, the rep rising);
   - a vault's unique: the *Gold last* (it flies last, alone, in gold, Pack; the card waits for Enter, the unique on top);
   - the first win: *On the card* (the contract's row on the spoils card fills after the XP bar, Ack; Enter held till done);
+  - handling gear: the *Rack* (the old piece slides out, the new slides in from the rig's side and clicks home, its gains
+    rising; a unique's first time on its gold Rule and a sweep, Trailer's weight under it), the *Melt* (a scrapped row
+    comes apart into rising 1s and 0s, its components into Materials with +N; no card), a set's *Read* (▲ 2/4 on the row,
+    the bonus on the datasheet) and *Count* (each piece's count ticks up with a note, the bonus slides into Set bonuses);
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;
