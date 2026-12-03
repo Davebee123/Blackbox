@@ -79,7 +79,7 @@ function partCard(level, x, tells = [], withHandler = false, seen = null) {
     return `<div class="cx-part t0">${head}${bar}<p class="cxp-hits">${esc(hitsWord(p))}</p><div class="cxp-stats"><span>${UNKNOWN} Integrity</span><span>◆ ${UNKNOWN}</span></div>${locked('Its numbers')}</div>`;
   }
   const atk = a ? `<div class="cxp-atk"><b>${esc(a.name)}</b><span class="cxp-dmg">${esc(hitLine(p))}</span><span class="cxp-when">${esc(a.due >= 900 ? 'when it wakes' : `${every(a.interval)} · first on ${a.due}`)}</span></div>` : `<div class="cxp-atk none"><b>No attack</b></div>`;
-  const stats = `<div class="cxp-stats"><span><b>${p.max}</b> Integrity</span><span title="${p.maxArmor ? `${p.maxArmor} ◆: each hit that lands breaks one before it does damage` : 'No armor'}">${p.maxArmor ? `◆ <b>${p.maxArmor}</b>` : 'no ◆'}</span>${p.veiled ? '<span class="tag dim" title="Hides its timers while it wears ◆">veiled</span>' : ''}</div>`;
+  const stats = `<div class="cxp-stats"><span><b>${p.max}</b> Integrity</span><span title="${p.maxArmor ? `${p.maxArmor} ◆: Each hit that lands breaks 1 ◆ before it deals damage.` : 'No armor'}">${p.maxArmor ? `◆ <b>${p.maxArmor}</b>` : 'no ◆'}</span>${p.veiled ? '<span class="tag dim" title="Hides its timers while it wears ◆">veiled</span>' : ''}</div>`;
   let rule;
   if (n >= TIER.rule) {
     const r = partRead(null, x.virus, p, { tells: false });
@@ -118,7 +118,7 @@ function bodyPage(s, e) {
   const head = `<header class="cx-head"><div class="cx-art" aria-hidden="true"><canvas id="cx-canvas" data-art="${esc(e.art?.id || '')}"></canvas></div><div class="cx-title"><h2>${groupName}</h2><h1>${esc(e.name)}</h1><p class="tagline">${tags}</p>
     <div class="stats">${stat('Your kills', e.kills, 'you')}${stat('Research', `${e.research}%`, e.research >= 100 ? 'full' : '', 'The average of its parts\' research')}${e.sets.length ? stat('Sets faced', `${faced}/${e.sets.length}`) : ''}</div>
     ${e.authors.length ? `<p class="cx-by"><span class="cx-label">Written by</span>${e.authors.map(byline).join('')}</p>` : ''}</div></header>`;
-  const rule = e.rule ? `<p class="cx-rule"${e.ice ? ' title="ICE: its rule shows as a tag in the fight"' : ''}>${ruleHtml(e.rule)}${e.answer ? `<span class="cx-ans">${esc(e.answer)}</span>` : ''}</p>` : '';
+  const rule = e.rule ? `<p class="cx-rule"${e.ice ? ' title="ICE: Its rule shows as a tag in the fight."' : ''}>${ruleHtml(e.rule)}${e.answer ? `<span class="cx-ans">${esc(e.answer)}</span>` : ''}</p>` : '';
   const ridesOf = (x) => e.tells.filter((t) => t.part && t.part === (x.part?.name || x.spec.name)).map((t) => ({ name: t.name, kind: t.kind, level: t.level, elite: t.elite }));
   const parts = section('Parts', `<div class="cx-parts">${e.parts.map((x) => partCard(e.level, x, ridesOf(x), unlocked(s), s.exeSeen)).join('')}</div>`, ` <small>at <b class="you">Lv ${e.level}</b></small>`);
   const sets = e.sets.length ? section('Attack sets', `<div class="cx-sets">${e.sets.map(setMarkup).join('')}</div><p class="cx-foot">Each fight rolls its set, and nudges every part's first attack by up to 1 cycle.</p>`) : '';
