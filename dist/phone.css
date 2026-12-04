@@ -366,5 +366,3 @@
 [data-form='phone'] body .snap-clip.ph-fight { padding-bottom: var(--safe-b); overflow: hidden; }
 [data-form='phone'] body .snap-clip.ph-fight .ph-tabs:not(.ph-in-sheet) { display: none; }
 [data-form='phone'] body .snap-clip.ph-fight :is(#sidebar, #crewwin, .statusline) { display: none !important; }
-/* A card that waits for Enter sits over the sheet (the HOME · VISIT sheet covered the auto jack-out's card). */
-[data-form='phone'] .gain:not(.toast):not([hidden]) { position: fixed; z-index: 125; }

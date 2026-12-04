@@ -846,7 +846,7 @@ function playFirstLight(uncover, then0) {
   const then = () => { flPlaying = false; then0(); };
   const later = (ms, f) => setTimeout(f, ms);
   const chip = $('whoami');
-  if (!fl || !canMove() || !chip?.offsetParent) { fl?.el.remove(); uncover(); then(); return; }
+  if (!fl || !canMove() || !chip?.offsetParent) { fl?.el.remove(); uncover(); setTimeout(then); return; } // after this draw: a dirty mark inside it went unseen (a phone's welcome never came up)
   const to = chip.getBoundingClientRect(), k = to.height / fl.r.height;
   chip.style.opacity = '0';
   feel.say('firstlight', { part: 'fly', dur: 0.68 }, 150);
@@ -4155,7 +4155,7 @@ function onScreen(sel) { return !!shownEl(sel); }
 const calm = { module: null, shown: false, until: 0 };
 let toldFight = null;
 function checkTips(now) {
-  if (tip || ending || introOn || flPlaying || lu.showing() || shell.booting || connecting() || snapHold() || playtest || now < tipWait) return; // (snapHold: the Snap's yank, then its card)
+  if (tip || ending || introOn || flPlaying || lu.showing() || paid.pending() || shell.booting || connecting() || snapHold() || playtest || now < tipWait) return; // (snapHold: the Snap's yank, then its card; a plate: the tip waits till it's gone)
   if (!$('scene').hidden || gainOpen() || !$('jr-find').hidden || !$('fin-find').hidden || !$('th-offer').hidden) return; // a card first: a transmission, No carrier, a journal, the finish, an offer
   tipWait = now + 400;
   if (calm.module !== module) { calm.module = module; calm.shown = false; }
@@ -4206,6 +4206,7 @@ function placeTip() {
   if (!tip) return;
   const el = shownEl(tip.cur.at);
   if (!el) return hideTip(false); // it'll come back when its thing does
+  if ((tip.t.page !== 'combat' && campaign.encounter?.phase === 'active') || (tip.t.page !== '*' && tip.t.page !== module)) return hideTip(false); // a tip off its page, or into a live fight, steps aside unread (the mail tip stayed up over the first fight)
   document.querySelectorAll('.tip-target').forEach((x) => { if (x !== el) x.classList.remove('tip-target'); });
   el.classList.add('tip-target');
   // wick's first tip (the picked *Dock*): flat and wide in the board's empty floor under the parts, clear of the keys, the
@@ -5276,6 +5277,7 @@ function phPops() {
   const k = sheetKey();
   if (!F.isPhone()) { if (phPop) closeSheet(); return; }
   if (k && !k.startsWith('pop:')) return; // More, a rule's card, a list: it has the sheet, and the pop-up comes back after it
+  if (gainOpen()) { if (phPop) { phPop.quiet = true; closeSheet(); } return; } // a card that waits for Enter has the screen (the HOME · VISIT sheet covered the auto jack-out's card); the pop-up comes back after it
   let p = null, el = null;
   for (const x of PH_POPS) { el = phWanted(x); if (el) { p = x; break; } }
   if (!p) { if (phPop) { phPop.quiet = true; closeSheet(); } return; }
