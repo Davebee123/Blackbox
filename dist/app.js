@@ -1363,6 +1363,13 @@ function applyHeld() {
 // bigger share of the part (a crit 1.3 times, a break a little more). An overlay scaled by transform; the bar's own
 // value is written at once. A burn's tick is dimmer.
 export const trailOf = (lost, crit = false, broke = false) => Math.min(1, Math.pow(Math.min(1, lost / 0.6), 0.7) * (crit ? 1.3 : 1) + (broke ? 0.15 : 0));
+// The parts' flash of what your next command deals (view.mjs forecast) stays off while a hit drains a bar.
+let pvUntil = 0, pvTimer = 0;
+function previewHold(ms) {
+  pvUntil = Math.max(pvUntil, performance.now() + ms);
+  document.body.classList.add('pv-hold');
+  clearTimeout(pvTimer); pvTimer = setTimeout(() => document.body.classList.remove('pv-hold'), pvUntil - performance.now());
+}
 function partTrail(e, was) {
   const p = part(campaign, e.target), max = p?.max || 1, now = Math.max(0, e.hp);
   if (!(was > now) || !canMove() || fxLevel() === 'minimal') return;
@@ -1374,6 +1381,7 @@ function partTrail(e, was) {
   Object.assign(t.style, { left: `${r.left + r.width * c}px`, top: `${r.top - y}px`, width: `${Math.max(2, r.width * u)}px`, height: `${r.height + y * 2}px` });
   document.body.appendChild(t);
   const hold = 90 + 260 * f, drain = 320 + 360 * f;
+  previewHold(hold + drain + 120); // the next hit's flash waits for this one to drain (style.css body.pv-hold)
   try { t.animate([{ transform: 'scaleX(1)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: hold / (hold + drain) }, { transform: 'scaleX(0)', opacity: 0.5 }], { duration: hold + drain, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => t.remove(); } catch { t.remove(); }
 }
 // Hold the bars of every part this batch damages at their HP before it, then step each one at its hit's beat.

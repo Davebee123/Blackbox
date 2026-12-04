@@ -593,7 +593,7 @@ drops onto the part and bounces before it rises, the hit that breaks a part prin
 patched jellies the chits (the *Slam*). A blow on you reads by its share up to half your bar: its tear, its shake along
 the strike's line and its contact sound go up with its number, and 35% or more prints 2.3, shakes 1.5 times as far and
 holds 1.5 s (the *Heavy*). A part's bar, hit, holds the chunk it lost white and drains it into its new end, longer and
-brighter for a bigger share (the *Trail*); the bar's value moves at once. A shield's soak stops the lash short at a teal ring on your bar. Your shield is a pale teal block at your bar's end, its number beside your Integrity's. On a phone your hit flashes the
+brighter for a bigger share (the *Trail*); the bar's value moves at once. The white flash of what your next command deals on a part shows only on your move, and waits for a hit's Trail to drain. A shield's soak stops the lash short at a teal ring on your bar. Your shield is a pale teal block at your bar's end, its number beside your Integrity's. On a phone your hit flashes the
 part's name line 0.14 to 0.56 bright for 260 to 680 ms by its share, the whole row from a third of the part, and a big
 number pops up to 2.1 and holds at its peak 70 to 160 ms (the *Weighted*).
 

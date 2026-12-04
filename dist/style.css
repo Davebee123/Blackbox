@@ -68,7 +68,7 @@ h1, h2, h3, p { margin: 0; }
 code { font-family: var(--mono); color: var(--amber); }
 
 /* UI scale (uiscale.mjs): the screen drawn --ui times as large; its height divides by it so it still fits. */
-.app { zoom: var(--ui, 1); height: calc(100dvh / var(--ui, 1)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; max-width: 1800px; margin: 0 auto; }
+.app { zoom: var(--ui, 1); height: calc(100dvh / var(--ui, 1)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; margin: 0 auto; /* the whole window, cased or not */ }
 
 /* ---------- top bar ---------- */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
@@ -2309,6 +2309,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .bigbar .loss, .part-bar .loss { position: absolute; top: 0; bottom: 0; display: block; background: #fff8e6; box-shadow: 0 0 6px rgba(255, 248, 230, 0.8); animation: loss-blink 0.9s ease-in-out infinite; }
 @keyframes loss-blink { 50% { opacity: 0.25; } }
 .no-motion .bigbar .loss, .no-motion .part-bar .loss { animation: none; opacity: 0.7; }
+/* On the parts, what your next command deals flashes only on your move (phase-wait), never while a hit still drains a bar (pv-hold, app.js). */
+body:not(.phase-wait) .part-bar .loss, body.pv-hold .part-bar .loss { visibility: hidden; }
 /* A chit about to break this cycle (the forecast): it blinks white like the slices on the bars. */
 .chits .going { font-weight: inherit; color: #fff8e6; text-shadow: 0 0 6px rgba(255, 248, 230, 0.8); animation: loss-blink 0.9s ease-in-out infinite; }
 .no-motion .chits .going { animation: none; opacity: 0.7; }
