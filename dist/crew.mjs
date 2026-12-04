@@ -43,6 +43,7 @@ export function matesOf(s) {
   // A crewmate's level is its own, fixed when it joined (an old save's crew keeps the level it has now).
   // A hired runner (runners.mjs) levels with you: their level around yours.
   for (const x of s.crewSim || []) { const r = x.runner && runnerOf(s, x.name); if (r) x.level = runnerLevel(s, r); else x.level ??= hackerLevel(s); }
+  if (s.guests?.length && !(s.encounter && active(s))) s.guests = []; // a guest is in a fight or gone: one left over (a fight you left mid-way) never stays in your crew
   const want = [...(s.crewSim || []), ...seatsOf(s), ...(s.guests || [])]; // guests: consortium members who joined a fight on the consortium's ground
   let m = s._mates;
   const key = want.map((x) => `${x.cls}:${x.sub || ''}:${x.name}:${x.level ?? hackerLevel(s)}:${x.rarity || ''}:${x.rev ?? ''}:${x.preset || ''}`).join(',');

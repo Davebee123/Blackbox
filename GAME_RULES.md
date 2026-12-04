@@ -2866,7 +2866,7 @@ and a runner's trade, in turn. A runner's trade has no clock and stands beside t
   that server's level. Its card shows the trade as a receipt, an empty slot where their faction's stamp goes; the stamp
   lands once you've won it. No clock: it stays while they're on the net and comes back with them.
 - **Its Resident** is open from the start, and they fight beside you in every fight there, as a runner you help
-  (standing comes with the trade, not each room). Beat it: their standing up a tier, a codebase of their faction's you
+  (standing comes with the trade, not each room); out of a fight they're not in your crew. Beat it: their standing up a tier, a codebase of their faction's you
   don't know, and a lead (a **?** beside the server it's mounted by, traced the rest of the way). Then they stamp it,
   and their own *came through* line for that trade is left out of #net.
 - **On the map:** the hexagon in paper white with the receipt in it, their diamond under it and a dashed link to its

@@ -223,3 +223,10 @@ test('a healer: patch <name> heals that crewmate, and a Bastion crewmate patches
   bot.encounter.readyAt = {};
   assert.equal(planner(bot), 'patch you');
 });
+
+test('a guest left over from a fight you left mid-way is gone off the fight', () => {
+  const s = fresh();
+  s.guests = [{ cls: 'breaker', name: 'juno_k', level: 3, guest: true, helper: true, trade: true }];
+  assert.deepEqual(matesOf(s).map((m) => m.who), []);
+  assert.deepEqual(s.guests, []);
+});
