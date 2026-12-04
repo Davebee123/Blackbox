@@ -63,11 +63,15 @@ export const FACTION_FAMILY = { halcyon: 'worm', glassjaw: 'ghostroot', kestrel:
 export const RIPPLE = { rival: 0.5, ally: 0.25 };
 // Just the ripple: rivals move half the other way, allies a quarter the same way.
 export function rippleRep(s, f, delta) {
-  for (const r of FACTIONS[f]?.rivals || []) { const d = -Math.round(delta * RIPPLE.rival); if (d) changeRep(s, r, d, `${FACTIONS[f].short}'s rival noticed`, { ripple: false }); }
-  for (const a of FACTIONS[f]?.allies || []) { const d = Math.round(delta * RIPPLE.ally); if (d) changeRep(s, a, d, `${FACTIONS[f].short}'s ally noticed`, { ripple: false }); }
+  for (const r of FACTIONS[f]?.rivals || []) { const d = -Math.round(delta * RIPPLE.rival); if (d) changeRep(s, r, d, `${FACTIONS[f].short}'s rival noticed`, { ripple: false, noticed: true }); }
+  for (const a of FACTIONS[f]?.allies || []) { const d = Math.round(delta * RIPPLE.ally); if (d) changeRep(s, a, d, `${FACTIONS[f].short}'s ally noticed`, { ripple: false, noticed: true }); }
 }
-export function changeRep(s, f, delta, why, { ripple = true, quiet = false } = {}) {
-  if (!delta || !FACTIONS[f]) return;
+// Met: Halcyon from the start, a faction whose hub you've found, or one you've dealt with (its own rep moved). A ripple
+// reaches only a faction you've met (s.met: faction → true).
+export const metFaction = (s, f) => hubFound(s, f) || !!s.met?.[f];
+export function changeRep(s, f, delta, why, { ripple = true, quiet = false, noticed = false } = {}) {
+  if (!delta || !FACTIONS[f] || (noticed && !metFaction(s, f))) return;
+  if (!noticed) (s.met ||= {})[f] = true;
   const before = repTier(s, f).name, was = rep(s, f);
   s.standing[f] = Math.max(REP_FLOOR, Math.min(100, was + delta));
   delta = s.standing[f] - was; // what actually changed: a capped or floored change ripples only as far as it went

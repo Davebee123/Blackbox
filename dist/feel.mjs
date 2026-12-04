@@ -374,6 +374,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
     scene() { return settings().sound ? sound.out() : null; },
     // The room tone (CRT hum, fan) follows the Sound setting.
     ambience(on) { sound.ambience(on); },
+    holdWhile(fn) { sound.holdWhile(fn); }, // the power-on screen: no game sound till its key (poweron.mjs poweringOn)
     // Music and radio chatter: { on, music, radio, mood: 'home'|'run'|'fight' }.
     soundtrack(opts) { track.set(opts); },
     fightOver(kind) { track.fightOver(kind); }, // a fight won or lost, as its event lands: the theme holds for its beat

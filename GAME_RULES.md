@@ -9,7 +9,7 @@ Design plans live in `docs/`; the code map is README.md.
 
 A browser's first new game opens with a card on how the game was made (with Claude); **I understand** goes on, and it never shows again in that browser. Every session opens with the power-up (the Horizon): the monitor comes on, a line of light spreads across it, the
 black box stands on it, its outline draws itself round while the game loads its sounds (the *Trace*), then its light
-leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). A key
+leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). The game is silent behind it (no music, room tone or effects; a first launch hears only the Horizon's own sound) until that key. A key
 while it's coming on lands the picture at once; the prompt waits for the outline, never more than 6 s. A new game first plays the cold open (about
 55 s; any key or tap skips it; it plays with Motion off too): KESSLER's clearing house over fifty years, its process table
 filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. It is someone else's machine, so
@@ -593,7 +593,7 @@ drops onto the part and bounces before it rises, the hit that breaks a part prin
 patched jellies the chits (the *Slam*). A blow on you reads by its share up to half your bar: its tear, its shake along
 the strike's line and its contact sound go up with its number, and 35% or more prints 2.3, shakes 1.5 times as far and
 holds 1.5 s (the *Heavy*). A part's bar, hit, holds the chunk it lost white and drains it into its new end, longer and
-brighter for a bigger share (the *Trail*); the bar's value moves at once. A shield's soak stops the lash short at a teal ring on your bar. On a phone your hit flashes the
+brighter for a bigger share (the *Trail*); the bar's value moves at once. The white flash of what your next command deals on a part shows only on your move, and waits for a hit's Trail to drain. A shield's soak stops the lash short at a teal ring on your bar. Your shield is a pale teal block at your bar's end, its number beside your Integrity's. On a phone your hit flashes the
 part's name line 0.14 to 0.56 bright for 260 to 680 ms by its share, the whole row from a third of the part, and a big
 number pops up to 2.1 and holds at its peak 70 to 160 ms (the *Weighted*).
 
@@ -2284,7 +2284,7 @@ kills. `node econ.mjs` measures it.
 - **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
   come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
   calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
-  the components to Materials; the rest are chips: each faction moved in its colour, an achievement's title and
+  the components to Materials; an achievement's plate names what you did under its name; the rest are chips: each faction moved in its colour, an achievement's title and
   rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
   a pay still to fly in is held off it, so it never jumps ahead. The Contract delivered card's credits row counts up
   from +0 as its coins fly into the meter (the *Flight*). A pay's Log line wears its glyph (credits, the cage's crate,
@@ -2510,7 +2510,8 @@ A **transmission** is a conversation over the map with a contact (`scenes.mjs`; 
 the quest window's look: **Incoming**, their portrait beside the conversation, your answers in teal, numbered choices
 under it (click, or press 1–9). A question you've asked is gone from the next choices; an answer can end it somewhere
 (Mail, a server on the map). Esc or × ends it. Each plays once, never mid-fight; one that comes while another plays
-waits its turn and plays as it closes. The event ones play on their event, and only for a new
+waits its turn and plays as it closes. After a jack out or a disconnect it waits for the map to settle and the card to
+close; Halcyon Loss Prevention's waits till you're off the server. The event ones play on their event, and only for a new
 character (What opens when). A runner's or a rival's speaks by their temperament.
 
 | Scene | When |
@@ -2628,7 +2629,8 @@ job a room's live virus would count for. The strip shows **Contract** and its pr
 its progress; the map's tracker keeps a row to one line, the rest in its tooltip, and its head counts the slots in use, *3/6*, as Mail does), the map's card each contract on that server. While you're on a server the tracker sits in its map's top-left corner
 (this server's contracts lit; a done one turns in at a click, the rest stay put).
 
-**Goals** (`goals.mjs`) sit under the tracker: three rows, your pins first (an earned piece's, or an achievement's),
+The map's left column is in buckets, each folding on its head (▾/▸, kept with your save): **Timers** (the hot strain and
+the threat rail), the Path, Contracts and Goals. **Goals** (`goals.mjs`) sit under the tracker: three rows, your pins first (an earned piece's, or an achievement's),
 then the goals nearest done, filled in on their own. An earned piece's row is its set's name (or *Feat*) over its name,
 its cells and its goal with n/N; an achievement's, its name and its rule with n/N. A click opens its Ledger entry or
 achievement; on hover, a row's pin pins or unpins it (three pins at most) and an auto row's × dismisses it: it stays out
@@ -2734,7 +2736,8 @@ first.
   (*Events*), and never moves on its own. Everyone starts at 10
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
-  the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
+  the same way, never under 1, but only those you've **met** (Halcyon, a faction whose hub you've found, or one whose own
+  rep you've moved; `metFaction`). A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
   ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
   faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
@@ -2863,7 +2866,7 @@ and a runner's trade, in turn. A runner's trade has no clock and stands beside t
   that server's level. Its card shows the trade as a receipt, an empty slot where their faction's stamp goes; the stamp
   lands once you've won it. No clock: it stays while they're on the net and comes back with them.
 - **Its Resident** is open from the start, and they fight beside you in every fight there, as a runner you help
-  (standing comes with the trade, not each room). Beat it: their standing up a tier, a codebase of their faction's you
+  (standing comes with the trade, not each room); out of a fight they're not in your crew. Beat it: their standing up a tier, a codebase of their faction's you
   don't know, and a lead (a **?** beside the server it's mounted by, traced the rest of the way). Then they stamp it,
   and their own *came through* line for that trade is left out of #net.
 - **On the map:** the hexagon in paper white with the receipt in it, their diamond under it and a dashed link to its
@@ -3114,7 +3117,7 @@ no attaching, detaching or memory pips.
   icons, a fee once (20 credits a level, a quarter more a trait and a ★; a Stranger ×2, Known ×1.5, Friend ×1, Close
   ×0.75) and a cut of the credits each run banks (10%; Haggler
   half, ★ a quarter), and their bar as preset tiles (their subclass's shipped presets). Hired, they're crew (violet),
-  level with you, and come on every run; `crew kick <name>` lets them go, and hiring again costs no fee.
+  level with you, and come on every run; `crew kick <name>` (or the × on their card in the crew column) lets them go, and hiring again costs no fee.
 - **A hire's Integrity** carries from fight to fight and run to run (a share of their max, refilling over 10 minutes of
   logged-on time). At 0 they disconnect (*Integrity's going. I'm out.*) and are Busy until full. If you drop to 0 you both
   jack out, the hire at whatever Integrity they had. On a server's rooms map a hire is a paper-white tab beside YOU,
@@ -3243,7 +3246,7 @@ Crews of up to three are hired runners (Social, above; `crew kick <name>`), or, 
 
 - **A crewmate** plays its class at its own level with its own Integrity, carried fight to fight through a run; one that
   went down comes back at 25% for the next fight. The same planner the balance scripts use plays it.
-- **On a run** crewmates start **linked** (they follow you). The crew column shows each one's Integrity, how it moves
+- **On a run** crewmates start **linked** (they follow you). The crew column (its ▾ folds it to a strip) shows each one's Integrity, how it moves
   (*with you*, *leading*, *solo*) and its controls: **Unlink** (`split <name|all>`: it wanders rooms nothing holds),
   **Go to** (`goto`), **Link** (`link`: you follow it), **Regroup**. Only crewmates in the fight's room fight it.
 - **Each cycle** everyone acts (you, then the crew), then the virus. Commands go by what they do: armor strippers
@@ -3454,8 +3457,9 @@ the bonus that goes struck through.
 
 ### Calm at speed
 
-The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number);
-a burn's tick and a hit under 10% of its part show only their number; two numbers on one part within 0.65 s sum into
+The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number;
+yours and a crew's counted apart); a burn's tick and a hit under 10% of its part (as tough as it would be solo, in a
+crew fight) show only their number; two numbers on one part within 0.65 s sum into
 one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
 charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
@@ -3556,7 +3560,7 @@ phones never show it.
 it's set, it's off in the phone layout.
 
 **The window behind it** (window.mjs; Settings → Window, on by default, at 1700px and wider): the strips beside
-and above the monitor look out through grimy glass onto the city, its sky following your clock and its weather turning
+and above the monitor (the side ones running in under its rounded corners, so no square edge shows by them) look out through grimy glass onto the city, its sky following your clock and its weather turning
 every five minutes (`weather <…>` holds one). **Districts:** The Sprawl (always yours), Backhaul (*Down the Line*), The
 Stacks (*Mapper*), Coldline (*On the Integrity*) and Tar Beach (*Every Crown*), picked on Rig → **Casing** or with `district <name>`.
 Each is heard while it shows (windowsound.mjs): the street further off, the yard's couplings, the towers' cooling and

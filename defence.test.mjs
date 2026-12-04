@@ -43,6 +43,7 @@ test('ignoring a call costs nothing', () => {
 
 test('holding a call pays the owner, with the usual ripples', () => {
   const s = world(), ev = deal(s, 'call'), was = reps(s);
+  s.met = { nullchoir: true }; // a ripple reaches only a faction you've met (factions.mjs metFaction)
   command(s, `event fight ${ev.id}`);
   assert.ok(s.encounter.virus.elite);
   win(s);

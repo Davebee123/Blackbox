@@ -536,11 +536,12 @@ import { entryOf } from './dist/codex.mjs';
 test("an act's last part broken: the phase event names the act and refills the board; the HUD shows its segments, no ACT tag; the Codex lists Act 2 and Act 3", () => {
   const s = boss('byzantine');
   assert.doesNotMatch(hudMarkup(s), /act-tag|ACT 1\/3/, 'the segments say it');
-  assert.equal((hudMarkup(s).match(/class="bigbar/g) || []).length - 1, 3, 'three segments beside your bar');
+  assert.equal((hudMarkup(s).match(/class="bigbar|class="act-seg /g) || []).length - 1, 3, 'three segments beside your bar');
+  assert.equal((hudMarkup(s).match(/class="bigbar/g) || []).length, 2, "only the act now is the boss's bar (what animates it finds that one)");
   for (const p of s.encounter.virus.parts) p.integrity = 0;
   const ev = hold(s).find((x) => x.type === 'phase'), c = livingParts(s).find((p) => p.core);
   assert.deepEqual(ev.act, { n: 2, of: 3, name: 'Traitor', emote: BOSSES.byzantine.phases[0].emote, part: c.id, at: null, refill: true });
-  assert.match(hudMarkup(s), /bigbar act-done/);
+  assert.match(hudMarkup(s), /act-seg act-done/);
   // Every boss with acts of its own names each act and gives it an emote; the Codex lists them by act.
   for (const id of ['relayking', 'repoman', 'choir', 'centrifuge', 'shakedown', 'shouldersurfer', 'recursion', 'nightdesk', 'byzantine', 'camswarm']) for (const ph of BOSSES[id].phases) assert.ok(ph.name && ph.emote, `${id}: ${ph.say}`);
   for (const ph of Object.values(BOSSES.resident.actPhases).flat()) assert.ok(ph.name && ph.emote);

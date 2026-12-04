@@ -9,7 +9,7 @@
 //   Fit (Fast): the board's own motion plays 1.36× quicker, every ability effect plays calm, shakes are a quarter smaller
 //     and shorter, strike pieces and shards fade once they land; numbers keep their full rise.
 export const CALM = {
-  afx: 2, // ability effects in flight at most (a third shows as its number)
+  afx: 2, // ability effects in flight at most (a third shows as its number); yours and a crew's counted apart
   small: 0.1, // a hit under this share of its part shows only its number
   big: 0.35, // a hit of this share or more keeps full weight
   merge: 650, // ms: two numbers on one part within this sum into one
@@ -51,7 +51,7 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
       const big = opts.crit || opts.result === 'crit' || dead(id) || power >= CALM.big;
       if (tick) return null; // a burn's flicker: its number says it
       if (!big && power < CALM.small && opts.result !== 'miss') return null;
-      if (!big && inFlight('afx') >= CALM.afx) return null;
+      if (!big && inFlight(opts.kind === 'crew' ? 'afx-crew' : 'afx') >= CALM.afx) return null; // a crew's effects keep their own budget: they never crowd out yours
       if (fast() && !big) opts = { ...opts, lvl: 'calm' };
       if (auto && opts.kind === 'you' && !big) opts = { ...opts, lvl: 'calm', tier: 1 };
       return opts;
@@ -60,7 +60,7 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
     played(plan, opts = {}) {
       if (!plan?.els) return;
       const shift = opts.landIn == null ? 0 : opts.landIn - plan.impact;
-      note('afx', Math.max(0, ...plan.els.map((e) => (e.delay || 0) + (e.dur || 0))) + shift);
+      note(opts.kind === 'crew' ? 'afx-crew' : 'afx', Math.max(0, ...plan.els.map((e) => (e.delay || 0) + (e.dur || 0))) + shift);
     },
     // The picture's Recoil for your hit: none for the program's small hit, one at a time.
     recoil(id, kind, o = {}) {

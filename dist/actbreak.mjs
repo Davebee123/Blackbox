@@ -211,7 +211,7 @@ export function createActBreak({ motion, say = () => {} }) {
   function clear() {
     for (const [el, { parts, anims, fill }] of filled) { anims.forEach((a) => a.cancel()); parts?.forEach((n) => n.remove()); el.classList.remove('ab-in'); if (fill) fill.style.transformOrigin = ''; }
     filled = new Map();
-    if (!holding) for (const seg of document.querySelectorAll('#hud .act-segs > .bigbar > span')) if (seg.style.transform) seg.style.transform = '';
+    if (!holding) for (const seg of document.querySelectorAll('#hud .act-segs > * > span')) if (seg.style.transform) seg.style.transform = '';
   }
   // act: the phase event's act ({ n, of, name, emote, part, at }), boss: its name.
   function play(act, boss) {
@@ -240,7 +240,7 @@ export function createActBreak({ motion, say = () => {} }) {
   function rehold() { if (holding) holdHud(holding === 'primed' ? -1 : performance.now() - t0); }
   // The act's segment, just gone dark: it thumps and flashes (opacity and scaleY).
   function flare() {
-    const done = [...document.querySelectorAll('#hud .act-segs > .bigbar.act-done')].at(-1);
+    const done = [...document.querySelectorAll('#hud .act-segs > .act-done')].at(-1);
     if (!done || !motion()) return;
     const keys = steps(ACT_END.flare, 20).map((ms) => ({ offset: ms / ACT_END.flare, transform: `scaleY(${(1 + 0.6 * bump(ms, ACT_END.flare)).toFixed(3)})` }));
     try { done.animate(keys, { duration: ACT_END.flare }); } catch { /* none */ }

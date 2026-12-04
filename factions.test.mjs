@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fresh, command, addLocation } from './dist/combat.mjs';
 import { offer, mailCommand } from './dist/mail.mjs';
 import { shopOf } from './dist/store.mjs';
-import { FACTIONS, FACTION_IDS, rep, repTier, changeRep, hubsOf, buyFrom, claimServer, strikeServer, REP_FLOOR, commissionOf, stanceLine } from './dist/factions.mjs';
+import { FACTIONS, FACTION_IDS, rep, repTier, changeRep, metFaction, hubsOf, buyFrom, claimServer, strikeServer, REP_FLOOR, commissionOf, stanceLine } from './dist/factions.mjs';
 
 const open = () => { const s = fresh(); s.tutorialCompleted = true; command(s, 'mail'); s.mail.boardOpen = true; s.hubFound = { glassjaw: true, kestrel: true, lantern: true, nullchoir: true }; s.server.credits = 5000; return s; };
 
@@ -158,4 +158,17 @@ test('contract letters: every kind has a variant from every giver, and each give
     if (it) assert.ok(it.faction === 'halcyon' || !/Halcyon/.test(it.label), `${it.faction}'s install: ${it.label}`);
   }
   assert.equal(rooms.size, 5, 'room jobs from every giver');
+});
+
+test('a ripple reaches only a faction you have met; dealing with one directly meets it', () => {
+  const s = fresh();
+  const r0 = { ...Object.fromEntries(FACTION_IDS.map((f) => [f, rep(s, f)])) };
+  changeRep(s, 'halcyon', 10, 'test');
+  for (const f of FACTIONS.halcyon.rivals.concat(FACTIONS.halcyon.allies)) assert.equal(rep(s, f), r0[f], `${f} unmet: unmoved`);
+  assert.equal(metFaction(s, 'kestrel'), false);
+  changeRep(s, 'kestrel', 4, 'test');
+  assert.equal(metFaction(s, 'kestrel'), true, 'its own rep moved: met');
+  const k = rep(s, 'kestrel');
+  changeRep(s, 'halcyon', 8, 'test');
+  assert.equal(rep(s, 'kestrel'), k + Math.round(8 * 0.25), 'met: the ally ripple reaches it');
 });

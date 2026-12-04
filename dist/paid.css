@@ -4,10 +4,11 @@
   background: linear-gradient(180deg, rgba(23, 16, 6, .98), rgba(12, 8, 4, .98)); border: 1px solid var(--line-strong); border-top: 2px solid var(--amber); box-shadow: 0 8px 24px rgba(0, 0, 0, .6), 0 0 28px rgba(241, 185, 47, .1); }
 .plate.go { cursor: pointer; }
 .pl-sq { display: grid; justify-items: center; align-content: center; gap: 1px; height: 52px; color: var(--amber); border: 1px solid var(--amber-deep); background: var(--amber-wash); border-radius: 3px; font: 600 14px var(--mono); font-variant-numeric: tabular-nums; }
-.pl-sq .glyph { width: 18px; height: 18px; }
+.pl-sq .glyph { width: 18px; height: 18px; margin: 0; } /* (.glyph's own right margin would pull it off the number's centre) */
 .pl-body { display: grid; gap: 1px; min-width: 0; }
 .pl-kick { font: 600 10px var(--mono); letter-spacing: 2px; text-transform: uppercase; color: var(--amber); }
 .pl-name { font: 600 16px var(--sans); color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-what { font: 400 12px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-rw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
 .pl-sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 228, 165, .16) 50%, transparent 70%); transform: translateX(-100%); }
 /* reward chips on the Plate and the Log (style.css .rw, a step smaller): a faction's rep in its colour, a title dashed */

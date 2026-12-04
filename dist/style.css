@@ -68,7 +68,7 @@ h1, h2, h3, p { margin: 0; }
 code { font-family: var(--mono); color: var(--amber); }
 
 /* UI scale (uiscale.mjs): the screen drawn --ui times as large; its height divides by it so it still fits. */
-.app { zoom: var(--ui, 1); height: calc(100dvh / var(--ui, 1)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; max-width: 1800px; margin: 0 auto; }
+.app { zoom: var(--ui, 1); height: calc(100dvh / var(--ui, 1)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; margin: 0 auto; /* the whole window, cased or not */ }
 
 /* ---------- top bar ---------- */
 .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 8px 20px; border-bottom: 1px solid var(--line); }
@@ -154,10 +154,12 @@ code { font-family: var(--mono); color: var(--amber); }
 /* Act bars (acts.mjs): the boss's bar, a segment an act (view.mjs actSegments). */
 .act-segs { display: grid; grid-template-columns: repeat(var(--acts, 3), 1fr); gap: 4px; margin-top: 6px; }
 .act-segs .bigbar { margin-top: 0; }
-.act-segs .bigbar.act-done { border-color: var(--gray); opacity: 0.45; }
-.act-segs .bigbar.act-done span { width: 0; }
-.act-segs .bigbar.act-wait { border-color: rgba(255, 91, 61, 0.45); }
-.act-segs .bigbar.act-wait span { width: 100%; background: #5a2a1e; }
+.act-segs .act-seg { position: relative; overflow: hidden; height: 14px; background: var(--inset); border: 1px solid var(--hot); }
+.act-segs .act-seg span { display: block; height: 100%; }
+.act-segs .act-seg.act-done { border-color: var(--gray); opacity: 0.45; }
+.act-segs .act-seg.act-done span { width: 0; }
+.act-segs .act-seg.act-wait { border-color: rgba(255, 91, 61, 0.45); }
+.act-segs .act-seg.act-wait span { width: 100%; background: #5a2a1e; }
 .hud-bar.mine .bigbar { border-color: var(--you); }
 .hud-bar.mine .bigbar span { background: var(--you); }
 .hud-bar.mine .bar-top span { color: var(--you); }
@@ -2276,8 +2278,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 
 /* The virus's name on its bar (no separate title). */
 .hud-bar.enemy .bar-top { align-items: baseline; }
-.hud-bar .bar-top .vname { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; font: inherit; line-height: 1.2; color: inherit; }
-.hud-bar .bar-top .vname strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 16px var(--sans); letter-spacing: 1.5px; text-transform: none; color: var(--bright); } /* a long name gives way, never the level */
+.hud-bar .bar-top .vname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; font: inherit; line-height: 1.2; color: inherit; }
+.hud-bar .bar-top .vname strong { min-width: 0; overflow-wrap: anywhere; font: 700 16px var(--sans); letter-spacing: 1.5px; text-transform: none; color: var(--bright); } /* a long name wraps, never cut */
 .hud-bar .bar-top .vname .meta { flex-shrink: 0; font: 12px var(--sans); color: var(--muted); letter-spacing: 0; line-height: 1.2; }
 .hud-bar .bar-top .vname .meta * { font: inherit; } /* the level keeps its colour (how it compares to yours) */
 .hud-bar .bar-top .vname .meta .lvl, .hud-bar .bar-top .vname .meta b { font-weight: 600; }
@@ -2309,6 +2311,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .bigbar .loss, .part-bar .loss { position: absolute; top: 0; bottom: 0; display: block; background: #fff8e6; box-shadow: 0 0 6px rgba(255, 248, 230, 0.8); animation: loss-blink 0.9s ease-in-out infinite; }
 @keyframes loss-blink { 50% { opacity: 0.25; } }
 .no-motion .bigbar .loss, .no-motion .part-bar .loss { animation: none; opacity: 0.7; }
+/* On the parts, what your next command deals flashes only on your move (phase-wait), never while a hit still drains a bar (pv-hold, app.js). */
+body:not(.phase-wait) .part-bar .loss, body.pv-hold .part-bar .loss { visibility: hidden; }
 /* A chit about to break this cycle (the forecast): it blinks white like the slices on the bars. */
 .chits .going { font-weight: inherit; color: #fff8e6; text-shadow: 0 0 6px rgba(255, 248, 230, 0.8); animation: loss-blink 0.9s ease-in-out infinite; }
 .no-motion .chits .going { animation: none; opacity: 0.7; }
@@ -2715,11 +2719,20 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); }
 .cw-head { cursor: default; }
 body.with-sidebar .workspace { grid-template-columns: 230px minmax(0, 1fr); }
 #sidebar .crewwin.docked { position: static; width: auto; box-shadow: none; border: 0; background: none; }
-#sidebar .crewwin.docked .cw-btn { display: none; }
+#sidebar .crewwin.docked .cw-head { display: flex; align-items: center; gap: 6px; }
+#sidebar .crewwin.docked .cw-btn { margin-left: auto; width: 20px; height: 20px; background: none; border: 1px solid var(--line); border-radius: var(--r-tag); color: var(--muted); cursor: pointer; }
+#sidebar .crewwin.docked .cw-btn:hover { color: var(--bright); border-color: var(--line-strong); }
 /* Costs: one component per line. */
 .needs { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 4px; }
-/* The crew column: narrow, on every page while you have a crew. */
+/* The crew column: narrow, on every page while you have a crew; folded, a strip (stacked on a phone, below). */
 body.with-sidebar .workspace { grid-template-columns: 200px minmax(0, 1fr); }
+@media (min-width: 901px) { /* folded (its ▸): a strip with the toggle and the count, the board wider */
+  body.with-sidebar.side-folded .workspace { grid-template-columns: 34px minmax(0, 1fr); }
+  body.side-folded #sidebar { padding: 8px 4px; overflow: hidden; }
+  body.side-folded #sidebar .crewwin.docked .cw-head { flex-direction: column; padding: 0; gap: 8px; }
+  body.side-folded #sidebar .crewwin.docked .cw-head b { writing-mode: vertical-rl; }
+  body.side-folded #sidebar .crewwin.docked .cw-btn { order: -1; margin: 0; }
+}
 #sidebar { padding: 8px 8px 8px 4px; }
 #sidebar .crewwin.docked .cw-head { padding-left: 6px; }
 #sidebar .crewwin.docked .cw-body { padding: 8px 6px 10px; }
@@ -3127,7 +3140,9 @@ button.mk-row.open { background: rgba(241, 185, 47, 0.08); border-bottom-color: 
 .ct-row.pin-row.set > .glyph { color: var(--r-set); }
 .ct-row.pin-row .ct-prog { flex-wrap: wrap; row-gap: 3px; }
 /* The map's Goals (goals.mjs): the header folds it; a row's pin shows on hover, lit when pinned. */
-.goals-head { cursor: pointer; user-select: none; }
+.goals-head, .fold-head { cursor: pointer; user-select: none; }
+.fold-head:hover, .fold-head:focus-visible { color: var(--amber-soft); outline: none; }
+.ctrack.bucket { display: grid; gap: 6px; }
 .goals-head:hover, .goals-head:focus-visible { color: var(--amber-soft); outline: none; }
 .goals-caret { width: 8px; color: var(--muted); }
 .goal-row { position: relative; display: grid; }
@@ -5629,3 +5644,8 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .gain .sp-row.k-holds { border-left-color: var(--hot); }
 .gain .sp-row.k-holds .sp-ico { color: var(--hot); }
 .gain .sp-row.k-holds .sp-qty { color: var(--muted); font-weight: 400; }
+/* Your shield on your bar (view.mjs shieldMark): a pale teal block at its end, ruled off from your Integrity; its number
+   beside your Integrity's. */
+.bigbar .you-shield { position: absolute; top: 0; bottom: 0; z-index: 1; display: block; background: #d8fbf4; box-shadow: inset 2px 0 0 #0a0805, 0 0 8px rgba(127, 209, 199, 0.6); cursor: help; }
+.hud-bar .bar-top .ys-num { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; padding: 0 5px; border: 1px solid var(--you); border-radius: var(--r-tag); color: #d8fbf4; font: 600 12px var(--mono); font-style: normal; vertical-align: 3px; cursor: help; }
+.hud-bar .bar-top .ys-num .glyph { width: 11px; height: 11px; margin: 0; }

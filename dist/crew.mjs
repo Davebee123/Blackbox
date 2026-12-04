@@ -43,6 +43,7 @@ export function matesOf(s) {
   // A crewmate's level is its own, fixed when it joined (an old save's crew keeps the level it has now).
   // A hired runner (runners.mjs) levels with you: their level around yours.
   for (const x of s.crewSim || []) { const r = x.runner && runnerOf(s, x.name); if (r) x.level = runnerLevel(s, r); else x.level ??= hackerLevel(s); }
+  if (s.guests?.length && !(s.encounter && active(s))) s.guests = []; // a guest is in a fight or gone: one left over (a fight you left mid-way) never stays in your crew
   const want = [...(s.crewSim || []), ...seatsOf(s), ...(s.guests || [])]; // guests: consortium members who joined a fight on the consortium's ground
   let m = s._mates;
   const key = want.map((x) => `${x.cls}:${x.sub || ''}:${x.name}:${x.level ?? hackerLevel(s)}:${x.rarity || ''}:${x.rev ?? ''}:${x.preset || ''}`).join(',');
@@ -146,6 +147,7 @@ hooks.crewEngage = (s) => {
   // A crew boss (raid.mjs) is sized for four: a smaller crew gets a smaller one.
   const k = raidDef(e.virus) ? crewHp(1 + mates.length) : 1 + (e.virus.elite ? CREW.elitePer : e.virus.boss ? CREW.bossPer : CREW.hpPer) * mates.length;
   const kd = 1 + CREW.dmgPer * mates.length;
+  e.crewK = k; // how much tougher the parts are: an effect's weight reads a hit against the part as it was solo (app.js afxCommands)
   for (const p of e.virus.parts) {
     p.max = Math.round(p.max * k); p.integrity = Math.round(p.integrity * k);
     if (p.attack && ['damage', 'encrypt'].includes(p.attack.effect)) p.attack.amount = Math.max(1, Math.round(p.attack.amount * kd));

@@ -336,6 +336,10 @@ function copyGhost(d, loss, cp) {
 // In a breach, healing stops at the Integrity you came into the fight with: the bar past it is fenced off.
 // A Bad Block (the parts plan's P2): the cells your next heals would fill are cracked, as far as it eats.
 const crackMark = (s, d) => { const bb = s.encounter?.badBlock; if (!(bb?.left > 0) || d.integrity >= d.max) return ''; const w = Math.min(bb.left, d.max - d.integrity); return `<i class="cracked-cells" style="left:${(d.integrity / d.max) * 100}%;width:${(w / d.max) * 100}%" title="${esc(`${bb.name}: your next heals lose up to ${bb.left}. Purge, Scrub, Rollback or Rotate Keys clears it.`)}"></i>`; };
+// Your shield (e.shield): a bright teal hatch on your bar, at its end like an absorb (past your Integrity, back over it
+// when there's no room); its number beside your Integrity's. What a hit would cost it shows in the forecast as ever.
+const shieldMark = (s, d) => { const sh = s.encounter?.shield || 0; if (!(sh > 0) || !d.max) return ''; const w = Math.min(sh, d.max), from = Math.max(0, Math.min(d.integrity, d.max - w)); return `<i class="you-shield" style="left:${(from / d.max) * 100}%;width:${(w / d.max) * 100}%" title="${esc(`Shield ${sh}\nYours\nIt takes the damage from attacks before your Integrity does.`)}"></i>`; };
+const shieldNum = (s) => { const sh = s.encounter?.shield || 0; return sh > 0 ? `<em class="ys-num" title="${esc(`Shield ${sh}\nYours\nIt takes the damage from attacks before your Integrity does.`)}">${glyph('shield')}${sh}</em>` : ''; };
 const capMark = (s, d) => { const cap = healCap(s); return cap < d.max ? `<i class="heal-cap" style="left:${(cap / d.max) * 100}%;width:${((d.max - cap) / d.max) * 100}%" title="Healing cap: ${cap}. Heals in this fight can't take you past the Integrity you came in with. Rest at a defrag to raise it."></i>` : ''; };
 
 export function hudMarkup(s, { party = true, preview = null } = {}) {
@@ -357,7 +361,7 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${shieldMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
     <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
 }
 // Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
@@ -400,10 +404,11 @@ export function packTally(pack) {
 }
 // The *Segments* (act bars, acts.mjs): the boss's bar in one segment an act, the acts done dark, the act now draining
 // (bar: its own bigbar), the acts to come full and dim.
+// The acts done and to come are act-seg, never bigbar: everything that animates the boss's bar finds the act now.
 export function actSegments(s, bar) {
   const e = s.encounter, a = e?.actBars ? actInfo(e.virus) : null;
   if (!a) return bar;
-  return `<div class="act-segs" style="--acts:${a.of}">${Array.from({ length: a.of }, (_, i) => (i + 1 === a.n ? bar : `<div class="bigbar ${i + 1 < a.n ? 'act-done' : 'act-wait'}"><span></span></div>`)).join('')}</div>`;
+  return `<div class="act-segs" style="--acts:${a.of}">${Array.from({ length: a.of }, (_, i) => (i + 1 === a.n ? bar : `<div class="act-seg ${i + 1 < a.n ? 'act-done' : 'act-wait'}"><span></span></div>`)).join('')}</div>`;
 }
 // An elite's clash (docs/puzzle-levers.md 4, genes.mjs CLASHES): its two levers by name, the pull and the answer in its tooltip.
 export function clashTag(v) {
@@ -2556,8 +2561,19 @@ const SLOT_GLYPH = { exploit: 'exploit', proxy: 'relay', shell: 'module', script
 // The map's left column: the threat rail, then the Path and the contract tracker under it (the selected server's contract
 // lit), then the Goals (goals.mjs), then the ping log (pings.mjs). The Runners are on the map itself (a phone still lists them
 // in the sheet: mapRail).
+// Each bucket folds on its head (s.mapFold: bucket → true when folded; app.js data-map-fold): Timers, the Path,
+// Contracts (Goals keeps its own fold).
+const mapFolded = (s, k) => !!s.mapFold?.[k];
+const foldAttrs = (s, k) => ` data-map-fold="${k}" role="button" tabindex="0" aria-expanded="${!mapFolded(s, k)}"`;
+const foldCaret = (s, k) => `<span class="goals-caret" aria-hidden="true">${mapFolded(s, k) ? '▸' : '▾'}</span>`;
+function timersBucket(s) {
+  const rail = threatRail(s);
+  if (!rail) return '';
+  const n = threatsOf(s).length + (hotStrain(s) ? 1 : 0);
+  return `<section class="ctrack bucket timers${mapFolded(s, 'timers') ? ' shut' : ''}" aria-label="Timers"><h3 class="ct-head fold-head"${foldAttrs(s, 'timers')}>${foldCaret(s, 'timers')}${glyph('clock')}Timers<small>${n}</small></h3>${mapFolded(s, 'timers') ? '' : rail}</section>`;
+}
 function mapLeft(s, sel) {
-  const col = threatRail(s) + pathTracker(s, sel) + contractTracker(s, sel, null, pathJobId(s)) + goalsTracker(s) + pingsMarkup(s);
+  const col = timersBucket(s) + pathTracker(s, sel, true) + contractTracker(s, sel, null, pathJobId(s), true) + goalsTracker(s) + pingsMarkup(s);
   return col ? `<div class="map-lcol">${col}</div>` : '';
 }
 // A server's map (floorplan-view.mjs): the contract tracker in its top-left corner.
@@ -2620,7 +2636,7 @@ const ctInner = (j, words = false) => { const p = ctProg(j), say = p.includes('c
 // The rows for a tooltip (floorplan-view.mjs: the strip's Contracts), one per contract, as the tracker draws them.
 export const contractTipRows = (list) => list.map((j) => `<span class="ct-row tt-ct${j.ready ? ' ready' : ''}">${ctInner(j, true)}</span>`).join('');
 // On a server (floorplan-view.mjs, `here` its contracts' ids): the same rows, its own lit; only a done one clicks (to turn in).
-function contractTracker(s, sel = null, here = null, skip = null) {
+function contractTracker(s, sel = null, here = null, skip = null, folds = false) {
   const list = trackedJobs(s).filter((j) => j.id !== skip); // skip: the Path's job, drawn over it on the map
   if (!list.length) return '';
   const rows = list.map((j) => {
@@ -2630,14 +2646,15 @@ function contractTracker(s, sel = null, here = null, skip = null) {
   }).join('');
   // The kicker counts the board's slots in use, as Mail's Contracts does (story and floor jobs take none: its tip).
   const h = heldCount(s), slots = `${h} of ${MAIL.take} contract slots in use${list.length > h ? `; story and floor jobs don’t take a slot` : ''}.`;
-  return `<section class="ctrack" aria-label="Contracts"><h3 class="ct-head" title="${esc(slots)}">${glyph('contract')}Contracts<small>${h}/${MAIL.take}</small></h3>${rows}</section>`;
+  const shut = folds && mapFolded(s, 'contracts');
+  return `<section class="ctrack${shut ? ' shut' : ''}" aria-label="Contracts"><h3 class="ct-head${folds ? ' fold-head' : ''}" title="${esc(slots)}"${folds ? foldAttrs(s, 'contracts') : ''}>${folds ? foldCaret(s, 'contracts') : ''}${glyph('contract')}Contracts<small>${h}/${MAIL.take}</small></h3>${shut ? '' : rows}</section>`;
 }
 
 // The Path (arcs.mjs pathOf): the one thing the story wants next, over Contracts. Its head is the floor's flag (Mail's
 // floor-job mark; hollow for a floor not reached) and the chain's name; under it the steps done (✓, as objectives) and
 // the one you're on (▸), which clicks like its tracker row (locate, turn in, or Mail). Steps ahead stay hidden.
 const pathJobId = (s) => pathOf(s)?.job?.id ?? null;
-function pathTracker(s, sel = null) {
+function pathTracker(s, sel = null, folds = false) {
   const p = pathOf(s);
   if (!p) return '';
   const j = p.job ? trackedJobs(s).find((x) => x.id === p.job.id) : null;
@@ -2655,7 +2672,8 @@ function pathTracker(s, sel = null) {
     now = `<${p.exit ? `button type="button" data-locate="${esc(p.exit)}"` : 'div'} class="path-now${p.exit && p.exit === sel ? ' path-sel' : ''}" title="${esc(tip)}">${line(['Find the way down'])}</${p.exit ? 'button' : 'div'}>`;
   }
   const done = p.done.map((t) => `<li class="done"><span class="path-mark">✓</span><span class="path-t">${esc(t)}</span></li>`).join('');
-  return `<section class="ctrack path" aria-label="Path"><h3 class="ct-head">${flag}<span class="path-name">${esc(p.title)}</span></h3><ol class="path-steps">${done}<li>${now}</li></ol></section>`;
+  const shut = folds && mapFolded(s, 'path');
+  return `<section class="ctrack path${shut ? ' shut' : ''}" aria-label="Path"><h3 class="ct-head${folds ? ' fold-head' : ''}"${folds ? foldAttrs(s, 'path') : ''}>${folds ? foldCaret(s, 'path') : ''}${flag}<span class="path-name">${esc(p.title)}</span></h3>${shut ? '' : `<ol class="path-steps">${done}<li>${now}</li></ol>`}</section>`;
 }
 
 // Traffic on the net: files moving between servers, as dots along the links. Your market orders
@@ -3648,6 +3666,8 @@ export function sawTab(s, tab) {
 // You (your health), your crew (live bars in a fight), then what this page is about: the map's
 // selection, the virus you're fighting, or what needs you. Narrow screens and `sidebar off` hide it.
 // On a run (out of a fight): where a crewmate is, whether they're linked to you, and what you can do.
+// Off a run: a crewmate of yours (a hired runner, a sim) leaves on its × (crew kick); a guest or a co-op seat has none.
+const kickMate = (s, name) => ((s.crewSim || []).some((x) => x.name === name) ? `<button type="button" class="pm-kick" data-run="crew kick ${esc(name)}" title="Take ${esc(name)} out of your crew" aria-label="Remove ${esc(name)}">×</button>` : '');
 function runMate(s, name) {
   const c = s.run?.crew?.[name];
   if (!c) return '';
@@ -3677,7 +3697,7 @@ const CREW_PARTY = (s, mates, inFight, fc, actedWho) => `<div class="party">${ma
         // What they mean to do this cycle: the skill (its verb's colour and icon) and the part.
         const a = q && ABILITIES[q.ability], tgt = q?.target && part(s, q.target);
         const intent = !live ? '' : !up ? '<div class="pm-intent dim">down</div>' : a ? `<div class="pm-intent verb-${a.verb}" title="${esc(a.help || a.short || '')}">${glyph(a.verb)}<b>${esc(a.name)}</b>${tgt ? `<span class="pm-at">→ ${esc(tgt.name)}</span>` : ''}${q.last ? '<small>last</small>' : ''}</div>` : '<div class="pm-intent dim">holding</div>';
-        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(subOf(m) ? SUBS[subOf(m)].name : ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) : ''}</div>`;
+        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(subOf(m) ? SUBS[subOf(m)].name : ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) || kickMate(s, m.who) : ''}</div>`;
       }).join('')}</div>`;
 // The crew window (app.js floats it, draggable): the crew as they'll join you, live in a run fight
 // (bars, who's down, what each means to do this cycle). Only there when you have a crew.

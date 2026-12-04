@@ -69,13 +69,14 @@ export const TIPS = [
   { id: 'protocol-tab', page: 'loadout', at: '[data-ltab="protocols"][aria-selected="false"]', when: (s) => spare(s), text: 'your protocols are on this tab.' },
   { id: 'protocol-home', page: 'loadout', at: '.inv-btn.load[disabled]', when: (s) => !!s.run || s.encounter?.phase === 'active', text: 'you can only equip at home. jack out, finish any fight, then come back and hit load.' },
   { id: 'protocol-load', page: 'loadout', at: '.inv-btn.load:not([disabled])', text: 'hit load. every protocol you load adds its stats to yours, every fight.' },
-  { id: 'top-up', page: '*', at: '#meter-integrity .meter-buy', text: 'integrity refills on its own at home, and the clock says how long. hit + to restore it now with credits.' },
+  // Your first time home short of Integrity (a jack out or a disconnect): the server card's Restore, or the No carrier card's.
+  { id: 'top-up', page: '*', at: '[data-command="restore"]', urgent: true, when: (s) => !s.run && !s.rooms && s.encounter?.phase !== 'active', text: 'integrity refills on its own at home. hit restore to fill it now with credits.' },
   { id: 'routines', page: '*', at: '.modules [data-module="loadout"]', when: (s, m) => m !== 'loadout' && hackerLevel(s) >= 5, text: 'from level 5, when the timer runs out, your program moves for you. set it up on loadout → program.' },
   // Rested, taught at the first kill it pays (the picked *At the kill*): its ledger line lit teal on the spoils card.
   { id: 'rested', page: '*', at: '#spoils .x-li.k-rested', text: 'that teal line is rested. time logged off banks xp, and each kill pays double until it\'s spent.' },
   // The first Settlement run on the map (the picked *wick*): the lock, the prize, the cost.
   { id: 'settle', page: 'map', at: '.site-card.hot .evc-site', lead: (s) => { const l = (s.locations || []).find((x) => x.site?.kind === 'rig' && x.site.state === 'up'); return l ? `${(AUTHORS[l.site.crew]?.name || 'a crew').toLowerCase()} is locking a settlement run.` : ''; }, text: 'break the lock in the rig\'s core before the clock ends and the exploits are yours.' },
-  { id: 'level', page: '*', at: '#whoami', urgent: true, when: (s) => hackerLevel(s) >= 2, text: 'that\'s you: your handle, your class and its level. each level to 6 makes you 6% stronger. past that your gear carries you, and some levels unlock new skills.' },
+  { id: 'level', page: '*', at: '#whoami', urgent: true, when: (s) => hackerLevel(s) >= 2, text: 'that\'s you: your handle, your class and its level. the bar under it is your xp to the next level, and some levels unlock new skills.' },
 
   // ---------- map ----------
   // Your first move: the one tip on the opening map. It stays until you connect.
