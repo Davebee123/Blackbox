@@ -2,11 +2,11 @@
    losing's seams, letters and the first session. */
 
 /* ---------- the Ghost and column (prompt-view.mjs) ---------- */
-.ghost { position: absolute; z-index: 1; left: 0; top: 50%; transform: translateY(-50%); white-space: pre; font: 500 16px var(--mono); line-height: 1; pointer-events: none; color: var(--dim); }
-.ghost .pad { visibility: hidden; }
-.ghost .g { pointer-events: auto; cursor: pointer; }
-.ghost .fix { color: var(--amber); opacity: 0.75; }
-.ghost .k, .reply .kbd { font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 2px; padding: 1px 4px; margin-left: 8px; vertical-align: 2px; }
+.input-wrap .ghost { position: absolute; z-index: 1; left: 0; top: 50%; transform: translateY(-50%); white-space: pre; font: 500 16px var(--mono); line-height: 1; pointer-events: none; color: var(--dim); }
+.input-wrap .ghost .pad { visibility: hidden; }
+.input-wrap .ghost .g { pointer-events: auto; cursor: pointer; }
+.input-wrap .ghost .fix { color: var(--amber); opacity: 0.75; }
+.input-wrap .ghost .k, .reply .kbd { font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 2px; padding: 1px 4px; margin-left: 8px; vertical-align: 2px; }
 .suggestions.menu { display: block; right: auto; left: max(0px, var(--at, 0px)); min-width: 300px; max-width: calc(100% - 8px); padding: 4px 0; gap: 0; }
 .suggestions.menu button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 18px; width: 100%; padding: 3px 12px; cursor: pointer; font: 13px var(--mono); color: var(--text); white-space: nowrap; }
 .suggestions.menu button span { color: var(--muted); font-size: 12px; }

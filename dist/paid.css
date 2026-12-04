@@ -57,7 +57,7 @@
 /* Handling gear (app.js gearFx): ghosts of the page as it was, the unique's gold Rule and sweep, its gains rising, the
    set's read (set green), the Melt's bits and its +N. Transform and opacity only, each once. */
 .gfx-ghost { position: fixed; z-index: 45; margin: 0; pointer-events: none; list-style: none; }
-.gfx { position: fixed; z-index: 46; pointer-events: none; }
+.gfx-fx { position: fixed; z-index: 46; pointer-events: none; }
 .gfx-rule { background: var(--r-zeroday); transform-origin: 50% 0; }
 .gfx-sweepbox { overflow: hidden; } .gfx-sweepbox i { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--r-zeroday) 40%, transparent) 50%, transparent 75%); transform: translateX(-100%); }
 .gfx-sweepbox.set i { background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--r-set) 40%, transparent) 50%, transparent 75%); }

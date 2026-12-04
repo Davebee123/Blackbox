@@ -2275,8 +2275,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 /* The virus's name on its bar (no separate title). */
 .hud-bar.enemy .bar-top { align-items: baseline; }
 .hud-bar .bar-top .vname { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; font: inherit; line-height: 1.2; color: inherit; }
-.hud-bar .bar-top .vname strong { font: 700 16px var(--sans); letter-spacing: 1.5px; text-transform: none; color: var(--bright); }
-.hud-bar .bar-top .vname .meta { font: 12px var(--sans); color: var(--muted); letter-spacing: 0; line-height: 1.2; }
+.hud-bar .bar-top .vname strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 16px var(--sans); letter-spacing: 1.5px; text-transform: none; color: var(--bright); } /* a long name gives way, never the level */
+.hud-bar .bar-top .vname .meta { flex-shrink: 0; font: 12px var(--sans); color: var(--muted); letter-spacing: 0; line-height: 1.2; }
 .hud-bar .bar-top .vname .meta * { font: inherit; } /* the level keeps its colour (how it compares to yours) */
 .hud-bar .bar-top .vname .meta .lvl, .hud-bar .bar-top .vname .meta b { font-weight: 600; }
 .hud-bar.enemy .clock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -3105,7 +3105,7 @@ button.mk-row.open { background: rgba(241, 185, 47, 0.08); border-bottom-color: 
 .tr-bar i { display: block; height: 100%; background: var(--muted); }
 .tr-row.hot { border-left-color: var(--hot); } .tr-row.hot > .glyph, .tr-row.hot .tr-t { color: var(--hot); } .tr-row.hot .tr-bar i { background: var(--hot); }
 .tr-row.warn { border-left-color: var(--hot); } .tr-row.warn > .glyph, .tr-row.warn .tr-t { color: var(--hot); } .tr-row.warn .tr-bar i { background: var(--hot); } /* an invasion on its way: a threat */
-.tr-row.drop { border-left-color: var(--you); } .tr-row.drop > .glyph { color: var(--you); } .tr-row.drop .tr-bar i { background: var(--you); }
+.tr-row.drop { border-left-color: var(--amber); } .tr-row.drop > .glyph { color: var(--amber); } .tr-row.drop .tr-bar i { background: var(--amber); } /* a world event's bonus: loot, amber (teal is only ever you) */
 .tr-row.dim { opacity: 0.8; }
 /* The contract tracker (view.mjs contractTracker): the contracts you hold, each with its name, whose it is and its
    progress in amber (what you use), a count as pips. Never teal: teal is only ever you. */

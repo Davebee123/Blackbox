@@ -21,6 +21,7 @@ export function noteAway(s, events) {
   if (!V || !s.run) return;
   if (events.some((e) => e.type === 'resolved' && !e.who && !e.auto)) { V.away = fresh(s); return; }
   const A = (V.away ||= fresh(s));
+  A.now = s.run.integrity; // the card reads this once the jack out has taken the run (app.js awayRows)
   for (const e of events) {
     if (e.who) continue;
     if (e.type === 'engage') A.before = s.run.integrity;

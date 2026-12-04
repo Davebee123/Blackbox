@@ -152,7 +152,7 @@ export function createPaid({ meterEl, matEl, calm, motion, say, go }) {
   // Every frame (app.js, beside the level-up's): the next plate at a calm moment; the one up goes after its five seconds.
   function tick() {
     if (up && !up.paused && Date.now() > up.until) gone();
-    if (!up && queue.length && calm()) show(queue.shift());
+    if (!up && queue.length && calm() && document.querySelector('.topbar')?.getBoundingClientRect().height) show(queue.shift()); // not while the screen powers up (the bar not laid out yet: the plate landed mid-screen)
   }
   // The contract payout's Flight (the Contract delivered card): its credits row counts from +0 as the coins fly. Its
   // amount is held off the meter from the moment it's paid (hold), so the meter never jumps before the card.

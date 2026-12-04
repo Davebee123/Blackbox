@@ -1627,7 +1627,7 @@ let awaySnap = null, autoOut = false;
 function awayRows() {
   if (!autoOut) return null;
   autoOut = false;
-  const A = AW.awayOf(campaign) || awaySnap?.A, rows = AW.recapRows(A, awaySnap?.now ?? campaign.run?.integrity ?? 0, R_rails(campaign).jackOut);
+  const A = AW.awayOf(campaign) || awaySnap?.A, rows = AW.recapRows(A, campaign.run?.integrity ?? A?.now ?? 0, R_rails(campaign).jackOut);
   awaySnap = null;
   return rows;
 }
@@ -1927,7 +1927,7 @@ function gearFx(e, events) {
     if (rowG) { document.body.append(rowG.g); A(rowG.g, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-14px)' }], { duration: 180, easing: 'ease-in' }).finished.then(() => rowG.g.remove(), () => rowG.g.remove()); }
     if (pick && !n) A(pick, [{ opacity: 0, transform: `translateX(${left ? 30 : -30}px)` }, { opacity: 1, transform: 'translateX(-2px)', offset: 0.82 }, { opacity: 1, transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.3,.6,.4,1)' });
     else if (pick) A(pick, [{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'scale(1.02)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' });
-    const fx = (cls, r, css = {}) => { const d = document.createElement('div'); d.className = 'gfx ' + cls; Object.assign(d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }, css); document.body.append(d); return d; };
+    const fx = (cls, r, css = {}) => { const d = document.createElement('div'); d.className = 'gfx-fx ' + cls; Object.assign(d.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }, css); document.body.append(d); return d; };
     if (first && slotSeen) { // its gold Rule down the slot, a sweep across it
       const rule = fx('gfx-rule', { left: fR.left + 1, top: fR.top + 6, width: 2, height: fR.height - 12 });
       A(rule, [{ transform: 'scaleY(0)', opacity: 1 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.35 }, { transform: 'scaleY(1)', opacity: 1, offset: 0.8 }, { transform: 'scaleY(1)', opacity: 0 }], { duration: 1500, delay: 200, easing: 'ease-out' }).finished.then(() => rule.remove(), () => rule.remove());
@@ -2136,7 +2136,7 @@ function openingRead(boot, held) {
 }
 function react(events) {
   calmFx.batch(events); // calm.mjs: who played this cycle
-  AW.noteAway(campaign, events); if (AW.awayOf(campaign)) awaySnap = { A: structuredClone(AW.awayOf(campaign)), now: campaign.run?.integrity ?? 0 }; // away.mjs: what the program played
+  AW.noteAway(campaign, events); if (AW.awayOf(campaign)) awaySnap = { A: structuredClone(AW.awayOf(campaign)) }; // away.mjs: what the program played
   if (events.some((e) => /^AUTO JACK OUT/.test(e.message || ''))) autoOut = true; // its card leads with that tally
   // A fight opening behind the boot: its words wait for the sweep (openingRead, from go).
   const opening = events.some((e) => e.type === 'engage') && canMove() && fxLevel() !== 'minimal' && bootFor !== campaign.encounter && active(campaign);
@@ -2732,7 +2732,7 @@ function shellCommand(arg) {
 let goalsRun = false; // a run under way, last tick (the Goals pick again as it ends)
 function go(name, quiet = false) {
   aimPreview = null;
-  if (name !== module) LINE.clearCallouts();
+  if (name !== module) { LINE.clearCallouts(); if (name === 'combat') LINE.clearReply(); } // a reply typed off the fight stays off it (it covered the board and the log)
   if (name === 'map' && !campaign.run) GO.refreshGoals(campaign); // the map off a run: the Goals pick again (goals.mjs)
   // Halcyon's store is its hub's Shop now: anything that asks for the store opens that.
   if (name === 'store' && boardOpen(campaign)) { hubSel = 'halcyon'; hubOpen = true; hubLines = [...V.hubBanner(campaign, 'halcyon').slice(0, -1), menuLine]; hubWin = 'shop'; V.setOrder(null); name = 'hub'; }

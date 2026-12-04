@@ -54,6 +54,9 @@ test('the tally: fights the program played since your last order, with what they
   assert.ok(A.start <= start && rows[1].from === Math.round((A.start / 900) * 100) && rows[1].pct < rows[1].from, 'a bar from where it was to where it is');
   assert.equal(rows.at(-1).label, 'Jacked out · under 30%');
   assert.equal(AW.recapRows(A, s.run.integrity).at(-1).kind !== 'stop', true, 'no line: no red row');
+  // The jack out takes the run before the card draws: the tally keeps your Integrity as it last was.
+  assert.equal(A.now, s.run.integrity);
+  assert.equal(AW.recapRows(structuredClone(A), A.now)[1].qty, rows[1].qty, 'the card loses what the visit lost, not your whole bar');
   // An order you type starts it over.
   AW.noteAway(s, [{ type: 'resolved', message: 'Bash.' }]);
   assert.equal(AW.awayOf(s).fights.length, 0);
