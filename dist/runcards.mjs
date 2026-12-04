@@ -30,7 +30,7 @@ export const RUNCARD = {
 };
 export const RUN_CARDS = {
   surge: { name: 'Surge room', icon: 'target', tip: 'Walk in and waves keep coming, one fight after another. Each kill fills the bar and pays components. At 100% a guardian spawns; beat it and the surge ends.', muted: 'Step back between fights and keep what you\'ve earned.' },
-  escort: { name: 'Escort', icon: 'archive', tip: 'A courier crosses this server to the DROP room, a room each time you move. It waits outside any room something still holds. In a fight beside it, the virus hits it instead of you on even cycles.', muted: 'Clear the way. At the drop it pays a Custom protocol.' },
+  escort: { name: 'Escort', icon: 'archive', tip: 'A courier walks to the drop, a room each time you move, and waits outside a held room.', muted: 'At the drop: a Custom protocol.' },
   pack: { name: 'Hunter pack', icon: 'den', tip: 'An elite and two runners walk toward you, a room for each of your moves. They never enter the Core, the entry or a rest room.', muted: 'Beat the pack for an elite\'s loot.' },
   vault: { name: 'Open vault', icon: 'vault', tip: 'The vault stands open, no key needed, with twice its files. It locks as usual after 8 of your moves.', muted: 'Reach it first.' },
 };
