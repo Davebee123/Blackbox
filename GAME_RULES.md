@@ -2629,7 +2629,8 @@ job a room's live virus would count for. The strip shows **Contract** and its pr
 its progress; the map's tracker keeps a row to one line, the rest in its tooltip, and its head counts the slots in use, *3/6*, as Mail does), the map's card each contract on that server. While you're on a server the tracker sits in its map's top-left corner
 (this server's contracts lit; a done one turns in at a click, the rest stay put).
 
-**Goals** (`goals.mjs`) sit under the tracker: three rows, your pins first (an earned piece's, or an achievement's),
+The map's left column is in buckets, each folding on its head (▾/▸, kept with your save): **Timers** (the hot strain and
+the threat rail), the Path, Contracts and Goals. **Goals** (`goals.mjs`) sit under the tracker: three rows, your pins first (an earned piece's, or an achievement's),
 then the goals nearest done, filled in on their own. An earned piece's row is its set's name (or *Feat*) over its name,
 its cells and its goal with n/N; an achievement's, its name and its rule with n/N. A click opens its Ledger entry or
 achievement; on hover, a row's pin pins or unpins it (three pins at most) and an auto row's × dismisses it: it stays out

@@ -5722,12 +5722,14 @@ function goTo(target) {
 }
 // The map's Goals (goals.mjs): its header folds it; a row's pin pins or unpins that goal.
 document.addEventListener('click', (e) => {
+  { const f = e.target.closest('[data-map-fold]'); if (f) { e.stopPropagation(); const k = f.dataset.mapFold; campaign.mapFold = { ...campaign.mapFold, [k]: !campaign.mapFold?.[k] }; feel.key('click'); save(); markDirty(); return; } } // a map bucket folds (view.mjs mapLeft)
   if (e.target.closest('[data-goals-fold]')) { e.stopPropagation(); GO.foldGoals(campaign); feel.key('click'); save(); markDirty(); return; }
   const p = e.target.closest('[data-goal-pin]');
   if (p) { e.stopPropagation(); GO.togglePin(campaign, p.dataset.goalPin); feel.key('click'); save(); markDirty(); return; }
   const x = e.target.closest('[data-goal-x]');
   if (x) { e.stopPropagation(); GO.dismissGoal(campaign, x.dataset.goalX); feel.key('click'); save(); markDirty(); }
 }, true);
+document.addEventListener('keydown', (e) => { const mf = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-map-fold]'); if (mf) { e.preventDefault(); const k = mf.dataset.mapFold; campaign.mapFold = { ...campaign.mapFold, [k]: !campaign.mapFold?.[k] }; save(); markDirty(); } });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-goals-fold]')) { e.preventDefault(); GO.foldGoals(campaign); save(); markDirty(); } });
 document.addEventListener('click', (e) => { const g = !e.target.closest('#comms') && e.target.closest('[data-go]'); if (g) { peopleOpen = false; goTo(g.dataset.go); } });
 document.addEventListener('click', (e) => { if (commsOpen && !e.target.closest('#comms, #pager, #sheet')) setComms(false); });

@@ -3138,7 +3138,9 @@ button.mk-row.open { background: rgba(241, 185, 47, 0.08); border-bottom-color: 
 .ct-row.pin-row.set > .glyph { color: var(--r-set); }
 .ct-row.pin-row .ct-prog { flex-wrap: wrap; row-gap: 3px; }
 /* The map's Goals (goals.mjs): the header folds it; a row's pin shows on hover, lit when pinned. */
-.goals-head { cursor: pointer; user-select: none; }
+.goals-head, .fold-head { cursor: pointer; user-select: none; }
+.fold-head:hover, .fold-head:focus-visible { color: var(--amber-soft); outline: none; }
+.ctrack.bucket { display: grid; gap: 6px; }
 .goals-head:hover, .goals-head:focus-visible { color: var(--amber-soft); outline: none; }
 .goals-caret { width: 8px; color: var(--muted); }
 .goal-row { position: relative; display: grid; }

@@ -2560,8 +2560,19 @@ const SLOT_GLYPH = { exploit: 'exploit', proxy: 'relay', shell: 'module', script
 // The map's left column: the threat rail, then the Path and the contract tracker under it (the selected server's contract
 // lit), then the Goals (goals.mjs), then the ping log (pings.mjs). The Runners are on the map itself (a phone still lists them
 // in the sheet: mapRail).
+// Each bucket folds on its head (s.mapFold: bucket → true when folded; app.js data-map-fold): Timers, the Path,
+// Contracts (Goals keeps its own fold).
+const mapFolded = (s, k) => !!s.mapFold?.[k];
+const foldAttrs = (s, k) => ` data-map-fold="${k}" role="button" tabindex="0" aria-expanded="${!mapFolded(s, k)}"`;
+const foldCaret = (s, k) => `<span class="goals-caret" aria-hidden="true">${mapFolded(s, k) ? '▸' : '▾'}</span>`;
+function timersBucket(s) {
+  const rail = threatRail(s);
+  if (!rail) return '';
+  const n = threatsOf(s).length + (hotStrain(s) ? 1 : 0);
+  return `<section class="ctrack bucket timers${mapFolded(s, 'timers') ? ' shut' : ''}" aria-label="Timers"><h3 class="ct-head fold-head"${foldAttrs(s, 'timers')}>${foldCaret(s, 'timers')}${glyph('clock')}Timers<small>${n}</small></h3>${mapFolded(s, 'timers') ? '' : rail}</section>`;
+}
 function mapLeft(s, sel) {
-  const col = threatRail(s) + pathTracker(s, sel) + contractTracker(s, sel, null, pathJobId(s)) + goalsTracker(s) + pingsMarkup(s);
+  const col = timersBucket(s) + pathTracker(s, sel, true) + contractTracker(s, sel, null, pathJobId(s), true) + goalsTracker(s) + pingsMarkup(s);
   return col ? `<div class="map-lcol">${col}</div>` : '';
 }
 // A server's map (floorplan-view.mjs): the contract tracker in its top-left corner.
@@ -2624,7 +2635,7 @@ const ctInner = (j, words = false) => { const p = ctProg(j), say = p.includes('c
 // The rows for a tooltip (floorplan-view.mjs: the strip's Contracts), one per contract, as the tracker draws them.
 export const contractTipRows = (list) => list.map((j) => `<span class="ct-row tt-ct${j.ready ? ' ready' : ''}">${ctInner(j, true)}</span>`).join('');
 // On a server (floorplan-view.mjs, `here` its contracts' ids): the same rows, its own lit; only a done one clicks (to turn in).
-function contractTracker(s, sel = null, here = null, skip = null) {
+function contractTracker(s, sel = null, here = null, skip = null, folds = false) {
   const list = trackedJobs(s).filter((j) => j.id !== skip); // skip: the Path's job, drawn over it on the map
   if (!list.length) return '';
   const rows = list.map((j) => {
@@ -2634,14 +2645,15 @@ function contractTracker(s, sel = null, here = null, skip = null) {
   }).join('');
   // The kicker counts the board's slots in use, as Mail's Contracts does (story and floor jobs take none: its tip).
   const h = heldCount(s), slots = `${h} of ${MAIL.take} contract slots in use${list.length > h ? `; story and floor jobs don’t take a slot` : ''}.`;
-  return `<section class="ctrack" aria-label="Contracts"><h3 class="ct-head" title="${esc(slots)}">${glyph('contract')}Contracts<small>${h}/${MAIL.take}</small></h3>${rows}</section>`;
+  const shut = folds && mapFolded(s, 'contracts');
+  return `<section class="ctrack${shut ? ' shut' : ''}" aria-label="Contracts"><h3 class="ct-head${folds ? ' fold-head' : ''}" title="${esc(slots)}"${folds ? foldAttrs(s, 'contracts') : ''}>${folds ? foldCaret(s, 'contracts') : ''}${glyph('contract')}Contracts<small>${h}/${MAIL.take}</small></h3>${shut ? '' : rows}</section>`;
 }
 
 // The Path (arcs.mjs pathOf): the one thing the story wants next, over Contracts. Its head is the floor's flag (Mail's
 // floor-job mark; hollow for a floor not reached) and the chain's name; under it the steps done (✓, as objectives) and
 // the one you're on (▸), which clicks like its tracker row (locate, turn in, or Mail). Steps ahead stay hidden.
 const pathJobId = (s) => pathOf(s)?.job?.id ?? null;
-function pathTracker(s, sel = null) {
+function pathTracker(s, sel = null, folds = false) {
   const p = pathOf(s);
   if (!p) return '';
   const j = p.job ? trackedJobs(s).find((x) => x.id === p.job.id) : null;
@@ -2659,7 +2671,8 @@ function pathTracker(s, sel = null) {
     now = `<${p.exit ? `button type="button" data-locate="${esc(p.exit)}"` : 'div'} class="path-now${p.exit && p.exit === sel ? ' path-sel' : ''}" title="${esc(tip)}">${line(['Find the way down'])}</${p.exit ? 'button' : 'div'}>`;
   }
   const done = p.done.map((t) => `<li class="done"><span class="path-mark">✓</span><span class="path-t">${esc(t)}</span></li>`).join('');
-  return `<section class="ctrack path" aria-label="Path"><h3 class="ct-head">${flag}<span class="path-name">${esc(p.title)}</span></h3><ol class="path-steps">${done}<li>${now}</li></ol></section>`;
+  const shut = folds && mapFolded(s, 'path');
+  return `<section class="ctrack path${shut ? ' shut' : ''}" aria-label="Path"><h3 class="ct-head${folds ? ' fold-head' : ''}"${folds ? foldAttrs(s, 'path') : ''}>${folds ? foldCaret(s, 'path') : ''}${flag}<span class="path-name">${esc(p.title)}</span></h3>${shut ? '' : `<ol class="path-steps">${done}<li>${now}</li></ol>`}</section>`;
 }
 
 // Traffic on the net: files moving between servers, as dots along the links. Your market orders
