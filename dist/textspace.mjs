@@ -312,6 +312,17 @@ export function foldersOf(g, kind) {
 }
 // The rooms map on screen: its svg, its rooms by id, its links (each one's pieces in one group, its two rooms found by
 // its ends). Grouping the links rewrites the drawn map's children in place; the next redraw replaces them.
+// The map's pane less what floats over its foot (a phone's Wait / Jack out bar, the notice): a readout or a stamp never
+// lands under them (the Mapped listing covered the bar).
+function paneOf(SVG) {
+  const r = (SVG.closest('.fp-map, .fp-scroll') || SVG.parentElement).getBoundingClientRect();
+  let bottom = r.bottom;
+  for (const el of document.querySelectorAll('#page-view .fp-acts, #notice')) {
+    const b = el.getBoundingClientRect();
+    if (b.height && getComputedStyle(el).position === 'fixed' && b.top > r.top + r.height / 2 && b.top < bottom && b.right > r.left && b.left < r.right) bottom = b.top - 8;
+  }
+  return { left: r.left, right: r.right, top: r.top, bottom, width: r.width, height: bottom - r.top };
+}
 function mapOf(root = document) {
   const SVG = shownEl('#page-view .fp-svg', root);
   if (!SVG) return null;
@@ -337,8 +348,7 @@ function mapOf(root = document) {
     else { const n = (bed.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number); p = { x: n[0], y: n[1] }; q = { x: n[n.length - 2], y: n[n.length - 1] }; }
     return { g, a: near(p), b: near(q) };
   }).filter(Boolean);
-  const pane = SVG.closest('.fp-map, .fp-scroll')?.getBoundingClientRect() || SVG.parentElement.getBoundingClientRect();
-  return { SVG, G, links, linksOf: (id) => links.filter((k) => k.a === id || k.b === id), pane };
+  return { SVG, G, links, linksOf: (id) => links.filter((k) => k.a === id || k.b === id), pane: paneOf(SVG) };
 }
 const unhide = () => { mapOf()?.SVG.querySelectorAll('.tsx-gone').forEach((e) => e.classList.remove('tsx-gone')); reholdMap(); }; // what the others still hold stays held
 // A room's pieces on screen, relative to the layer's origin o.

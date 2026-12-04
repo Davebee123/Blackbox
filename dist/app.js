@@ -2732,7 +2732,7 @@ function shellCommand(arg) {
 let goalsRun = false; // a run under way, last tick (the Goals pick again as it ends)
 function go(name, quiet = false) {
   aimPreview = null;
-  if (name !== module) { LINE.clearCallouts(); if (name === 'combat') LINE.clearReply(); } // a reply typed off the fight stays off it (it covered the board and the log)
+  if (name !== module) { LINE.clearCallouts(); if (name === 'combat') LINE.clearReply(); else if (module === 'combat') { $('ph-ticker').hidden = true; $('suggestions').hidden = true; } } // a reply typed off the fight stays off it (it covered the board and the log)
   if (name === 'map' && !campaign.run) GO.refreshGoals(campaign); // the map off a run: the Goals pick again (goals.mjs)
   // Halcyon's store is its hub's Shop now: anything that asks for the store opens that.
   if (name === 'store' && boardOpen(campaign)) { hubSel = 'halcyon'; hubOpen = true; hubLines = [...V.hubBanner(campaign, 'halcyon').slice(0, -1), menuLine]; hubWin = 'shop'; V.setOrder(null); name = 'hub'; }
@@ -6081,6 +6081,7 @@ document.addEventListener('keydown', (e) => {
 // Themed hover tips: every title="" in the game shows in the game's own card instead of the browser's.
 // The title moves to data-tt on first hover (so the browser's tip never shows) and the card follows the element.
 // "Name: the rest" leads with the name in bold, like the item cards. Touch has no hover, so it is left alone.
+document.addEventListener('click', (e) => { if (e.target.closest?.('button[data-command]')) ttHide(); }, true); // an action closes the tooltip it was under (the Counter's Sell left it over the meter's Count up)
 function ttHide() { clearTimeout(tt.timer); clearTimeout(tt.out); tt.at = null; if (tt.el) tt.el.hidden = true; }
 // A redraw replaces the element under a still pointer with a copy: the pointer leaves the old one and enters the new
 // one. Leaving waits a beat, and the same tip on the copy carries on, so a live page never blinks its tip.

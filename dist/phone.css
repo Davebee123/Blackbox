@@ -11,6 +11,7 @@
   --ph-bar: calc(56px + var(--safe-b));
 }
 [data-form='phone'] body { font-size: var(--ph-body); padding: var(--safe-t) var(--safe-r) var(--ph-bar) var(--safe-l); }
+[data-form='phone'] body:not(.ph-map, .ph-rooms, .ph-fight) { height: auto; min-height: 100%; } /* a page that scrolls grows with it: at 100% its foot ran under the tab bar (Mail's Deliver) */
 [data-form='phone'] .app { height: auto; min-height: calc(100dvh - var(--ph-bar) - var(--safe-t)); }
 [data-form='phone'] :is(button, [data-command], [data-module], [role='button'], a[href], summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 
@@ -366,3 +367,5 @@
 [data-form='phone'] body .snap-clip.ph-fight { padding-bottom: var(--safe-b); overflow: hidden; }
 [data-form='phone'] body .snap-clip.ph-fight .ph-tabs:not(.ph-in-sheet) { display: none; }
 [data-form='phone'] body .snap-clip.ph-fight :is(#sidebar, #crewwin, .statusline) { display: none !important; }
+/* A boss's act break (the Strip) spans the board: in the turn chip's width its name was cut to "ACT 1 /". */
+[data-form='phone'] body.ph-fight #board .phase-strip.act-on { width: 100%; z-index: 6; opacity: 1; background: var(--bg); }

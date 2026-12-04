@@ -52,7 +52,7 @@ export function reply(text, lines, { bad = false, motion = true } = {}) {
   }).join(''));
   sb.hidden = false;
   document.body.classList.add('replying'); // the #net line and the ping log step aside while it's up
-  fadeT = setTimeout(() => { sb.classList.add('fade'); document.body.classList.remove('replying'); }, 12000);
+  fadeT = setTimeout(() => { sb.classList.add('fade'); fadeT = setTimeout(() => document.body.classList.remove('replying'), 600); }, 12000); // the Log comes back once it has faded (it printed over the fading lines)
 }
 // A plain answer as lines: a typo's fix as a button (Tab takes it too).
 export function replyLines(message, fix) {
