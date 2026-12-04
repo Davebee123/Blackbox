@@ -137,7 +137,7 @@
 [data-form='phone'] body.ph-fight .hud .bar-top > span:last-child { flex: none; font-size: var(--ph-small); line-height: 1; }
 [data-form='phone'] body.ph-fight .hud .mine .bar-top strong { font-size: 0; } /* its icon says server or Signal */
 [data-form='phone'] body.ph-fight .hud .mine .bar-top strong .bar-ico { width: 13px; height: 13px; margin: 0; }
-[data-form='phone'] body.ph-fight .hud .bigbar { height: 6px; margin: 2px 0 0; }
+[data-form='phone'] body.ph-fight .hud .bigbar, [data-form='phone'] body.ph-fight .hud .act-seg { height: 6px; margin: 2px 0 0; }
 [data-form='phone'] body.ph-fight .hud .chits { font-size: var(--ph-tiny); letter-spacing: -1px; }
 [data-form='phone'] .ph-crew { display: flex; flex-direction: column; gap: 3px; }
 [data-form='phone'] .ph-mate { display: block; height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }

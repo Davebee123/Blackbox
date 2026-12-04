@@ -404,10 +404,11 @@ export function packTally(pack) {
 }
 // The *Segments* (act bars, acts.mjs): the boss's bar in one segment an act, the acts done dark, the act now draining
 // (bar: its own bigbar), the acts to come full and dim.
+// The acts done and to come are act-seg, never bigbar: everything that animates the boss's bar finds the act now.
 export function actSegments(s, bar) {
   const e = s.encounter, a = e?.actBars ? actInfo(e.virus) : null;
   if (!a) return bar;
-  return `<div class="act-segs" style="--acts:${a.of}">${Array.from({ length: a.of }, (_, i) => (i + 1 === a.n ? bar : `<div class="bigbar ${i + 1 < a.n ? 'act-done' : 'act-wait'}"><span></span></div>`)).join('')}</div>`;
+  return `<div class="act-segs" style="--acts:${a.of}">${Array.from({ length: a.of }, (_, i) => (i + 1 === a.n ? bar : `<div class="act-seg ${i + 1 < a.n ? 'act-done' : 'act-wait'}"><span></span></div>`)).join('')}</div>`;
 }
 // An elite's clash (docs/puzzle-levers.md 4, genes.mjs CLASHES): its two levers by name, the pull and the answer in its tooltip.
 export function clashTag(v) {
