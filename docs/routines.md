@@ -173,8 +173,8 @@ December 3, 2026, from the designer's picks (rounds 13, 14, 22–24; the program
     journal is (docs/journals.md): the first vault taken on its floor holds the first unfound one (`routine-finds.mjs`,
     `s.foundRt`, the card while `s.foundCard`). One ships: moth's *cryptjack.rt* for the Ransomware, on The Sink. Its
     card, then her file under yours (‹ takes a line, Test it plays hers, × folds it away). *Card* (Copy all) and
-    *Read-only file* were not picked. Open for the designer: how many, from whom and where; whether they join the
-    Ledger beside the journals.
+    *Read-only file* were not picked. More wait for the dead runner cache room (docs/activities.md *Dead runner*):
+    a few a floor, found there (the designer, December 4). Open: whether they join the Ledger beside the journals.
 
 ## Looked away, before and after (December 2026)
 
