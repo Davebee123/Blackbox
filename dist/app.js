@@ -113,7 +113,7 @@ import { playRoomFx, VAULT } from './roomfx.mjs';
 import { liftHold, playLift, stopWorld } from './worldfx.mjs';
 import * as TS from './textspace.mjs';
 import { hiddenNear } from './floors.mjs';
-import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, whenHome, playReboot, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
+import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, hangingUp, whenHome, playReboot, rebootingNow, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
 // The hover tip's state (ttHide and the tips below). Declared up here: the first render, at boot, reads it
 // (holdPopTip on a save that reloads inside a run), and a const below that is still uninitialised then.
 const tt = { el: null, at: null, timer: 0, text: null, out: 0 };
@@ -544,7 +544,7 @@ function afxCommands(events) {
     const origin = originOf(e); // its key in the tray, however it was fired (your bar when the key isn't on screen); a crewmate's: their bar
     // What its own sound speaks for (abilitysound.mjs): its hits, its miss, what it puts on, cuts or heals. Never a tick's.
     const covers = after.filter((x) => !ticked(x) && (mine.includes(x) || x.type === 'miss' || (x.type === 'status' && x.mark) || ((x.type === 'interrupt' || x.type === 'cut') && x.target === tgt) || (x.type === 'heal' && !x.target && R.on === 'you') || (R.motion === 'all' && (x.type === 'damage' || x.type === 'armor'))));
-    out.push({ e, key, R, tgt, mine, covers, result: results && Object.keys(results).length ? allResult(results) : result, results, brokeOn, marks, broke, origin, landEvt: mine[0] || after.find((x) => x.target === tgt) || e, power: dealt ? Math.min(1, dealt / pm) : 0.3 });
+    out.push({ e, key, R, tgt, mine, covers, result: results && Object.keys(results).length ? allResult(results) : result, results, brokeOn, marks, broke, origin, landEvt: mine[0] || after.find((x) => x.target === tgt) || e, power: dealt ? Math.min(1, (dealt * (campaign.encounter?.crewK || 1)) / pm) : 0.3 }); // a crew's tougher parts don't make your hits read smaller (crew.mjs crewK)
   }
   return out;
 }
@@ -2128,6 +2128,7 @@ function react(events) {
   if (events.some((e) => e.type === 'resolved')) turnedAt = performance.now(); // a turn on the timer counts too (turnLocked)
   TM.observe(campaign, events);
   if (events.some((e) => e.type === 'jacked-out') && TM.askable(campaign)) tmAskDue = true;
+  if (events.some((e) => e.type === 'disconnected')) holdScenes(3000); // NO CARRIER's swap to the map, until the Reboot holds them (sceneHeld)
   if (DEMO && events.some((e) => e.type === 'arc-done' && e.chain === DEMO.floor)) demoFinish(); // the last floor's chain delivered: the demo ends (D8)
   if (TM.due()) tmSend();
   const won = events.find((e) => e.type === 'victory');
@@ -2277,7 +2278,7 @@ function react(events) {
       case 'sabotage': feel.add('hurt', '#meter-integrity', 'SABOTAGE'); notice(e.message, true); break;
       case 'jack-in': feel.add('jackin', null); shell.glitch?.(); break;
       case 'run-start': if (!firstEntry(e)) feel.add('jackin', null); if (!dialFx()) shell.glitch?.(); break; // (the connect's own effect stands in for the glitch; a first entry's Unfold has its own sound)
-      case 'jacked-out': { if (events.some((x) => x.type === 'fled')) { snapOut(e, events); break; } feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); const away = awayRows(); if (away || e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain(away ? 'While you were away' : 'Banked', name, [...(away || []), ...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
+      case 'jacked-out': { if (events.some((x) => x.type === 'fled')) { snapOut(e, events); break; } holdScenes(2000); feel.add('hangup', null); const lead = warmPaid(events); const over = V.overflowRows(campaign); const away = awayRows(); if (away || e.gains?.length || lead || over.length) { const name = e.message.match(/JACKED OUT of (.+?)\. Banked/)?.[1] || ''; setTimeout(() => whenHome(() => { showGain(away ? 'While you were away' : 'Banked', name, [...(away || []), ...(e.gains || []), ...over], false, lead); if (lead) feel.say('earned', null, 250); }), 350); } break; } // the Warm cache's pay leads it (view.mjs warmPaidLead), Earned once
       case 'rooms-good': if (e.runner && e.standing != null) feel.add(e.tier ? 'fresh' : 'ack', null); if (e.gains?.length) { if (!roomFx.length) feel.add('pack', null); const uq = e.fx?.uq && vaultUnique(e); if (uq) { const at = canMove() && fxLevel() !== 'minimal' ? VAULT.files + (Math.max(1, Math.min(4, e.fx.n || 1)) - 1) * VAULT.gap + VAULT.uq + VAULT.uqFly : 0; if (at) feel.say('pack', null, at); setTimeout(() => showGain('Pulled', '', [uq, ...e.gains.filter((r) => r !== uq)], false), at); } else showGain('Pulled', '', e.gains, true); } break; // a vault's files into your pack (netrooms.mjs); its unique last and in gold, the card waiting for Enter with it on top (*Gold last*)
       case 'puzzle': feel.add(() => pzFx.move(e)); break; // a move on a puzzle room's board: it plays over the board once drawn
       case 'puzzle-end': { // how a puzzle room's board went: a card like a reward's, once the move has played (a lost chase is a fight instead)
@@ -3442,8 +3443,12 @@ function threadPreview(arg) {
   thPrev.open = true; thPrev.qn = null; markDirty();
 }
 // A transmission (scenes.mjs): over any page but a fight, once nothing else is up.
+// After a jack out a transmission waits for the map to settle: the yank or hang-up, then its card, then a breath.
+let sceneWait = 0;
+function holdScenes(ms) { sceneWait = Math.max(sceneWait, Date.now() + ms); setTimeout(markDirty, ms + 20); }
+const sceneHeld = () => Date.now() < sceneWait || lossHold || snapHold() || hangingUp() || rebootingNow() || connecting(); // (then the card: gainOpen)
 function renderScene() {
-  const el = $('scene'), want = !!SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen();
+  const el = $('scene'), want = !!SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen() && !(el.hidden && sceneHeld()) && !(SC.SCENES[SC.sceneNow(campaign).id]?.home && (campaign.rooms || campaign.run)); // a letter from home waits till you're off the server
   if (want && el.hidden && SC.sceneNow(campaign).id !== 'welcome') feel.add('news', null); // someone has something to say (the welcome keeps its pager)
   el.hidden = !want;
   if (want && tip) hideTip(false); // a transmission is never under a tip (and Esc goes to it)
@@ -3613,7 +3618,8 @@ function render(force = false) {
   const ph = active(campaign) ? V.phaseOf(campaign) : null;
   for (const k of ['you', 'them', 'wait']) document.body.classList.toggle('phase-' + k, ph === k);
   $('sidebar').hidden = !side;
-  if (side) put('sidebar', `<section class="crewwin docked">${V.crewWindowMarkup(s, { preview: aimPreview })}</section>`);
+  document.body.classList.toggle('side-folded', side && crewWin.collapsed); // folded to a strip: its toggle and count
+  if (side) put('sidebar', `<section class="crewwin docked">${V.crewWindowMarkup(s, { preview: aimPreview, collapsed: crewWin.collapsed })}</section>`);
   renderCrewWin(s, side);
   if (combatLike && hasFight) {
     put('hud', V.hudMarkup(s, { party: !side, preview: aimPreview }) + (F.isPhone() ? V.crewLineMarkup(s) : '')); // a phone: the crew as thin violet lines under your bar

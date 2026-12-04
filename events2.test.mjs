@@ -145,7 +145,7 @@ test('taking the bar to 100% wins the feud: the bonus, once', () => {
   command(s, `event fight ${ev.id}`);
   assert.ok(!active(s), 'nothing more to fight');
   // Halcyon's ally Kestrel warms a little.
-  const t = world({ hubs: ['glassjaw'] }); t.director.r = 1;
+  const t = world({ hubs: ['glassjaw'] }); t.director.r = 1; t.met = { kestrel: true }; // a ripple reaches only a faction you've met
   const e2 = deal(t, 'feud'), w2 = reps(t);
   e2.bar = 0.5;
   command(t, `event fight ${e2.id} halcyon`); win(t); command(t, `event fight ${e2.id}`); win(t);

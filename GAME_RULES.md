@@ -592,7 +592,7 @@ drops onto the part and bounces before it rises, the hit that breaks a part prin
 patched jellies the chits (the *Slam*). A blow on you reads by its share up to half your bar: its tear, its shake along
 the strike's line and its contact sound go up with its number, and 35% or more prints 2.3, shakes 1.5 times as far and
 holds 1.5 s (the *Heavy*). A part's bar, hit, holds the chunk it lost white and drains it into its new end, longer and
-brighter for a bigger share (the *Trail*); the bar's value moves at once. A shield's soak stops the lash short at a teal ring on your bar. On a phone your hit flashes the
+brighter for a bigger share (the *Trail*); the bar's value moves at once. A shield's soak stops the lash short at a teal ring on your bar. Your shield is a pale teal block at your bar's end, its number beside your Integrity's. On a phone your hit flashes the
 part's name line 0.14 to 0.56 bright for 260 to 680 ms by its share, the whole row from a third of the part, and a big
 number pops up to 2.1 and holds at its peak 70 to 160 ms (the *Weighted*).
 
@@ -2263,7 +2263,7 @@ kills. `node econ.mjs` measures it.
 - **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
   come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
   calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
-  the components to Materials; the rest are chips: each faction moved in its colour, an achievement's title and
+  the components to Materials; an achievement's plate names what you did under its name; the rest are chips: each faction moved in its colour, an achievement's title and
   rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
   a pay still to fly in is held off it, so it never jumps ahead. The Contract delivered card's credits row counts up
   from +0 as its coins fly into the meter (the *Flight*). A pay's Log line wears its glyph (credits, the cage's crate,
@@ -2489,7 +2489,8 @@ A **transmission** is a conversation over the map with a contact (`scenes.mjs`; 
 the quest window's look: **Incoming**, their portrait beside the conversation, your answers in teal, numbered choices
 under it (click, or press 1–9). A question you've asked is gone from the next choices; an answer can end it somewhere
 (Mail, a server on the map). Esc or × ends it. Each plays once, never mid-fight; one that comes while another plays
-waits its turn and plays as it closes. The event ones play on their event, and only for a new
+waits its turn and plays as it closes. After a jack out or a disconnect it waits for the map to settle and the card to
+close; Halcyon Loss Prevention's waits till you're off the server. The event ones play on their event, and only for a new
 character (What opens when). A runner's or a rival's speaks by their temperament.
 
 | Scene | When |
@@ -2713,7 +2714,8 @@ first.
   (*Events*), and never moves on its own. Everyone starts at 10
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
-  the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
+  the same way, never under 1, but only those you've **met** (Halcyon, a faction whose hub you've found, or one whose own
+  rep you've moved; `metFaction`). A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
   ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
   faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
@@ -3222,7 +3224,7 @@ Crews of up to three are hired runners (Social, above; `crew kick <name>`), or, 
 
 - **A crewmate** plays its class at its own level with its own Integrity, carried fight to fight through a run; one that
   went down comes back at 25% for the next fight. The same planner the balance scripts use plays it.
-- **On a run** crewmates start **linked** (they follow you). The crew column shows each one's Integrity, how it moves
+- **On a run** crewmates start **linked** (they follow you). The crew column (its ▾ folds it to a strip) shows each one's Integrity, how it moves
   (*with you*, *leading*, *solo*) and its controls: **Unlink** (`split <name|all>`: it wanders rooms nothing holds),
   **Go to** (`goto`), **Link** (`link`: you follow it), **Regroup**. Only crewmates in the fight's room fight it.
 - **Each cycle** everyone acts (you, then the crew), then the virus. Commands go by what they do: armor strippers
@@ -3429,8 +3431,9 @@ the bonus that goes struck through.
 
 ### Calm at speed
 
-The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number);
-a burn's tick and a hit under 10% of its part show only their number; two numbers on one part within 0.65 s sum into
+The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number;
+yours and a crew's counted apart); a burn's tick and a hit under 10% of its part (as tough as it would be solo, in a
+crew fight) show only their number; two numbers on one part within 0.65 s sum into
 one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
 charge). While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At

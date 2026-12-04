@@ -20,7 +20,7 @@ const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight',
 export const chipMarkup = ([icon, text, o = {}]) => `<span class="rw${o.cls ? ' ' + o.cls : ''}"${o.fc ? ` style="--fc:${o.fc}"` : ''}${o.tip ? ` title="${esc(o.tip)}"` : ''}>${icon ? glyph(icon) : ''}<b>${esc(String(text))}</b></span>`;
 
 // What a pay between fights shows. null: not a pay, or one with no plate and no line of its own.
-//   plate: { icon, num, kick, name, chips, credits?, mat? } (credits fly to the meter, mat to Materials)
+//   plate: { icon, num, kick, name, what?, chips, credits?, mat? } (what: an achievement's deed, muted under its name) (credits fly to the meter, mat to Materials)
 //   line: the Log's short sentence (markup), lineChips its chips; icon its glyph.
 export function payOf(s, e, batch = []) {
   const after = batch.filter((x) => x.id > e.id), reps = () => repRows(after).map((r) => ['f-' + r.repMove.f, r.qty, { fc: r.color, cls: 'rep', tip: r.title }]);
@@ -48,7 +48,7 @@ export function payOf(s, e, batch = []) {
       const chips = [...(e.titles || []).map((id) => [null, titleById(id)?.name || id, { cls: 'title', tip: 'Title' }]), ...(e.gets || []).map((g) => [g.icon, g.label, { cls: 'word' }]), ...floors.map((f) => ['architecture', f, { cls: 'word', tip: 'House floor' }])];
       const many = list.length > 3; // as achievements.mjs words it: past three, how many
       const shown = chips.length > 4 ? [...chips.slice(0, 3), [null, `+${chips.length - 3}`, { cls: 'word' }]] : chips;
-      return { icon: 'medal', points: pts, plate: { icon: 'medal', num: pts, kick: many ? 'Achievements' : 'Achievement', name: many ? `${list.length} earned` : list.map((a) => a.name).join(', '), chips: shown, go: `achieve:${list[0].id}` }, line: many ? `<b>${list.length} achievements</b>.` : list.map((a) => `<b>${esc(a.name)}</b>`).join(', ') + '.', lineChips: [['medal', pts]] };
+      return { icon: 'medal', points: pts, plate: { icon: 'medal', num: pts, kick: many ? 'Achievements' : 'Achievement', name: many ? `${list.length} earned` : list.map((a) => a.name).join(', '), what: list.length === 1 ? list[0].rule : '', chips: shown, go: `achieve:${list[0].id}` }, line: many ? `<b>${list.length} achievements</b>.` : list.map((a) => `<b>${esc(a.name)}</b>`).join(', ') + '.', lineChips: [['medal', pts]] };
     }
     case 'house': {
       const names = (e.floors || []).map((id) => FLOORS.find((f) => f.id === id)?.name).filter(Boolean);
@@ -61,7 +61,7 @@ export function payOf(s, e, batch = []) {
 }
 // The Log line's dress (pings.mjs reads it off the comms entry): its glyph, its sentence and chips.
 export const payLine = (p) => (p ? { icon: p.icon, ...(p.line ? { html: p.line, chips: (p.lineChips || []).map(chipMarkup).join('') } : {}) } : null);
-export const plateMarkup = (p) => `<span class="pl-sq">${glyph(p.icon)}<b class="pl-n">${p.credits || p.mat ? 0 : esc(String(p.num ?? ''))}</b></span><span class="pl-body"><span class="pl-kick">${esc(p.kick)}</span><span class="pl-name">${esc(p.name)}</span>${p.chips?.length ? `<span class="pl-rw">${p.chips.map(chipMarkup).join('')}</span>` : ''}</span><i class="pl-sweep"></i>`;
+export const plateMarkup = (p) => `<span class="pl-sq">${glyph(p.icon)}<b class="pl-n">${p.credits || p.mat ? 0 : esc(String(p.num ?? ''))}</b></span><span class="pl-body"><span class="pl-kick">${esc(p.kick)}</span><span class="pl-name">${esc(p.name)}</span>${p.what ? `<span class="pl-what">${esc(p.what)}</span>` : ''}${p.chips?.length ? `<span class="pl-rw">${p.chips.map(chipMarkup).join('')}</span>` : ''}</span><i class="pl-sweep"></i>`;
 // The count's six steps (ms from its start, easing out) and the amount at each.
 export const countSteps = (amount, steps = PLATE.steps, dur = PLATE.count) => Array.from({ length: steps }, (_, k) => ({ t: Math.round(dur * (1 - Math.pow(1 - (k + 1) / steps, 1.6))), n: Math.round((amount * (k + 1)) / steps) }));
 

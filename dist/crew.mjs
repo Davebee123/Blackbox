@@ -146,6 +146,7 @@ hooks.crewEngage = (s) => {
   // A crew boss (raid.mjs) is sized for four: a smaller crew gets a smaller one.
   const k = raidDef(e.virus) ? crewHp(1 + mates.length) : 1 + (e.virus.elite ? CREW.elitePer : e.virus.boss ? CREW.bossPer : CREW.hpPer) * mates.length;
   const kd = 1 + CREW.dmgPer * mates.length;
+  e.crewK = k; // how much tougher the parts are: an effect's weight reads a hit against the part as it was solo (app.js afxCommands)
   for (const p of e.virus.parts) {
     p.max = Math.round(p.max * k); p.integrity = Math.round(p.integrity * k);
     if (p.attack && ['damage', 'encrypt'].includes(p.attack.effect)) p.attack.amount = Math.max(1, Math.round(p.attack.amount * kd));

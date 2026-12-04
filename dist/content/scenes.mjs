@@ -55,7 +55,7 @@ export default {
     },
   },
   turf: {
-    who: 'Halcyon Loss Prevention', from: 'Halcyon Mutual', icon: 'corp',
+    who: 'Halcyon Loss Prevention', from: 'Halcyon Mutual', icon: 'corp', home: true, // waits till you're off a server
     nodes: {
       start: { lines: ["This is Halcyon Loss Prevention. Your handler's crew is now on our approved list.", 'Our board is open to you. We pay on delivery, and we do not ask how the work was done.'], ask: ['board', 'retainer', 'open', 'ok'] },
       board: { q: "What's on the board?", lines: ['Work from our clients, and some from parties we do not discuss. Offers arrive often and do not wait.'], ask: ['retainer', 'open', 'ok'] },

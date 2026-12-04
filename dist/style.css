@@ -2705,11 +2705,20 @@ body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); }
 .cw-head { cursor: default; }
 body.with-sidebar .workspace { grid-template-columns: 230px minmax(0, 1fr); }
 #sidebar .crewwin.docked { position: static; width: auto; box-shadow: none; border: 0; background: none; }
-#sidebar .crewwin.docked .cw-btn { display: none; }
+#sidebar .crewwin.docked .cw-head { display: flex; align-items: center; gap: 6px; }
+#sidebar .crewwin.docked .cw-btn { margin-left: auto; width: 20px; height: 20px; background: none; border: 1px solid var(--line); border-radius: var(--r-tag); color: var(--muted); cursor: pointer; }
+#sidebar .crewwin.docked .cw-btn:hover { color: var(--bright); border-color: var(--line-strong); }
 /* Costs: one component per line. */
 .needs { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 4px; }
-/* The crew column: narrow, on every page while you have a crew. */
+/* The crew column: narrow, on every page while you have a crew; folded, a strip (stacked on a phone, below). */
 body.with-sidebar .workspace { grid-template-columns: 200px minmax(0, 1fr); }
+@media (min-width: 901px) { /* folded (its ▸): a strip with the toggle and the count, the board wider */
+  body.with-sidebar.side-folded .workspace { grid-template-columns: 34px minmax(0, 1fr); }
+  body.side-folded #sidebar { padding: 8px 4px; overflow: hidden; }
+  body.side-folded #sidebar .crewwin.docked .cw-head { flex-direction: column; padding: 0; gap: 8px; }
+  body.side-folded #sidebar .crewwin.docked .cw-head b { writing-mode: vertical-rl; }
+  body.side-folded #sidebar .crewwin.docked .cw-btn { order: -1; margin: 0; }
+}
 #sidebar { padding: 8px 8px 8px 4px; }
 #sidebar .crewwin.docked .cw-head { padding-left: 6px; }
 #sidebar .crewwin.docked .cw-body { padding: 8px 6px 10px; }
@@ -5616,3 +5625,8 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .gain .sp-row.k-holds { border-left-color: var(--hot); }
 .gain .sp-row.k-holds .sp-ico { color: var(--hot); }
 .gain .sp-row.k-holds .sp-qty { color: var(--muted); font-weight: 400; }
+/* Your shield on your bar (view.mjs shieldMark): a pale teal block at its end, ruled off from your Integrity; its number
+   beside your Integrity's. */
+.bigbar .you-shield { position: absolute; top: 0; bottom: 0; z-index: 1; display: block; background: #d8fbf4; box-shadow: inset 2px 0 0 #0a0805, 0 0 8px rgba(127, 209, 199, 0.6); cursor: help; }
+.hud-bar .bar-top .ys-num { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; padding: 0 5px; border: 1px solid var(--you); border-radius: var(--r-tag); color: #d8fbf4; font: 600 12px var(--mono); font-style: normal; vertical-align: 3px; cursor: help; }
+.hud-bar .bar-top .ys-num .glyph { width: 11px; height: 11px; margin: 0; }
