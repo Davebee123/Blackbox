@@ -3560,7 +3560,7 @@ phones never show it.
 it's set, it's off in the phone layout.
 
 **The window behind it** (window.mjs; Settings → Window, on by default, at 1700px and wider): the strips beside
-and above the monitor look out through grimy glass onto the city, its sky following your clock and its weather turning
+and above the monitor (the side ones running in under its rounded corners, so no square edge shows by them) look out through grimy glass onto the city, its sky following your clock and its weather turning
 every five minutes (`weather <…>` holds one). **Districts:** The Sprawl (always yours), Backhaul (*Down the Line*), The
 Stacks (*Mapper*), Coldline (*On the Integrity*) and Tar Beach (*Every Crown*), picked on Rig → **Casing** or with `district <name>`.
 Each is heard while it shows (windowsound.mjs): the street further off, the yard's couplings, the towers' cooling and

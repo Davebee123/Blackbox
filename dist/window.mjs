@@ -119,9 +119,10 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     const ring = 26, low = H - desk;
     mon = { x: app.left - 18, y: app.top - 14, w: app.width + 36, h: low - 8 - (app.top - 14) }; // the monitor's outer shell
     if (whole) { const k = 0.8, ox = W / 2, oy = H * 0.44; mon = { x: ox + (mon.x - ox) * k, y: oy + (mon.y - oy) * k, w: mon.w * k, h: (mon.h + desk) * k }; } // leaned back: its glow under where it now stands (pages.css)
-    const L = Math.max(0, app.left - ring), R = Math.max(0, W - app.right - ring), top = Math.max(0, app.top - 22);
-    if (L > 8) strips.push({ x: 0, y: 0, w: L, h: low });
-    if (R > 8) strips.push({ x: W - R, y: 0, w: R, h: low });
+    // a strip shows past the rim, and runs in under the monitor's rounded corners (to their curve's end), so no corner of it shows square beside them
+    const L = Math.max(0, app.left - ring), R = Math.max(0, W - app.right - ring), under = 2 * ring - 18, top = Math.max(0, app.top - 22);
+    if (L > 8) strips.push({ x: 0, y: 0, w: L + under, h: low });
+    if (R > 8) strips.push({ x: W - R - under, y: 0, w: R + under, h: low });
     band = top > 6 ? top : 0;
     // where rain and drops are worth drawing: everywhere the monitor doesn't cover
     views = [{ x: 0, y: 0, w: Math.max(0, app.left - 10), h: low }, { x: app.right + 10, y: 0, w: Math.max(0, W - app.right - 10), h: low }, { x: app.left - 10, y: 0, w: app.width + 20, h: Math.max(0, app.top - 6) }].filter((v) => v.w > 4 && v.h > 4);
