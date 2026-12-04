@@ -37,6 +37,10 @@ export function researchOf(s) {
     s.researchScale = RESEARCH_SCALE;
   }
   delete s.codex; // the part codex from before research: research holds it now
+  for (const k of Object.keys(s.research)) { // a Zombie's research, once kept per number: one part now (combat.mjs codexKey)
+    const m = /^(.+:zombie)\d+$/.exec(k);
+    if (m) { s.research[m[1]] = Math.max(s.research[m[1]] || 0, s.research[k]); delete s.research[k]; }
+  }
   return s.research;
 }
 export const researchAt = (s, key) => Math.min(RESEARCH.max, s?.research?.[key] || 0);
@@ -57,9 +61,14 @@ export const tierLine = (name, tier) => (tier === TIER.decoded ? `${name} decode
   : tier === TIER.rule ? `${name} research ${tier}: its rule and answers are in the Codex.`
     : `${name} mastered: research ${tier}. It drops components ${Math.round((RESEARCH.perk.drop - 1) * 100)}% more often, and you deal ${Math.round((RESEARCH.perk.dmg - 1) * 100)}% more damage to it.`);
 
+// The phrases a tier just opened, until the Program page shows them (round 25's *Decodes*): 'ref@tier' keys, a short
+// list, optional on the save.
+export const OPENED_MAX = 24;
+export function opened(s, k) { const L = (s.opened ||= []); if (!L.includes(k)) L.push(k); if (L.length > OPENED_MAX) L.splice(0, L.length - OPENED_MAX); }
 // Research earned on a part in your fight: how (break, cut or tell). Returns the tier it reached, or 0. Reaching the
 // first tier decodes the part, and that pays its XP (combat.mjs DECODE_XP), as the first break always did.
 export function gainResearch(s, v, p, how) {
+  if (s?.encounter?.test) return 0; // a practice fight (routines.mjs startTest) researches nothing
   if (!s || s.who || !v || !p || p.kind === 'fragment') return 0;
   const n = RESEARCH.points[how] || 0;
   if (!n) return 0;
@@ -67,12 +76,24 @@ export function gainResearch(s, v, p, how) {
   if (was >= RESEARCH.max) return 0;
   const now = Math.min(RESEARCH.max, was + n);
   R[key] = now;
+  if (s.encounter) { const f = ((s.encounter.research ||= {})[key] ||= { name: p.name, from: was, to: was }); f.to = now; } // this fight's, for the won card's rows (view.mjs researchRows)
   const hit = RESEARCH.tiers.filter((t) => was < t && now >= t);
   for (const t of hit) {
     const type = t === TIER.decoded ? 'codex' : t === TIER.mastered ? 'mastered' : 'research';
     emit(s, type, tierLine(p.name, t), { target: p.id, research: now, tier: t, how });
     if (t === TIER.decoded && s.encounter) gainXp(s, xpFor(s, v.level, DECODE_XP), `${p.name} decoded`, 'intel');
     if (s.encounter) contractDid(s, 'decode'); // a Decode contract counts each tier
+    opened(s, `${key}@${t}`);
   }
   return hit.at(-1) || 0;
+}
+
+// The won fight's research, a row a part (the picked *On the card*): its bar filling from before the fight to now, toward
+// its next tier. got: the encounter's research ({ key: { name, from, to } }).
+export function researchRows(got) {
+  return Object.values(got || {}).filter((r) => r.to > r.from).map((r) => {
+    const next = RESEARCH.tiers.find((t) => t > r.to) || RESEARCH.max, what = next === TIER.decoded ? 'decoded' : next === TIER.rule ? 'its rule' : 'mastered';
+    const title = `${r.name}\nResearch\nBreak it +1, cut its move on a tick +1, answer its tell +2. At ${TIER.rule} you learn its rule and answer; at ${TIER.mastered} you master it.\n▸ ${r.to >= RESEARCH.max ? 'Mastered.' : `${r.to} of ${next}: ${next - r.to} to ${what}.`}`;
+    return { label: r.name, qty: `${r.to}/${next}`, kind: 'research', sico: 'research', from: Math.min(100, (r.from / next) * 100), pct: Math.min(100, (r.to / next) * 100), title, text: `${r.name} research ${r.to}/${next}` };
+  });
 }

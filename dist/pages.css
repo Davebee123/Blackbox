@@ -1,0 +1,238 @@
+/* Build 6 of the feel pass: the command line, Settings, INIT's table, the Rig, runners, the window, puzzles' win,
+   losing's seams, letters and the first session. */
+
+/* ---------- the Ghost and column (prompt-view.mjs) ---------- */
+.input-wrap .ghost { position: absolute; z-index: 1; left: 0; top: 50%; transform: translateY(-50%); white-space: pre; font: 500 16px var(--mono); line-height: 1; pointer-events: none; color: var(--dim); }
+.input-wrap .ghost .pad { visibility: hidden; }
+.input-wrap .ghost .g { pointer-events: auto; cursor: pointer; }
+.input-wrap .ghost .fix { color: var(--amber); opacity: 0.75; }
+.input-wrap .ghost .k, .reply .kbd { font: 10px var(--mono); color: var(--dim); border: 1px solid var(--line); border-radius: 2px; padding: 1px 4px; margin-left: 8px; vertical-align: 2px; }
+.suggestions.menu { display: block; right: auto; left: max(0px, var(--at, 0px)); min-width: 300px; max-width: calc(100% - 8px); padding: 4px 0; gap: 0; }
+.suggestions.menu button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 18px; width: 100%; padding: 3px 12px; cursor: pointer; font: 13px var(--mono); color: var(--text); white-space: nowrap; }
+.suggestions.menu button span { color: var(--muted); font-size: 12px; }
+.suggestions.menu button[aria-selected='true'] { background: var(--amber-wash); color: var(--bright); box-shadow: inset 2px 0 0 var(--amber); }
+.suggestions.menu .more { padding: 2px 12px 0; color: var(--dim); font: 11px var(--mono); }
+@media (max-width: 700px) { .suggestions.menu { left: 0; right: 0; min-width: 0; } }
+
+/* ---------- the Callouts: your line and its answer over the prompt, ls's tags under the rooms ---------- */
+.reply { position: absolute; left: 0; bottom: calc(100% + 6px); max-width: min(640px, 100%); padding: 0 12px; display: grid; gap: 1px; font: 13px/1.55 var(--mono); color: var(--text); z-index: 6; text-shadow: 0 0 6px #000, 0 0 2px #000; transition: opacity 0.6s; pointer-events: none; }
+.reply[hidden] { display: none; }
+.reply.fade { opacity: 0; }
+.reply .ln { position: relative; white-space: pre-wrap; overflow: hidden; padding-left: 10px; }
+.reply .old { opacity: 0.5; }
+.reply .echo { color: var(--you); }
+.reply .echo::before, .reply .bad::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--you); }
+.reply .bad::before { background: var(--hot); }
+.reply .echo i { font-style: normal; color: var(--dim); }
+.reply .fix { all: unset; pointer-events: auto; cursor: pointer; color: var(--amber); border-bottom: 1px dotted var(--amber); }
+.reply .fix:hover { color: var(--bright); }
+/* a line types itself in: a cover slides off it to the right (transform only), the caret's block riding its edge */
+.reply .ty::after { content: ''; position: absolute; inset: 0 -1ch 0 0; background: linear-gradient(to right, var(--amber) 0 0.6em, var(--bg, #0b0804) 0.6em); transform: translateX(0); animation: reply-ty var(--d, 0.28s) steps(var(--n, 18), end) var(--at, 0s) both; }
+@keyframes reply-ty { to { transform: translateX(101%); } }
+.ls-tags { position: absolute; inset: 0; pointer-events: none; z-index: 3; transition: opacity 0.25s; }
+.ls-tags.out { opacity: 0; }
+.rtag { position: absolute; translate: -50% 0; white-space: nowrap; font: 11px var(--mono); color: var(--text); padding: 2px 6px; background: rgba(9, 6, 3, 0.92); border-left: 2px solid var(--amber); pointer-events: auto; }
+.rtag.me { border-left-color: var(--you); }
+.rtag .you { color: var(--you); }
+.rtag .mut { color: var(--muted); }
+.rtag .ppl { color: #f2ead8; }
+.rtag.fly { animation: rtag-rise 0.42s cubic-bezier(.2, .7, .2, 1) var(--at, 0s) both; }
+@keyframes rtag-rise { from { transform: translate(var(--dx), var(--dy)) scale(0.85); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* ---------- the Exec: a teal read along the line as Enter takes it ---------- */
+.x-held { position: absolute; left: 0; top: 50%; translate: 0 -50%; white-space: pre; font: 500 16px var(--mono); color: var(--you); pointer-events: none; }
+.x-sweep { position: absolute; left: 0; top: 50%; height: 22px; margin-top: -11px; background: linear-gradient(90deg, rgba(127, 209, 199, 0), rgba(127, 209, 199, 0.35) 85%, var(--you)); transform-origin: 0 50%; pointer-events: none; }
+
+/* ---------- help: the Key card (over the prompt, like the notice) ---------- */
+.notice.kcard { max-width: min(452px, 100%); padding: 12px 14px; border-color: var(--amber); }
+.kc { display: grid; gap: 10px; }
+.kc h4 { margin: 0 0 6px; font: var(--label); letter-spacing: var(--label-track); text-transform: uppercase; color: var(--amber); }
+.kc .ks { display: flex; flex-wrap: wrap; gap: 5px 6px; align-items: center; }
+.kc kbd { font: 500 12px var(--mono); color: var(--bright); padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 3px; background: rgba(241, 185, 47, 0.06); white-space: nowrap; cursor: pointer; }
+.kc .or { font: 11px var(--mono); color: var(--dim); }
+.kc .k2 { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 8px; align-items: center; font: 12px var(--mono); color: var(--muted); }
+.kc .k2 kbd { justify-self: start; cursor: help; }
+@media (max-width: 700px) { .notice.kcard { left: 0; right: 0; max-width: none; } }
+
+/* ---------- ↑ recall: a cooling command greys, its cooldown counting after it ---------- */
+.recall-cd { position: absolute; top: 50%; translate: 0 -50%; left: 0; white-space: pre; font: 500 16px var(--mono); pointer-events: none; }
+.recall-cd .pad { visibility: hidden; }
+.recall-cd b { margin-left: 12px; font: 600 13px var(--mono); color: var(--muted); }
+.recall-cd b::before { content: '◔ '; color: var(--dim); }
+#command-form.cooling #command-input { color: var(--gray, #8a8579); }
+
+/* ---------- a set swap: the *Pips* (view.mjs setSwapLine) ---------- */
+.sl-b { display: grid; gap: 1px; margin: 2px 0 0; font: 12px var(--mono); }
+.sl-pips { display: flex; align-items: center; gap: 8px; }
+.sl-pips .nm { color: var(--r-set); font-weight: 600; }
+.sl-pips .ct { color: var(--hot); }
+.sl-pips .pp { display: flex; gap: 4px; }
+.sl-pips .pp i { width: 9px; height: 9px; border-radius: 50%; background: var(--r-set); }
+.sl-pips .pp i.out { background: none; border: 1px solid var(--hot); box-sizing: border-box; }
+.sl-b .on { color: var(--r-set); }
+.sl-b .off { color: var(--dim); }
+.sl-b .off s { text-decoration-color: var(--hot); }
+.sl-b .off::before { content: '▼ '; color: var(--hot); }
+body.replying .net-line, body.replying .ping-dock { opacity: 0; transition: opacity 0.2s; }
+.input-wrap .caret { z-index: 2; }
+
+/* ---------- Settings: the *One card* (view.mjs volumeCard, cueKeys) ---------- */
+.vol-card .vol-row { grid-template-columns: 22px 1fr; }
+.vol-card .vol-row.master { padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.vol-card .vol-row.master .vol-name { color: var(--bright); }
+.vol-card .vol-row.off input, .vol-card .vol-row.off .vol-val, .vol-card .vol-row.off .vol-name { opacity: 0.4; }
+.vol-card.muted .vol-row:not(.master) { opacity: 0.4; }
+.vol-mute { display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; background: none; border: 1px solid var(--line); border-radius: var(--r-btn, 3px); color: var(--amber); cursor: pointer; }
+.vol-mute .glyph { width: 13px; height: 13px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.vol-mute .x { display: none; }
+.vol-mute[aria-pressed='false'] { color: var(--dim); }
+.vol-mute[aria-pressed='false'] .x { display: inline; }
+.vol-mute[aria-pressed='false'] .w { display: none; }
+.vol-mute:hover { border-color: var(--line-strong); }
+/* the scale's rail past what fits: dashed, where the screen takes a narrower layout to grow */
+.set-scale .set-rail::after { content: ''; position: absolute; left: var(--fit); right: 7px; top: 5px; height: 4px; background: repeating-linear-gradient(90deg, var(--inset, #0b0804) 0 3px, transparent 3px 6px); pointer-events: none; }
+.set-cues { display: grid; grid-template-columns: 120px 1fr 92px; align-items: center; gap: 12px; padding: 3px 0; }
+.set-cues .keys { display: flex; gap: 6px; }
+.set-key { display: inline-flex; align-items: center; gap: 6px; height: var(--h-chip, 24px); min-height: 0; padding: 0 8px; background: transparent; border: 1px solid var(--line); border-radius: var(--r-btn, 3px); color: var(--dim); font: 12px var(--sans); cursor: pointer; }
+.set-key .glyph { width: 13px; height: 13px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.set-key[aria-pressed='true'] { color: var(--bright); border-color: var(--line-strong); background: var(--amber-wash); }
+.set-key[aria-pressed='true'] .glyph { color: var(--amber); }
+@media (max-width: 520px) { .set-cues { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; } .set-cues .keys { flex-wrap: wrap; gap: 4px; } .set-key { padding: 0 6px; } }
+/* a cue's Flash: the screen's edge glints once, in the cue's colour (opacity only, never over the UI's hit area) */
+.cue-glint { position: fixed; z-index: 2147482000; pointer-events: none; opacity: 0; inset: 0; box-shadow: inset 0 0 0 2px var(--c), inset 0 0 36px -8px var(--c); }
+.cue-glint.go { animation: cue-glint 0.55s ease-out; }
+@keyframes cue-glint { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+body.cased .cue-glint { inset: var(--top, 0) var(--side, 0) calc(var(--chin, 0) + var(--desk, 0)); border-radius: 18px; }
+/* Flashing off: NO CARRIER fades in and holds, its word steady, no flare as it clears; a big hit's tear fades once */
+body.no-flash .nocarrier { animation: nc-soft 0.32s ease both; }
+body.no-flash .nc-msg b { animation: none; }
+body.no-flash .nocarrier.nc-out::after { display: none; }
+body.no-flash #fx-back.tear .fx-tear { animation: tear-soft 0.4s ease 1; }
+body.no-flash #fx-back.tear .fx-tex, body.no-flash #fx-back.tear .fx-static { animation: none; }
+@keyframes nc-soft { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tear-soft { 0% { opacity: 0; } 40% { opacity: 0.6; } 100% { opacity: 0; } }
+
+/* ---------- INIT's table: the *Tag* (app.js tableMeter) ---------- */
+#meter-table .band-word.meter-note { margin-left: 4px; align-self: center; padding: 0 4px; font-size: 9px; line-height: 12px; border-color: currentColor; background: none; }
+#meter-table .band-word.full { color: var(--hot); }
+#meter-table .band-word.clear { color: var(--amber); }
+#table-value .tbl-roll { display: inline-block; animation: tbl-roll 0.45s ease-out; }
+@keyframes tbl-roll { 0% { transform: translateY(70%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.ping .pi-ico .pi-o { font: 600 13px/17px var(--mono); }
+.ping .pi-t b { font-variant-numeric: tabular-nums; }
+
+/* ---------- the Rig: the *Preview* (casing-view.mjs, house-view.mjs) ---------- */
+/* Casing: the whole tile is the plastic, its name printed on it like the badge; locked tiles under a dark wash. The
+   three darks get their material: matte flat, stock a soft sheen, smoked a gloss and the frame seen through. */
+.cs-sw[data-case='stock'] { --cs-mat: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 45%); }
+.cs-sw[data-case='smoked'] { --cs-mat: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 28%), repeating-linear-gradient(90deg, rgba(150, 170, 190, 0.1) 0 1px, transparent 1px 8px); }
+.cs-sw { min-height: 92px; align-content: end; padding: 10px; overflow: hidden; border-color: var(--case-rim, #0b0a09); background: var(--cs-mat, linear-gradient(transparent, transparent)), radial-gradient(120% 90% at 50% 40%, var(--case-hi, #2a2724), var(--case-mid, #181614) 70%, var(--case-lo, #0e0d0c)); }
+.cs-sw[data-case='matte'] { background: var(--case-mid); }
+.cs-sw .cs-chip { display: none; }
+.cs-sw span { font: 700 10px var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.cs-sw[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--amber); }
+.cs-sw[aria-pressed='true'] span { color: var(--amber); }
+.cs-sw[data-case='beige']:not(.locked) span { color: #4a4234; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+.cs-sw.locked::after { content: ''; position: absolute; inset: 0; background: rgba(6, 5, 4, 0.66); }
+.cs-sw.locked span { position: relative; z-index: 1; color: var(--dim) !important; text-shadow: none; }
+.cs-sw .glyph { z-index: 1; }
+.cs-sw[data-case='beige'] .glyph { color: #4a4234; }
+/* House: the next floor's box fills from the floor up as the points come, the count in its corner */
+.hs-next { position: relative; overflow: hidden; }
+.hs-next .hs-fill { position: absolute; inset: 0; background: var(--amber-wash); transform-origin: bottom; transform: scaleY(var(--f, 0)); transition: transform 0.6s ease; border-top: 1px solid var(--line-strong); }
+.hs-next .hs-cnt { position: absolute; right: 8px; bottom: 6px; font: 600 11px var(--mono); color: var(--muted); }
+.hs-next .hs-cnt b { color: var(--bright); }
+.hs-next .hs-cnt .glyph { width: 12px; height: 12px; margin: 0 4px 0 0; vertical-align: -2px; color: var(--amber); }
+/* a floor just opened draws itself in, top to bottom (opacity only) */
+.hs-floor.hs-new .hs-shell span { animation: hs-line 0.25s ease-out both; animation-delay: calc(var(--i) * 90ms + 300ms); }
+@keyframes hs-line { from { opacity: 0; } to { opacity: 1; } }
+/* locked furniture: the real piece, faint */
+.hs-tile.locked .hs-mini { opacity: 0.3; }
+
+/* ---------- runners: the *Count* (runners-view.mjs) ---------- */
+/* Hire with its fee on the key; short of it, the key's foot fills to what you have */
+.rc-hire { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; overflow: hidden; }
+.rc-hire .fee { display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--mono); color: var(--amber); }
+.rc-hire .fee .glyph { width: 13px; height: 13px; margin: 0; }
+.rc-hire[disabled] .fee { color: var(--muted); }
+.rc-hire .have { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--amber); transform-origin: left; transform: scaleX(var(--f)); opacity: 0.8; }
+/* the Tier bar climbs: a fill that scales, the tier's name rolling over */
+.rc-tier.climb .rc-tierbar { overflow: hidden; }
+.rc-tier.climb .rc-tierbar::after { display: none; }
+.rc-tier.climb .rc-tierbar > i { position: absolute; inset: 0; background: var(--bright); transform-origin: left; transform: scaleX(var(--f)); transition: transform 0.9s cubic-bezier(.3, .7, .3, 1); }
+.rc-tier .nm { position: relative; display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.rc-tier .nm > b { grid-area: 1 / 1; }
+.rc-tier .nm > b.out { animation: tier-out 0.35s ease-in both; }
+.rc-tier .nm > b.in { animation: tier-in 0.4s ease-out both; }
+@keyframes tier-out { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes tier-in { from { transform: translateY(100%); opacity: 0; } }
+.rc-gain { font: 600 12px var(--mono); color: var(--bright); margin-left: auto; animation: rc-gain 1.4s ease-out both; }
+@keyframes rc-gain { 0% { opacity: 0; transform: translateY(4px); } 20% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0.35; } }
+.rc-room .rc-with { font: 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+
+/* ---------- the window: the *Lean back* (app.js leanBack, window.mjs lean) ---------- */
+/* the monitor eases back to 80% over the whole window, painted once; it stays solid; the district's name small and low */
+@media (min-width: 1100px) and (min-height: 720px) {
+  body.window-on { transition: transform 1.1s cubic-bezier(.4, 0, .2, 1); transform-origin: 50% 44%; }
+  html.leaning body { transform: scale(0.8); background: transparent !important; }
+}
+.lean-name { position: fixed; z-index: 2147482000; left: 50%; bottom: 52px; transform: translateX(-50%); font: 600 11px var(--mono, monospace); letter-spacing: 4px; text-transform: uppercase; color: rgba(242, 220, 184, 0.7); opacity: 0; transition: opacity 0.6s ease 0.5s; pointer-events: none; text-shadow: 0 1px 3px #000; }
+html.leaning .lean-name { opacity: 1; }
+html:not(.leaning) .lean-name { transition: opacity 0.3s ease; }
+
+/* ---------- a puzzle's win: the *Bar* (puzzle-view.mjs resultOf, pzFx.won) ---------- */
+.pz-result .pz-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 3px; font: 600 13px var(--mono); color: var(--bright); background: rgba(0, 0, 0, 0.25); animation: pz-chip-in 0.32s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 90ms); }
+.pz-result .pz-chip .sp-ico { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; color: var(--amber); }
+.pz-result .pz-chip.k-lost .sp-ico { color: var(--hot); }
+.pz-result .pz-chip b { font: inherit; letter-spacing: 0.5px; text-transform: none; color: inherit; text-shadow: none; }
+.pz-result .pz-fresh { display: inline-flex; gap: 4px; font: 12px var(--mono); color: var(--muted); }
+@keyframes pz-chip-in { from { opacity: 0; transform: translateY(6px) scale(0.9); } to { opacity: 1; transform: none; } }
+.no-motion .pz-result .pz-chip { animation: none; }
+/* on a phone the bar sticks to the bottom of the board's card */
+[data-form='phone'] .pz-result { position: sticky; bottom: 0; z-index: 2; background: var(--panel-2); }
+[data-form='phone'] .pz-result.win { background: linear-gradient(var(--amber-wash), var(--amber-wash)), var(--panel-2); }
+/* the cipher letters read at 13 px */
+.cg-c i { font-size: 13px; }
+/* Log sweep's highlights in the game's colours: amber, paper-white, hatched amber (no teal or violet: they mean you and
+   daemons) */
+.sw-line.flag0, .sw-suspect.flag0 { background: rgba(241, 185, 47, 0.16); box-shadow: inset 3px 0 0 var(--amber); }
+.sw-line.flag1, .sw-suspect.flag1 { background: rgba(242, 234, 216, 0.1); box-shadow: inset 3px 0 0 #f2ead8; }
+.sw-line.flag2, .sw-suspect.flag2 { background: repeating-linear-gradient(45deg, rgba(241, 185, 47, 0.14) 0 5px, transparent 5px 10px); box-shadow: inset 3px 0 0 var(--amber); }
+.sw-line.won { background: rgba(241, 185, 47, 0.18); box-shadow: inset 3px 0 0 var(--amber); color: var(--bright); }
+
+/* ---------- losing's seams: the *Drop* (screenfx.mjs lampsOf, app.js dropNet) ---------- */
+/* NET stutters out: a dying flicker that ends dark */
+.lamp.blink-stutter i::before { animation: lamp-stutter-glow 0.9s steps(1) both; }
+.lamp.blink-stutter i::after { animation: lamp-stutter 0.9s steps(1) both; }
+@keyframes lamp-stutter { 0% { opacity: 0; } 12% { opacity: 0.85; } 22% { opacity: 0; } 38% { opacity: 0.9; } 46% { opacity: 0.2; } 60% { opacity: 1; } 70% { opacity: 0.4; } 82%, 100% { opacity: 1; } }
+@keyframes lamp-stutter-glow { 0% { opacity: 1; } 12% { opacity: 0; } 22% { opacity: 1; } 38% { opacity: 0; } 46% { opacity: 0.6; } 60%, 100% { opacity: 0; } }
+/* when the server opens: its Connect sweeps once */
+.btn.conn-sweep { position: relative; overflow: hidden; }
+.btn.conn-sweep::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(241, 185, 47, 0.35), transparent); transform: translateX(-100%); animation: conn-sweep 0.9s ease-out 2; pointer-events: none; }
+@keyframes conn-sweep { to { transform: translateX(100%); } }
+
+/* ---------- a letter: the *Transmission* (view.mjs wickLetter) ---------- */
+.mread-wick .ml-kick { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4, 12px); }
+.mread-wick .ml-kick time { font: 12px var(--mono); color: var(--dim); letter-spacing: 1px; }
+.mread-wick .ml-tx { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5, 16px); align-items: start; margin: var(--s4, 12px) 0; }
+.mread-wick .ml-tx .q-face { font-size: 5px; line-height: 5px; padding: var(--s3, 8px); }
+.mread-wick .ml-lines { border-left: 2px solid var(--amber); padding-left: var(--s5, 16px); }
+.mread-wick .ml-lines p { margin: 0 0 8px; font: 14px/1.6 var(--mono); color: var(--text); }
+.mread-wick .ml-sig { font: 12px var(--mono); color: var(--muted); }
+.mread-wick .ml-sig small { font: var(--label, 600 10px var(--mono)); letter-spacing: var(--label-track, 1.5px); text-transform: uppercase; color: var(--dim); }
+.mread-wick .ml-sig b { color: var(--bright); }
+.mread-wick .ml-sig span { color: var(--amber); }
+@media (max-width: 700px) { .mread-wick .ml-tx { grid-template-columns: 1fr; } .mread-wick .ml-tx .q-face { justify-self: start; } }
+/* the retainer as icons, its words in the tooltip */
+.ret-chips { display: flex; gap: 6px; }
+.ret-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; font: 600 13px var(--mono); color: var(--bright); cursor: help; }
+.ret-chip .glyph { color: var(--amber); margin: 0; }
+/* wick's face marks his rows */
+.mrow-wick { display: grid; place-items: center; overflow: hidden; }
+.mrow-face { margin: 0; font: 500 1.6px/1.6px var(--mono); white-space: pre; color: var(--amber-soft); opacity: 0.8; }
+.mrow-face .qf-r { display: block; }
+.mrow-face i { font-style: normal; }
+.co-veil { position: fixed; inset: 0; z-index: 69; background: #000; opacity: 0; pointer-events: none; } /* the cold open's *Lights down* (app.js playColdOpen) */
+
+/* ---------- First light: the *Badge* (app.js playFirstLight) ---------- */
+.fl-ring { position: fixed; z-index: 66; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--amber); pointer-events: none; }

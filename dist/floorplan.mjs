@@ -52,8 +52,8 @@
 import { openUp, isOpen } from './progression.mjs';
 import { warmUp, warmOf } from './visit.mjs';
 import { CREW } from './crew.mjs';
-import { hooks, emit, warn, active, selectEncounter, encounterVirus, command, maxSignal, hackerOf, hackerLevel, classOf, addItem, stashItem, gainXp, gainCode, xpFor, deedXpFor, rollDrop, fxPct, puzzleUnique } from './combat.mjs';
-import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf, floorFor } from './data.mjs';
+import { hooks, emit, warn, active, selectEncounter, encounterVirus, command, maxSignal, hackerOf, hackerLevel, classOf, addItem, takeItem, overflowHeld, stashItem, gainXp, gainCode, xpFor, deedXpFor, rollDrop, fxPct, puzzleUnique } from './combat.mjs';
+import { GUARDS, SUBS, LOADOUT, SUBCLASS, defaultSub, ARCHETYPES, BOSSES, FAMILIES, CONFIG, ELITE, ROLLED_MUTATIONS, SERVER, xpToNext, spreadOf, dealFloor } from './data.mjs';
 import { botTiers } from './talents.mjs';
 import { clearXp } from './sets.mjs';
 import { LOOT, vaultRarity, seeded, rollItem, itemLabel, protocolSlots, SLOT_KINDS, chaseStat, MATERIALS } from './gear.mjs';
@@ -74,7 +74,7 @@ import { PROGRAMS, SOCKET, buildProgram, uninstallProgram, programCost, buildBlo
 import { PUZZLES, PUZZLE_KINDS, isPuzzle, cipherOf, cgOpen, newPuzzle, puzzleMove, puzzleScore, puzzleStarted, cellOf, boardLines, moveLine } from './puzzles.mjs';
 import { spawnRival, rivalOf, rivalAt, rivalMove, rivalMeet, rivalLeave, rivalFight, rivalArm, rivalWon, rivalLost, rivalLine } from './rivals.mjs';
 import { meetingOf, pulledOut, know, runnerOf } from './runners.mjs';
-import { dealCard, cardLeave, surgeAt, surgeScreen, surgeFight, surgeWon, escortMove, escortArm, escortAfter, packAt, packMove, packFight, packWon } from './runcards.mjs';
+import { dealCard, cardLeave, surgeAt, surgeScreen, surgeFight, surgeWon, escortMove, escortArm, escortAfter, packAt, packMove, packFight, packWon, openVaultAt, vaultTaken, vaultMove } from './runcards.mjs';
 
 // ---------- tuning ----------
 export const ROOMS = {
@@ -190,7 +190,7 @@ export const FIGHTS = ['process', 'elite', 'guard', 'core', 'boss', 'socket', 'n
 export const LONG_REFILL = ['cache', ...PUZZLE_KINDS];
 export const counted = (x) => !x.nook && !x.optional && !LONG_REFILL.includes(x.kind);
 hooks.counted = counted; // for mail.mjs, which this module imports (its contracts read Rooms n/N)
-hooks.familiesAt = (L) => Object.keys(OPENS).filter((f) => openOn(f, L, floorFor(L))); // the virus families open at level L (a Grind contract's)
+hooks.familiesAt = (L) => Object.keys(OPENS).filter((f) => openOn(f, L, dealFloor(L))); // the virus families open at level L (a Grind contract's)
 // A hidden room stays off the map until it opens (revealSecret): no link, no fog, no path, no address, no chip.
 export const onMap = (x) => !x.concealed;
 export const HUNTERS = {
@@ -808,6 +808,8 @@ const exploreMult = (s) => 1 + fxPct(s, 'explore-xp%') / 100;
 // What Mapped pays, in kills (deed shares): 5, and half of each counted fight room's kill, its first clear's old pay.
 export const mappedShare = (rooms) => rooms.filter((x) => counted(x) && FIGHTS.includes(x.kind))
   .reduce((n, x) => n + ROOMS.xp.first * ROOMS.xp.room * (['core', 'boss'].includes(x.kind) ? ROOMS.xp.boss : x.kind === 'elite' ? ELITE.xp : 1), ROOMS.xp.mapped);
+// Mapped's lump of XP, before the Warm cache (the strip shows it beside Rooms: floorplan-view.mjs).
+export const mappedXp = (s) => Math.round(deedXpFor(s, s.rooms.level, mappedShare(roomList(s))) * exploreMult(s));
 // 100%: Mapped. An item roll two levels over the server, and its lump of XP.
 function mapped(s) {
   const R = s.rooms;
@@ -816,11 +818,12 @@ function mapped(s) {
   for (const x of roomList(s)) R.seen[x.id] = 'kind'; // Mapped: every room discovered (one cleared from afar, too)
   const r = rnd(R, 77), it = addItem(s, rollItem(r, { level: R.level + 2, rarity: r() < LOOT.minor ? 'tuned' : 'stock', cls: classOf(s) }), 'Mapped: ');
   if (it) R.banked.push(it.id);
-  const xp = Math.round(deedXpFor(s, R.level, mappedShare(roomList(s))) * exploreMult(s));
-  gainXp(s, xp, `${R.name} Mapped`, 'breakin'); // exploration XP (the old break-ins' share): finishing a server
+  const x0 = xpTotal(s);
+  gainXp(s, mappedXp(s), `${R.name} Mapped`, 'breakin'); // exploration XP (the old break-ins' share): finishing a server
+  const xp = xpTotal(s) - x0 || mappedXp(s); // what it paid, its bonuses in (the line said the base, the card the whole)
   say(s, `MAPPED. ${it ? `${itemLabel(it)} goes in your bank. ` : ''}+${xp} XP.`, 'rooms-good');
   if (!rebooting(s)) say(s, `${R.name}'s rooms now respawn fast: a fight room in ${ROOMS.respawn.process} minutes, a guard post in ${ROOMS.respawn.guard}, an elite in ${ROOMS.respawn.elite}.`, 'rooms-good');
-  if (R.world) ask('mapped', s);
+  if (R.world) ask('mapped', s, { xp, item: it }); // what it paid, for the finish card (netrooms.mjs)
 }
 
 // ---------- fog (2.6) ----------
@@ -1001,6 +1004,7 @@ export function connect(s) {
   if (!R) return [];
   settle(s);
   if (R.at) { deny(s, `You are already on ${R.name}.`); return out(s, first); }
+  if (overflowHeld(s)) { deny(s, `Your overflow holds ${overflowHeld(s)}. Make room in your stash to connect.`); return out(s, first); } // combat.mjs addItem
   if (now < R.reconnectAt) { deny(s, `${R.name} won't take you back for ${fmtLeft(R.reconnectAt - now)}.`); return out(s, first); }
   if (offlineLeft(R, now)) { deny(s, `${R.name} is offline, rebooting. Back in ${fmtLeft(offlineLeft(R, now))}.`); return out(s, first); }
   const sig = signalNow(s, now);
@@ -1041,8 +1045,10 @@ export function jackOut(s, why = '') {
   keysBack(s);
   if (R.world) {
     const held = R.visit.held || 0;
+    const n = warmOf(s);
+    if (s.run) s.run.warm = n; // the Warm cache's Scavenge reaches what the jack out banks (run.mjs bank), after goHome
     goHome(s);
-    if (held) { R.visit.held = 0; gainXp(s, held, 'Warm cache'); } // the Warm cache's XP, held till now (visit.mjs)
+    if (held) { R.visit.held = 0; gainXp(s, held, 'Warm cache', null, null, { warmPaid: n }); } // the Warm cache's XP, held till now (visit.mjs): it leads the Banked card (app.js)
     R.last = { result: 'out', xp: xpTotal(s) - R.visit.xp0, banked: s.run.pack.length, visit: R.visit.n };
     ask('leave', s, 'out', why);
     return out(s, first);
@@ -1084,7 +1090,7 @@ function disconnected(s, why) {
     if (R.at) goHome(s, R);
     return;
   }
-  for (const id of R.pack) { const it = stashItem(s, id); if (it) { lost.push(itemLabel(it)); for (const r of Object.values(s.gear?.rigs || {})) if (Array.isArray(r)) for (let i = 0; i < r.length; i++) if (r[i] === id) r[i] = null; s.stash = s.stash.filter((x) => x.id !== id); } }
+  for (const id of R.pack) { const it = takeItem(s, id); if (it) lost.push(itemLabel(it)); } // from the stash or the overflow
   R.pack = [];
   keysBack(s);
   R.last = { result: 'lost', why, lost, xp: xpTotal(s) - (R.visit?.xp0 ?? xpTotal(s)), visit: R.visit?.n, ...recap };
@@ -1139,7 +1145,7 @@ function step(s, room, opts) {
   R.inSince = nowOf();
   if (R.world && s.run) { s.run.cwd = room.path; for (const c of Object.values(s.run.crew || {})) if (c.link === 'you') c.cwd = room.path; } // the run (and your crew) where you are
   R.visit.walked[room.id] = true;
-  R.visit.moves++; R.stats.moves++;
+  R.visit.moves++; R.stats.moves++; vaultMove(s); // an Open vault counts your moves (runcards.mjs)
   say(s, `→ ${room.path}${cost ? ` (−${cost} Integrity)` : ''}`, 'rooms-cmd');
   look(s);
   const h = hunterOf(s);
@@ -1160,7 +1166,7 @@ export function wait(s, opts = {}) {
   const R = s.rooms, first = s.serial;
   settle(s);
   if (!R?.at || active(s) || (R.screen && !R.screen.slipped)) { deny(s, R?.screen ? 'Finish what is in front of you first.' : 'Nothing to wait for.'); return out(s, first); }
-  R.visit.moves++; R.stats.moves++;
+  R.visit.moves++; R.stats.moves++; vaultMove(s);
   say(s, 'wait', 'rooms-cmd');
   if (hunterMove(s)) meet(s, hereOf(s), opts);
   else if (rivalMove(s)) rivalMeet(s, hereOf(s), opts);
@@ -1277,7 +1283,7 @@ export function act(s, verb, arg = null, opts = {}) {
   if (sc?.kind === 'virus') { deny(s, `The ${sc.name} holds this room. Engage it, or step back.`); return out(s, first); }
   if (verb === 'cat' && here.kind === 'cache') {
     if (!cacheFull(s, here)) deny(s, `The cache is empty. It refills in ${fmtLeft(refillAt(s, here) - nowOf())}.`);
-    else { R.read = { ...(R.read || {}), [here.id]: R.spawns[here.id] || 0 }; say(s, here.mirror ? "It's a mirror. An elite waits behind it." : isBait(s, here) ? `Bait: a canary in every block. Taking it costs ${Math.round(R.max * ROOMS.bait)} Integrity.` : 'Clean: credits and code.', isBait(s, here) || here.mirror ? 'rooms-bad' : 'rooms'); }
+    else { R.read = { ...(R.read || {}), [here.id]: R.spawns[here.id] || 0 }; say(s, here.mirror ? "It's a mirror. An elite waits behind it." : isBait(s, here) ? `Bait: a canary in every block. Taking it costs ${Math.round(R.max * ROOMS.bait)} Integrity.` : 'Clean: credits.', isBait(s, here) || here.mirror ? 'rooms-bad' : 'rooms'); }
     return out(s, first);
   }
   if ((verb === 'pull' || verb === 'pull all') && (here.kind === 'cache' || here.kind === 'secret')) { pull(s, here, opts); return out(s, first); }
@@ -1361,7 +1367,7 @@ function takePurse(s, room) {
 function openVault(s, room, force) {
   const R = s.rooms;
   if (opened(s, room)) return deny(s, 'The vault is already open.');
-  const has = R.visit.keys.indexOf(room.id), may = R.world ? ask('canOpen', s, room) : undefined;
+  const has = R.visit.keys.indexOf(room.id), may = openVaultAt(s, room.id) ? true : R.world ? ask('canOpen', s, room) : undefined; // an Open vault needs no key (runcards.mjs)
   if (may === false) return deny(s, room.locked || 'It won\'t open yet.');
   if (!force && has < 0 && !may) return deny(s, `No key. It's in ${roomList(s).find((x) => x.key === room.id)?.path || 'an elite'}, or force the door for ${Math.round(R.max * ROOMS.force)} Integrity.`);
   const packed = () => (R.world ? s.run?.pack?.length : R.pack.length) || 0, was = packed();
@@ -1372,9 +1378,11 @@ function openVault(s, room, force) {
   ev.fx = { kind: 'vault', room: room.id }; // the Dial on the map (roomfx.mjs), its files counted below
   R.opened[room.id] = nowOf();
   if (R.world) openUp(s, 'rivals'); // your first vault: rivals from now on (progression.mjs)
-  const v = room.loot || { kind: 'gear', rarity: 'tuned' };
+  const v = room.loot || { kind: 'gear', rarity: 'tuned' }, twice = vaultTaken(s, room);
+  R.visit.fileMult = twice;
   if (R.world && ask('vault', s, room)) { /* the server's own vault: its files go in the pack (netrooms.mjs) */ }
-  else { const it = addItem(s, rollItem(rnd(R, 5), { level: R.level, rarity: v.rarity, cls: classOf(s) }), 'Vault: '); if (it) { if (R.world) ask('packItem', s, it); else R.pack.push(it.id); say(s, `${itemLabel(it)} goes in your pack.`, 'rooms-good'); } }
+  else for (let i = 0; i < twice; i++) { const it = addItem(s, rollItem(rnd(R, 5 + i * 11), { level: R.level, rarity: v.rarity, cls: classOf(s) }), 'Vault: '); if (it) { if (R.world) ask('packItem', s, it); else R.pack.push(it.id); say(s, `${itemLabel(it)} goes in your pack.`, 'rooms-good'); } }
+  delete R.visit.fileMult;
   ev.fx.n = packed() - was;
   clear(s, room);
   if (room.id === R.graph.vaults[0] && coreOpen(s)) say(s, 'The Core unseals.', 'rooms-bad'); // not a rack's: it stays sealed (sites.mjs)
@@ -1774,7 +1782,7 @@ hooks.roomEnd = (s, result) => {
   if (R.world) ask('won', s, room, e, { first, rare: wasRare });
   else if (room.kind === 'core') say(s, `${BOSSES[RESIDENT].name} falls.`, 'rooms-good');
   revealSecret(s, room); // a hidden room beside it opens (a Ghostroot server's: addSecret)
-  warmUp(R); // Warm cache (visit.mjs): a stack for the rooms after this one
+  if (warmUp(R)) e.warmed = true; // Warm cache (visit.mjs): a stack for the rooms after this one (the card's Spark: app.js)
   if (R.at === room.id && !R.screen) stood(s, room);
 };
 // A nest's kill: a cache's worth of components (straight into your stock).

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BANK, CLIPS, RECIPES, VOICES, MAX_RATE, openContext, canPlay } from './dist/sound.mjs';
+import { CUES } from './dist/cues.mjs';
 
 test('every sample the sound bank lists ships in dist/sfx, and nothing extra', () => {
   const want = Object.entries(BANK).flatMap(([n, k]) => Array.from({ length: k }, (_, i) => `${n}-${i}.wav`)).sort();
@@ -9,11 +10,12 @@ test('every sample the sound bank lists ships in dist/sfx, and nothing extra', (
   assert.deepEqual(have, want);
 });
 
-test('every voice the feedback layer uses has a sample recipe and a synth stand-in', () => {
+test('every voice the feedback layer uses has a picked cue, or a sample recipe and a synth stand-in', () => {
   const src = fs.readFileSync('dist/feel.mjs', 'utf8');
-  const voices = [...new Set([...src.matchAll(/voice: '([a-z]+)'/g)].map((m) => m[1]))];
+  const voices = [...new Set([...src.matchAll(/voice: '([a-z-]+)'/g)].map((m) => m[1]))];
   assert.ok(voices.length > 20);
   for (const v of voices) {
+    if (CUES[v]) continue; // cues.mjs: built from the samples once they're in
     assert.ok(RECIPES[v], `recipe for ${v}`);
     assert.ok(VOICES[v] || ['jackin', 'hangup'].includes(v), `synth stand-in for ${v}`);
   }
@@ -31,7 +33,7 @@ test('the victory clips ship, are credited, and play for a fight, a boss, a take
   assert.match(src, /bosswin: \{ room: 0, play\(ctx, out, t, o, S, C\) \{ if \(!C\('win-blackout'\)\)/);
   assert.match(src, /levelup: \{ room: 0, play\(ctx, out, t, o, S, C\) \{ if \(!C\('levelup-lift'\)\)/);
   const app = fs.readFileSync('dist/app.js', 'utf8');
-  assert.match(app, /feel\.add\(campaign\.encounter\?\.virus\?\.boss \? 'bosswin' : 'win', '\.hud'\)/);
+  assert.match(app, /feel\.add\(campaign\.encounter\?\.virus\?\.boss \? 'bosswin' : 'win', '\.hud \.hud-bar'\)/);
   assert.match(app, /case 'takeover': flash\('TAKEN OVER'\); feel\.add\('bosswin', null\)/);
   assert.match(fs.readFileSync('dist/levelup-ui.mjs', 'utf8'), /feel\.add\('levelup', null\)/);
 });

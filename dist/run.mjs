@@ -10,7 +10,7 @@ const cost = (s, n) => lifted(n, hackerLevel(s));
 import { hasSpecial, armoredAt, SPECIAL } from './specials.mjs';
 import { sweepFile, showSweep, sweepCommand } from './forensics.mjs';
 import { isWild, relocks, rogueLayout, rogueSpawns, rogueMotd, liveRogue, ROGUE, relockLeft, clock, farmFile } from './rogue.mjs';
-import { scavengeOf, relockWait, findLocation, closest, command, selectEncounter, encounterVirus, active, emit, warn, hackerLevel, addLead, addLocation, disconnect, hooks, maxSignal, syncServer, classOf, equippedSkills, knownSkills, serverLevel, gainXp, addItem, gearStat, regenRate, xpFor, deedXpFor, gainCode, UNIQUES, effectLine, loadoutSuggestions } from './combat.mjs';
+import { relockWait, findLocation, closest, command, selectEncounter, encounterVirus, active, emit, warn, hackerLevel, addLead, addLocation, disconnect, hooks, maxSignal, syncServer, classOf, equippedSkills, knownSkills, serverLevel, gainXp, addItem, gearStat, regenRate, xpFor, deedXpFor, gainCode, UNIQUES, effectLine, loadoutSuggestions, overflowHeld } from './combat.mjs';
 import { ZERO_DAYS, RARITIES, LOOT, uniqueItem, rollItem, seeded, statLine, itemLabel, MATERIALS, codeOf, vaultCode } from './gear.mjs';
 import { jackIn, developerNetwork, invasionsCommand, sabotageBlock } from './invasion.mjs';
 import { developerDamage } from './firewall.mjs';
@@ -28,6 +28,7 @@ import { presenceCommand, at, peopleOn, PRESENCE, online } from './presence.mjs'
 import { profileCommand } from './profile.mjs';
 import { achieveCommand, developerAchieve } from './achievements.mjs';
 import { masteryCommand, developerMastery } from './mastery.mjs';
+import { WARM } from './visit.mjs';
 import { developerPager } from './pager.mjs';
 import { casingCommand, districtCommand } from './casing.mjs';
 import { terminalCommand } from './terminal.mjs';
@@ -415,6 +416,7 @@ export function connect(s, id) {
   if (active(s)) warn(s, 'Finish the fight first.');
   else if (!s.run && signal < Math.ceil(maxSignal(s) * CONFIG.zone.minSignal)) warn(s, `Your Integrity (${signal}/${maxSignal(s)}) is too low to connect. Let it rest back up to ${Math.ceil(maxSignal(s) * CONFIG.zone.minSignal)}.`);
   else if (s.run) warn(s, 'Already connected. Type jack out first.');
+  else if (overflowHeld(s)) warn(s, `Your overflow holds ${overflowHeld(s)}. Make room in your stash to connect.`, { overflow: overflowHeld(s) }); // nothing is scrapped on the way in; the drops wait, and so does Connect (combat.mjs addItem)
   else if (!loc) warn(s, `No server called "${id}" on your map.`);
   else if (isDark(loc)) warn(s, `${loc.name} is dark. Nothing answers.`); // a thread's temporary server, shut down for good (threads.mjs)
   else if (loc.fresh && loc.detached && !joinCost(s, loc).fits) warn(s, `${loc.name} needs ${joinCost(s, loc).add} memory; ${memoryCap(s) - liveCount(s)} free (${liveCount(s)}/${memoryCap(s)}). Detach something first.`);
@@ -707,13 +709,15 @@ export function bank(s, loc, why = '', lost = false) {
   for (const f of pack.filter((x) => x.kind === 'daemon')) { const m = codeOf(loc.family) || 'cipher'; raw[m] = (raw[m] || 0) + vaultCode(levelOf(loc)); }
   for (const f of pack.filter((x) => x.kind === 'code')) raw[f.material] = (raw[f.material] || 0) + f.amount;
   const code = biasCode(s, netOf(s, loc), raw); // a network rich in a code: a share of the rest comes as it (network.mjs)
-  // Scavenge: more credits from what you bank.
-  credits = Math.round(credits * (1 + scavengeOf(s) / 100));
+  // Scavenge: more credits from what you bank. The Warm cache's share comes with a jack out (its stacks kept on the run,
+  // floorplan.mjs jackOut) and goes with a disconnect, as the No carrier card shows (recap.mjs warmLostMarkup).
+  credits = Math.round(credits * (1 + (gearStat(s, 'scavenge') + (lost ? 0 : WARM.scavenge * (s.run.warm || 0))) / 100));
   // A clean job: the vault opened and the trace still low.
   const clean = !lost && !!s.run.cracked && !s.run.hunter && (s.run.trace || 0) < TRACE.clean;
   if (clean) credits += Math.round(credits * TRACE.cleanCredits);
   // Hired runners take their cut (runners.mjs cutOf), each of what the run banks.
   const cuts = (s.crewSim || []).filter((x) => x.runner && runnerOf(s, x.name)).map((x) => [x.name, Math.round(credits * cutOf(runnerOf(s, x.name)))]).filter(([, n]) => n > 0);
+  const gross = credits;
   for (const [h, n] of cuts) { credits -= n; emit(s, 'info', `${h}'s cut: ${n} credits.`, { runner: h, cut: n }); }
   s.server.credits += credits;
   const items = pack.filter((f) => f.kind === 'item').map((f) => f.item);
@@ -731,7 +735,9 @@ export function bank(s, loc, why = '', lost = false) {
     if (s.gate && s.encounter?.phase !== 'alert') { s.encounter = s.gate; s.gate = null; }
   }
   // The card: credits as one row (after Scavenge), everything else as it came.
-  const banked = [...(credits ? [packGain({ kind: 'credits' }, credits)] : []), ...pack.filter((f) => f.kind !== 'credits' && f.kind !== 'code').map((f) => packGain(f)), ...Object.entries(code).map(([material, amount]) => packGain({ kind: 'code', material, amount }))];
+  // A runner's cut shows under Credits (the picked *Shares*): what the run banked, less each cut.
+  const cutRow = (row) => (cuts.length ? { ...row, sub: `${gross} − ${cuts.map(([h, n]) => `${n} ${h}’s cut`).join(' − ')}`, title: `Credits\nBanked\n${cuts.map(([h]) => h).join(' and ')} take${cuts.length === 1 ? 's' : ''} a share of the credits each run banks while they're with you. Items and code stay yours.\n▸ ${cuts.map(([h, n]) => `${n} of ${gross} to ${h}`).join(', ')}.` } : row);
+  const banked = [...(credits ? [cutRow(packGain({ kind: 'credits' }, credits))] : []), ...pack.filter((f) => f.kind !== 'credits' && f.kind !== 'code').map((f) => packGain(f)), ...Object.entries(code).map(([material, amount]) => packGain({ kind: 'code', material, amount }))];
   const said = [credits ? credits + ' credits' : '', ...items, ...gear.map((f) => itemLabel(f.item)), ...Object.entries(code).map(([m, n]) => `${n} ${MATERIALS[m].name}`), ...pack.filter((f) => f.kind === 'deeper').map(() => 'a trace record'), ...pack.filter((f) => f.kind === 'harvester').map((f) => harvesterName(f.harvester)), ...pack.filter((f) => f.kind === 'filter').map((f) => f.filter.name), ...pack.filter((f) => f.kind === 'contract' || f.kind === 'route').map((f) => f.label)].filter(Boolean).join(', ');
   if (!lost) emit(s, 'jacked-out', `${why ? why + ' ' : ''}JACKED OUT of ${loc.name}. Banked: ${pack.length ? said : 'nothing'}.`, { gains: banked, out: loc.id });
   if (!lost) openUp(s, 'blips'); // the first jack out (progression.mjs)
@@ -759,7 +765,7 @@ hooks.runWon = (s) => {
   const e = s.encounter;
   if (e?.hunter) { s.run.hunter = false; s.run.trace = TRACE.after; emit(s, 'net-good', `Hunter down. Trace is at ${TRACE.after}%, and you can jack out.`); }
   else if (e && !e.zone && !e.wild && !e.process) traceAdd(s, TRACE.cycle * (e.cycle || 1)); // a guard fight is loud
-  if (s.run) ls(s);
+  if (s.run && layoutOf(currentLocation(s))[s.run.cwd]) ls(s); // a boss playtest's run has no folder to list (app.js ?playtest=boss:)
 };
 
 export function play(s, input) {
@@ -797,8 +803,8 @@ export function play(s, input) {
     return since(s, first);
   }
   if (/^developer pager( \w+)?$/.test(text)) { const first = s.serial; developerPager(s, text.split(' ')[2] || 'fill'); return since(s, first); } // a realistic mix on the pager, or none (pager.mjs)
-  if (/^developer runcard( \w+)?$/.test(text)) { // a run card (runcards.mjs): developer runcard [surge|escort|pack], into this run or the next connect
-    const first = s.serial, kind = text.split(' ')[2] || RUNCARD_DEAL.kinds[Math.floor(Math.random() * 3)];
+  if (/^developer runcard( \w+)?$/.test(text)) { // a run card (runcards.mjs): developer runcard [surge|escort|pack|vault], into this run or the next connect
+    const first = s.serial, kind = text.split(' ')[2] || RUNCARD_DEAL.kinds[Math.floor(Math.random() * RUNCARD_DEAL.kinds.length)];
     if (!RUN_CARDS[kind]) warn(s, `developer runcard [${Object.keys(RUN_CARDS).join('|')}]`);
     else if (s.rooms?.world && s.rooms.at) { if (dealCard(s, kind, (Date.now() >>> 0) || 1)) ROOMS_WORLD.cardUp?.(s, s.rooms.visit.card); else warn(s, 'No room for it on this server.'); }
     else { (s.director ||= { next: null, n: 0, last: null }).forceCard = kind; emit(s, 'status', `The next server you connect to deals a ${RUN_CARDS[kind].name.toLowerCase()}.`); }

@@ -8,14 +8,18 @@
 // render): the board drawing in with a boot line, the worm running down a trace into its next node, a firewall going up,
 // the cascade's waves with sparks, a ping's ring opening out, a dig, the Tracker's two steps. Motion off or reduced
 // motion: none of it, the board just changes.
-import { esc, sweepBlock } from './view.mjs';
+import { esc, sweepBlock, spIcon } from './view.mjs';
 import { PUZZLES, Q, H, P, C, RT, cTwin, twinEdge, rackOf, PROCS, LOCKS, ALPHA, isPuzzle, qTargets, qValue, chaseReach, chaseDanger, trackerTurn, sweepLeft, cellName, dimsOf, rtMask, routeLit, lockLeft, lockGive, cgPlain, cgKnown, cgOpen, cipherOf } from './puzzles.mjs';
 import { hereOf, boardOf, puzzleState, refillAt, addrOf, known } from './floorplan.mjs';
 import { active } from './combat.mjs';
+import { flowSvg } from './flowfx.mjs';
 
 // The panel's view state (never saved): the stand you closed it on, the sweep's mode, the cryptogram's cipher letter.
 export const pzUi = { closed: null, mode: 'ping', sel: null };
 const n1 = (v) => +v.toFixed(1);
+// A dashed outline that flows (flowfx.mjs: clipped pieces slid by a transform), still where motion is off (floorplan.css).
+const ptsOf = (str) => str.split(' ').map((q) => { const [x, y] = q.split(',').map(Number); return { x, y }; });
+const loop = (pts) => [...pts, pts[0]];
 const chip = (x, y, hw, hh, c) => [[x - hw + c, y - hh], [x + hw - c, y - hh], [x + hw, y - hh + c], [x + hw, y + hh - c], [x + hw - c, y + hh], [x - hw + c, y + hh], [x - hw, y + hh - c], [x - hw, y - hh + c]].map(([a, b]) => `${n1(a)},${n1(b)}`).join(' ');
 const VARIANT = { twin: { quarantine: 'Two outbreaks', sweep: 'Two caches', chase: 'Two Trackers', cascade: 'Two racks' }, fast: { quarantine: 'It copies twice' }, noisy: { sweep: 'Noisy cells' } };
 const BOOT = { quarantine: (b) => `isolate /dev/seg0 · ${b.starts.length > 1 ? 'two outbreaks' : b.spread > 1 ? 'worm, fast' : 'worm loose'}`, chase: (b) => `open /den · ${b.h2 != null ? 'two trackers' : 'tracker'} inside`, cascade: (b) => `mount /rack0${cTwin(b.b) ? ' /rack1' : ''} · ${b.b.filter(Boolean).length} charged`, sweep: (b) => `listen /dark0 · ${b.caches.length > 1 ? 'two caches' : 'one cache'}${Object.keys(b.noise).length ? ' · noise' : ''}`,
@@ -71,7 +75,7 @@ export function quarantineSvg(b, tall = false) {
     if (v === Q.INF) nodes += `<circle class="pz-core${b.starts.includes(i) ? ' seed' : ''}" cx="${x}" cy="${y}" r="${b.starts.includes(i) ? 6 : 4.5}"/><circle class="pz-halo" cx="${x}" cy="${y}" r="12"/>`;
     nodes += '</g>';
   });
-  next.forEach((t, k) => { const [x, y] = xy(t.to); marks += `<g class="pz-next" data-pz-next="${t.to}"><polygon points="${chip(x, y, 25, 25, 8)}"/>${next.length > 1 ? `<text x="${x + 21}" y="${y - 17}">${k + 1}</text>` : ''}</g>`; });
+  next.forEach((t, k) => { const [x, y] = xy(t.to); marks += `<g class="pz-next" data-pz-next="${t.to}">${flowSvg(loop(ptsOf(chip(x, y, 25, 25, 8))), 'pz-nl pz-flow', 11, { id: `pn${tall ? 't' : 'w'}` })}${next.length > 1 ? `<text x="${x + 21}" y="${y - 17}">${k + 1}</text>` : ''}</g>`; });
   return `<svg class="pz-svg pz-q ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${W} ${Ht}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="Quarantine board"><g class="pz-traces">${traces}</g><g class="pz-nodes">${nodes}</g><g class="pz-marks">${marks}</g><g class="pz-fx"></g></svg>`;
 }
 const qXY = (i, tall) => { const S = 56, PAD = 32, r = Math.floor(i / Q.cols), c = i % Q.cols; return tall ? [PAD + r * S, PAD + c * S] : [PAD + c * S, PAD + r * S]; };
@@ -137,7 +141,7 @@ export function cascadeNodes(board, live = true, done = false) {
     const [x, y] = xy(i), v = board[i];
     const edge = twin && twinEdge(i);
     if (!v) { nodes += `<g class="pz-n s-empty" data-pz-i="${i}"><rect class="pz-slot" x="${x - 9}" y="${y - 4}" width="18" height="8" rx="1.5"/></g>`; continue; }
-    nodes += `<g class="pz-n v${v}${edge ? ' edge' : ''}" data-pz-i="${i}"${act(`tap ${i}`, `Charge ${v}: discharge it${edge ? '. It also charges its twin on the other rack' : ''}`, live && !done)}><rect class="pz-hit" x="${x - S / 2}" y="${y - S / 2}" width="${S}" height="${S}"/><polygon class="pz-chip" points="${chip(x, y, 27, 27, 8)}"/><polygon class="pz-hair" points="${chip(x, y, 22, 22, 6)}"/>`
+    nodes += `<g class="pz-n v${v}${edge ? ' edge' : ''}" data-pz-i="${i}"${act(`tap ${i}`, `Charge ${v}: discharge it${edge ? '. It also charges its twin on the other rack' : ''}`, live && !done)}><rect class="pz-hit" x="${x - S / 2}" y="${y - S / 2}" width="${S}" height="${S}"/><polygon class="pz-chip" points="${chip(x, y, 27, 27, 8)}"/>${v === 3 ? `<polygon class="pz-hum" points="${chip(x, y, 27, 27, 8)}"/>` : ''}<polygon class="pz-hair" points="${chip(x, y, 22, 22, 6)}"/>`
       + `<text class="pz-num" x="${x}" y="${y + 5}" text-anchor="middle">${v}</text>`
       + [0, 1, 2].map((k) => `<rect class="pz-pip${k < v ? ' on' : ''}" x="${x - 14 + k * 10}" y="${y + 13}" width="8" height="4" rx="1"/>`).join('') + (edge ? `<path class="pz-twin" d="M${x - 6} ${y - 21}h12"/>` : '') + '</g>';
   }
@@ -197,13 +201,13 @@ export function routeSvg(b) {
       if (!(m & (1 << d))) continue;
       const seg = (cls) => `<line class="${cls}" x1="${x}" y1="${y}" x2="${x + RDC[d] * S / 2}" y2="${y + RDR[d] * S / 2}"/>`;
       if (lit) halo += seg('rt-halo'); // (a glow of its own: a filter on a straight line has no area)
-      wire += seg('pz-bed') + seg('rt-wire') + (lit ? seg('rt-flow') : '');
+      wire += seg('pz-bed') + seg('rt-wire') + (lit ? flowSvg([{ x, y }, { x: x + RDC[d] * S / 2, y: y + RDR[d] * S / 2 }], 'rt-flow pz-flow', 14, { id: 'rt' }) : '');
     }
     tiles += `<g class="pz-n rt-tile${lit ? ' on' : ''}" data-pz-i="${i}"${act(`turn ${i}`, `${cellName(b, i)}: turn it`, live)}><rect class="pz-hit" x="${x - S / 2}" y="${y - S / 2}" width="${S}" height="${S}"/><polygon class="pz-chip" points="${chip(x, y, 26, 26, 7)}"/><polygon class="pz-hair" points="${chip(x, y, 21, 21, 5)}"/>`
       + `<g class="rt-w" style="transform-origin:${x}px ${y}px">${halo}${wire}<rect class="rt-via" x="${x - 4}" y="${y - 4}" width="8" height="8" rx="1"/></g></g>`;
   });
   const [, sy] = routeXY(b.src * RT.cols), [, ky] = routeXY(b.snk * RT.cols);
-  const lead = (x1, x2, y, cls, flow) => `<line class="rt-halo${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="pz-bed" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="rt-wire lead on${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>${flow ? `<line class="rt-flow${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>` : ''}`;
+  const lead = (x1, x2, y, cls, flow) => `<line class="rt-halo${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="pz-bed" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/><line class="rt-wire lead on${cls}" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}"/>${flow ? flowSvg([{ x: x1, y }, { x: x2, y }], `rt-flow pz-flow${cls}`, 14, { id: 'rt' }) : ''}`;
   const leads = lead(PX - 30, PX, sy, '', true) + (won ? lead(W - PX, W - PX + 30, ky, ' gold', true) : `<line class="pz-bed" x1="${W - PX}" y1="${ky}" x2="${W - PX + 30}" y2="${ky}"/><line class="rt-wire" x1="${W - PX}" y1="${ky}" x2="${W - PX + 30}" y2="${ky}"/>`);
   const end = (x, y, cls, word) => `<g class="rt-end ${cls}"><polygon class="pz-chip" points="${chip(x, y, 24, 18, 6)}"/><text x="${x}" y="${y + 4}" text-anchor="middle">${word}</text></g>`;
   const ghost = b.done === 'lost' ? `<polyline class="rt-ghost" points="${[[PX - 30, sy], ...b.solution.map(([i]) => routeXY(i)), [W - PX + 30, ky]].map((q) => q.join(',')).join(' ')}"/>` : '';
@@ -236,7 +240,7 @@ export function deadlockSvg(b, tall = false) {
   b.pool.forEach((l, k) => { pool += padlock(G.cx + (k - (b.pool.length - 1) / 2) * 30, G.cy + 10, l, 'free'); });
   if (!b.pool.length && b.done !== 'won') pool += `<text class="dl-none" x="${G.cx}" y="${G.cy + 14}" text-anchor="middle">—</text>`;
   pool += '</g>';
-  return `<svg class="pz-svg dl-svg ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${G.W} ${G.H}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="The processes"><g class="pz-traces"><ellipse class="dl-ring" cx="${G.cx}" cy="${G.cy}" rx="${G.rx}" ry="${G.ry}"/></g>${pool}<g class="pz-nodes">${procs}</g><g class="pz-fx"></g></svg>`;
+  return `<svg class="pz-svg dl-svg ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${G.W} ${G.H}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="The processes"><g class="pz-traces">${flowSvg(Array.from({ length: 33 }, (_, i) => ({ x: G.cx + G.rx * Math.cos((i / 32) * Math.PI * 2), y: G.cy + G.ry * Math.sin((i / 32) * Math.PI * 2) })), 'dl-ring pz-flow', 14, { id: `dl${tall ? 't' : 'w'}` })}</g>${pool}<g class="pz-nodes">${procs}</g><g class="pz-fx"></g></svg>`;
 }
 
 // Cryptogram: wick's note, each letter's cipher under its slot. Click one (or it moves on by itself), then type or tap
@@ -278,31 +282,36 @@ function statsOf(s, b, ui) {
   if (b.kind === 'chase') {
     const live = !b.done;
     return stat('Moves', b.moves) + stat('Fewest', b.best, 'dim', 'The fewest moves this den can be crossed in.')
-      + `<span class="pz-ctrls">${btn('play', 'Wait', { arg: 'wait', disabled: !live, tip: 'Wait (space): stay put; the Tracker still steps.' })}${btn('play', 'Undo', { arg: 'undo', disabled: !live || !b.hist.length, tip: 'Undo your last move.' })}${btn('play', 'Restart', { arg: 'restart', disabled: !live || !b.hist.length })}</span>`;
+      + `<span class="pz-ctrls">${btn('play', 'Wait', { arg: 'wait', disabled: !live, tip: 'Wait (space): You stay put. The Tracker still steps.' })}${btn('play', 'Undo', { arg: 'undo', disabled: !live || !b.hist.length, tip: 'Undo your last move.' })}${btn('play', 'Restart', { arg: 'restart', disabled: !live || !b.hist.length })}</span>`;
   }
-  if (b.kind === 'cascade') return `<span class="pz-stat" title="Taps: clear the rack within these."><span class="lbl">Taps</span>${pips(b.taps, b.taps - b.used, b.taps - b.used <= 1 && !b.done ? 'hot' : '')}<b>${b.taps - b.used}</b></span>` + stat('Nodes', b.b.filter(Boolean).length) + stat('Fewest', b.best, 'dim');
+  if (b.kind === 'cascade') return `<span class="pz-stat" title="Taps: Clear the rack within this many taps."><span class="lbl">Taps</span>${pips(b.taps, b.taps - b.used, b.taps - b.used <= 1 && !b.done ? 'hot' : '')}<b>${b.taps - b.used}</b></span>` + stat('Nodes', b.b.filter(Boolean).length) + stat('Fewest', b.best, 'dim');
   if (b.kind === 'sweep') {
     const left = sweepLeft(b), live = !b.done;
     const seg = `<span class="pz-seg" role="group" aria-label="Ping or dig">${['ping', 'dig'].map((m) => `<button type="button" class="btn small${ui.mode === m ? ' on' : ''}" data-pz-mode="${m}" aria-pressed="${ui.mode === m}"${live ? '' : ' disabled'} title="${m === 'ping' ? 'Ping: reads the steps to the cache.' : 'Dig: digs the cell.'}">${m === 'ping' ? 'Ping' : 'Dig'}</button>`).join('')}</span>`;
     return seg + `<span class="pz-stat" title="Pings and digs share the budget."><span class="lbl">Budget</span>${pips(b.budget, left, left <= 1 && live ? 'hot' : '')}<b>${left}</b></span>` + (b.caches.length > 1 ? stat('Found', `${b.found.length}/${b.caches.length}`) : '');
   }
-  if (b.kind === 'routing') { const left = b.budget - b.turns; return `<span class="pz-stat" title="Turns: join the source to the sink within these."><span class="lbl">Turns</span>${pips(b.budget, left, left <= 2 && !b.done ? 'hot' : '')}<b>${left}</b></span>` + stat('Fewest', b.best, 'dim', 'The fewest turns this board can be joined in.'); }
+  if (b.kind === 'routing') { const left = b.budget - b.turns; return `<span class="pz-stat" title="Turns: Join the source to the sink within this many turns."><span class="lbl">Turns</span>${pips(b.budget, left, left <= 2 && !b.done ? 'hot' : '')}<b>${left}</b></span>` + stat('Fewest', b.best, 'dim', 'The fewest turns this board can be joined in.'); }
   if (b.kind === 'deadlock') return stat('Done', `${b.fin.filter(Boolean).length}<small>/${b.n}</small>`);
   if (b.kind === 'terminal') return `<span class="pz-stat" title="Strikes: a wrong answer costs one. Two and the log rotates."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`;
   if (b.kind === 'cryptogram') {
     const key = b.kseed === cipherOf(s).seed ? cipherOf(s).solved.length : b.carried.length + b.solved.length, sol = b.solved.length, car = key - sol;
     const seg = Array.from({ length: 26 }, (_, k) => `<i class="${k < car ? 'car' : k < key ? 'sol' : ''}"></i>`).join('');
-    return `<span class="pz-stat" title="Strikes: a wrong letter costs one. Three and the note is lost."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`
+    return `<span class="pz-stat" title="Strikes: Each wrong letter costs 1 strike. After 3 strikes, the note is lost."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`
       + `<span class="pz-stat cg-keystat" title="Your key: every letter you've solved, in every note. The dim ones are from earlier notes."><span class="lbl">Key</span><span class="cg-keybar">${seg}</span><b>${key}<small>/26</small></b></span>`;
   }
   return '';
 }
 const clock = (at) => `<span class="fp-clock" data-at="${at}"></span>`;
-function resultOf(s, room, b) {
+// A score line as numbers: "52 of 67 saved" → 52/67.
+const short = (t) => { const m = /^(\d+) of (\d+)/.exec(t); return m ? `${m[1]}/${m[2]}` : t; };
+function resultOf(s, room, b, ui = pzUi) {
   if (!b.done) return b.kind === 'chase' ? '<p class="pz-keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move · <kbd>space</kbd> wait</p>' : '';
   const won = b.done === 'won', head = { quarantine: won ? 'Contained' : 'Overrun', cascade: won ? 'Rack down' : 'Out of taps', sweep: won ? 'Cache found' : 'Out of budget', chase: won ? 'Through the door' : 'Caught', routing: won ? 'Packet through' : 'Out of turns', deadlock: won ? 'All finished' : 'Deadlocked', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Swept' : 'Log rotated' }[b.kind];
   const at = refillAt(s, room);
-  return `<div class="pz-result ${won ? 'win' : 'lose'}" role="status"><b>${esc(head)}</b>${at ? `<span>Fresh board ↻ ${clock(at)}</span>` : ''}<button type="button" class="btn small" data-pz-close>Close</button></div>`;
+  // The *Bar*: the spoils land in it as icon chips (app.js sets ui.spoils as the board ends), each its line on hover.
+  const sp = ui.spoils?.room === room.id ? ui.spoils.rows : [];
+  const chip = (r, i) => `<span class="pz-chip k-${r.kind}" style="--i:${i}" title="${esc(r.text || r.label)}">${spIcon(r.sico || (r.kind === 'score' || r.kind === 'lost' ? 'found' : r.kind))}<b>${esc(r.kind === 'score' || r.kind === 'lost' ? short(r.label) : r.qty || r.label)}</b></span>`;
+  return `<div class="pz-result ${won ? 'win' : 'lose'}${sp.length ? ' paid' : ''}" role="status"><b>${esc(head)}</b>${sp.map(chip).join('')}${at ? `<span class="pz-fresh" title="Fresh board in">↻ ${clock(at)}</span>` : ''}<button type="button" class="btn small" data-pz-close>Close</button></div>`;
 }
 // The panel over the map: the room's address and kind, its title, its one rule, the board, its numbers and verbs.
 export function puzzlePanel(s, ui = pzUi) {
@@ -313,12 +322,12 @@ export function puzzlePanel(s, ui = pzUi) {
   const [rows, cols] = dimsOf(b), boot = `> ${BOOT[b.kind](b)}${GRID.includes(b.kind) ? ` · ${cols}×${rows}` : ''}`;
   return `<div class="pz-panel k-${b.kind}${b.done ? ` done ${b.done}` : ''}" id="pz-panel" data-pz-key="${esc(keyOf(s, room))}:${s.rooms.puzzles?.[room.id]?.n ?? 0}" data-pz-kind="${b.kind}" role="dialog" aria-label="${esc(`${M.name}: ${M.title}`)}">
     <section class="pz-card"><i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
-      <header class="pz-head"><p class="pz-kick"><span class="pz-at">${esc(addrOf(s, room.id))}</span> · ${esc(M.name)}${v ? ` · <span class="pz-var">${esc(v)}</span>` : ''}</p><h1>${esc(M.title)}</h1><p class="pz-rule">${esc(M.rule)}</p>
+      <header class="pz-head"><p class="pz-kick"><span class="pz-at">${esc(addrOf(s, room.id))}</span> · ${esc(M.kick || M.name)}${v ? ` · <span class="pz-var">${esc(v)}</span>` : ''}</p><h1>${esc(M.title)}</h1><p class="pz-rule">${esc(M.rule)}</p>
         <button type="button" class="btn small pz-x" data-pz-close title="Close (Esc). Walk out and back, or Play on its card, to come back to it." aria-label="Close">×</button></header>
       <p class="pz-boot ok" aria-hidden="true" data-boot="${esc(boot)}">${esc(boot)}</p>
       <div class="pz-stats">${statsOf(s, b, ui)}</div>
       <div class="pz-well">${board}</div>
-      ${resultOf(s, room, b)}
+      ${resultOf(s, room, b, ui)}
     </section></div>`;
 }
 
@@ -389,7 +398,26 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
     if (pzUi.sel) play(`guess ${pzUi.sel.toLowerCase()} ${e.key.toLowerCase()}`);
   });
 
+  // The win, on the board (the *Bar*): Quarantine's saved nodes light outward from your firewalls, the Cryptogram's note
+  // glows letter by letter, Log sweep's answer lines light. Opacity and transform only, once.
+  function won(e) {
+    if (!canMove()) return;
+    const p = panel();
+    if (!p) return;
+    if (e.kind === 'quarantine') for (const svg of boards()) {
+      const fx = svg.querySelector('.pz-fx'), c = (g) => { const b = g.querySelector('.pz-chip')?.getBBox(); return b ? [b.x + b.width / 2, b.y + b.height / 2] : null; };
+      const walls = [...svg.querySelectorAll('.pz-n.s-wall')].map(c).filter(Boolean);
+      for (const g of svg.querySelectorAll('.pz-n.s-open')) {
+        const at = c(g); if (!at || !walls.length) continue;
+        const d = Math.min(...walls.map(([x, y]) => Math.hypot(x - at[0], y - at[1])));
+        burst(fx, at[0], at[1], 'amber', { r: 14, sparks: 0, delay: d * 2.2 });
+      }
+    }
+    if (e.kind === 'cryptogram') p.querySelectorAll('.cg-c b').forEach((b, k) => anim(b, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 300, delay: k * 28, fill: 'none' }));
+    if (e.kind === 'terminal') p.querySelectorAll('.sw-line.won').forEach((l, k) => anim(l, [{ opacity: 0.3, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: k * 90, fill: 'none' }));
+  }
   return {
+    won,
     // After every render: a panel that wasn't up (or a new board) draws in.
     mounted() {
       const p = panel(), key = p?.dataset.pzKey || null;
@@ -406,16 +434,17 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       } else if (kind === 'cascade') did.frames.forEach((f, k) => sound('pzzap', k * 190));
       else if (kind === 'sweep') sound(did.mode === 'ping' ? 'pzping' : 'pzdig', 0);
       else if (kind === 'chase' && did.path) did.path.slice(1).forEach((_, k) => sound('pzstep', 200 + k * 210));
-      else if (kind === 'routing') sound('pzstep', 0);
-      else if (kind === 'deadlock') sound('pzzap', 0);
-      else if (kind === 'cryptogram' || kind === 'terminal') sound(did.ok ? 'pzping' : 'pzdig', 0);
+      else if (kind === 'routing' || kind === 'deadlock') sound('pzturn', 0); // your move took (Ack); the step and the zap stay the Tracker's and the Cascade's
+      else if (kind === 'cryptogram' || kind === 'terminal') sound(did.ok ? 'pzok' : 'pzno', 0); // the reading resolves (a pip), or the letter comes off
       if (!canMove()) return 0;
+      // A right letter drops into its slots (the *Bar*'s board).
+      if (kind === 'cryptogram' && did.ok && did.C) panel()?.querySelectorAll(`.cg-c[aria-label="${did.C}"] b`).forEach((b, k) => anim(b, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: k * 40, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'none' }));
       let total = 0;
       for (const svg of boards()) {
         const fx = svg.querySelector('.pz-fx');
         if (kind === 'quarantine') {
           const tall = svg.dataset.tall === '1', w = node(svg, did.wall);
-          if (w) { anim(w, [{ transform: 'scale(1.25)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'none' }], { duration: 380 }); const [x, y] = qXY(did.wall, tall); burst(fx, x, y, 'steel', { r: 22, sparks: 4 }); }
+          if (w) { anim(w, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380 }); const [x, y] = qXY(did.wall, tall); burst(fx, x, y, 'steel', { r: 22, sparks: 4 }); } // transform only: its sparks are the flash
           const marks = svg.querySelectorAll('.pz-next');
           marks.forEach((m) => anim(m, [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 300 + did.spread.length * 340 + 200 }));
           did.spread.forEach((sp, k) => {
@@ -424,7 +453,8 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
             anim(dot, [{ opacity: 0, transform: 'translate(0,0)' }, { opacity: 1, offset: 0.15 }, { opacity: 1, transform: `translate(${x2 - x1}px,${y2 - y1}px)` }], { duration: 280, delay, easing: 'ease-in' });
             setTimeout(() => dot.remove(), delay + 320);
             for (const part of n?.querySelectorAll('.pz-core, .pz-halo') || []) anim(part, [{ opacity: 0 }, { opacity: 0, offset: 0.99 }, { opacity: 1 }], { duration: delay + 280 });
-            if (n) anim(n.querySelector('.pz-chip'), [{ fill: '#140d06', stroke: '#6a5224' }, { fill: '#140d06', stroke: '#6a5224', offset: 0.99 }, { fill: '#3a120a', stroke: '#ff5b3d' }], { duration: delay + 280 });
+            const chip = n?.querySelector('.pz-chip'); // clean until the worm lands: one colour change then, not an animation
+            if (chip) { chip.style.fill = '#140d06'; chip.style.stroke = '#6a5224'; setTimeout(() => { chip.style.fill = ''; chip.style.stroke = ''; }, delay + 280); }
             burst(fx, x2, y2, 'hot', { r: 20, sparks: 5, delay: delay + 260 });
             total = Math.max(total, delay + 600);
           });

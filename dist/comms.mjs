@@ -20,7 +20,7 @@ const MAP = {
   'contract-ready': (e) => ({ ref: e.contract, kind: 'ready', label: 'Ready', from: 'Contract', text: e.message.replace(/^Contract ready: /, ''), go: e.contract ? `mail:j${e.contract}` : 'mail', beep: true }),
   'contract-done': (e) => ({ kind: 'paid', label: 'Paid', from: 'Halcyon Mutual', text: e.message.replace(/^DELIVERED: /, ''), go: 'mail', beep: false }),
   retainer: (e) => ({ kind: 'paid', label: 'Retainer', from: 'Halcyon Mutual', text: e.message.replace(/^Halcyon retainer: /, ''), go: 'mail', beep: true }),
-  back: (e) => ({ kind: 'paid', label: 'Back', from: 'HOME', text: e.message.replace(/^Back after [^:]+: /, ''), go: null, beep: false }), // back from away: Rested banked, the retainer's pay (invasion.mjs rest)
+  back: (e) => ({ kind: e.credits ? 'paid' : 'net', label: 'Back', from: 'HOME', text: e.message.replace(/^Back after [^:]+: /, ''), go: null, beep: false }), // back from away: Rested waiting (news, never paid), the retainer's pay (invasion.mjs rest)
   'standing-up': (e) => ({ kind: 'standing', label: 'Standing', from: 'Halcyon Mutual', text: e.message, go: 'mail', beep: false }),
   'standing-down': (e) => ({ kind: 'standing', label: 'Standing', from: 'Halcyon Mutual', text: e.message, go: 'mail', beep: true }),
   store: () => ({ kind: 'store', label: 'Store', from: 'Agency stock', text: 'New stock at the Halcyon store.', go: 'store', beep: false }),
@@ -29,7 +29,7 @@ const MAP = {
   located: (e) => ({ kind: 'net', label: 'Located', from: 'Trace', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: true }),
   takeover: (e) => ({ kind: 'net', label: 'Taken', from: 'Network', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: false }),
   // A weak invasion the wall will stop: a quiet line, no beep. Only what gets past the wall asks for you.
-  invader: (e) => ({ kind: 'net', label: 'Invasion', from: 'HOME', text: e.message, go: 'map:invader', beep: !e.quiet }),
+  invader: (e) => ({ kind: 'net', label: 'Invasion', from: 'HOME', text: e.message, go: 'map:invader', beep: !e.quiet, inv: e.invader }),
   'invasion-cleared': (e) => ({ kind: 'net', label: e.lost ? 'Gone' : 'Stopped', from: 'HOME', text: e.message, go: null, beep: false }),
   sabotage: (e) => ({ kind: 'alert', label: 'Sabotage', from: 'HOME', text: e.message, go: 'jack', beep: true, alert: true }),
   theft: (e) => ({ kind: 'net', label: 'Theft', from: 'Outpost', text: e.message, go: e.location ? `map:${e.location}` : 'map', beep: true }),
@@ -75,7 +75,7 @@ const MAP = {
   // A title earned (profile.mjs): a quiet line, no beep. It opens your card on its titles.
   title: (e) => ({ kind: 'standing', label: 'Title', from: 'Profile', text: e.message.replace(/^New titles?: /, ''), go: 'profile', beep: false }),
   // An achievement earned (achievements.mjs): a quiet line, no beep, like a title. It opens the achievement.
-  achievement: (e) => ({ kind: 'standing', label: 'Achievement', from: 'Profile', text: e.message.replace(/^Achievements?: /, ''), go: e.achievements?.length ? `achieve:${e.achievements[0]}` : 'achieve', beep: false }),
+  achievement: (e) => ({ kind: 'standing', label: 'Achievement', from: 'Profile', text: e.message.replace(/^Achievements?: /, ''), go: e.achievements?.length ? `achieve:${e.achievements[0]}` : 'achieve', beep: false, gets: e.gets || null }), // gets: what it brought, chips on its line (pings.mjs)
   // A floor of your house opened (house.mjs): a quiet line, like an achievement. It opens the house.
   house: (e) => ({ kind: 'standing', label: 'House', from: 'Rig', text: e.message.replace(/^House: /, ''), go: 'house', beep: false }),
   // The collection log's first time for a slot (collection.mjs, combat.mjs): a quiet line. It opens the log on its entry.

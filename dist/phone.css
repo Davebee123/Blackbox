@@ -11,6 +11,7 @@
   --ph-bar: calc(56px + var(--safe-b));
 }
 [data-form='phone'] body { font-size: var(--ph-body); padding: var(--safe-t) var(--safe-r) var(--ph-bar) var(--safe-l); }
+[data-form='phone'] body:not(.ph-map, .ph-rooms, .ph-fight) { height: auto; min-height: 100%; } /* a page that scrolls grows with it: at 100% its foot ran under the tab bar (Mail's Deliver) */
 [data-form='phone'] .app { height: auto; min-height: calc(100dvh - var(--ph-bar) - var(--safe-t)); }
 [data-form='phone'] :is(button, [data-command], [data-module], [role='button'], a[href], summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 
@@ -30,6 +31,9 @@
 [data-form='phone'] .topbar .meter-table .meter-label { width: 52px; white-space: normal; line-height: 1.15; }
 [data-form='phone'] .topbar .meter-table .bar-ico { display: none; }
 [data-form='phone'] .topbar .meter-stores .meter-label { display: none; }
+[data-form='phone'] .topbar .meter-overflow .meter-label { display: none; } /* the tray and its count; a tap gives the card */
+[data-form='phone'] .topbar .meter-overflow:not([hidden]) + .meter .ph-narrow { display: block; } /* room for it: Credits its coin, as on a 320 px phone */
+[data-form='phone'] .topbar .meter-overflow:not([hidden]) + .meter .ph-narrow + .meter-label { display: none; }
 [data-form='phone'] .topbar .ph-ico { width: 18px; height: 18px; margin: 0; color: var(--amber); }
 [data-form='phone'] .topbar .ph-narrow { display: none; }
 @media (max-width: 359px) { /* a 320 px phone: Credits its coin too */
@@ -126,6 +130,9 @@
 [data-form='phone'] body.ph-fight .hud .hud-bar.enemy .bar-top > span:last-child { grid-column: 3; grid-row: 1; }
 [data-form='phone'] body.ph-fight .hud .hud-bar.enemy .bigbar { grid-column: 1 / -1; grid-row: 2; }
 [data-form='phone'] body.ph-fight .hud :is(.vname, .gene-line, .hud-status) { display: none; }
+/* A boss's emote (actbreak.mjs) types across the HUD's one line, clear of the picture, taking no height. */
+[data-form='phone'] body.ph-fight .hud .hud-bar.enemy.act-emoting { position: static; }
+[data-form='phone'] body.ph-fight .hud .act-emote { inset: 5px calc(var(--ph-win) + 14px) 5px 8px; width: auto; max-width: none; display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-size: 12px; }
 [data-form='phone'] body.ph-fight .hud .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 0; }
 [data-form='phone'] body.ph-fight .hud .bar-top > span:last-child { flex: none; font-size: var(--ph-small); line-height: 1; }
 [data-form='phone'] body.ph-fight .hud .mine .bar-top strong { font-size: 0; } /* its icon says server or Signal */
@@ -152,7 +159,7 @@
 [data-form='phone'] body.ph-fight .combat .board { display: flex; flex-direction: column; flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
 [data-form='phone'] body.ph-fight #board .brow { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
 [data-form='phone'] body.ph-fight #board .brow > .bcell:nth-child(5) { display: none; }
-[data-form='phone'] body.ph-fight #board .brow > .bcell.span4 { grid-column: 2 / -1; }
+[data-form='phone'] body.ph-fight #board .brow > .bcell.span4 { grid-column: 2 / -1; --ns: 0.326; } /* three columns: Now is a third, less the gaps */
 [data-form='phone'] body.ph-fight #board .brow:not(.bhead) { flex: 1 1 auto; min-height: 44px; max-height: 96px; }
 [data-form='phone'] body.ph-fight #board .brow:not(.bhead) > .bcell { padding-top: 4px; padding-bottom: 4px; }
 [data-form='phone'] body.ph-fight #board .bhead { flex: none; position: relative; }
@@ -215,7 +222,7 @@
 /* No "You" row on a phone's board (the designer: too busy). The picked key lights in the tray and the target part
    carries your aim pip. */
 [data-form='phone'] body.ph-fight #board .brow.byou { display: none; }
-[data-form='phone'] body.ph-fight #tray > .ability.ph-picked { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber), 0 0 10px rgba(241, 185, 47, 0.35); }
+[data-form='phone'] body.ph-fight #tray > .ability.ph-picked { border-color: var(--you); box-shadow: inset 0 0 0 1px var(--you); } /* picked: the player's teal (the Flinch), never the moment keys' amber */
 
 /* ---- Maps and sheets (P3) ---- */
 /* A see-through sheet (sheet.mjs `through`): no scrim, the page and the tab bar under it still take taps; the page
@@ -320,7 +327,6 @@
 [data-form='phone'] body.ph-rooms #page-view .fp-packwrap { flex: none; align-self: center; height: 26px; }
 [data-form='phone'] body.ph-rooms #page-view .fp-packbtn { padding: 0 6px; }
 [data-form='phone'] body.ph-rooms #page-view .fp-packpop { position: fixed; top: calc(var(--safe-t) + var(--tap) + 6px); left: 16px; right: 16px; max-width: none; }
-[data-form='phone'] body.ph-rooms #page-view .fp-sig.mid::before { color: var(--next); }
 [data-form='phone'] body.ph-rooms #page-view .fp-sig.low::before { color: var(--hot); }
 [data-form='phone'] body.ph-rooms #page-view .fp-sig strong { font: 600 var(--ph-body) var(--mono); }
 [data-form='phone'] body.ph-rooms #page-view :is(.fp-prog, .fp-hunt) { display: flex; flex: none; align-items: center; gap: 4px; min-height: var(--tap); }
@@ -358,3 +364,10 @@
 [data-form='phone'] .tip.wick .tip-body { grid-template-columns: minmax(0, 1fr); margin-bottom: 8px; }
 [data-form='phone'] .tip.wick .tip-from { flex-direction: row; gap: 8px; align-items: baseline; }
 [data-form='phone'] .tip { padding: 10px 12px 8px; }
+/* The Snap on a phone: the held fight keeps the fight shell's look while the shell under it is already the map's. */
+[data-form='phone'] body .snap-clip.ph-fight .topbar { display: none; }
+[data-form='phone'] body .snap-clip.ph-fight { padding-bottom: var(--safe-b); overflow: hidden; }
+[data-form='phone'] body .snap-clip.ph-fight .ph-tabs:not(.ph-in-sheet) { display: none; }
+[data-form='phone'] body .snap-clip.ph-fight :is(#sidebar, #crewwin, .statusline) { display: none !important; }
+/* A boss's act break (the Strip) spans the board: in the turn chip's width its name was cut to "ACT 1 /". */
+[data-form='phone'] body.ph-fight #board .phase-strip.act-on { width: 100%; z-index: 6; opacity: 1; background: var(--bg); }

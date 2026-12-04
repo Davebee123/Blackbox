@@ -169,10 +169,12 @@ test('the pager keeps the rules: no teal, only a light sweep moves, the same chi
   const css = readFileSync(new URL('./dist/pager.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(css, /--you|#7fd1c7/, 'teal is only ever you');
   // The only motion: a light sweeping a new page's tile, and the tray once as a page arrives (both off with motion off).
-  assert.doesNotMatch(css.replace(/text-transform/g, ''), /transform|translate|rotate/, 'nothing moves but the light');
-  assert.deepEqual([...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]), ['pgsweep'], 'one sweep, nothing else animates');
-  assert.match(css, /\.no-motion \.pg-tile\.new, \.no-motion \.pager\.fx-pager::after \{ animation: none/, 'the sweep stops with motion off');
+  // The tile's sweep is a band slid by a transform (docs/performance-plan.md); nothing else moves.
+  assert.doesNotMatch(css.replace(/text-transform/g, '').replace(/@keyframes pgsweep \{[^@]*?\} \}/, ''), /transform|translate|rotate/, 'nothing moves but the light');
+  assert.deepEqual([...css.matchAll(/@keyframes (\S+)/g)].map((m) => m[1]), ['pagerflash', 'pgsweep', 'pgsweep-tray'], 'a sweep on a tile and once on the tray, the lamp flashing with a new fact, nothing else animates');
+  assert.match(css, /\.no-motion \.pg-tile\.new::after \{ animation: none/, 'the sweep stops with motion off');
+  assert.match(css, /\.no-motion \.pager\.fx-pager::after \{ animation: none/, 'and the tray\'s');
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
   assert.match(app, /logComms\(campaign, events\)\.filter\(PG\.isPage\)/, 'news never chirps');
-  assert.match(app, /feel\.add\('pager', pingTarget\(\), null, \{ alert \}\)/, 'the pager chirp is the one it always had');
+  assert.match(app, /feel\.add\('pager', pingTarget\(\), null, \{ alert, wait \}\)/, 'the pager chirp is the one it always had (a beat late behind a louder voice)');
 });

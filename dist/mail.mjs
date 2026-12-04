@@ -370,7 +370,8 @@ export function offer(s, at = now()) {
   const kind = type === 'takeover' && !j.loc ? 'takeover-unknown' : type;
   const v = pick(s, textFor(kind, faction));
   const vars = jobVars(s, j);
-  const from = theirs ? FACTIONS[faction].name : v.from ? SENDERS[v.from] : off ? SENDERS.glassjaw : pick(s, [SENDERS.claims, SENDERS.claims, SENDERS.wick]);
+  // Signed by its voice: the variant's own sender, else the Claims desk (Halcyon's board is written in its voice).
+  const from = theirs ? FACTIONS[faction].name : v.from ? SENDERS[v.from] : off ? SENDERS.glassjaw : SENDERS.claims;
   j = { subject: fill(v.subject, vars), body: (v.body || []).map((p) => fill(p, vars)).filter(Boolean), ...j };
   const o = { id: s.mail.next++, from, got: 0, at, level: L, expiresAt: at + between(s, MAIL.offerLife), ...j };
   if (off) o.offBooks = true;
@@ -773,7 +774,7 @@ export function title(s, c) {
 // Where an unknown target stands: not heard yet, flagged (with its trace), or found.
 function hunt(s, c) {
   const n = hiddenNode(s, c.hidden);
-  if (!n) return { text: 'Integrity lost', part: 0 };
+  if (!n) return { text: 'Signal lost', part: 0 };
   if (!flagged(s, n)) return { text: 'Not flagged yet. Put a relay on a server next to it.', part: 0 };
   return { text: `Flagged past ${locName(s, n.via)} · traced ${n.lead}%`, part: 0.1 + 0.3 * (n.lead / 100) };
 }
@@ -908,16 +909,16 @@ export function mailCommand(s, text, at = now()) {
   // posted; a protocol it pays rolls at the level of the kills that filled it.
   const paidAt = c.lvN ? Math.round(c.lvSum / c.lvN) : c.level ?? hackerLevel(s);
   const xp = xpOf(s, c), fname = (f) => FACTIONS[f]?.short || f, giver = jobGiver(c), repN = repOf(c);
+  const haul = Math.round((xp * fxPct(s, 'contract-xp%')) / 100); // Long Haul (2): on the card's XP, named in its ledger (the picked *Ledger*)
   const gains = [
     c.reward.credits && { label: 'Credits', qty: `+${c.reward.credits}`, kind: 'credits', text: `${c.reward.credits} credits` },
-    xp && { label: 'XP', qty: `+${xp}`, kind: 'xp', text: `${xp} XP` },
-    repN && { label: `${fname(giver)} rep`, qty: `+${repN}`, kind: 'found', text: `${repN} rep` },
+    xp && { label: 'XP', qty: `+${xp + haul}`, kind: 'xp', text: `${xp + haul} XP`, ledger: haul ? [{ k: 'base', ico: 'contract', label: 'Contract', n: xp, tip: '' }, { k: 'set', ico: 'xp', label: 'Long Haul', n: haul, tip: 'Long Haul (2)\nSet bonus\nContracts pay 10% more XP.' }] : null },
+    repN && { label: `${fname(giver)} rep`, qty: `+${repN}`, kind: 'rep', color: FACTIONS[giver]?.color, text: `${repN} rep` }, // in the faction's colour, like its rep chip
     c.reward.relay && { label: 'Relay', qty: `×${c.reward.relay}`, kind: 'item', text: 'a relay' },
     c.reward.item && { label: 'Protocol', qty: '', kind: 'item', text: 'a protocol' },
     (c.reward.drop || c.reward.daemon) && { label: 'Protocol', qty: '', kind: 'item', text: 'a protocol' },
   ].filter(Boolean);
   emit(s, 'contract-done', `DELIVERED: ${title(s, c)}. +${c.reward.credits} credits.`, { contract: c.id, credits: c.reward.credits, gains, name: title(s, c) });
-  const haul = Math.round((xp * fxPct(s, 'contract-xp%')) / 100); // Long Haul (2)
   if (xp) gainXp(s, xp + haul, 'contract', null, CONTRACT_KIND[c.type] || 'fight');
   hooks.earnEvent?.(s, { kind: 'contract' }); // Long Haul's count (earned.mjs) // no Fresh bonus: it counts as the work behind it
   setDeliver(s); // set bonuses on a delivery (LOWLIGHT Kit: your Integrity full, the next kill's XP up; sets.mjs)
@@ -944,7 +945,7 @@ export function tickMail(s, at = now()) {
     if (pay > 0) {
       s.server.credits += pay;
       const back = s.backId && n > 1 && s.logs.findLast((e) => e.id === s.backId); // back from away (invasion.mjs rest): one line
-      if (back) { back.message = back.message.replace(/\.$/, `, ${FACTIONS[commissionOf(s)].short} retainer +${pay} credits.`); back.credits = pay; } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
+      if (back) { back.message = back.message.replace(/\.$/, `, ${FACTIONS[commissionOf(s)].short} retainer +${pay.toLocaleString('en-US')} credits.`); back.credits = pay; back.pays = n; back.periods = periods; back.payer = commissionOf(s); } else emit(s, 'retainer', `${FACTIONS[commissionOf(s)].short} retainer: +${pay} credits${n > 1 ? ` (${n} payments while you were away)` : ''}.`, { credits: pay });
     }
   }
   delete s.backId;

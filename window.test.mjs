@@ -45,10 +45,12 @@ test('the weather comes from the clock: one spell for five minutes, every kind r
 
 test('thunder plays through Ambience, only with Sound on', () => {
   const app = read('./dist/app.js'), feel = read('./dist/feel.mjs'), track = read('./dist/soundtrack.mjs');
-  assert.match(app, /onThunder: \(d\) => feel\.thunder\(d\)/);
+  assert.match(app, /onThunder: \(d\) => \{ if \(outsideSeen\) feel\.thunder\(d\); \}/, 'only while some of the city shows');
+  assert.match(app, /feel\.street\(heard\)/, 'the street too');
+  assert.match(app, /const heard = win && outsideSeen;/);
   assert.match(feel, /thunder\(delay\) \{ if \(settings\(\)\.sound\) track\.thunder\(delay\); \}/);
   assert.match(track, /function thunder\(delay\)/);
-  assert.match(read('./dist/view.mjs'), /'Radio chatter, rain, thunder, the street and the room tone'/);
+  assert.match(read('./dist/view.mjs'), /'Ambience: Rain, thunder, the street, the window and the room tone\.'/);
 });
 
 test('the sky follows the hour: night as it always was, dawn, day and dusk only tint it', async () => {
@@ -88,7 +90,7 @@ test('cheap to draw: the still layers are cached and cut to the window, the loop
   const src = read('./dist/window.mjs');
   for (const l of ['sky = slice(sky)', 'city = slice(city)', 'wet = slice(wet, 1)', 'glass = slice(glass)']) assert.ok(src.includes(l), l);
   assert.match(src, /if \(t - last < 48\) return;/, 'about 20 frames a second');
-  assert.match(src, /function start\(\) \{ if \(running\(\) \|\| !on \|\| !sky \|\| !strips\.length \|\| document\.hidden \|\| !canMove\(\)\) return;/);
+  assert.match(src, /function start\(\) \{ if \(running\(\) \|\| whole \|\| !on \|\| !sky \|\| !strips\.length \|\| document\.hidden \|\| !canMove\(\)\) return;/);
   assert.match(src, /if \(!canMove\(\)\) \{ draw\(t\); return; \}/, 'Motion off or reduced motion: one still frame');
   assert.match(src, /document\.addEventListener\('visibilitychange', \(\) => \{ if \(document\.hidden\) stop\(\); else start\(\); \}\);/, 'a hidden tab draws nothing');
   assert.ok(!/g\.clip\(\); \/\/ the window/.test(src), 'no clip of many rects over the whole frame');
@@ -132,7 +134,7 @@ function fakePage({ W = 1920, H = 1080, desk = 34, side = Math.max(48, W * 0.035
   const raf = [];
   const saved = {};
   const globals = {
-    document: { hidden, createElement: () => { const main = made++ === 0; return { width: 0, height: 0, setAttribute() {}, remove() {}, getContext: () => ctxFor(main) }; }, querySelector: (q) => (q === '.app' ? { getBoundingClientRect: () => app } : null), body: { prepend() {} }, addEventListener() {} },
+    document: { hidden, createElement: () => { const main = made++ === 0; return { width: 0, height: 0, style: {}, setAttribute() {}, remove() {}, replaceChildren() {}, getContext: () => ctxFor(main) }; }, querySelector: (q) => (q === '.app' ? { getBoundingClientRect: () => app } : null), body: { prepend() {} }, addEventListener() {} },
     getComputedStyle: () => ({ getPropertyValue: () => `${desk}px` }), innerWidth: W, innerHeight: H, devicePixelRatio: 1, addEventListener() {},
     requestAnimationFrame: (cb) => { raf.push(cb); return raf.length; }, cancelAnimationFrame() {},
   };
@@ -182,11 +184,13 @@ test('every district builds and draws without errors at 1700, 1920 and 2560, onl
     for (const id of DISTRICT_IDS) {
       const P = fakePage({ W, H, desk, top });
       try {
-        const w = createWindow({ canMove: () => true });
+        let seen = null;
+        const w = createWindow({ canMove: () => true, onShown: (v) => { seen = v; } });
         w.district(id);
         assert.equal(w.districtId, id);
         w.set(true);
         P.run(1); // the build and its first frame
+        assert.equal(seen, true, 'it says some of the city shows (its sounds play)');
         assert.ok(P.ops.length > 0, `${id} ${W}×${H}: it draws`);
         // Dry first (the rain, blown by the wind, runs on behind the monitor's edge as it always has): six minutes of
         // frames, the trains and ships coming by, every draw where the window shows.
@@ -204,6 +208,7 @@ test('every district builds and draws without errors at 1700, 1920 and 2560, onl
         assert.ok(!into, `${id} ${W}×${H}: nothing, rain and lightning included, reaches into the screen (${JSON.stringify(into)})`);
         assert.ok(w.stats.frames > 100 && w.stats.ms >= 0, 'it counts its cost');
         w.set(false);
+        assert.equal(seen, false, 'and when it goes');
       } finally { P.restore(); }
     }
   }

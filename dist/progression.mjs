@@ -54,6 +54,7 @@ export function newCharacter(s) { s.opens = {}; return s; }
 // ---------- what a level brings ----------
 // The tracks keyed off your level, at level L. top: the highest level your other classes have, so the
 // server's gates count only when this level raises it.
+export const PROGRAMS = { from: 5, hold: 8 };
 export function levelGains(arch, L, top = 0) {
   const out = [];
   if (gainsTalent(L)) out.push('a talent tier (pick one of three)');
@@ -66,13 +67,16 @@ export function levelGains(arch, L, top = 0) {
   const floor = FLOORS.findIndex((f) => f.band[0] === L);
   if (floor > 0) out.push(`${floor + 1 > lastFloor() ? 'The full game' : FLOORS[floor].name} (floor ${floor + 1})`); // past the demo's last floor (demo.mjs)
   if (L === LOADOUT.specFrom) out.push(`${kitTalent(arch).name} in your kit`);
+  if (L === PROGRAMS.from) out.push('your program'); // routines.mjs ROUTINES.unlockLevel and holdFrom (not imported: routines.mjs needs combat.mjs loaded first)
+  if (L === PROGRAMS.hold) out.push('Wait in your program');
   if (L > top) {
     if (SERVER.daemonSlotsAt.includes(L)) out.push('a daemon slot');
     if (MEMORY.on && Math.floor(L / MEMORY.per) > Math.floor((L - 1) / MEMORY.per)) out.push('server memory +1');
   }
   return out;
 }
-// The next level after L that brings something beyond +4%: { level, gains } (skills: what newAtLevel names).
+// The next level after L that brings something beyond its power: { level, gains } (skills: what newAtLevel names), up to
+// LOADOUT.maxLevel (the demo's cap).
 export function nextGains(arch, L, top, skillsAt) {
   for (let l = L + 1; l <= LOADOUT.maxLevel; l++) {
     const g = [...skillsAt(l), ...levelGains(arch, l, Math.max(top, L))];

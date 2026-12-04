@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fresh, command, resolveCycle, active, hooks, restore, tickServices, addLocation, hackerLevel, SAVE_VERSION } from './dist/combat.mjs';
 import { graphOf, locAt, neighbours, hiddenNear } from './dist/floors.mjs';
 import { play, layoutOf } from './dist/run.mjs';
+import { rewardChips } from './dist/view.mjs';
 import * as FP from './dist/floorplan.mjs';
 import { CONFIG, xpToNext } from './dist/data.mjs';
 import { tickNetwork } from './dist/invasion.mjs';
@@ -226,6 +227,9 @@ test('GLASSJAW pays for the risk (2.5x credits, 1.5x XP, a protocol) and its own
   assert.ok(o.reward.credits >= h.reward.credits * 2.4, `${o.reward.credits} vs ${h.reward.credits}`);
   assert.ok(o.reward.xp > h.reward.xp);
   assert.ok(o.reward.drop, 'a protocol on delivery');
+  const chips = rewardChips(s, o).match(/title="GLASSJAW rep">[^]*?<b>[^<]+<\/b>/g) || [];
+  assert.equal(chips.length, 1, 'one GLASSJAW rep chip on the offer');
+  assert.ok(chips[0].endsWith(`<b>+${o.reward.rep}</b>`), 'the rep delivery pays');
   s.mail.offers = [o];
   command(s, `mail accept ${o.id}`);
   s.materials[o.material] = 99;
@@ -502,4 +506,16 @@ test('a recovery is offered only on a server you have found, and points at it; a
   assert.equal(c.hidden, h, 'the storyline keeps its trace');
   const again = JSON.stringify(r.mail); itemRestore(r);
   assert.equal(JSON.stringify(r.mail), again, 'safe to run twice');
+});
+
+test('Halcyon\'s board offers are signed by the voice they are written in: the Claims desk, never wick', () => {
+  const s = contractor();
+  let n = 0;
+  for (let i = 0; i < 300; i++) {
+    const o = offer(s, T0);
+    if (o.offBooks || o.faction !== 'halcyon') continue;
+    n++;
+    assert.equal(o.from, 'Halcyon Mutual · Claims', `${o.type}: ${o.subject}`);
+  }
+  assert.ok(n > 20, `${n} Halcyon offers`);
 });

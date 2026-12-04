@@ -29,6 +29,11 @@ function rng(seed) { let x = (seed >>> 0) || 1; return () => ((x = (x * 1664525 
 const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 const BREAK_MS = 1500; // a broken part dissolving
+// The winning break (the picked *Husks*): a broken part leaves its bits dim where it stood (HUSK: their colour, how dim
+// they settle, how fast); the break that wins takes the whole virus at once, from the hit, a little faster and pushed
+// out (FINAL), on the slow motion's clock.
+export const HUSK = { color: '#8f7748', from: 0.9, to: 0.34, settle: 380 };
+export const FINAL = { light: 60, spread: 0.75, push: 0.6 };
 const BOSS_SWING = 0.45; // how far a boss turns to either side (radians): it never turns away
 
 // The lunge's reach, 0–1, at a share of its time: a short pull back (negative), a fast strike, a hold, an ease home.
@@ -152,18 +157,32 @@ export const SHOCK_RINGS = [0.2, 0.34, 0.48];
 export const VOLLEYS = [0.125, 0.375, 0.625]; // when a volley's clumps go: at the bottom of each recoil
 export const sprayAt = (u) => (u > 0.15 && u < 0.75 ? Math.sin(((u - 0.15) / 0.6) * Math.PI) : 0);
 
+// The Flinch (the aimed part's pull back, in the picture's depth units; the camera's step as you fire, px).
+export const FLINCH = { depth: 18, ms: 260, kick: 2, kickHeavy: 2, kickMs: 170 };
+// The Draw back: how far a charge has wound (0 at IN 3, 1 at NOW), eased over 420 ms a step; and its reach (negative:
+// back into the picture), further the bigger its price p (0.35-1).
+export const windAt = (w, now) => { const u = Math.max(0, Math.min(1, (now - w.t0) / 420)); return w.from + (w.to - w.from) * (1 - (1 - u) ** 3); };
+export const drawBack = (f, p) => -(0.05 + 0.2 * f) * p;
+// The Recoil's throw (px) for a picture w wide: 5 to 25 px at desktop size by the hit's share, a crit 1.35 times; a
+// phone's thumbnail at least 2 to 6 px.
+export const recoilPx = (w, sh, crit) => Math.max(w < 120 ? 2 + 4 * sh : 0, Math.min(w, 460) * (0.012 + 0.045 * sh)) * (crit ? 1.35 : 1);
 // When a broken part's point lets go, 0–1 of the dissolve: stable per point, so it crumbles in a scatter.
 export const releaseOf = (i) => ((i * 0.6180339887) % 1) * 0.8;
 
-export function createArt({ getState, canMove, getSelected, getNowSources, breakout = () => true, stage = null, rate = () => 'full' }) {
+// still: a picture that stands still (the Codex's): drawn when its virus or its size changes, never in between.
+export function createArt({ getState, canMove, getSelected, getNowSources, breakout = () => true, stage = null, rate = () => 'full', still = false }) {
   let canvas = null, ctx = null, previous = 0, angle = 0, clock = 0;
   let builtFor = '', points = [], anims = [], radius = 1, rx = 1, ry = 1, style = { core: 'lunge', limb: 'lunge' };
   let enteredFor = null, camBase = 300;
   let cam = 300, facing = false, midX = 0, midY = 0; // a boss: seen from further off, facing you, fitted to the window
   const hits = new Map();
   const broke = new Set(); // parts whose break has played (a part at 0 Integrity waits whole for it: app.js _dyingUntil)
-  let shake = null, glitch = 0;
+  let shake = null, glitch = 0, tearN = 4, freezeAt = 0, freezeUntil = 0;
+  let flinch = { id: null, at: -1e9 }, kick = { at: -1e9, px: 0 }; // the Flinch: the part you aim at, the camera's step as you fire
+  const wound = new Map(); // the Draw back: a charging part's id → { col, p, from, to, t0 }
+  const contactAt = new Map(); // your hit's reaction, played on contact: the number's beat after it adds nothing
   const shards = [];
+  let final = null, slowRate = 1; // the winning break: { t (its own clock, ms), cx, cy }; the slow motion's rate
   const flung = []; // characters a strike throws out over the page (shock rings, grind sparks)
   const rain = [];
   // The layer an attacking part strikes out onto: fixed over the page, takes no input, made on first use.
@@ -172,7 +191,11 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     if (!out?.isConnected) { out = document.createElement('canvas'); out.id = 'art-out'; out.setAttribute('aria-hidden', 'true'); document.body.appendChild(out); octx = out.getContext('2d'); }
     return octx;
   };
-  const clearOut = () => { flung.length = 0; if (outDirty && out) { octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, out.width, out.height); } outDirty = false; };
+  // Between strikes it holds no pixels (a full-screen canvas is about 33 MB on a 4K desktop): a second after its last
+  // use it is emptied to 0 × 0 (a strike's own gaps keep it), sized again by the next strike.
+  let outUsed = 0;
+  const freeOut = () => { if (out && out.width) { out.width = 0; out.height = 0; } };
+  const clearOut = () => { flung.length = 0; freeOut(); outDirty = false; };
 
   // ---------- building: primitives with normals ----------
   const add = (x, y, z, nx, ny, nz, region, a = 0) => { const l = Math.hypot(nx, ny, nz) || 1; points.push({ x, y, z, nx: nx / l, ny: ny / l, nz: nz / l, region, a }); };
@@ -556,7 +579,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
   // (graphics.mjs frameMs) is up, then frames until it is. With no picture to draw (no canvas on the page, no virus in
   // the state) it rests: a slow timer looks again, and attach() or wake() starts it at once, so the first frame of a
   // fight or a Codex page comes as soon as it did.
-  let timer = 0, queued = false, rested = false;
+  let timer = 0, queued = false, rested = false, stillKey = '';
   const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
   const after = (ms) => { if (!timer) timer = setTimeout(() => { timer = 0; ask(); }, ms); };
   const EARLY = 8; // half a frame: the timer wakes this early, and a wait shorter than it waits in frames
@@ -571,11 +594,19 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     if (rested) { rested = false; previous = now - step; } // back from a rest: one frame's step, as if it had been running
     const wait = step - (now - previous);
     if (wait > 0) { if (wait > EARLY) after(wait - EARLY); else ask(); return; }
+    if (now > freezeAt && now < freezeUntil) { previous = now - step; after(Math.max(1, freezeUntil - now - EARLY)); return; } // the hit-stop: the picture holds its contact frame
     after(step - EARLY);
     const delta = Math.min(100, now - previous);
     previous = now;
     const key = v.id + v.parts.length;
-    if (key !== builtFor) { builtFor = key; build(v); shards.length = 0; }
+    if (still) { // a still picture: one draw per virus and size; a slow look between, for a resize
+      const sz = canvas.getBoundingClientRect(), k = `${key}|${sz.width}|${sz.height}|${devicePixelRatio}`;
+      if (k === stillKey) { rested = true; return after(500); }
+      stillKey = k;
+    }
+    if (key !== builtFor) { builtFor = key; build(v); shards.length = 0; final = null; }
+    const sdelta = delta * slowRate; // the bits and the winning break run on the slow motion's clock
+    if (final) final.t += sdelta;
     // The floor's stage (stage.mjs): its place behind the virus, its light, its camera, and a new virus's entrance.
     const S = stage?.update(now) ? stage : null;
     if (S && v.id !== enteredFor) { enteredFor = v.id; S.enter(now); }
@@ -619,13 +650,20 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     const regions = new Map(), partAt = (region) => { if (!regions.has(region)) regions.set(region, resolvePart(v, region)); return regions.get(region); };
     for (const [id, h] of hits) if (now - h.time > (h.kind === 'break' ? BREAK_MS : 900)) hits.delete(id);
     const striking = motion && breakout();
-    const quake = motion && shake && now - shake.time < 350 ? (1 - (now - shake.time) / 350) ** 2 * shake.power : 0;
+    const quake = motion && shake && now - shake.time < shake.ms ? (1 - (now - shake.time) / shake.ms) ** 2 * shake.power : 0;
     const qx = quake ? (Math.random() - 0.5) * quake : 0, qy = quake ? (Math.random() - 0.5) * quake : 0;
     const tearing = motion && now < glitch; // a hit tears a few rows sideways
-    const tearRows = tearing ? new Set(Array.from({ length: 4 }, () => Math.floor(Math.random() * (height / gy)))) : null;
+    const tearRows = tearing ? new Set(Array.from({ length: tearN }, () => Math.floor(Math.random() * (height / gy)))) : null;
     const selected = getSelected(), nowSources = getNowSources();
     const scale = (facing ? Math.min((width * 0.48) / rx, (height * 0.47) / ry) : Math.min((width * 0.47) / rx, (height * 0.42) / ry)) * (shot?.zoom || 1);
     const pulse = 0.55 + 0.45 * Math.sin(now / 160); // parts about to attack throb
+    // The Flinch: the part you aim at pulls back from you for 260 ms; the camera steps toward the board as your order
+    // leaves and eases back in 170 ms.
+    const fu = (now - flinch.at) / FLINCH.ms, pullBack = motion && fu >= 0 && fu < 1 ? FLINCH.depth * Math.sin(fu * Math.PI) * (1 - fu * 0.4) : 0;
+    const ku = (now - kick.at) / FLINCH.kickMs, kk = motion && ku >= 0 && ku < 1 ? (ku < 0.15 ? ku / 0.15 : 1 - (1 - (1 - (ku - 0.15) / 0.85) ** 3)) : 0;
+    const kdx = kk && away ? -away.x * kick.px * kk : 0, kdy = kk && away ? -away.y * kick.px * kk : 0;
+    // The Draw back: a charging part sits back in the picture, a step a turn, further the bigger its price.
+    const drawn = motion && wound.size ? new Map([...wound].map(([id, w]) => [id, drawBack(windAt(w, now), w.p)])) : null;
     const phased = s.encounter.cycle % 2 === 1;
 
     // Strikes under way: each attacking part's time through its move, and its middle on screen (the move bends
@@ -653,11 +691,12 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       const h = part.id ? hits.get(part.id) : null;
       // Broken in the state, its break still on its way (it lands with the hit's number): drawn whole till then.
       if (part.integrity > 0) broke.delete(part.id);
-      else if (!(h?.kind === 'break' && motion) && !(motion && part._dyingUntil > Date.now() && !broke.has(part.id))) continue;
+      else if (!motion) continue; // with motion a broken part stays as its husk (drawn whole till its break lands)
       if (part.ghost) continue;
       if (p.region !== 'body' && part.phase && phased && i % 3) continue; // Flicker: the Shade is half gone on odd cycles
       const q = animate(p, clock);
       const x1 = q.x * cyw + q.z * syw; let z1 = -q.x * syw + q.z * cyw;
+      if (pullBack && part.id === flinch.id) z1 += pullBack;
       const y1 = q.y * cp - z1 * sp; z1 = q.y * sp + z1 * cp;
       const nx1 = q.nx * cyw + q.nz * syw; let nz1 = -q.nx * syw + q.nz * cyw;
       const ny1 = q.ny * cp - nz1 * sp; nz1 = q.ny * sp + nz1 * cp;
@@ -667,16 +706,16 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       const st = strikes.size && part.id && part.integrity > 0 ? strikes.get(part.id) : null;
       const m = st ? strikeAt(st.how, st.u, i, x1, y1, st.c) : null;
       if (m?.hide) continue;
-      const reach = m ? m.reach : 0;
+      const reach = m ? m.reach : drawn?.get(part.id) || 0;
       const k0 = cam / (cam + z1);
       if (reach) z1 -= reach * 175 * (cam / 300);
       const k = reach > 0 ? Math.min(k0 * 3, cam / (cam + Math.max(-205 * (cam / 300), z1))) : cam / (cam + z1);
       const grow = k / k0; // how much nearer than at rest: the size its characters draw at
-      const jolt = fresh * (h?.kind === 'crit' ? 12 : h?.kind === 'attack' ? 0 : h?.kind === 'chit' ? 4 : 7);
+      const jolt = fresh * (h?.amp != null ? h.amp : h?.kind === 'crit' ? 12 : h?.kind === 'attack' ? 0 : h?.kind === 'chit' ? 4 : 7);
       // A boss's parts stand well off its middle: one that strikes swells out from where it stands, not from the middle.
       const ax = facing && m ? st.c.x : 0, ay = facing && m ? st.c.y : 0, kc = k0 + (k - k0) * 0.2;
-      let sx = width * (0.5 + (shot?.dx || 0)) + qx + (ax * kc + (x1 + (m?.dx || 0) - ax) * k - midX) * scale + Math.sin(i * 7.3) * jolt;
-      let sy = height * (0.5 + (shot?.dy || 0)) + qy + (ay * kc + (y1 + (m?.dy || 0) - ay) * k - midY) * scale + Math.cos(i * 3.1) * jolt;
+      let sx = width * (0.5 + (shot?.dx || 0)) + qx + kdx + (ax * kc + (x1 + (m?.dx || 0) - ax) * k - midX) * scale + Math.sin(i * 7.3) * jolt;
+      let sy = height * (0.5 + (shot?.dy || 0)) + qy + kdy + (ay * kc + (y1 + (m?.dy || 0) - ay) * k - midY) * scale + Math.cos(i * 3.1) * jolt;
       const lunging = striking && grow > 1.12;
       const step = lunging ? Math.round(grow * 4) / 4 : 1; // near characters sit on a coarser grid, bigger
       const row = Math.round(sy / (gy * step));
@@ -687,7 +726,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       if (was && was.z <= z1) continue;
       let lum = Math.max(0, nx1 * LIGHT[0] + ny1 * LIGHT[1] + nz1 * LIGHT[2]);
       if (S) lum = S.light(lum, nx1, ny1, nz1, now);
-      cells.set(cell, { x: cx * gx * step, y: cyc * gy * step, z: z1, lum, part, h, fresh, i, region: p.region, step: lunging ? step : 0, glitch: m?.glitch });
+      cells.set(cell, { x: cx * gx * step, y: cyc * gy * step, z: z1, lum, part, h, fresh, i, region: p.region, step: lunging ? step : 0, glitch: m?.glitch, cell: i });
     }
 
     // An attacking part's cells draw last, on the layer over the page; the rest on the panel.
@@ -695,13 +734,28 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     for (const c of cells.values()) {
       const { part, h, fresh } = c;
       if (c.step) { near.push(c); continue; }
-      const broken = part.integrity === 0 && h?.kind === 'break';
-      // Broken: each point turns to a bit, then lets go as a drifting 1 or 0 (shards below).
-      const done = broken && h ? (now - h.time) / BREAK_MS : 0;
-      if (broken && h) {
-        const at = releaseOf(c.i);
-        if (done > at) { if (motion && !h.gone.has(c.i)) { h.gone.add(c.i); drift(c.x, c.y, h); } continue; }
+      // The winning break: everything lights a beat, then each point turns to a bit and lets go, pushed out from the hit.
+      if (final) {
+        const u = final.t - FINAL.light, rel = releaseOf(c.i) * FINAL.spread;
+        if (u > rel * BREAK_MS) { if (!final.gone.has(c.cell)) { final.gone.add(c.cell); drift(c.x, c.y, final, FINAL.push); } continue; }
+        ctx.fillStyle = COLORS.bright;
+        ctx.globalAlpha = Math.min(1, Math.max(0.35, Math.min(1, 0.95 - c.z / (radius * 2.2))) * 1.1);
+        ctx.fillText(u > rel * 0.5 * BREAK_MS ? (c.i % 2 ? '1' : '0') : c.glyph || RAMP[Math.max(2, Math.min(RAMP.length - 1, Math.round((0.18 + c.lum * 0.82) * (RAMP.length - 1))))], c.x, c.y);
+        continue;
       }
+      // A broken part's husk: each point turns to a bit as its break lands and settles dim where it stood.
+      if (part.integrity === 0 && part.id && !(part.integrity === 0 && !broke.has(part.id) && h?.kind !== 'break' && part._dyingUntil > Date.now())) {
+        const since = h?.kind === 'break' ? now - h.time : Infinity, rel = releaseOf(c.i);
+        if (since >= rel * 0.5 * BREAK_MS) {
+          const fade = Math.min(1, Math.max(0, (since - rel * BREAK_MS) / HUSK.settle));
+          ctx.fillStyle = HUSK.color;
+          ctx.globalAlpha = HUSK.from + (HUSK.to - HUSK.from) * fade;
+          ctx.fillText(c.i % 2 ? '1' : '0', c.x, c.y);
+          continue;
+        }
+      }
+      const broken = part.integrity === 0 && h?.kind === 'break';
+      const done = broken && h ? (now - h.time) / BREAK_MS : 0;
       const ratio = part.integrity === 0 && !broken ? 1 / part.max : part.integrity / part.max;
       const depth = Math.max(0.35, Math.min(1, 0.95 - c.z / (radius * 2.2)));
       const faded = selected && part.id !== selected && c.region !== 'body' ? 0.55 : 1;
@@ -788,7 +842,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       // Thrown characters come at you: they grow as they go, and fade.
       for (let k = flung.length - 1; k >= 0; k--) {
         const d = flung[k];
-        d.life -= delta;
+        d.life -= sdelta;
         if (d.life <= 0 || !motion) { flung.splice(k, 1); continue; }
         const age = 1 - d.life / d.max, size = 1 + age * d.grow;
         if (d.g) d.vy += d.g * delta / 16;
@@ -812,7 +866,8 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
         c.ch = ch;
       }
       o.shadowBlur = 0; o.globalAlpha = 1;
-    }
+      outUsed = now;
+    } else if (now - outUsed > 1000) freeOut();
 
     // Shards: characters thrown off a broken part, falling away.
     if (motion && shards.length) {
@@ -823,8 +878,8 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
         if (d.life <= 0) { shards.splice(i, 1); continue; }
         if (d.bit && S?.bit(ctx, d, delta, { width, height, gx, gy })) continue;
         if (d.bit) { // a dissolving point: drifts up and out, wavering, flipping between 1 and 0, dimming
-          d.t += delta;
-          d.x += (d.vx + Math.sin(d.t / 140 + d.ph) * 0.35) * delta / 16; d.y += d.vy * delta / 16; d.vy *= 0.995;
+          d.t += sdelta;
+          d.x += (d.vx + Math.sin(d.t / 140 + d.ph) * 0.35) * sdelta / 16; d.y += d.vy * sdelta / 16; d.vy *= 0.995;
           if (Math.random() < 0.08) d.c = d.c === '1' ? '0' : '1';
           const f = d.life / d.max;
           ctx.globalAlpha = Math.min(1, f * 1.4) * 0.9;
@@ -843,9 +898,9 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
   }
   let lastFrame = null;
   // A broken part's point letting go: a bit that drifts up and away from the part's middle.
-  function drift(x, y, h) {
+  function drift(x, y, h, push = 0) {
     const dx = x - h.cx, dy = y - h.cy, d = Math.hypot(dx, dy) || 1, max = 700 + Math.random() * 700;
-    shards.push({ bit: true, x, y, vx: (dx / d) * (0.2 + Math.random() * 0.6), vy: -(0.5 + Math.random() * 1.1), c: Math.random() < 0.5 ? '1' : '0', life: max, max, t: 0, ph: Math.random() * 6 });
+    shards.push({ bit: true, x, y, vx: (dx / d) * (0.2 + Math.random() * 0.6) * (1 + push), vy: -(0.5 + Math.random() * 1.1) + (dy / d) * push * 0.8, c: Math.random() < 0.5 ? '1' : '0', life: max, max, t: 0, ph: Math.random() * 6 });
   }
   // Throw a burst of characters from where a part was drawn.
   function burst(id, n = 46, set = SHARDS) {
@@ -859,10 +914,37 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       shards.push({ x: from.x, y: from.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, c: set[Math.floor(Math.random() * set.length)], life: 700 + Math.random() * 500 });
     }
   }
+  // The Recoil: your hit knocks the picture away from the board by its share of the part and it springs back (translate
+  // only: the draw reads the canvas's box each frame). A phone's thumbnail moves a few px; the board never moves.
+  let away = null; // the unit vector from the board to the picture, kept per layout
+  addEventListener('resize', () => { away = null; });
+  function awayFrom(c) {
+    if (away) return;
+    const b = document.getElementById('board')?.getBoundingClientRect();
+    away = { x: -1, y: 0 };
+    if (b?.width) { const dx = c.left + c.width / 2 - (b.left + b.width / 2), dy = c.top + c.height / 2 - (b.top + b.height / 2), n = Math.hypot(dx, dy) || 1; away = { x: dx / n, y: dy / n }; }
+  }
+  function recoil(sh, crit, stop) {
+    if (!canvas?.animate) return;
+    const c = canvas.getBoundingClientRect();
+    awayFrom(c);
+    const d = recoilPx(c.width, sh, crit), ms = Math.round(380 + 320 * sh + stop), hold = stop / ms;
+    const at = (k) => `translate(${(away.x * d * k).toFixed(1)}px, ${(away.y * d * k).toFixed(1)}px)`;
+    try {
+      canvas.animate([
+        { transform: 'none', easing: 'cubic-bezier(.2,.9,.3,1)' },
+        { transform: at(1), offset: 0.07 },
+        ...(hold > 0.01 ? [{ transform: at(1), offset: Math.min(0.5, 0.07 + hold), easing: 'ease-in-out' }] : []),
+        { transform: at(-0.22), offset: Math.min(0.75, 0.32 + hold) },
+        { transform: at(0.07), offset: Math.min(0.88, 0.55 + hold * 0.6) },
+        { transform: 'none' },
+      ], { duration: ms, easing: 'linear' });
+    } catch { /* no recoil */ }
+  }
   ask();
 
   return {
-    attach(el) { if (canvas !== el) { canvas = el; ctx = el.getContext('2d'); } wake(); },
+    attach(el) { if (canvas !== el) { canvas = el; ctx = el.getContext('2d'); stillKey = ''; } wake(); },
     // A virus may have come into the state: draw from the next frame (a no-op while the loop runs).
     wake,
     // Where a part is drawn right now, on the page: { x, y } (its centre, in viewport px) and some of the
@@ -879,8 +961,30 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
       return { x: r.left + x * sx, y: r.top + y * sy, chars };
     },
     // kind: 'hit' (you hit it), 'crit', 'chit' (an armor chit broke), 'attack' (its attack landed on you), 'break'.
-    hit(id, kind = 'hit') {
-      const t = performance.now();
+    // The slow motion's rate (app.js slowmo): the winning break and the bits run on it.
+    // The Flinch: a new aim (a part's id, or null) pulls that part back; an order leaving steps the camera (heavy or not).
+    // The charges told on the board ({ id, col (IN col), p (its price, 0.35-1) }): each draws back a step a turn.
+    windup(list) {
+      const now = performance.now(), live = new Set();
+      for (const x of list) {
+        live.add(x.id);
+        const to = (3 - Math.min(3, x.col)) / 3, w = wound.get(x.id);
+        if (!w) wound.set(x.id, { col: x.col, p: x.p, from: 0, to, t0: now });
+        else if (w.col !== x.col) Object.assign(w, { col: x.col, p: x.p, from: windAt(w, now), to, t0: now });
+      }
+      for (const id of [...wound.keys()]) if (!live.has(id)) wound.delete(id);
+    },
+    aim(id) { if (id === flinch.aimed) return; flinch.aimed = id; if (id && canMove()) { flinch.id = id; flinch.at = performance.now(); } },
+    kick(heavy) { if (!canMove() || !canvas?.isConnected) return; awayFrom(canvas.getBoundingClientRect()); kick = { at: performance.now(), px: heavy ? FLINCH.kickHeavy : FLINCH.kick }; flinch.aimed = null; },
+    timeScale(r) { slowRate = Math.max(0.05, Math.min(1, r || 1)); },
+    // o (your hit or crit): share (of the part's max, 0-1), stop (the effect's hit-stop, ms), contact (played on the
+    // effect's contact, which the number's beat after it then skips).
+    hit(id, kind = 'hit', o = {}) {
+      const t = performance.now(), mine = kind === 'hit' || kind === 'crit';
+      if (mine && !o.contact && t - (contactAt.get(id) ?? -1e9) < 900) return;
+      if (mine && o.contact) contactAt.set(id, t);
+      const win = kind === 'win'; // the break that wins: the whole virus goes with it
+      if (win) kind = 'break';
       const h = { time: t, kind };
       if (kind === 'break') { // where it dissolves from: its middle on the last frame
         broke.add(id);
@@ -888,10 +992,22 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
         h.gone = new Set();
         h.cx = mine.length ? mine.reduce((a, c) => a + c.x, 0) / mine.length : (lastFrame?.width || 0) / 2;
         h.cy = mine.length ? mine.reduce((a, c) => a + c.y, 0) / mine.length : (lastFrame?.height || 0) / 2;
+        if (win && canMove()) final = { t: 0, cx: h.cx, cy: h.cy, gone: new Set() };
       }
       hits.set(id, h);
-      if (kind === 'crit' || kind === 'attack' || kind === 'break') shake = { time: t, power: kind === 'attack' ? 9 : kind === 'break' ? 12 : 7 };
-      if (kind !== 'chit') glitch = t + (kind === 'break' || kind === 'crit' ? 220 : 130);
+      tearN = 4;
+      if (mine) { // the Recoil: torn rows and their time by the hit's share; no jitter, no quake; the contact frame held
+        const sh = Math.max(0, Math.min(1, o.share ?? 0.3)), crit = kind === 'crit';
+        h.amp = 0;
+        tearN = Math.round(2 + 8 * sh + (crit ? 2 : 0));
+        glitch = t + 100 + 220 * sh + (crit ? 60 : 0);
+        const stop = o.stop > 0 && canMove() ? o.stop : 0;
+        if (stop) { freezeAt = t + 20; freezeUntil = t + 20 + stop; h.time += stop; glitch += stop; }
+        if (canMove()) recoil(sh, crit, stop);
+      } else {
+        if (kind === 'attack' || kind === 'break') shake = { time: t, power: kind === 'attack' ? 9 : o.quake || 12, ms: o.quakeMs || 350 }; // o.quake: an act's end (actbreak.mjs ACT_END)
+        if (kind !== 'chit') glitch = t + (kind === 'break' ? 220 : 130);
+      }
       if (kind === 'break') burst(id, 14, BITS);
       if (kind === 'chit') burst(id, 10);
     },

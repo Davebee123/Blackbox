@@ -65,12 +65,12 @@ const ACT = {
   sweeper: (s, id) => { const t = soonestAttacker(s); if (!t) return false; say(s, id, `hits ${t.name}`); strikeAt(s, id, t); },
   mirror: (s, id) => { const t = lastTarget(s); if (!t) return false; say(s, id, `echoes you on ${t.name}`); strikeAt(s, id, t); },
   spider: (s, id) => { const t = lastTarget(s) || soonestAttacker(s); if (!t) return false; say(s, id, `bites ${t.name}`); s.encounter.burns.push({ id: 'spider', target: t.id, damage: daemonAmount(s, id), grow: 0, left: 3, name: DAEMONS[id].name, drain: 0 }); },
-  mender: (s, id) => { const d = defender(s); if (d.integrity >= d.max) return false; say(s, id, 'patches you'); heal(s, daemonAmount(s, id), DAEMONS[id].name); },
+  mender: (s, id) => { const d = defender(s); if (d.integrity >= d.max) return false; say(s, id, 'patches you'); heal(s, daemonAmount(s, id), DAEMONS[id].name, { daemon: id }); },
   fuzzer: (s, id) => { const a = armored(s)[0], t = a || soonestAttacker(s); if (!t) return false; say(s, id, `fuzzes ${t.name}`); strikeAt(s, id, t, a ? 1 : daemonAmount(s, id)); },
   stall: (s, id) => { const t = soonestAttacker(s); if (!t?.attack) return false; say(s, id, delayAttack(s, t, 1) ? `stalls ${t.name}` : `hits ${t.name}`); strikeAt(s, id, t); },
   cron: (s, id) => { const t = livingParts(s).find((q) => q.kind === 'system' && telling(s, q)) || soonestAttacker(s); if (!t) return false; say(s, id, `runs on ${t.name}`); strikeAt(s, id, t); },
   nudge: (s, id) => { const t = nearTick(s); if (!t) return false; say(s, id, `nudges ${t.name}`); strikeAt(s, id, t); },
-  drain: (s, id) => { const t = soonestAttacker(s); if (!t) return false; say(s, id, `drains ${t.name}`); const r = strikeAt(s, id, t); if (r?.dealt) heal(s, Math.max(1, Math.round(r.dealt / 2)), DAEMONS[id].name, { drawn: true }); },
+  drain: (s, id) => { const t = soonestAttacker(s); if (!t) return false; say(s, id, `drains ${t.name}`); const r = strikeAt(s, id, t); if (r?.dealt) heal(s, Math.max(1, Math.round(r.dealt / 2)), DAEMONS[id].name, { daemon: id, drawn: true }); },
   kindle: (s, id) => { const hot = livingParts(s).filter((p) => s.encounter.burns.some((b) => b.target === p.id)); if (!hot.length) return false; say(s, id, `fans the burns on ${hot.map((p) => p.name).join(' and ')}`); for (const p of hot) strikeAt(s, id, p); },
   flare: (s, id) => { const t = soonestAttacker(s); if (!t) return false; say(s, id, `exposes ${t.name}`); t.exposedUntil = Math.max(t.exposedUntil || 0, s.encounter.cycle + CONFIG.exposedCycles); strikeAt(s, id, t); },
   capacitor: (s, id) => shield(s, id),
@@ -81,15 +81,15 @@ const ACT = {
   broadcast: (s, id) => { say(s, id, 'hits every part'); for (const p of livingParts(s)) strikeAt(s, id, p); },
   void: (s, id) => { const t = soonestAttacker(s); if (!t?.attack) return false; say(s, id, delayAttack(s, t, Math.max(1, t.attack.interval || 1)) ? `pushes ${t.attack.name} back` : `hits ${t.name}`); strikeAt(s, id, t); },
   sledge: (s, id) => { say(s, id, 'hammers every part'); for (const p of livingParts(s)) strikeAt(s, id, p, p.armor > 0 ? 1 : daemonAmount(s, id)); },
-  hotspare: (s, id) => { const d = defender(s); if (d.integrity < d.max) { say(s, id, 'patches you'); heal(s, daemonAmount(s, id), DAEMONS[id].name); } else shield(s, id); },
+  hotspare: (s, id) => { const d = defender(s); if (d.integrity < d.max) { say(s, id, 'patches you'); heal(s, daemonAmount(s, id), DAEMONS[id].name, { daemon: id }); } else shield(s, id); },
   tandem: (s, id) => { const a = soonestAttacker(s), b = lastTarget(s); if (!a && !b) return false; say(s, id, 'strikes twice'); strikeAt(s, id, a); strikeAt(s, id, b); },
 };
 // What a triggered daemon does. self: a shield or a heal, at once; the rest wait for flushDaemons.
 const ON = {
   airbag: { self: true, go: (s, id) => shield(s, id) },
   canary: { self: true, go: (s, id) => shield(s, id) },
-  snapshot: { self: true, go: (s, id) => heal(s, Math.max(1, Math.round((defender(s).max * daemonAmount(s, id)) / 100)), 'Snapshot restored') },
-  checkpoint: { self: true, go: (s, id) => heal(s, daemonAmount(s, id), 'Checkpoint restored') },
+  snapshot: { self: true, go: (s, id) => heal(s, Math.max(1, Math.round((defender(s).max * daemonAmount(s, id)) / 100)), 'Snapshot restored', { daemon: id }) },
+  checkpoint: { self: true, go: (s, id) => heal(s, daemonAmount(s, id), 'Checkpoint restored', { daemon: id }) },
   wiretap: { self: true, go: (s, id) => shield(s, id) },
   rod: { self: true, go: (s, id) => shield(s, id) },
   watchman: { go: (s, id, x) => { const t = part(s, x.part); if (!alive(t)) return false; strikeAt(s, id, t); } }, // combat.mjs watchman: the delay, then this hit
@@ -209,7 +209,7 @@ export function gainDaemon(s, id, level, { why = '', family = null } = {}) {
   const scrap = (lv) => gainCode(s, { [code]: codeUnit(lv) }, `${d.name} lv ${lv} scrapped: `);
   if (had >= L) { emit(s, 'drop', `${why}${d.name} lv ${L}, no better than yours (lv ${had}).`, { daemon: id, level: L, scrap: true }); scrap(L); return 'scrap'; }
   ownedOf(s)[id] = L;
-  emit(s, 'drop', `${why}${d.name} lv ${L}${had ? `, better than yours (lv ${had})` : ''}. ${daemonText(id, L)}`, { daemon: id, level: L });
+  emit(s, 'drop', `${why}${d.name} lv ${L}${had ? `, better than yours (lv ${had})` : ''}. ${daemonText(id, L)}`, { daemon: id, level: L, ...(had ? { had } : {}) });
   if (had) { scrap(had); return 'better'; }
   return 'new';
 }

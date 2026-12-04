@@ -503,12 +503,14 @@ test('deconstruct: an item breaks into components, code and Exploits by rarity (
   assert.ok(s.components > DECONSTRUCT.custom.salvage[0], 'scrap still works as a word');
 });
 
-test('a full stash deconstructs new items instead', () => {
+test('a full stash keeps new items waiting in the overflow (overflow.test.mjs)', () => {
   const s = fresh();
   for (let i = 0; i < STASH_CAP; i++) addItem(s, item({ damage: 1 }));
+  const c = s.components || 0;
   addItem(s, item({ damage: 9 }, { rarity: 'tuned' }));
   assert.equal(s.stash.length, STASH_CAP);
-  assert.ok(s.components >= DECONSTRUCT.tuned.salvage[0] && s.components <= DECONSTRUCT.tuned.salvage[1]);
+  assert.equal(s.overflow.length, 1);
+  assert.equal(s.components || 0, c, 'nothing deconstructed');
 });
 
 test('runs: your first vault holds a protocol kit and a code cache; deeper vaults can hold a Zero-day you bank', () => {

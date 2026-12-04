@@ -64,14 +64,37 @@ function windowTone(v) {
   return v < 0.5 ? [241, 170, 70] : v < 0.78 ? [255, 206, 150] : v < 0.9 ? [214, 122, 62] : v < 0.97 ? [196, 196, 182] : [222, 128, 140];
 }
 
-export function createWindow({ canMove, onThunder = () => {}, onWeather = () => {} }) {
+// onShown(bool): whether any of the city shows (a strip beside the monitor), on each change, for its sounds.
+export function createWindow({ canMove, onThunder = () => {}, onWeather = () => {}, onMover = () => {}, onShown = () => {} }) {
+  let shown = false;
+  const tell = (v) => { if (v !== shown) { shown = v; onShown(v); } };
+  // A frame is drawn on a canvas off the page, the size of the screen; only the parts that show (`paint`, and the desk)
+  // are copied onto the page, each its own small canvas: a canvas on the page is sent to the screen whole every
+  // frame, and most of the screen is under the monitor.
   const canvas = document.createElement('canvas');
-  canvas.className = 'window-out';
-  canvas.setAttribute('aria-hidden', 'true');
+  const view = document.createElement('div');
+  view.className = 'window-out';
+  view.setAttribute('aria-hidden', 'true');
   const g = canvas.getContext('2d');
+  let pieces = []; // { x, y, w, h, desk, c } in CSS pixels, c the piece's own 2D context
+  function mountPieces() {
+    pieces = [...paint, ...(desk ? [{ x: 0, y: H - desk, w: W, h: desk, desk: true }] : [])].map((p) => {
+      const el = document.createElement('canvas');
+      el.width = Math.max(1, Math.round(p.w * dpr)); el.height = Math.max(1, Math.round(p.h * dpr));
+      el.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
+      return { ...p, el, c: el.getContext('2d') };
+    });
+    view.replaceChildren(...pieces.map((p) => p.el));
+  }
+  function present(withDesk) {
+    for (const p of pieces) if (!p.desk || withDesk) p.c.drawImage(canvas, p.x * dpr, p.y * dpr, p.w * dpr, p.h * dpr, 0, 0, p.el.width, p.el.height);
+  }
+  let deskDirty = true;
   let W = 0, H = 0, dpr = 1, mon = null, strips = [], views = [], paint = [], desk = 0, sky = null, clouds = null, drift = 0, band = 0, city = null, glass = null, wet = null, deskImg = null, signs = [];
   let on = false, last = 0, raf = 0, override = null, hourForce = null, hour = hourOf(new Date()), nextHourCheck = 60;
   let wx = { ...WEATHER[weatherAt(Date.now())] }, name = weatherAt(Date.now());
+  let whole = false; // the *Lean back*: the whole window painted once, still, behind the monitor as it eases back
+  let soft = false, rise = 0; // soft (Flashing off): a bolt fades in and out once, no double flicker
   let beacons = [], drops = [], beads = [], flash = 0, nextBolt = 4, car = null, nextCar = 6, lamps = [], nextLamp = 12;
   // the district shown, its near layer (drawn over its movers; null when it has none) and its movers
   let district = 'sprawl', front = null, movers = [], frameMs = 0, frames = 0;
@@ -95,6 +118,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     desk = parseFloat(getComputedStyle(document.body).getPropertyValue('--desk')) || 0;
     const ring = 26, low = H - desk;
     mon = { x: app.left - 18, y: app.top - 14, w: app.width + 36, h: low - 8 - (app.top - 14) }; // the monitor's outer shell
+    if (whole) { const k = 0.8, ox = W / 2, oy = H * 0.44; mon = { x: ox + (mon.x - ox) * k, y: oy + (mon.y - oy) * k, w: mon.w * k, h: (mon.h + desk) * k }; } // leaned back: its glow under where it now stands (pages.css)
     const L = Math.max(0, app.left - ring), R = Math.max(0, W - app.right - ring), top = Math.max(0, app.top - 22);
     if (L > 8) strips.push({ x: 0, y: 0, w: L, h: low });
     if (R > 8) strips.push({ x: W - R, y: 0, w: R, h: low });
@@ -104,7 +128,8 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     // Three rects that don't overlap, reaching in under the monitor's rim (its glow and its rounded corners).
     const lx = Math.min(W / 2, Math.ceil(mon.x + 40)), rx = Math.max(W / 2, Math.floor(mon.x + mon.w - 40)), ty = Math.min(low, Math.ceil(mon.y + 40));
     const by = Math.max(ty, Math.floor(mon.y + mon.h - 40));
-    paint = [{ x: 0, y: 0, w: lx, h: low }, { x: rx, y: 0, w: W - rx, h: low }, { x: lx, y: 0, w: rx - lx, h: ty }, { x: lx, y: by, w: rx - lx, h: low - by }].filter((v) => v.w > 0 && v.h > 0);
+    paint = whole ? [{ x: 0, y: 0, w: W, h: H }] : [{ x: 0, y: 0, w: lx, h: low }, { x: rx, y: 0, w: W - rx, h: low }, { x: lx, y: 0, w: rx - lx, h: ty }, { x: lx, y: by, w: rx - lx, h: low - by }].filter((v) => v.w > 0 && v.h > 0);
+    tell(strips.length > 0);
   }
 
   function build() {
@@ -112,6 +137,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     measure();
+    mountPieces();
     const tod = HOURS[hourForce || hour];
     // `r` lays the city out (the same city it has always been); `d` adds the detail, so detail never moves a tower.
     // Each district has its own pair (the Sprawl's are the ones it always had).
@@ -345,6 +371,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     }
     if (desk) drawDesk(x, r);
     deskImg = desk ? slice(glass, dpr, [{ x: 0, y: H - desk, w: W, h: desk }])[0].c : null;
+    deskDirty = true;
     glass = slice(glass);
     for (const b of beacons) b.shows = shows(b.x, b.y);
     for (const m of movers) m.ready?.();
@@ -608,6 +635,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
         const ltr = Math.random() < 0.5, cars = 6 + Math.floor(Math.random() * 4), len = cars * CAR, wins = [];
         for (let c = 0; c < cars; c++) for (let o = 6; o < CAR - 8; o += 8) if (Math.random() < 0.85) wins.push({ o: c * CAR + o, c: rgba(windowTone(Math.random() * 0.8), 0.35 + Math.random() * 0.35) });
         tr = { x0: ltr ? -len - 30 : W + 30, v: (ltr ? 1 : -1) * (70 + Math.random() * 30), len, cars, wins };
+        onMover('train', { dur: (W + len + 60) / Math.abs(tr.v), ltr }); // heard crossing (windowsound.mjs)
       },
       back() {
         if (!tr) return;
@@ -833,14 +861,17 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     }
     const lamp = sprite(10, [255, 236, 200], 0.8), glints = [];
     for (const s of strips) for (let i = 0; i < 14; i++) glints.push({ x: s.x + Math.random() * (s.w - 6), y: horizon + 2 + Math.random() * (quay - horizon - 6), w: 1 + Math.random() * 4, a: 0, rate: 0.5 + Math.random() * 2, ph: Math.random() * 6 });
-    let ship = null, wait = 40 + Math.random() * 60, ang = Math.random() * 6.28, clock = 0;
+    let ship = null, wait = 40 + Math.random() * 60, ang = Math.random() * 6.28, clock = 0, sweeps = 0;
     movers.push({
       step(dt) {
-        clock += dt; ang = (ang + dt * 0.55) % 6.283;
+        clock += dt;
+        if (ang + dt * 0.55 >= 6.283 && (sweeps = (sweeps + 1) % 2) === 0) onMover('foghorn'); // the light's horn, every other sweep
+        ang = (ang + dt * 0.55) % 6.283;
         for (const gl of glints) gl.a = Math.sin(clock * gl.rate + gl.ph) * 0.5 + (Math.random() - 0.5) * 0.2;
         if (ship) { ship.x += ship.v * dt; if (ship.v > 0 ? ship.x > W + 20 : ship.x + ship.len < -20) { ship = null; wait = 90 + Math.random() * 120; } }
         else if ((wait -= dt) <= 0 && strips.length) {
           const ltr = Math.random() < 0.5, len = 110 + Math.random() * 60;
+          onMover('ship'); // it answers the light
           ship = { x: ltr ? -len - 20 : W + 20, v: (ltr ? 1 : -1) * (10 + Math.random() * 6), len, y: horizon + (quay - horizon) * (0.25 + Math.random() * 0.2), wins: Array.from({ length: Math.floor(len / 5) }, () => Math.random() < 0.55) };
         }
       },
@@ -1012,12 +1043,13 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
       if (b.y > H - Math.max(34, desk)) Object.assign(b, newBead());
     }
     // lightning
-    flash = Math.max(0, flash - dt * 3.2);
+    if (rise > 0) { flash = Math.min(rise, flash + dt * 1.6); if (flash >= rise) rise = 0; } else flash = Math.max(0, flash - dt * (soft ? 0.9 : 3.2));
     if (wx.storm > 0.5) {
       nextBolt -= dt;
       if (nextBolt <= 0) {
-        flash = 0.7 + Math.random() * 0.3;
-        if (Math.random() < 0.5) setTimeout(() => { flash = Math.max(flash, 0.6); }, 120 + Math.random() * 120); // the double flicker
+        if (soft) rise = 0.35 + Math.random() * 0.1; // Flashing off: up and down once, gently
+        else flash = 0.7 + Math.random() * 0.3;
+        if (!soft && Math.random() < 0.5) setTimeout(() => { flash = Math.max(flash, 0.6); }, 120 + Math.random() * 120); // the double flicker
         onThunder(0.6 + Math.random() * 2.8);
         nextBolt = 8 + Math.random() * 22;
       }
@@ -1067,7 +1099,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
   }
   const shows = (x, y) => paint.some((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
   function draw(t) {
-    const tod = HOURS[hourForce || hour];
+    const tod = HOURS[hourForce || hour], sill = H - desk;
     blit(sky); // opaque: every frame starts from it, nothing to clear
     if (flash > 0) fill(`rgba(190,180,230,${flash * 0.3})`, 0, H * 0.8);
     // clouds drifting over, lit from inside by lightning (only the top of the window: one plain clip a rect)
@@ -1112,7 +1144,7 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
       const k = 0.6 + wx.rain * 0.4;
       for (let z = 0; z < 3; z++) {
         g.strokeStyle = `rgba(178,176,190,${[0.09, 0.14, 0.19][z] * k})`; g.lineWidth = [0.5, 0.7, 0.9][z]; g.beginPath();
-        for (const d of drops) if (d.z === z) { g.moveTo(d.x, d.y); g.lineTo(d.x - wx.wind * d.len * 0.5, d.y - d.len); }
+        for (const d of drops) if (d.z === z && d.y - d.len < sill) { const u = d.y > sill ? (d.y - sill) / d.len : 0; g.moveTo(d.x - wx.wind * d.len * 0.5 * u, Math.min(d.y, sill)); g.lineTo(d.x - wx.wind * d.len * 0.5, d.y - d.len); } // cut at the sill: the desk is drawn once
         g.stroke();
       }
     }
@@ -1129,17 +1161,22 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
       for (const b of beads) g.fillRect(b.x - b.r * 0.5, b.y + b.r * 0.3, b.r, 0.6);
     }
     blit(glass);
-    if (desk) { // the desk isn't behind glass
+    // The desk isn't behind glass and nothing else reaches it (the rain stops at the sill), so it's drawn once a build,
+    // and again only while lightning lights it and the frame after.
+    const deskNow = desk && (deskDirty || flash > 0);
+    if (deskNow) {
       g.drawImage(deskImg, 0, H - desk, W, desk);
       if (flash > 0) { g.fillStyle = `rgba(200,195,240,${flash * 0.07})`; g.fillRect(0, H - desk, W, desk); }
+      deskDirty = flash > 0;
     }
+    present(deskNow);
   }
 
   // The loop: about 20 frames a second while it shows, some wall shows at this size, the tab is visible and things
   // may move. Otherwise nothing runs between frames.
   const running = () => raf !== 0;
   function stop() { cancelAnimationFrame(raf); raf = 0; }
-  function start() { if (running() || !on || !sky || !strips.length || document.hidden || !canMove()) return; last = performance.now(); raf = requestAnimationFrame(frame); }
+  function start() { if (running() || whole || !on || !sky || !strips.length || document.hidden || !canMove()) return; last = performance.now(); raf = requestAnimationFrame(frame); }
   function frame(t) {
     raf = 0;
     if (!on || document.hidden || !strips.length) return;
@@ -1162,8 +1199,8 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     set(show) {
       if (show === on) { if (on && canMove()) start(); return; }
       on = show;
-      if (!on) { stop(); canvas.remove(); return; }
-      document.body.prepend(canvas);
+      if (!on) { stop(); view.remove(); tell(false); return; }
+      document.body.prepend(view);
       requestAnimationFrame(() => {
         build();
         onWeather(name, WEATHER[name]);
@@ -1174,11 +1211,22 @@ export function createWindow({ canMove, onThunder = () => {}, onWeather = () => 
     remeasure() { if (on) build(); },
     // Force a weather (weather <name>), or null to follow the clock again.
     force(w) { override = WEATHER[w] ? w : null; },
+    flashing(on) { soft = !on; }, // Settings → Flashing
     // Show another hour (`?tod=night|dawn|day|dusk`), or null to follow the clock.
     hour(h) { hourForce = HOURS[h] ? h : null; if (on && W) build(); },
     // Look out on another district (casing.mjs districtOf: an open one, else the Sprawl). Drawn again only on a change.
     district(id) { const k = DISTRICTS[id] ? id : 'sprawl'; if (k === district) return; district = k; if (on && W) build(); },
     get districtId() { return district; },
+    // The *Lean back*: the whole window painted once and held still (true), then back to the strips beside the monitor.
+    // The still sits outside the page's body, so the body can ease back over it. Returns whether it painted.
+    lean(go) {
+      if (!on || go === whole) return false;
+      whole = go; stop();
+      if (go) document.documentElement.append(view); else document.body.prepend(view);
+      build();
+      if (go) draw(performance.now()); else start();
+      return true;
+    },
     get weather() { return name; },
     // What a frame costs (the JS of step and draw, averaged), for review.
     get stats() { return { frames, ms: frames ? frameMs / frames : 0 }; },

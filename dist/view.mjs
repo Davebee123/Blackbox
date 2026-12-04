@@ -1,8 +1,11 @@
 // Markup builders. Pure functions of state; they never change it.
 import { chipTheme } from './chipfx.mjs'; // a part's themed chips (docs/ui.md The fight board)
 import { brewMarkup } from './brews.mjs'; // an armed skill's brew, on its key
-import { masteryLine } from './mastery.mjs';
+import { masteryLine, thresholdsOf } from './mastery.mjs';
+const ROMAN = ['', 'I', 'II', 'III'];
+import { spriteHtml } from './daemon-sprites.mjs';
 import { componentsOf } from './salvage.mjs';
+import { entries as codexEntries } from './codex.mjs';
 import { glyph } from './glyphs.mjs';
 import { TELL_ICON } from './recap.mjs';
 import { actInfo, actBar, lashVerb, LASH_VERBS } from './acts.mjs';
@@ -22,7 +25,7 @@ export const setOrder = (o) => { order = o; };
 import { PIECES, PARTS, pieceState, isFactionPiece, pendingClaims, appraisedOf, cleanStacks } from './faction-gear.mjs';
 import { keptReceipts, receiptLine, STAMPS, STAMP_ORDER, RECEIPT, tallyOf, sumText } from './receipts.mjs';
 import { SUPPLY, supplyOf } from './supply.mjs';
-import { FACTIONS as FX, FACTION_IDS, rep, repTier, REP_TIERS, hubsOf, hubOf, hubFound, hubTraceOf, commissionOf, stanceLine, STANCE } from './factions.mjs';
+import { FACTIONS as FX, FACTION_IDS, rep, repTier, REP_TIERS, RIPPLE, hubsOf, hubOf, hubFound, hubTraceOf, commissionOf, stanceLine, STANCE } from './factions.mjs';
 import { GLYPHS } from './glyphs.mjs';
 import { SKILL_TEXT } from './lore.mjs';
 import { ruleHtml } from './ruletext.mjs';
@@ -48,9 +51,9 @@ import { online, listed, inSprawl, whereText, simOn, peopleOn, friends, profileO
 import { pingsMarkup } from './pings.mjs';
 import { runnerRail, runnerMark, runnerCard, runnersMap, runnersList } from './runners-view.mjs';
 import { consortiumOf, isGround, sizeOf, tiersOf, nextTier as nextConTier, serversOf, memberServers, memberLevel, CONSORTIUM, rebooting, alertsOf, tiersOf as conTiers } from './consortium.mjs';
-import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf } from './mail.mjs';
+import { FACTIONS, MAIL, TIERS, openContracts, doneContracts, offers as mailOffers, findJob, heldCount, boardOpen, tierIndex, standing, tierOf, nextTier, retainer, retainerWith, unread, SLAYER, title as contractTitle, progress as contractProgress, placeOf, levelOf as contractLevel, rewardLine, ready as contractReady, nextPayIn, xpOf, repOf, jobGiver } from './mail.mjs';
 import { commsOf } from './comms.mjs';
-import { shopOf, chaseItem, blockOf } from './store.mjs';
+import { shopOf, chaseItem, blockOf, SHOP, sellable, sellPrice } from './store.mjs';
 import { shownHidden, flagged as hiddenFlagged, items as kitOf, HIDDEN, leadOf, connectedTo, viaName } from './hidden.mjs';
 import { floorsOf, graphOf, locAt, hiddenAt, exitOpen, floorOfSlot, floorName, FLOOR, canDescend, waypointOf, holderOf } from './floors.mjs';
 import { ROOT, ROOT_RULES, rootOf, rootProgress, procOf, freeOfMemory } from './root.mjs';
@@ -60,23 +63,26 @@ import { earnedOf, cellsOf, pinsOf, PIN_MAX } from './earned.mjs';
 import { logGo, homeOfUnique } from './collection.mjs';
 import { tellTip, gearLive, cycleGear, gearOnParts, partTip, partCue, partRead, partLinks, lockOf, wardOf, GEAR_ICON, DAMPED, answerLine, helperPlan, beatCopy } from './fightread.mjs';
 import { crossBy, BOSS_RULES, TICKS } from './interrupt.mjs';
-import { programMarkup, progNow, progTarget, progText, progMove, progOnPart, progExc, progFight, progTag } from './routines-view.mjs';
+import { programMarkup, progNow, progTarget, progText, progMove, progOnPart, progExc, progFight, progTag, progTest, progStrip, progYou, progHud } from './routines-view.mjs';
 import { unlocked as routinesOpen, LOCKED as ROUTINES_LOCKED } from './routines.mjs';
 import { bodyTags, AUTHOR_FAMILIES, familyName } from './families.mjs';
 import { heatOf } from './parts.mjs';
 import { chipRate, leavesIn, LEAVE_MS, fighting, fmtLeft, bountyOf, tellOf, quirkLine, labelOf, sendersOf, senderGrade, sendsAt, streakOf, streakMult, STREAK, daemonChance, SCOUTED, KINDS as INV_KINDS, scoutedLine, sendTop } from './invasion.mjs';
-import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
+import { reqLevel, meetsReq, shownRarity, RULES, LOOT, SLOTS, BASES, STATS, GROUPS, RARITIES, RARITY_ORDER, ZERO_DAYS, STASH_CAP, OVERFLOW_CAP, PROTOCOL_SLOTS, SERVICES, MATERIALS, statLine, itemLabel, fmtStat, sideStats, SLOT_KINDS, groupOf, codeOf, uniqueItem, seeded, IMPLICITS, rarityName, CHASE_LINE, goodYellow } from './gear.mjs';
 import { raidIntents, raidMarks, raidOf, attackTarget } from './raid.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
+import { heldOf as heldWarm, ladderHtml, WARM } from './visit.mjs';
+const WARM_MAX = WARM.max;
 import { ARCHETYPES, CANTRIPS, EDGE, SYNC, STATUSES, LOADOUT, TREE, SERVER, SKILLS, xpToNext, unlockLevel, power, SUBS, SUBCLASS, skillOrder, barSlots, isRunSkill } from './data.mjs';
-import { XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
+import { fxCooldownOf, hotStrain, HOT, freshCap, freshReady, XP_KINDS, cooldownOf, subOf, subPicked, kitTalent, specRule, skillBase, knowsPart, codexKey, previewDamage, ignoresArmor, armorTakes, parse, blocked, attackAmount, drawingFire, momentumStacks, momentumBonus, turboOn, topUpCost, UNIQUES, bossChance, listenBoost, effectLine, implicitText, paceOf, keyMap, barKeys, classOf, CANTRIP_IDS, hackerOf, hackerLevel, classTrial, trialCarry, scrapYield, nextUnlock, serverLevel, serverClass, daemonSlots, procOpen, slottedDaemons, daemonNext, loaded, loadedOn, slotCount, maxSignal, materialsOf, gearStat, critChance, critMultiplier, missChance, enemyMissChance, defense, powerOf, levelGap, zeroDay, rootkitReady, freeSlot, rigOf, stashItem, knownSkills, equippedSkills, cycleLength, familyInfo, defender, healCap, active, alive, virusIntegrity, armorLeft, intents, patches, readyIn, timersHidden, part, daemonLevel, packed, capOf, asleep, frozenNow, placeBar, BAR_KEYS } from './combat.mjs';
+import { portraitMarkup } from './portraits.mjs';
 import { sigOf, named, lairOf, intelOf, knowsStrain, knowsEvent, knowsRich, nameOf, NETWORK, nativeChance, homeName, isNative, whoLabel, homeOf, netSeedOf, knownNets, NATIVE_POOL, awayChance } from './network.mjs';
-import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance } from './combat.mjs';
+import { guardSetChance, lairChance, bossOdds, presetsOf, presetKeys, followOf, spikeName, spikeWord, said, mutated, capstonePoints, capPickOf, capState, freeTiers, blastOf, livingParts, keptItem, setChance, overflowHeld, makeRoomPick } from './combat.mjs';
 import { tripwireOf, zipOf, heldOf } from './order.mjs';
 import { youMarks, junkKey } from './mechanics.mjs';
-import { cantripsOf, spikeOf, TELL, lifted, own, lift, line } from './data.mjs';
+import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
-import { DEMO, LINKS, version } from './demo.mjs';
+import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
 import { usable, hooks, watchdogIn } from './combat.mjs';
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
@@ -96,7 +102,7 @@ import { casingPageMarkup } from './casing-view.mjs';
 import { terminalPageMarkup } from './terminal-view.mjs';
 import { housePageMarkup } from './house-view.mjs';
 import { objectiveText, objectiveTip, backupAims } from './objectives.mjs';
-import { pointsOf } from './achievements.mjs';
+import { pointsOf, rigNew } from './achievements.mjs';
 import { goalsOf } from './goals.mjs';
 import { FINISH, finishOf } from './finish.mjs';
 import { flowSvg } from './flowfx.mjs';
@@ -165,7 +171,7 @@ export function chitsMarkup(p, breaking = 0) {
   const going = Math.min(breaking, p.armor);
   return `<span class="chits" title="Armor: ${p.armor} of ${p.maxArmor}.${going ? ` ${going} breaks this cycle.` : ''} A hit on armor does no damage and breaks one ◆. Hits that ignore armor go through.">${'◆'.repeat(p.armor - going)}${going ? `<b class="going">${'◆'.repeat(going)}</b>` : ''}<i>${'◇'.repeat(p.maxArmor - p.armor)}</i></span>`;
 }
-const VEIL_NOTE = 'Veiled: hides its timers while it wears ◆.\n▸ Strip its ◆, or Tag it to see its timer.';
+const VEIL_NOTE = 'Veiled: Hides its timers while it wears ◆.\n▸ Strip its ◆, or Tag it to see its timer.';
 const hiddenNote = (s) => {
   const e = s.encounter;
   return VEIL_NOTE;
@@ -207,15 +213,15 @@ export function partsMarkup(s, selected) {
       else {
         if (p.maxArmor) tags.push(chitsMarkup(p));
         if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" title="+50% damage">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
-        if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" title="+50% damage for the rest of the fight">weak</span>');
-        if (p.boosted) tags.push('<span class="tag hot" title="Reactive: next attack is 50% stronger">reactive</span>');
+        if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
+        if (p.boosted) tags.push('<span class="tag hot" title="Reactive: Its next attack is 50% stronger.">reactive</span>');
       }
       const does = p.attack
         ? `${esc(p.attack.name)} ${effectLabel({ ...p.attack })} ${effectTarget[p.attack.effect]}${timersHidden(s, p) ? '' : ` · every ${p.attack.interval}`}`
         : '';
       const pct = (p.integrity / p.max) * 100;
       const dmg = previewDamage(s, 'spike', p);
-      return `<button type="button" class="part ${broken ? 'broken' : ''} ${selected === p.id ? 'selected' : ''} ${nowSources.has(p.id) ? 'now' : ''}" data-target="${esc(p.id)}" ${broken || !active(s) ? 'disabled' : ''} title="${broken ? 'Broken' : `Target ${esc(p.name)} — spike deals ${dmg}`}">
+      return `<button type="button" class="part ${broken ? 'broken' : ''} ${selected === p.id ? 'selected' : ''} ${nowSources.has(p.id) ? 'now' : ''}" data-target="${esc(p.id)}" ${broken || !active(s) ? 'disabled' : ''} title="${broken ? 'Broken' : `Target ${esc(p.name)}: ${esc(spikeName(s))} deals ${dmg}`}">
         <span class="part-top"><span class="part-name">${esc(p.name)}</span><span class="part-hp">${p.integrity}/${p.max}</span></span>
         <span class="part-bar"><span style="width:${pct}%"></span></span>
         <span class="part-does">${does}</span>
@@ -348,11 +354,49 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const cp = active(s) ? beatCopy(s, selectedCmd(s, preview)) : null; // the Mimic's beat: what it would copy of your command
   // No title of its own: the virus's name labels its health bar, its tags sit under the bar with
   // its armor. Your bar and the crew's window come first; the virus's bar is at the right.
-  const tags = `${v.champion ? '<span class="tag tag-crew" title="Champion: an elite-grade invader, sized for one. It is tougher, gives three times the XP, and leaves a capture when it falls: a sure daemon.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" title="Elite\nA tougher virus, with a clash: two rules whose answers pull against each other.\nIt gives three times the XP and drops better loot.">◆ CREW</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
+  const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}</strong><span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
-    <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}</p>${geneChips(s, v)}</div>`;
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+    <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span>${lossMark(hp.current, hp.max, fc.total)}</div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
+}
+// Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
+// amber +50% on the kinds whose Fresh bonus is ready (combat.mjs freshReady). Fights never take Fresh.
+const MIX_GLYPH = { fight: 'kill', trade: 'credits', breakin: 'takeover', intel: 'eye', build: 'blueprint' };
+export function xpMixCard(s) {
+  const h = hackerOf(s), need = xpToNext(h.level), top = h.level >= LOADOUT.maxLevel;
+  const mix = s.xpLevelMix?.level === h.level ? s.xpLevelMix.mix : {}, all = Object.values(mix).reduce((a, b) => a + b, 0);
+  const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0), cap = freshCap(h.level);
+  const rows = Object.keys(XP_KINDS).map((k) => {
+    const n = mix[k] || 0, ready = freshReady(s, k);
+    const tip = k === 'fight' ? '' : `Fresh · ${XP_KINDS[k]}\nXP bonus\nThe first ${XP_KINDS[k]} XP after 20 minutes of play away from it pays half again.\n▸ ${ready ? `Ready: up to +${cap} XP.` : 'Not ready yet.'}`;
+    return `<li${tip ? ` title="${esc(tip)}"` : ''}>${glyph(MIX_GLYPH[k])}<span>${XP_KINDS[k]}</span><span class="x-b" style="--f:${pct(n, all)}%"></span><em>${pct(n, all)}%</em>${k === 'fight' ? '<span></span>' : `<span class="x-fr${ready ? '' : ' off'}">${ready ? '+50%' : '—'}</span>`}</li>`;
+  }).join('');
+  const rested = Math.floor(s.rested || 0);
+  return `<div class="x-card" role="tooltip"><b>Level ${h.level}</b><span class="x-kind">${esc(ARCHETYPES[classOf(s)]?.name || '')}</span>${top ? '' : `<div class="x-lvbar"><i style="--f:${pct(h.xp, need)}%"></i>${h.xp.toLocaleString('en-US')} / ${need.toLocaleString('en-US')}</div>`}<ul class="x-mix">${rows}</ul><span class="tt-ans">▸ +50%: that kind’s next XP pays half again.${rested ? ` ${rested.toLocaleString('en-US')} XP rested.` : ''}</span></div>`;
+}
+// The stake in a fight on a visit (the picked *In the bar's head*): the Warm cache's held XP in its dashed box and the
+// Pack, beside the words Your Integrity: what a disconnect loses (the held XP) and banks (the pack).
+function stakeIn(s) {
+  const R = s.rooms;
+  if (!(R?.world && R.at && R.visit)) return '';
+  const held = heldWarm(s), pack = packTally(s.run?.pack || []);
+  if (!held && !pack.n) return '';
+  const heldTip = `Held XP\nVisit bonus\nThe Warm cache's extra XP from this visit, ${held.toLocaleString('en-US')} so far. It pays when you jack out.\n▸ A disconnect loses it.`;
+  const packTip = `Pack\nWhat you carry\n${pack.text}.\n▸ A jack out or a disconnect banks it.`;
+  return `<i class="stake-in">${held ? `<i class="held-q" title="${esc(heldTip)}">${glyph('xp')}${held.toLocaleString('en-US')}</i>` : ''}${pack.n ? `<i class="packchip" title="${esc(packTip)}">${glyph('pack')}${pack.n}</i>` : ''}</i>`;
+}
+// A run's pack, tallied as the strip's Pack button counts it: credits one line, each code one, each item one.
+export function packTally(pack) {
+  let credits = 0; const code = {}, items = [];
+  for (const f of pack) {
+    if (f.kind === 'credits') credits += f.amount || 0;
+    else if (f.kind === 'code') code[f.material] = (code[f.material] || 0) + (f.amount || 0);
+    else if (f.kind === 'gear' && f.item) items.push(itemLabel(f.item));
+    else if (f.kind !== 'payload') items.push(f.label || f.name || 'a file');
+  }
+  const parts = [credits ? `${credits.toLocaleString('en-US')} credits` : '', ...Object.entries(code).map(([k, n]) => `${n} ${MATERIALS[k]?.name || k}`), ...items].filter(Boolean);
+  return { n: parts.length, text: parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || 'Nothing', credits, code, items };
 }
 // The *Segments* (act bars, acts.mjs): the boss's bar in one segment an act, the acts done dark, the act now draining
 // (bar: its own bigbar), the acts to come full and dim.
@@ -446,7 +490,7 @@ function tellChip(s, i, c, k = '', to = null) {
   return `<div class="intent tell t-${esc(i.tell)}${i.effect === 'replicate' ? ' replicate' : ''}${i.scare ? ` scare-${i.scare}` : ''} ${c === 0 ? 'now' : ''} ${open ? 'win' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tellTip(s, i, c, to))}">`
     + `<div class="tl-kick"><span class="ico" ${icon(TELL_ICON[i.tell])}></span><span class="tl-kind">${TELL_KICK[i.tell] || ''}</span>${sig ? `<span class="ico tl-sig" ${icon('interrupt')} aria-label="SIGINT stops it"></span>` : ''}${open ? '<b class="tl-win">NOW</b>' : `<span class="tl-when">${c ? `in ${c}` : 'now'}</span>`}</div>`
     + (i.clocks ? `<i class="tl-clocks" title="${esc(`Two clocks\nElite\nThis lands on the same cycle as another tell, on another part. One command answers one.${answerLine('Answer the other a cycle early.')}`)}">${glyph('clock')}</i>` : '')
-    + `<div class="tl-main"><b>${esc(i.name)}</b><small class="tl-what${kindOf}${i.copy ? ` copy${i.copy.dear ? ' dear' : ''}` : ''}">${esc(what)}</small></div>`
+    + `<div class="tl-main"><i class="code">${esc(attackCode(i.name))}</i><b>${esc(i.name)}</b><small class="tl-what${kindOf}${i.copy ? ` copy${i.copy.dear ? ' dear' : ''}` : ''}">${esc(what)}</small></div>`
     + `${to ? `<small class="at">→ ${esc(to)}</small>` : ''}</div>`;
 }
 // A tell's window over more than one cycle (levels 1 to 5, an elite's or a boss's charge, a cast): a strip in each
@@ -494,7 +538,7 @@ function adChip(i, c, k = '') {
   return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? '+ AD' : i.effect === 'adcap' ? 'capped' : 'ads end')}</b></div>`;
 }
 function lashChip(i, c, k = '') {
-  const tip = `Backlash, ${bendWhen(c)}. A beat: hit this part with a command then and it lashes back for ${i.amount}${i.also ? `, with its ${i.also}` : ''}${i.plus ? `, and ${i.plus}` : ''}. A hit that breaks it doesn't.${answerLine('Hit a part with no attack, break one, or fire a shield or buff then.')}`;
+  const tip = `Backlash, ${bendWhen(c)}. If you hit this part with a command on that beat, it ${andList([`lashes back for ${i.amount}`, i.also && `uses its ${i.also}`, i.plus].filter(Boolean))}. A hit that breaks it does not.${answerLine('Then hit a part with no attack, break one, or shield or buff.')}`;
   // The *Return chip*: hatched, pointing back at you, so it never reads as one of the part's attacks.
   return `<div class="intent lash${c === 0 ? ' now' : c === 1 ? ' next' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tip)}"><span class="lash-ar" aria-hidden="true">↩</span><b>−${i.amount}</b><small>if hit</small></div>`;
 }
@@ -665,30 +709,31 @@ function partTags(s, p) {
   if (p.veiled && p.armor > 0) tags.push(`<span class="tag" title="${VEIL_NOTE}">veiled</span>`);
   const o = e.objective; // a Priority's mark, and its cycles left (objectives.mjs)
   if (o?.kind === 'priority' && o.part === p.id && !o.failed) tags.push(`<span class="tag prio${o.met ? ' met' : ''}" title="${esc(objTip(s))}" data-tt-kind="Objective">${glyph('target')}${o.met ? '✓' : o.n - e.cycle + 1}</span>`);
-  if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" title="Exposed: hits on it have a 25% higher chance to critically strike">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
-  if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" title="+50% damage for the rest of the fight">weak</span>');
-  if (p.taggedUntil >= e.cycle) tags.push(`<span class="tag you" title="Tagged: burns on it deal 50% more damage, and its timer shows through a veil">tagged ${p.taggedUntil - e.cycle + 1}</span>`);
-  if (p.hookedUntil >= e.cycle) tags.push(`<span class="tag you" title="Hooked: every hit on it deals 6 additional damage">hooked ${p.hookedUntil - e.cycle + 1}</span>`);
-  if (p.throttledUntil >= e.cycle) tags.push(`<span class="tag you" title="Throttled: its attacks deal half damage">throttled ${p.throttledUntil - e.cycle + 1}</span>`);
-  if (p.resisted && e.cycle - p.resisted.cycle <= 1 && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Resisted: ${levelGap(s)} ${levelGap(s) === 1 ? 'level' : 'levels'} above you, it shrugged off your ${p.resisted.name}. A part resists your delays and statuses 10% more often for each level it is above you.${answerLine('Fight nearer your level, or lean on plain damage.')}`)}" data-tt-kind="Level gap">resisted</span>`);
-  if (p.quarantinedUntil >= e.cycle) tags.push(`<span class="tag you" title="Quarantined: it takes 25% more damage while its attack waits">quarantined ${p.quarantinedUntil - e.cycle + 1}</span>`);
-  if (p.phase && p.integrity > 0) tags.push(e.cycle % 2 ? '<span class="tag hot" title="Out of phase: your hits pass through it this cycle, and 15% of each command hits you">phased out</span>' : '<span class="tag you" title="In phase: takes damage this cycle">in phase</span>');
-  if (p.attack?.windup && p.attack.due - e.cycle <= 2 && p.integrity > 0) tags.push(`<span class="tag hot" title="Winding up: dealing ${p.attack.windup} damage to it before it lands calls it off">wind-up ${p.attack.wound || 0}/${p.attack.windup}</span>`);
-  if (p.enrage && p.integrity > 0 && p.integrity < p.max / 2) tags.push('<span class="tag hot" title="Enraged: deals 30% more damage below half Integrity">enraged</span>');
+  if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Exposed: Hits on it are 25% likelier to crit.">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
+  if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
+  if (p.taggedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Tagged: Burns on it deal 50% more damage, and its timer shows through a veil.">tagged ${p.taggedUntil - e.cycle + 1}</span>`);
+  if (p.hookedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Hooked: Every hit on it deals 6 more damage.">hooked ${p.hookedUntil - e.cycle + 1}</span>`);
+  if (p.throttledUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Throttled: Its attacks deal half damage.">throttled ${p.throttledUntil - e.cycle + 1}</span>`);
+  if (p.resisted && e.cycle - p.resisted.cycle <= 1 && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Status" title="${esc(`Resisted: ${levelGap(s)} ${levelGap(s) === 1 ? 'level' : 'levels'} above you, it shrugged off your ${p.resisted.name}. A part resists your delays and statuses 10% more often for each level it is above you.${answerLine('Fight nearer your level, or lean on plain damage.')}`)}" data-tt-kind="Level gap">resisted</span>`);
+  if (p.quarantinedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Quarantined: It takes 25% more damage while its attack waits.">quarantined ${p.quarantinedUntil - e.cycle + 1}</span>`);
+  if (p.phase && p.integrity > 0) tags.push(e.cycle % 2 ? '<span class="tag hot" data-tt-kind="Status" title="Out of phase: Your hits pass through it this cycle, and 15% of each command hits you.">phased out</span>' : '<span class="tag you" data-tt-kind="Status" title="In phase: It takes damage this cycle.">in phase</span>');
+  if (p.attack?.windup && p.attack.due - e.cycle <= 2 && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Status" title="Winding up: Deal ${p.attack.windup} damage to it before it lands to call it off.">wind-up ${p.attack.wound || 0}/${p.attack.windup}</span>`);
+  if (p.enrage && p.integrity > 0 && p.integrity < p.max / 2) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Enraged: It deals 30% more damage below half Integrity.">enraged</span>');
   // A Keyring's re-arm, a Mutex's lock and its relock: the tether between the rows says them (boardMarkup tethers).
-  if (p.attack?.grow && p.integrity > 0) tags.push(`<span class="tag hot" title="Trace-back: deals more damage every cycle the fight lasts">+${p.attack.bonus || 0}</span>`);
-  if (p.ratchet && p.integrity > 0) { const now = heatOf(p, e.cycle); tags.push(`<span class="tag hot esc" title="${esc(`${p.ratchet.name}: from cycle ${p.ratchet.from + 1}, deals damage to you every cycle, ${p.ratchet.amount} more every ${p.ratchet.every} cycles while the ${p.name} stands. Purge or Rollback starts it over.${answerLine('Break it early to end the Ratchet.')}`)}">▲ ratchet${now ? ` ${now}` : ''}</span>`); }
-  if (p.echo && p.integrity > 0) tags.push('<span class="tag hot" title="Echoing: while it stands, every hit you take repeats 1 cycle later at half damage">echoing</span>');
+  if (p.attack?.grow && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Part rule" title="Trace-back: It deals more damage every cycle the fight lasts.">+${p.attack.bonus || 0}</span>`);
+  if (p.ratchet && p.integrity > 0) { const now = heatOf(p, e.cycle); tags.push(`<span class="tag hot esc" data-tt-kind="Part rule" title="${esc(`${p.ratchet.name}: From cycle ${p.ratchet.from + 1}, deals damage to you every cycle while the ${p.name} stands. The damage grows by ${p.ratchet.amount} every ${p.ratchet.every} cycles. Purge or Rollback starts it over.${answerLine(`Break the ${p.name} early.`)}`)}">▲ ratchet${now ? ` ${now}` : ''}</span>`); }
+  if (p.echo && p.integrity > 0) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Echoing: While it stands, every hit you take repeats a cycle later at half damage.">echoing</span>');
   const ap = appraisedOf(s); // Kestrel's Appraisal (faction-gear.mjs): its next hit, and more damage to it until it breaks
   if (ap?.part === p.id && p.integrity > 0) tags.push(`<span class="tag you appraised" title="${esc(`${ap.name}: you deal ${ap.value}% more to it until it breaks.${p.attack ? ` Its next hit: ${blocked(s, attackAmount(p))}.` : ''}`)}">${glyph('f-kestrel')}${p.attack ? `−${blocked(s, attackAmount(p))}` : `+${ap.value}%`}</span>`);
   // A breach's rolled mutation lives on a part (breach.mjs): break the part and the rule ends.
   for (const id of p.integrity > 0 ? p.carries || [] : []) tags.push(`<span class="tag hot carrier" title="${esc(`${GENES[id]?.name || id}: ${GENES[id]?.does || ''} Breaking this part ends the rule.`)}">${esc((GENES[id]?.name || id).toLowerCase())}</span>`);
   // Mutations: an Adaptive part one more cycle of hits from hardening; damage a Rerouting virus moved here.
-  if (mutated(s, 'adaptive') && p.integrity > 0 && p.adaptRun >= 2 && p.adaptAt === e.cycle - 1) tags.push('<span class="tag hot" title="Adapting: gains 1 ◆ at the end of this cycle if your commands hit it again">adapting</span>');
+  if (mutated(s, 'adaptive') && p.integrity > 0 && p.adaptRun >= 2 && p.adaptAt === e.cycle - 1) tags.push('<span class="tag hot" title="Adapting: Gains 1 ◆ at the end of this cycle if your commands hit it again.">adapting</span>');
   if (p.rerouted && p.integrity > 0) tags.push(`<span class="tag hot" title="Rerouted: its attack deals ${p.rerouted} more damage, passed on from a broken part">+${p.rerouted} rerouted</span>`);
   // Parts that change the fight (data.mjs FAMILIES): a Tripwire, the C2 Node, the parts gone loud.
   const T = CONFIG.tripwire, pc = (k) => Math.round((k - 1) * 100);
-  if (p.deadman && p.integrity > 0 && !pk) tags.push(`<span class="tag hot" title="${esc(`Tripwire: when broken while the others stand, they go loud, both ways: they deal ${pc(T.loud)}% more damage and attack a cycle sooner, and they take ${pc(T.taken)}% more damage and drop their ◆.${answerLine('Break it last, or first when you can finish the rest before their attacks add up.')}`)}">tripwire</span>`);
+  const sooner = p.loudSooner ?? T.sooner;
+  if (p.deadman && p.integrity > 0 && !pk) tags.push(`<span class="tag hot" title="${esc(`Tripwire: Breaking it while other parts stand makes them deal ${pc(T.loud)}% more damage and attack ${sooner} ${sooner === 1 ? 'cycle' : 'cycles'} sooner. They also take ${pc(T.taken)}% more damage and lose their ◆.${answerLine('Break it last, or first if the rest fall fast.')}`)}">tripwire</span>`);
   if (p.loud && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Loud: deals ${pc(T.loud)}% more damage and attacks a cycle sooner. Takes ${pc(T.taken)}% more damage, and its ◆ are gone.`)}">loud</span>`);
   // A Lockbox's held damage (docs/puzzle-levers.md 3.4): yours, in your teal.
   for (const h of p.integrity > 0 && !pk ? heldOf(s, p) : []) tags.push(`<span class="tag you held" title="${esc(`Held: the ${p.name} holds ${h.held} of your damage on the ${h.partner.name}. When it breaks, half of it, ${h.land}, lands on the ${h.partner.name} at once.`)}">${glyph('unlock')}held ${h.held}</span>`);
@@ -701,7 +746,7 @@ function partTags(s, p) {
   if (p.hotspot && p.integrity > 0 && !pk) tags.push(`<span class="tag hot hotspot" title="${esc('Hot: when your command hits it, the virus\'s next attack 2 or more cycles away becomes a charge. Burns and helpers do not set it off.')}">${glyph('burn')}hot</span>`);
   const idler = p.special && p.integrity > 0 && e.virus.parts.find((x) => x.idle && x.integrity > 0 && !packed(s, e.virus, x));
   if (idler) { const left = Math.max(0, idler.idle - (e.cycle - (e.virus.idleHit || 0))); tags.push(`<span class="tag${left <= 2 ? ' hot' : ''} idlepips" title="${esc(`${idler.name}: ${left ? `every part re-arms to full ◆ in ${left} ${left === 1 ? 'cycle' : 'cycles'}` : 'every part re-arms at the end of this cycle'} unless your command hits the ${p.name}.`)}">${glyph('clock')}${'●'.repeat(left)}<i>${'○'.repeat(Math.max(0, idler.idle - left))}</i></span>`); }
-  if (p.obfuscate && p.integrity > 0) tags.push('<span class="tag" title="Smoke: while it stands, every part hides its timers, even with no ◆. Tag still reveals one.">smoke</span>');
+  if (p.obfuscate && p.integrity > 0) tags.push(`<span class="tag" title="Smoke: While it stands, every part hides its timers, even parts with no ◆. ${p.exe ? 'Tag reveals nothing.' : 'Tag still reveals one timer.'}">smoke</span>`);
   // The parts plan's P2: a Limiter's cap, a Spare on standby, a Damper's dropped kind, a Cold Store's thaw.
   const capN = p.integrity > 0 && !pk ? capOf(s, p) : null; // its own Limiter's, or a Limiter.exe's on every part
   if (capN) tags.push(`<span class="tag limcap" title="${esc(`Limiter: no single hit takes more than ${capN} of its Integrity. Damage past the cap is lost.${answerLine('Use many small hits.')}`)}">${glyph('shield')}cap ${capN}</span>`);
@@ -716,11 +761,11 @@ function partTags(s, p) {
   if (p.broadcast && p.integrity > 0 && v.flood) tags.push(`<span class="tag hot" title="${esc(`Flood\nBoss rule\nEach ${p.attack?.name || 'Broadcast'} that lands hatches a fragment on every part, up to ${CONFIG.fragmentCap} on the board.${answerLine('Cut the Broadcast, or break parts before it lands.')}`)}">flood</span>`);
   { const k = p.core && p.integrity > 0 && lashVerb(v), L = k && LASH_VERBS[k]; if (L) tags.push(`<span class="tag hot" title="${esc(`${L.name}\nBoss rule\n${L.rule}${answerLine(L.answer)}`)}">${L.name.toLowerCase()}</span>`); } // the Resident's act 3, its family's (acts.mjs)
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
-  if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection that lands or is cut clears them.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Take ◆ off with strips, burns or helpers, and cut the Collection.')}`)}">§${n}</span>`); }
+  if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection clears all Liens when it lands or is cut.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Break ◆ with strips, burns or helpers. Cut the Collection.')}`)}">§${n}</span>`); }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)
   if (p.mimic && v.round && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Round\nBoss rule\nOn its beat the ${p.name} plays back your last three commands: the one you fire on the beat and the two before it. A cycle you hold adds nothing.${answerLine('Hold or fire small in the two cycles before a beat.')}`)}">round</span>`);
-  if (p.command && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`${p.name}: fragments deal ${Math.round((p.gnaw ?? CONFIG.c2.gnaw) * 100)}% more damage while it stands. When it breaks, every fragment drops.`)}">commands fragments</span>`);
+  if (p.command && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`${p.name}: Fragments deal ${Math.round((p.gnaw ?? CONFIG.c2.gnaw) * 100)}% more damage while it stands. When it breaks, every fragment drops.`)}">commands fragments</span>`);
   const burn = (e.burns || []).filter((b) => b.target === p.id);
   // Burns, one tag per kind: the damage a cycle in all, and how many when there's more than one of a kind
   // (Inject is one a part: pressing it again refreshes it).
@@ -856,7 +901,7 @@ function floorTags(s, p) {
 // A part's interrupt ticks on its bar (interrupt.mjs).
 function ticksMarkup(s, p) {
   if (!s.encounter?.ticked || !p.ticks) return '';
-  return p.ticks.map((t) => `<i class="ptick${t.spent ? ' spent' : ''}" style="left:${t.at * 100}%" title="${esc(`Tick at ${Math.round(t.at * 100)}%: take the ${p.name} across it on a cycle its move is due and that move is cancelled. Each tick works once a fight.${t.spent ? ' Spent.' : ''}`)}"></i>`).join('');
+  return p.ticks.map((t) => `<i class="ptick${t.spent ? ' spent' : ''}" style="left:${t.at * 100}%" title="${esc(`Tick at ${Math.round(t.at * 100)}%: Cancels the ${p.name}'s move if you take it across this tick on a cycle the move is due. Each tick works once per fight.${t.spent ? ' Spent.' : ''}`)}"></i>`).join('');
 }
 
 // ---------- what protects what (fightread.mjs partLinks) ----------
@@ -983,7 +1028,7 @@ export function boardMarkup(s, selected, preview = null) {
   // Scareware's beat lamp (tells.mjs TELL.bluff): a real False Alarm's chip pulses with it, a bluff's flickers off it.
   const lamp = fighting && e.virus?.tells?.list?.some((t) => t.bluffs) ? `<i class="scare-lamp" title="${esc(`Beat lamp\nScareware\nA real False Alarm pulses with this lamp. A bluff flickers off its beat.${answerLine('Cut the ones on the beat.')}`)}"></i>` : '';
   const head = `<div class="brow bhead"><div class="bcell bname">Part</div>
-    <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${lamp}${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: fire your command while the bar is here for +${Math.round(CONFIG.sync.bonus * 100)}% damage. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
+    <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${lamp}${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: Gives your command ${Math.round(CONFIG.sync.bonus * 100)}% more damage when fired while the bar is here. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
     ${[1, 2, 3].map((c) => `<div class="bcell${gearCyc(c) ? ' gear-cyc' : ''}">+${c}${gearCyc(c)}${quietCol(c) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div>`).join('')}</div>`;
   // Your row mirrors the parts: what you'll do in each upcoming cycle.
   const cutNote = (q) => { const x = q?.target && e.ticked ? crossBy(s, q.ability, part(s, q.target)) : null; return x === 'cut' ? ' <small class="cuts">cuts</small>' : x === 'both' ? ' <small class="cuts">cuts · −tick</small>' : x === 'waste' ? ' <small class="cuts waste">−tick</small>' : ''; };
@@ -996,10 +1041,10 @@ export function boardMarkup(s, selected, preview = null) {
   const planCell = (i) => (e.plan[i] ? `<div class="intent mine plan" data-k="you@${e.cycle + 1 + i}" data-at="${esc(e.plan[i].target || '')}">${esc(e.plan[i].text)}</div>` : '');
   // Your slotted daemons: each chip sits on the cycle it acts next.
   const dmn = fighting ? slottedDaemons(s).filter((id) => DAEMONS[id].cd && (!DAEMONS[id].exfil || e.objective?.kind === 'exfil')) : [];
-  const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}">${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
+  const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon faced" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}"><span class="dm-chipface">${spriteHtml(id, { size: 4, cls: 'still' })}</span>${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
   const cronCell = (c) => daemonCell(c);
   const you = () => fighting
-    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname"><span class="you-top"><b>You</b></span></div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
+    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname">${progYou(s)}</div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
     : `<div class="brow byou"><div class="bcell bname"><b>You</b></div><div class="bcell span4 quiet">${e.phase === 'alert' ? 'not engaged' : 'over'}</div></div>`;
   // Simulated crewmates (crew.mjs): a row each, with Integrity and what they'll do this cycle.
   const crew = fighting && e.mode === 'run' ? matesOf(s).filter((m) => m.encounter) : [];
@@ -1023,7 +1068,7 @@ export function boardMarkup(s, selected, preview = null) {
   // A part just broken stays a moment, dissolving (app.js sets _dyingUntil), before it joins the broken list. It
   // stands whole until the hit that broke it lands (its last DISSOLVE ms are the dissolve), so a late beat (a burn's
   // tick, a long effect) still finds it there.
-  const dying = (p) => !alive(p) && p._dyingUntil > Date.now();
+  const dying = (p) => !alive(p) && Math.max(p._dyingUntil || 0, p._heldUntil || 0) > Date.now(); // _heldUntil: its research tag's name still holds there (callouts.mjs)
   const dissolving = (p) => dying(p) && p._dyingUntil - Date.now() <= 1000;
   const fusing = (p) => !alive(p) && p.fuseAt && !p.fused && fighting; // a broken Zip Bomb stays on the board while its fuse burns
   const living = e.virus.parts.filter((p) => alive(p) || dying(p) || fusing(p)), broken = e.virus.parts.filter((p) => !alive(p) && !dying(p) && !fusing(p));
@@ -1065,7 +1110,7 @@ export function boardMarkup(s, selected, preview = null) {
     }).join('');
     // A part with no attack of its own (a Mutex, a Mimic) still shows its row's cells when a tell or a beat sits there.
     const showCells = p.attack || p.ratchet || hrows[p.id] || mine.some((i) => i.tell || !i.hidden || i.effect === 'fuse');
-    const spike = p.armor > 0 ? 'spike breaks a ◆' : `spike deals ${previewDamage(s, 'spike', p)}`;
+    const spike = `${esc(spikeName(s))} ${p.armor > 0 ? 'breaks a ◆' : `deals ${previewDamage(s, 'spike', p)}`}`;
     const marks = partMarks(s, p);
     // A redraw mid-dissolve picks the fade up where it was (a negative delay), not from the start.
     const fade = dissolving(p) ? ` style="animation-delay:-${Math.max(0, since(p))}ms"` : '';
@@ -1084,7 +1129,7 @@ export function boardMarkup(s, selected, preview = null) {
   const gone = broken.length ? `<div class="brow bbroken"><div class="bcell span5">Broken: ${broken.map((p) => esc(p.name)).join(', ')}</div></div>` : '';
   // Whose half is playing, across the top of the board (the board itself takes its colour: style.css).
   const ph = fighting ? phaseOf(s) : null, who = esc(e.virus.name.split('-')[0]);
-  const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus"><span class="ps-you">${ph === 'wait' ? 'Your move' : 'You'}</span><i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
+  const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus">${progStrip(s, ph === 'wait' ? 'Your move' : 'You')}<i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
   return strip + head + you() + backupRow(s) + raidRow(s) + escapeRow(s) + rows + gone + keep;
 }
 // The order levers' ghosts on a part's bar (order.mjs, docs/puzzle-levers.md 3.3 and 3.4), past this cycle's slice:
@@ -1162,7 +1207,7 @@ const THEIRS = new Set(['server-hit', 'encrypt', 'encrypted', 'blind', 'spawn', 
 const MINE_LOG = new Set(['damage', 'broken', 'miss', 'resolved', 'status', 'armor', 'interrupt', 'hold']);
 export function logMarkup(s, limit = 60) {
   const start = s.logs.findLastIndex((e) => e.type === 'intrusion');
-  const lines = s.logs.slice(Math.max(0, start)).filter((e) => e.type !== 'queued').slice(-limit);
+  const lines = s.logs.slice(Math.max(0, start)).filter((e) => e.type !== 'queued' && !(e.type === 'warning' && e.fight && !e.who)).slice(-limit); // your typo shows once, in the notice
   return lines.map((e) => `<li class="${e.who ? 'crew ' : ''}${THEIRS.has(e.type) && !e.who ? 'side-them' : MINE_LOG.has(e.type) || e.who ? 'side-you' : ''}"><span class="c">c${e.cycle}</span><span class="${e.auto === 'daemon' ? 'daemon' : LOG_CLASS[e.type] ?? ''}">${e.who ? `<b class="who">${esc(e.who)}</b> ` : ''}${esc(e.message)}</span></li>`).join('');
 }
 
@@ -1295,10 +1340,12 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
 // works. Not on a breach, the rooms playtest, or while a hunter has your trace. While you're going it calls it off.
 export function fleeKey(s) {
   const e = s.encounter;
+  if (active(s) && e.test) return `<button type="button" class="ability flee" data-command="test stop" title="${esc('Stop: leave the practice fight. Nothing it gave or took is kept.')}" data-tt-kind="Command">${keyFace('cancel', 'Stop')}</button>`;
   if (!active(s) || e.mode !== 'run' || !s.run || s.roomsPlay || (e.hunter && !s.run.rooms)) return '';
   if (e.leaving) return `<button type="button" class="ability flee stay" data-command="stay" title="${esc('Stay: call off the jack out and fight on.')}" data-tt-kind="Command">${keyFace('cancel', 'Stay')}</button>`;
   const n = CONFIG.jackOut.cycles;
-  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: you leave the fight in ${n} cycles, with your pack. Until then the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost.`)}" data-tt-kind="Command">${keyFace('cancel', 'Jack out')}</button>`;
+  const held = heldWarm(s); // the Warm cache's held XP: a jack out pays it (floorplan.mjs jackOut), a disconnect loses it
+  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: Leaves the fight in ${n} cycles. Until then, the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost. You keep your pack and the Warm cache, with its held XP and its Scavenge on banked credits.`)}" data-tt-kind="Command">${held ? `<template class="tt-more"><span class="rw" title="Warm cache XP held">${glyph('xp')}<b>${held}</b></span></template>` : ''}${keyFace('cancel', 'Jack out')}</button>`;
 }
 // The jack out's count on your row: a teal chip on the cycle you leave.
 function leaveChip(s, c) {
@@ -1372,6 +1419,27 @@ function asWorn(s, it, out = null) {
   const L = rebaseLevel(items, it);
   return { L, stats: rebasedStats(it, L), by: L > (it.level || 1) ? set.name : null };
 }
+// A set piece's read before you load it (the picked *Read*): the count it would make and the bonus that turns on, or
+// null when it turns none on. { name, n, total, text }
+export function setRead(s, it) {
+  const set = it?.unique && setOf(it.unique);
+  if (!set || loadedOn(s, it.id) === classOf(s)) return null;
+  const kind = groupOf(it), same = SLOT_KINDS.slice(0, slotCount(s)).indexOf(kind), out = same >= 0 && freeSlot(s, kind) < 0 ? stashItem(s, rigOf(s)[same]) : null;
+  const after = [...loaded(s).filter((x) => x !== out), it], row = activeSets(after).find((r) => r.id === set.id), was = activeSets(loaded(s)).find((r) => r.id === set.id);
+  const n = row?.n || 0, fresh = (row?.open || []).filter((k) => !(was?.open || []).includes(k));
+  return fresh.length ? { name: set.name, n, total: row.total, at: fresh.at(-1), text: SETS[set.id].bonuses[fresh.at(-1)].text } : null;
+}
+// What a load changed, as chips rising off its slot (the *Rack*): its two biggest gains, then the worst loss (a lost
+// effect first). out: the piece it replaced.
+export const shownRarityOf = (it) => shownRarity(it);
+export const loadedItems = (s) => loaded(s);
+export function seatChips(s, it, out) {
+  const a = asWorn(s, it, out).stats, b = out ? asWorn(s, out).stats : {};
+  const d = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => STATS[k]).map((k) => [k, (a[k] || 0) - (b[k] || 0)]).filter(([, x]) => Math.abs(x) > 1e-9).sort((x, y) => y[1] - x[1]);
+  const ups = d.filter(([, x]) => x > 0).slice(0, 2).map(([k, x]) => [`+${fmtStat(k, x)} ${STATS[k].name}`, 'up']);
+  const lost = fxName(out) && fxName(out) !== fxName(it) ? [`▼ ${fxName(out)}`, 'down'] : null, low = d.filter(([, x]) => x < 0).at(-1);
+  return [...ups, ...(lost && !it.unique ? [lost] : low ? [[`−${fmtStat(low[0], -low[1])} ${STATS[low[0]].name}`, 'down']] : [])];
+}
 // Loading a stash protocol: what changes against what's in that slot now (▲ gains, ▼ losses), both as they'd count worn.
 function swapCompare(s, it) {
   const kind = groupOf(it), same = SLOT_KINDS.slice(0, slotCount(s)).indexOf(kind);
@@ -1383,6 +1451,7 @@ function swapCompare(s, it) {
     .map(([k, d]) => `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${fmtStat(k, Math.abs(d))} ${esc(STATS[k].name)}</span>`);
   if (fxName(out) && fxName(out) !== fxName(it)) rows.push(`<span class="down">▼ ${esc(fxName(out))}</span>`);
   if (out?.implicit && out.implicit !== it.implicit) rows.push(`<span class="down">▼ ${esc(IMPLICITS[out.implicit]?.name || '')}</span>`); // its faction implicit
+  { const r = setRead(s, it); if (r) rows.unshift(`<span class="set-up">▲ (${r.at}) Set: ${esc(r.text)}</span>`); } // the bonus it turns on (the *Read*)
   return `<div class="ptip-vs">${out ? `<small>vs ${esc(itemLabel(out))}</small>` : ''}${rows.length ? rows.join('') : '<span class="dim">no change</span>'}</div>`;
 }
 
@@ -1506,7 +1575,7 @@ function loadButton(s, it, busy, long = false) {
   const label = `${swap ? 'Swap' : 'Load'}${long && at >= 0 ? ` into ${SLOT_REFS[at]}` : ''}`;
   return `<button type="button" class="${long ? 'btn primary' : 'inv-btn'} load" data-command="load ${it.id}" ${why ? 'disabled' : ''} title="${esc(why || (swap ? `Swap it in for what ${SLOT_REFS[at]} runs now` : `Load it into ${SLOT_REFS[at]}`))}">${label}</button>`;
 }
-const scrapButton = (s, it, busy, long = false) => (loadedOn(s, it.id) || keptItem(it) ? '' : `<button type="button" class="${long ? 'btn' : 'inv-btn'}" data-command="deconstruct ${it.id}"${['custom', 'zeroday', 'indemnified'].includes(it.rarity) ? ' data-confirm="Sure? Deconstruct"' : ''} ${busy ? 'disabled' : ''} title="Deconstruct it for salvage, code and Exploits" aria-label="Deconstruct ${esc(it.name)}">${glyph('scrap')}${long ? ' Deconstruct' : ''}</button>`);
+const scrapButton = (s, it, busy, long = false) => (loadedOn(s, it.id) || keptItem(it) ? '' : `<button type="button" class="${long ? 'btn' : 'inv-btn'}" data-command="deconstruct ${it.id}"${['custom', 'zeroday', 'indemnified'].includes(it.rarity) ? ' data-confirm="Sure? Deconstruct"' : ''} ${busy ? 'disabled' : ''} title="Deconstruct it for components, code and Exploits." aria-label="Deconstruct ${esc(it.name)}">${glyph('scrap')}${long ? ' Deconstruct' : ''}</button>`);
 
 // The picked slot: { slot, chosen } (chosen: a slot you clicked, not the first one by default).
 function silkPick(s) {
@@ -1545,6 +1614,18 @@ function silkBoard(s, p) {
     <div class="silk-rig"><i class="silk-pin1" aria-hidden="true"></i><b>${esc(s.profile?.handle || 'you')}</b><small>${esc(p.cls)} · ${p.lvl}</small></div>${fps.join('')}</div>`;
 }
 
+// A swap that takes a worn set piece out (the *Pips*): the set as the stash shows it, its pips with the piece that
+// leaves hollow, the count it drops to, and its bonuses, the one that goes struck through.
+export function setSwapLine(s, it, out) {
+  const set = out?.unique && setOf(out.unique);
+  if (!set || (it?.unique && setOf(it.unique)?.id === set.id)) return '';
+  const c = setCard(set.id, setHave(s));
+  if (!c || c.pieces.find((p) => p.id === out.unique)?.state !== 'worn') return '';
+  const n = c.n - 1, pips = c.pieces.filter((p) => p.state === 'worn').map((p) => (p.id === out.unique ? `<i class="out" title="${esc(`${UNIQUES[p.id].name} leaves`)}"></i>` : '<i></i>')).join('');
+  const rows = c.bonuses.filter((b) => b.on).map((b) => (n >= b.at ? `<span class="on">(${b.at}) Set: ${esc(b.text)}</span>` : `<span class="off"><s>(${b.at}) Set: ${esc(b.text)}</s></span>`)).join('');
+  return `<div class="sl-b"><span class="sl-pips"><span class="nm">${esc(c.name)}</span><span class="pp">${pips}</span><span class="ct">${n}/${c.total}</span></span>${rows}</div>`;
+}
+
 // An item in full: its name, rarity, kind and level beside its glyph, then acts (the buttons), its stats one a line
 // (against vs.out when it's set: ▲ ▼), its effect, its set, its flavour.
 function itemSheet(s, it, vs = null, acts = '') {
@@ -1558,11 +1639,12 @@ function itemSheet(s, it, vs = null, acts = '') {
     return `<div class="${v < 0 ? 'neg' : v ? '' : 'zero'}"><dt>${glyph(k)}${esc(STATS[k].name)}</dt><dd>${v ? signed(k, v) : '—'}</dd>${vs ? `<dd class="silk-d ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${Math.abs(d) > 1e-9 ? `${d > 0 ? '▲' : '▼'} ${fmtStat(k, Math.abs(d))}` : ''}</dd>` : ''}</div>`;
   }).join('');
   const lost = fxName(out) && fxName(out) !== fxName(it) ? `<p class="silk-lost">▼ ${esc(fxName(out))}</p>` : '';
+  const setGone = out ? setSwapLine(s, it, out) : '';
   const [fxHead, ...fxRest] = fxText(it, W.L).split(' — ');
-  const effect = fxHead ? `<h4 class="silk-kicker">Effect</h4><p class="silk-fx">${fxRest.length ? `<b>${esc(fxHead)}</b> — ${esc(fxRest.join(' — '))}` : esc(fxHead)}</p>` : '';
+  const effect = fxHead ? `<h4 class="silk-kicker">Effect</h4><p class="silk-fx">${fxRest.length ? `<b>${esc(fxHead)}</b> — ${esc(fxRest.join(' — '))}` : esc(fxHead)}</p>${coolRing(s, it) ? `<p class="silk-cool">${coolRing(s, it)}</p>` : ''}` : '';
   return `<div class="silk-head"><div class="silk-headtext"><h3 class="silk-title iname ${rarityClass(it)}">${esc(itemLabel(it))}</h3>
     <p class="silk-sub">${esc(rarityName(it))} · ${esc(SLOTS[groupOf(it)]?.name || '')} · Lv ${it.level}${W.by ? ` · <span class="silk-rebased" title="${esc(W.by)} is one codebase. Loaded beside a newer piece of it, this piece is rebased onto v${W.L}: it runs at that version and keeps its own roll.">rebased onto v${W.L}</span>` : ''}${!meetsReq(s, it, hackerLevel(s)) ? ` · <b class="silk-req">Requires Level ${reqLevel(it)}</b>` : ''}${where && where !== classOf(s) ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}${home ? ` <span class="tag native" title="About ten times as likely on its home network as anywhere else">Native · ${esc(home)}</span>` : ''}</p>${acts}</div><div class="silk-plate">${glyphMarkup(it, 'lg')}</div></div>
-    <h4 class="silk-kicker">${vs ? (out ? `Stats · vs ${esc(itemLabel(out))}` : 'Stats') : 'Stats'}</h4><dl class="silk-stats${vs ? ' vs' : ''}">${rows}</dl>${implicitRow(it, 'p')}${lost}${effect}${it.unique && setOf(it.unique) ? setLines(s, it.unique) : ''}${flavour ? `<em class="silk-flavour">${esc(flavour)}</em>` : ''}`;
+    <h4 class="silk-kicker">${vs ? (out ? `Stats · vs ${esc(itemLabel(out))}` : 'Stats') : 'Stats'}</h4><dl class="silk-stats${vs ? ' vs' : ''}">${rows}</dl>${implicitRow(it, 'p')}${lost}${setGone}${effect}${it.unique && setOf(it.unique) ? setLines(s, it.unique) : ''}${flavour ? `<em class="silk-flavour">${esc(flavour)}</em>` : ''}`;
 }
 
 // An item's datasheet, for its popover (app.js: beside a stash row or a filled slot on hover or focus; the one sheet
@@ -1579,6 +1661,14 @@ export function protocolDetailMarkup(s, id) {
 // A stash item as a row, to scan down: its glyph, the name in its rarity colour, kind and level (and the class it's on
 // elsewhere), and its three biggest stats as numbers with ▲ ▼ against what its slot runs now. A click (Enter) loads it;
 // its datasheet pops up beside it. Load (or Swap) and Deconstruct on it. fit: the picked slot takes it.
+// A unique's cooldown as a ring and its minutes (the picked *On the thing*), or armed. Static: redrawn with the page.
+export function coolRing(s, it) {
+  const c = fxCooldownOf(s, it);
+  if (!c) return '';
+  const r = 6, C = 2 * Math.PI * r, f = c.left ? 1 - c.left / c.total : 1, m = Math.ceil(c.left / 60000);
+  const tip = `${UNIQUES[it.unique].name}\nCooldown · ${Math.round(c.total / 60000)} minutes\nOnce it fires, it rearms ${Math.round(c.total / 60000)} minutes later, real time.\n▸ ${c.left ? `Rearms in ${m} min.` : 'Armed.'}`;
+  return `<span class="cool-ring${c.left ? '' : ' armed'}" title="${esc(tip)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="${r}" class="bg"/><circle cx="8" cy="8" r="${r}" class="fg" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 8 8)"/></svg>${c.left ? `${m}m` : 'armed'}</span>`;
+}
 function stashTile(s, it, pick, busy) {
   const where = loadedOn(s, it.id), fit = pick.chosen && SLOT_KINDS[pick.slot] === groupOf(it);
   const out = loadOut(s, it), at = loadSlot(s, it), vs = at >= 0, why = loadBlock(s, it, busy);
@@ -1588,7 +1678,7 @@ function stashTile(s, it, pick, busy) {
     return `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(k)}<b>${v < 0 ? '−' : '+'}${fmtStat(k, Math.abs(v))}</b><span class="sr-only"> ${esc(STATS[k].name)}</span>${vs && Math.abs(d) > 1e-9 ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
   }).join('');
   const go = why ? `aria-disabled="true" title="${esc(why)}"` : `data-command="load ${it.id}" aria-label="${esc(`${out ? 'Swap' : 'Load'} ${itemLabel(it)} into ${SLOT_REFS[at]}`)}"`;
-  return `<li class="silk-tile ${rarityClass(it)}${fit ? ' fit' : ''}" data-kind="${groupOf(it)}" data-pdetail="${esc(it.id)}"><button type="button" class="silk-pick" ${go}>${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${isUpgrade(s, it) ? `<i class="silk-up" title="${esc(`Upgrade\nBetter than what ${out ? SLOT_REFS[at] : 'its slot'} runs now.`)}">▲</i> ` : ''}${esc(itemLabel(it))}${where ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}</b><span class="silk-sts">${stats}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></button><span class="inv-acts">${loadButton(s, it, busy)}${scrapButton(s, it, busy)}</span></li>`;
+  return `<li class="silk-tile ${rarityClass(it)}${fit ? ' fit' : ''}" data-kind="${groupOf(it)}" data-pdetail="${esc(it.id)}"><button type="button" class="silk-pick" ${go}>${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${isUpgrade(s, it) ? `<i class="silk-up" title="${esc(`Upgrade\nBetter than what ${out ? SLOT_REFS[at] : 'its slot'} runs now.`)}">▲</i> ` : ''}${esc(itemLabel(it))}${(() => { const r = setRead(s, it); return r ? `<i class="set-chip" title="${esc(`${r.name} (${r.n}/${r.total})\nSet bonus\nLoading it turns on the (${r.at}) bonus.`)}">▲ ${r.n}/${r.total}</i>` : ''; })()}${coolRing(s, it)}${where ? ` <span class="tag dim">on ${esc(ARCHETYPES[where].name)}</span>` : ''}</b><span class="silk-sts">${stats}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></button><span class="inv-acts">${loadButton(s, it, busy)}${scrapButton(s, it, busy)}</span></li>`;
 }
 
 // Protocols you run, for the class in use (the Loadout's Protocols tab): the board, the stash, then the set bonuses
@@ -1600,7 +1690,7 @@ export function protocolSlotsCard(s) {
 export const protocolStatsCard = (s) => `<section class="card silk-statcard"><h2>Stats</h2>${setBonusCard(s)}${statSheet(s, 'hacker')}</section>`;
 export function protocolStashCard(s) {
   const p = protocolsParts(s);
-  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
+  return `<section class="card stash-card silk-stash"><h2>Stash · ${p.stash.length}/${STASH_CAP}${scrapAllButtons(s, p)}</h2>${overflowTray(s, p.busy)}${p.spare.length ? `<div class="pg-bar">${p.filters}${p.sorts}</div><ul class="silk-tiles">${p.tiles || '<li class="silk-none">none of these</li>'}</ul>` : `<p class="svc-line">${p.stash.length ? 'all loaded' : 'empty'}</p>`}</section>`;
 }
 // The stash's bulk scraps, each an icon and a count with the page's two-click confirm (data-confirm, app.js): every white
 // no class runs, and every protocol that isn't ▲ (no unique or Zero-day, nothing a class runs, nothing above your level).
@@ -1608,12 +1698,37 @@ export const scrapAll = (s) => {
   const free = (s.stash || []).filter((it) => !loadedOn(s, it.id) && !keptItem(it));
   return { whites: free.filter((it) => it.rarity === 'stock'), notUp: free.filter((it) => !it.unique && !it.zeroDay && meetsReq(s, it, hackerLevel(s)) && !isUpgrade(s, it)) };
 };
+// What a Scrap all gives, as icon chips in its tooltip (combat.mjs scrapYield).
+export function scrapYieldChips(list) {
+  const y = scrapYield(list), rw = (g, v, tip) => `<span class="rw" title="${esc(tip)}">${glyph(g)}<b>${v}</b></span>`;
+  return `<template class="tt-more">${rw('salvage', y.lo === y.hi ? `+${y.lo}` : `+${y.lo}–${y.hi}`, 'Components')}${Object.entries(y.code).map(([c, n]) => rw(c === 'any' ? 'materials' : c, `+${n}`, c === 'any' ? 'Code, a random kind' : MATERIALS[c].name)).join('')}${y.exploit ? rw('exploit', `+${y.exploit}`, 'Exploits') : ''}</template>`;
+}
 function scrapAllButtons(s, p) {
   const { whites, notUp } = scrapAll(s);
-  const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
+  const btn = (list, icon, tip, label) => `<button type="button" class="inv-btn scrap-all" data-command="deconstruct ${list.map((it) => it.id).join(' ')}" data-confirm="Scrap ${list.length}?" ${p.busy || !list.length ? 'disabled' : ''} title="${esc(list.length ? `${tip}\n▸ ${list.length} ${list.length === 1 ? 'protocol' : 'protocols'}.` : tip)}" aria-label="${esc(`${label}: ${list.length}`)}">${list.length ? scrapYieldChips(list) : ''}${glyph('scrap')}${icon}<b>${list.length}</b></button>`;
   return `<span class="scrap-alls">${btn(whites, '<i class="sa-white" aria-hidden="true"></i>', 'Scrap all whites\nDeconstructs every white in the stash that no class runs.', 'Scrap all whites')}${btn(notUp, '<i class="sa-noup" aria-hidden="true">△</i>', 'Scrap all not ▲\nDeconstructs every protocol that isn’t an upgrade.\nSpares uniques, Zero-days, what a class runs, and anything above your level.', 'Scrap all not upgrades')}</span>`;
 }
-export const protocolGearMarkup = (s) => protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
+// The overflow (combat.mjs addItem; the picked *Tray*): drops that found the stash full, over it, with their cells and
+// Make room (two clicks: the oldest whites no class runs, as many as wait). Past OVERFLOW_CAP they're held in your pack.
+const ofCells = (n) => `<span class="of-cells" aria-hidden="true">${Array.from({ length: OVERFLOW_CAP }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+export const overflowKind = (s) => { const n = overflowHeld(s), held = Math.max(0, n - OVERFLOW_CAP); return `${Math.min(n, OVERFLOW_CAP)} of ${OVERFLOW_CAP}${held ? ` · ${held} held in your pack` : ''}`; };
+export const overflowTip = 'Overflow: Drops that find your stash full wait here, oldest first. You can connect again once it is empty.\n▸ Make room in your stash: scrap or sell a protocol, or Make room.';
+export function overflowTray(s, busy = active(s) || !!s.run) {
+  const o = s.overflow || [];
+  if (!o.length) return '';
+  const n = Math.min(o.length, OVERFLOW_CAP), held = o.length - n, pick = makeRoomPick(s), k = pick.length;
+  const roomTip = k ? `Make room: Scraps the ${k === 1 ? 'oldest white' : `${k} oldest whites`} no class runs: ${pick.map(itemLabel).join(', ')}.\n▸ Click twice.` : 'Make room: Every white is loaded. Deconstruct something else to make room.';
+  const room = `<button type="button" class="inv-btn scrap-all of-room" data-command="makeroom" data-confirm="Scrap ${k}?" ${busy || !k ? 'disabled' : ''} data-tt-kind="${k} ${k === 1 ? 'white' : 'whites'}" title="${esc(roomTip)}" aria-label="Make room: scrap ${k}">${k ? scrapYieldChips(pick) : ''}${glyph('scrap')}<i class="sa-white" aria-hidden="true"></i><b>${k}</b></button>`;
+  const tile = (it, i) => {
+    const top = Object.entries(it.stats || {}).filter(([key]) => STATS[key]).sort(([a, x], [b, y]) => Math.abs(y) / STATS[b].base - Math.abs(x) / STATS[a].base).slice(0, 3);
+    const tip = `${itemLabel(it)}: ${statLine(it.stats)}.\n▸ ${i < OVERFLOW_CAP ? 'It moves into your stash when a slot frees.' : 'Held in your pack: it moves in after the tray.'}`;
+    return `<li class="silk-tile ${rarityClass(it)} of-tile${i < OVERFLOW_CAP ? '' : ' of-pack'}" title="${esc(tip)}" data-tt-kind="${esc(`${it.unique && setOf(it.unique) ? 'Set piece' : RARITIES[shownRarity(it)]?.name || 'Protocol'} · ${i < OVERFLOW_CAP ? 'in your overflow' : 'held in your pack'}`)}"><span class="silk-pick">${glyphMarkup(it, 'sm')}<span class="silk-text"><b class="iname ${rarityClass(it)}">${esc(itemLabel(it))}</b><span class="silk-sts">${top.map(([key, v]) => `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(key)}<b>${v < 0 ? '−' : '+'}${fmtStat(key, Math.abs(v))}</b></span>`).join('')}</span></span><span class="pg-lv"><b>Lv ${it.level}</b><small>${esc(SLOTS[groupOf(it)]?.name || '')}</small></span></span></li>`;
+  };
+  return `<div class="of-tray"><div class="of-head"><span class="of-name" title="${esc(overflowTip)}" data-tt-kind="${esc(overflowKind(s))}">${glyph('tray')}<span>Overflow</span><span class="of-n">${n}/${OVERFLOW_CAP}</span>${ofCells(n)}${held ? `<span class="of-more">+${held}${glyph('pack')}</span>` : ''}</span>${room}</div><ul class="silk-tiles">${o.map(tile).join('')}</ul></div>`;
+}
+// The Banked card's last row while the overflow holds anything (app.js): its cells and count.
+export const overflowRows = (s) => (overflowHeld(s) ? [{ label: 'Overflow', qty: `${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}`, qtyHtml: `${ofCells(Math.min(overflowHeld(s), OVERFLOW_CAP))}${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}`, kind: 'of', sub: `Stash ${(s.stash || []).length}/${STASH_CAP}${overflowHeld(s) > OVERFLOW_CAP ? ` · ${overflowHeld(s) - OVERFLOW_CAP} held in your pack` : ''}`, title: overflowTip, text: `Overflow ${Math.min(overflowHeld(s), OVERFLOW_CAP)}/${OVERFLOW_CAP}` }] : []);
+export const protocolGearMarkup = (s) =>protocolSlotsCard(s) + protocolStashCard(s) + protocolStatsCard(s);
 export const protocolsMarkup = (s) => `<div class="page-grid gear-page"><div style="display:grid;gap:12px;align-content:start">${protocolGearMarkup(s)}</div></div>`;
 
 // ---------- costs ----------
@@ -1658,13 +1773,27 @@ export function slotPips(icon, used, total, name) {
 export const threatTop = (s) => sendTop(s);
 // A button's price, after its label: an icon and a number for each thing it takes.
 const bcost = (c) => `<span class="bcost">${Object.entries(c).filter(([, n]) => n).map(([k, n]) => `<span title="${esc(k === 'credits' ? 'Credits' : MATERIALS[k]?.name || k)}">${glyph(k)}${n}</span>`).join('')}</span>`;
+// What delivering will do to the giver's rivals and allies (factions.mjs rippleRep), before you take it: after a hairline,
+// a smaller chip a faction in its colour; one that crosses a tier wears ▲ or ▼, the rule in its tip.
+function rippleChips(s, g, d) {
+  const F = FX[g];
+  if (!F || !d) return '';
+  const moves = [...(F.rivals || []).map((f) => [f, -Math.round(d * RIPPLE.rival), 'rival']), ...(F.allies || []).map((f) => [f, Math.round(d * RIPPLE.ally), 'ally'])].filter(([, n]) => n);
+  if (!moves.length) return '';
+  const tierAt = (r) => Math.max(0, REP_TIERS.findLastIndex((m) => r >= m));
+  return `<i class="rw-sep"></i>${moves.map(([f, n, rel]) => {
+    const a = rep(s, f), b = Math.max(1, Math.min(100, a + n)), cross = tierAt(a) !== tierAt(b), T = FX[f].tiers;
+    const tip = `${FX[f].name}\n${F.short}’s ${rel}\n${cross ? `Rep ${a} → ${b}. ${n > 0 ? 'Up' : 'Down'} to ${T[tierAt(b)]}.` : `Rep ${a} → ${b}, ${T[tierAt(b)]}.`}\n▸ Work for a faction ${rel === 'rival' ? 'costs half its rep with each rival' : 'pays a quarter of its rep to each ally'}.`;
+    return `<span class="rw rip${cross ? ' cross' : ''}" style="--fc:${FX[f].color}" title="${esc(tip)}">${glyph('f-' + f)}<b>${n > 0 ? '+' : '−'}${Math.abs(n)}</b>${cross ? `<i>${n > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
+  }).join('')}`;
+}
 // A contract's pay as icon chips: credits, XP, standing and rep, anything extra.
 export function rewardChips(s, c) {
   const r = c.reward, chip = (ic, v, tip, cls = '') => `<span class="rw ${cls}" title="${esc(tip)}">${glyph(ic)}<b>${esc(String(v))}</b></span>`;
   return [r.credits && chip('credits', r.credits, 'Credits'),
     xpOf(s, c) && chip('xp', xpOf(s, c), 'XP'),
     r.standing && chip('f-halcyon', `${r.standing > 0 ? '+' : ''}${r.standing}`, 'Halcyon standing', r.standing < 0 ? 'neg' : ''),
-    c.offBooks && chip('f-glassjaw', '+5', 'GLASSJAW rep'), r.rep && c.faction && chip('f-' + c.faction, `+${r.rep}`, `${FACTIONS[c.faction].short} rep`),
+    (r.rep != null || c.offBooks) && repOf(c) && chip('f-' + jobGiver(c), `+${repOf(c)}`, `${FACTIONS[jobGiver(c)].short} rep`) + rippleChips(s, jobGiver(c), repOf(c)), // the rep delivery pays (mail.mjs repOf): the giver's chip, then each faction it moves (the picked *Ripple chips*)
     r.relay && chip('relay', `×${r.relay}`, 'A relay'), (r.drop || r.daemon) && chip('item', '+1', 'A protocol, Tuned or better'), r.item && chip('item', '+1', 'A protocol'), r.pick && chip('item', '1 of 3', `Pick one of three ${RARITIES[r.pick]?.name || ''} protocols at your level.`, `pick r-${r.pick}`)].filter(Boolean).join('');
 }
 // How to trace an unknown server, shown rather than explained (docs/style-guide.md section 0): the way that is
@@ -1696,6 +1825,14 @@ function traceWays(s, h, via, kit) {
 }
 // The invasion's own card on the map: its name and tags, then rows (label | value) like HOME's card: where it's from,
 // where it is (a bar on its road, the chip at HOME), its bounty and its daemon chance; Intercept under them.
+// Your invasion streak (invasion.mjs STREAK, the picked *Streak row*): a row of its own under Bounty, a pip a stop, its
+// share of the bounty; the rule in its tip. Nothing with no streak.
+export function streakLine(s) {
+  const n = Math.min(streakOf(s), STREAK.max), pct = Math.round((streakMult(s) - 1) * 100);
+  if (!n) return '';
+  const tip = `Streak\nInvasions\nEach invasion you stop in a row adds ${Math.round(STREAK.step * 100)}% to the next bounty, up to ${Math.round(STREAK.step * STREAK.max * 100)}%. One that leaves HOME unpaid ends it.\n▸ ${streakOf(s)} in a row: +${pct}%.`;
+  return srvLine('medal', 'Streak', `<span class="stk-pips inv">${Array.from({ length: STREAK.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`, `+${pct}%`, tip);
+}
 function invaderCard(s) {
   const inv = s.invasion;
   if (!inv) return '';
@@ -1709,7 +1846,7 @@ function invaderCard(s) {
   return `<section class="card inv-card ${home ? 'breach' : 'travel'}"><h2>Invasion</h2><h1>${esc(inv.name)}</h1><p class="svc-line tagline">${tags}</p>
     ${srvLine('router', 'From', '', `<span class="inv-from">${esc(inv.fromName)}</span>`)}
     ${where}
-    ${srvLine(b.code, 'Bounty', '', b.now >= b.max ? `${b.now}` : `${b.now}<small> → ${b.max}</small>`, `${name} for your kill: ${b.now} now, up to ${b.max} the longer it sits at HOME.`)}
+    ${srvLine(b.code, 'Bounty', '', b.now >= b.max ? `${b.now}` : `${b.now}<small> → ${b.max}</small>`, `${name} for your kill: ${b.now} now, up to ${b.max} the longer it sits at HOME.`)}${streakLine(s)}
     ${srvLine('daemon', 'Daemon', '', odds, b.capture ? 'Your kill leaves a capture: a sure daemon, and a chance at a unique only invasions carry.' : `The chance your kill leaves a daemon (band ${daemonBand(inv.level)}, level ${inv.level}). Every stop without one raises it.`)}
     ${tellOf(s, inv) ? `<p class="inv-tell">${esc(tellOf(s, inv))}</p>` : ''}
     <div class="row acts">${jackInButton(st)}</div></section>`;
@@ -1782,7 +1919,7 @@ const peopleChips = (list = []) => (list.length ? `<span class="ls-people" title
 function lsMarkup(e) {
   const pulls = e.entries.filter((x) => x.pull).length;
   return `${e.here?.length ? `<div class="ls-here">here ${peopleChips(e.here)}</div>` : ''}<div class="ls">${pulls >= 2 ? `<div class="ls-all"><button type="button" class="tok act" data-run="pull all" title="Every file here into your pack">pull all · ${pulls}</button></div>` : ''}${e.entries.map((x) => {
-    const tags = x.tags.filter((t) => !(t === 'pull' && x.pull)).map((t) => t === 'crew' ? '<span class="tag tag-crew" title="Crew room: an elite, built for a party. It is very hard to beat alone, and drops better loot.">◆ CREW</span>' : `<span class="tag tag-${esc(t)} ${t === 'guarded' || t === 'virus' ? 'warn' : 'dim'}">${esc(t)}</span>`).join('');
+    const tags = x.tags.filter((t) => !(t === 'pull' && x.pull)).map((t) => t === 'crew' ? '<span class="tag tag-crew" title="Crew room: An elite built for a party. It is very hard to beat alone and drops better loot.">◆ CREW</span>' : `<span class="tag tag-${esc(t)} ${t === 'guarded' || t === 'virus' ? 'warn' : 'dim'}">${esc(t)}</span>`).join('');
     const name = x.kind === 'dir' ? (x.name === '..' ? '..' : x.name + '/') : x.name;
     const main = x.cmd.endsWith(' ') ? `data-prefill="${esc(x.cmd)}"` : `data-run="${esc(x.cmd)}"`;
     // Counts for a contract: a small marker, the contract(s) on hover.
@@ -1814,7 +1951,7 @@ export function sweepBlock(p, { solved = null, tries = 0, key = '', act = (a) =>
   const row = (x) => {
     const c = x.flag && sweepUi.flags.has(x.flag) ? ` flag${sweepUi.flags.get(x.flag)}` : '';
     const body = x.cells.map((v, i) => cell(v, i, x.tone)).join('');
-    return x.flag ? `<button type="button" class="sw-line${c}${x.tone === 'dim' ? ' dimmed' : ''}" ${grid} data-sweep-flag="${esc(x.flag)}">${body}</button>` : `<div class="sw-line quiet" ${grid}>${body}</div>`;
+    return x.flag ? `<button type="button" class="sw-line${c}${x.tone === 'dim' ? ' dimmed' : ''}${solved && x.flag === solved ? ' won' : ''}" ${grid} data-sweep-flag="${esc(x.flag)}">${body}</button>` : `<div class="sw-line quiet" ${grid}>${body}</div>`;
   };
   const filt = (id, label) => `<button type="button" class="sw-filter${f === id ? ' on' : ''}" data-sweep-filter="${id}">${esc(label)}</button>`;
   const suspects = p.suspects.map((a) => (solved ? `<span class="sw-suspect${a === solved ? ' guilty' : ' cleared'}">${esc(a)}</span>` : wrong.includes(a) ? `<span class="sw-suspect cleared">${esc(a)}</span>` : `<button type="button" class="sw-suspect" ${act(a)}>${esc(a)}</button>`)).join('');
@@ -1864,7 +2001,7 @@ export function netMarkup(s, { leads = false } = {}) {
     <header class="net-head">
       <div class="net-where"><b>${esc(loc.name)}${loc.depth > 1 ? ` <span class="tag">layer ${loc.depth}</span>` : ''}${QUIRKS[loc.quirk] ? ` <span class="tag tag-quirk" data-quirk="${loc.quirk}" title="${esc(QUIRKS[loc.quirk].rule)}">${esc(QUIRKS[loc.quirk].name)}</span>` : ''}</b><span>${esc(s.run.cwd)}</span></div>
       <div class="net-signal ${level}" title="Integrity: your health. Moving costs ${lifted(CONFIG.cdCost, hackerLevel(s))}. At 0 the visit is undone."><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${pct}%"></span></span><strong>${s.run.integrity}</strong><small>/${s.run.max}</small></div>
-      ${!loc.zone && !loc.rogue ? `<div class="net-trace${(s.run.trace || 0) >= 70 ? ' hot' : (s.run.trace || 0) < TRACE.clean ? ' low' : ''}${s.run.hunter ? ' hunted' : ''}" title="Trace: how loud this break-in has been. Moves, pulls, wrong passwords and fights raise it, and Spoof lowers it. At 100 a hunter comes and you can't jack out until it's down. Under ${TRACE.clean}% with the vault open, it is a clean job worth 25% more credits."><span class="lbl">Trace</span><span class="sigbar"><span style="width:${s.run.trace || 0}%"></span></span><strong>${s.run.hunter ? 'HUNTED' : (s.run.trace || 0) + '%'}</strong></div>` : ''}
+      ${!loc.zone && !loc.rogue ? `<div class="net-trace${(s.run.trace || 0) >= 70 ? ' hot' : (s.run.trace || 0) < TRACE.clean ? ' low' : ''}${s.run.hunter ? ' hunted' : ''}" title="Trace: How loud this break-in has been. Moves, pulls, wrong passwords and fights raise it. Spoof lowers it. At 100, a hunter comes and you can't jack out until it's down. Under ${TRACE.clean}% with the vault open, the job is clean and pays 25% more credits."><span class="lbl">Trace</span><span class="sigbar"><span style="width:${s.run.trace || 0}%"></span></span><strong>${s.run.hunter ? 'HUNTED' : (s.run.trace || 0) + '%'}</strong></div>` : ''}
       <button type="button" class="net-pack" data-run="pack" title="What you're carrying (unbanked)">pack <b>${s.run.pack.length}</b></button>
       <button type="button" class="net-pack net-leads-btn" data-leads aria-pressed="${leads}" title="Leads">${glyph('trace')}leads</button>
     </header>
@@ -1895,19 +2032,34 @@ const jobFaction = (c) => c.faction || (c.story !== undefined || /LOWLIGHT/.test
 // A contract's level (mail.mjs levelOf) as a tag in WoW colours before its name: Lv 12, or Lv 8+ for kills.
 const jobLv = (s, c) => { const x = contractLevel(s, c); return x ? `<span class="mlvl">${levelTag(s, x.level, `Lv ${x.level}${x.plus ? '+' : ''}`)}</span>` : ''; };
 const lvBare = (s, c, t) => (contractLevel(s, c)?.plus ? t.replace(/, Lv \d+\+$/, '') : t); // the tag says it, so the name doesn't
+// A strain contract's streak (mail.mjs SLAYER, the picked *Streak row*): five pips, the fifth ×2 in amber; where the
+// streak stands in this run of five.
+export function streakRow(s) {
+  const n = s.slayer?.streak || 0, at = n % SLAYER.every;
+  const tip = `Strain streak\nContract\nEvery fifth strain contract delivered in a row pays double and rolls for the strain’s trophy.\n▸ ${n} in a row. Dropping one starts the count over.`;
+  return `<div class="streak-row" title="${esc(tip)}"><span class="stk-k">Streak</span><span class="stk-pips">${Array.from({ length: SLAYER.every }, (_, i) => `<i class="${i < at ? 'on' : ''}${i === SLAYER.every - 1 ? ' x2' : ''}"></i>`).join('')}</span><b class="stk-x">×2</b></div>`;
+}
 function jobBox(s, c, now) {
   const isOffer = c.expiresAt != null;
   const pr = contractProgress(s, c), ok = contractReady(s, c);
   const full = heldCount(s) >= MAIL.take, place = placeOf(s, c);
   const acts = c.done ? '' : isOffer
     ? `<button type="button" class="btn primary" data-command="mail accept ${c.id}" ${full ? `disabled title="You hold ${MAIL.take} contracts. Deliver or drop one first."` : ''}>Take</button>${place ? `<button type="button" class="btn" data-go="${esc(place)}">${glyph('trace')}Show on map</button>` : ''}`
-    : `<button type="button" class="btn primary" data-command="mail deliver ${c.id}" ${ok ? '' : 'disabled'}>Deliver</button>${place && !ok ? `<button type="button" class="btn" data-go="${esc(place)}">${glyph('trace')}Show on map</button>` : ''}${c.story === undefined && !c.chain ? `<button type="button" class="btn" data-command="mail drop ${c.id}">Drop</button>` : ''}`;
+    : `<button type="button" class="btn primary" data-command="mail deliver ${c.id}" ${ok ? '' : 'disabled'}>Deliver</button>${place && !ok ? `<button type="button" class="btn" data-go="${esc(place)}">${glyph('trace')}Show on map</button>` : ''}${c.story === undefined && !c.chain ? `<button type="button" class="btn" data-command="mail drop ${c.id}"${c.type === 'strain' && s.slayer?.streak ? ` title="${esc(`Drop\nStrain contract\nYour streak of ${s.slayer.streak} starts over at 0.`)}">Drop <small class="drop-cost">streak ${s.slayer.streak} → 0</small>` : '>Drop'}</button>` : ''}`;
   return `<div class="contract${ok ? ' ready' : ''}${c.done ? ' done' : ''}${isOffer ? ' offer' : ''}">
     <div class="c-head"><b>${glyph(jobIcon(c), 'badge')}${c.done ? esc(contractTitle(s, c)) : jobLv(s, c) + esc(lvBare(s, c, contractTitle(s, c)))}</b>${c.offBooks ? '<span class="tag hot">Off the books</span>' : ''}${isOffer && c.type !== 'side' && !c.waits ? `<small class="c-exp">expires in ${fmtTime(c.expiresAt - now)}</small>` : isOffer && c.type === 'side' ? '<span class="tag you">your call</span>' : ''}</div>
-    ${isOffer ? '' : `<div class="lvl-row"><span class="lvl-bar"><span style="width:${Math.round(pr.part * 100)}%"></span></span><small>${esc(pr.text)}</small></div>`}
+    ${isOffer ? '' : `<div class="lvl-row"><span class="lvl-bar"><span style="width:${Math.round(pr.part * 100)}%"></span></span><small>${esc(pr.text)}</small></div>`}${c.type === 'strain' && !c.done ? streakRow(s) : ''}
     <div class="rw-chips" title="${c.done ? 'Paid' : 'Pays'}: ${esc(rewardLine(s, c))}">${rewardChips(s, c)}</div>
     ${acts ? `<div class="row">${acts}</div>` : ''}
   </div>`;
+}
+// wick's letter (the *Transmission*): dated, his bust beside his lines on the amber rule, signed with his key, like the
+// quest window. His key is a fixed fingerprint of his handle.
+const WICK_KEY = (() => { let h = 2166136261; for (const c of 'wick · LOWLIGHT') h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const x = h.toString(16).toUpperCase().padStart(8, '0'); return `${x.slice(0, 4)}·${x.slice(4)}`; })();
+const letterDate = (at) => { if (!at) return ''; const d = new Date(at); return `${d.getDate()} ${['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'][d.getMonth()]} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function wickLetter(item, body, at, job) {
+  return `<section class="card mread mread-wick"><div class="ml-kick"><h2>${esc(item.from)}</h2>${at ? `<time>${esc(letterDate(at))}</time>` : ''}</div><h1>${esc(item.subject)}</h1>
+    <div class="ml-tx">${portraitMarkup('wick', 'npc')}<div class="ml-lines">${body.filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="ml-sig"><small>Signed</small> <b>wick</b> <span>${WICK_KEY}</span></p></div></div>${job}</section>`;
 }
 export function mailMarkup(s, sel = null, now = Date.now()) {
   const letters = s.mail?.list || [], jobs = new Set((s.mail?.jobs || []).map((j) => j.id)), held = openContracts(s), board = [...mailOffers(s)].sort((a, b) => a.expiresAt - b.expiresAt);
@@ -1924,7 +2076,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
   const open = pickSel();
   const isOpen = (k) => (open.letter && k === 'l' + open.letter.id) || (open.job && k === 'j' + open.job.id);
   // f: whose job it is, as a mark at the row's left edge. A letter or a LOWLIGHT job keeps the column empty, so rows line up.
-  const row = (k, from, subject, tag, cls, extra = '', unreadRow = false, f = null, c = null) => `<li><button type="button" class="mrow has-f${unreadRow ? ' unread' : ''}${isOpen(k) ? ' open' : ''}" data-mail="${k}">${f && FX[f] ? fIcon(f, 'mrow-f') : '<span class="mrow-f mrow-none" aria-hidden="true"></span>'}<span class="mfrom">${esc(from)}</span><span class="msubj">${c && !c.done ? jobLv(s, c) + esc(lvBare(s, c, subject)) : esc(subject)}</span>${tag ? `<span class="tag ${cls}">${tag}</span>` : extra}</button></li>`;
+  const row = (k, from, subject, tag, cls, extra = '', unreadRow = false, f = null, c = null) => `<li><button type="button" class="mrow has-f${unreadRow ? ' unread' : ''}${isOpen(k) ? ' open' : ''}" data-mail="${k}">${f && FX[f] ? fIcon(f, 'mrow-f') : /^wick\b/.test(from) ? `<span class="mrow-f mrow-wick" aria-hidden="true">${portraitMarkup('wick', 'npc', 'mrow-face')}</span>` : '<span class="mrow-f mrow-none" aria-hidden="true"></span>'}<span class="mfrom">${esc(/^wick\b/.test(from) && tag ? from.replace(/ · LOWLIGHT$/, '') : from)}</span><span class="msubj">${c && !c.done ? jobLv(s, c) + esc(lvBare(s, c, subject)) : esc(subject)}</span>${tag ? `<span class="tag ${cls}">${tag}</span>` : extra}</button></li>`;
   // A letter that came with a contract you took shows once: as that contract (Contracts or Completed).
   const taken = new Set((s.mail?.jobs || []).map((j) => j.id));
   const unreadJob = new Set(letters.filter((m) => m.job != null && taken.has(m.job) && !m.read).map((m) => m.job));
@@ -1937,9 +2089,9 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
   // Your commission: its rep as four pips and the retainer it pays. A faction's chip shows once you've met it: found
   // its hub, or found one of its servers.
   const cf = commissionOf(s), met = hubsOf(s).length ? FACTION_IDS.filter((f) => f !== cf && (f === 'halcyon' || hubFound(s, f) || (s.locations || []).some((l) => l.faction === f))) : [];
-  const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nIt pays your retainer, set by your rep with it. Switch at any hub you've found.`)}">
+  const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nPays your retainer, set by your rep with it. Switch commissions at any hub you've found.`)}">
       ${fIcon(cf)}<span class="st-name">${esc(FX[cf].name)}</span>${repPips(s, cf)}</div>
-    <p class="svc-line">Retainer ${retainer(s)} credits · next in <span id="pay-left">${fmtTime(nextPayIn(s, now))}</span></p>
+    <p class="svc-line ret-chips"><span class="ret-chip" title="${esc(`Retainer\nPay\n${FX[cf].name} pays you ${retainer(s)} credits each time, set by your rep with it.`)}">${glyph('credits')}<b>${retainer(s)}</b></span><span class="ret-chip" title="${esc('Next pay\nRetainer\nWhen the next one comes in.')}">${glyph('clock')}<b id="pay-left">${fmtTime(nextPayIn(s, now))}</b></span></p>
     ${met.length ? `<div class="reps">${met.map((f) => `<button type="button" class="rep-chip" style="--fc:${FX[f].color}" data-go="hub:${f}" title="${esc(repTip(s, f))}">${glyph('f-' + f)}${repPips(s, f, false)}</button>`).join('')}</div>` : ''}`;
   let reader = '<section class="card mread"><p class="quiet">No mail.</p></section>';
   const item = open.letter || open.job;
@@ -1948,6 +2100,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
     const j = open.job || (open.letter.job != null ? findJob(s, open.letter.job) : null);
     const body = item.body?.length ? item.body : letters.find((m) => m.job === item.id)?.body || []; // a contract reads as its letter
     if (j?.chain && j === item) reader = arcReader(s, j, jobBox(s, j, now)); // a floor job: the chain's page (arcs-view.mjs)
+    else if (/^wick\b/.test(item.from || '')) reader = wickLetter(item, body, letters.find((m) => m === item || m.job === item.id)?.at, j ? jobBox(s, j, now) : ''); // the *Transmission*
     else reader = `<section class="card mread"><h2>${esc(item.from)}</h2><h1>${esc(item.subject)}</h1><div class="mbody">${body.filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}</div>${j ? jobBox(s, j, now) : ''}</section>`;
   }
   return `<div class="page-grid mail-page"><section class="card inbox">${head}
@@ -1982,7 +2135,7 @@ export function peopleMarkup(s, tab = 'friends', now = Date.now()) {
     }).join('');
     const open = Math.max(0, 3 - members.length);
     const slots = Array.from({ length: open }, () => '<li class="person crew-slot"><span class="p-dot off"></span><b>Open slot</b><span class="p-where" title="Invite a friend or a consortium member who\'s online">—</span></li>').join('');
-    return `<li class="con-head"><b title="They join your run fights and follow you on runs">Your crew · ${members.length}/3</b>${members.length ? '<span class="p-acts"><button type="button" class="act dim" data-run="crew off">Disband</button></span>' : ''}</li>${rows}${slots}`;
+    return `<li class="con-head"><b title="They follow you on runs and join your fights there.">Your crew · ${members.length}/3</b>${members.length ? '<span class="p-acts"><button type="button" class="act dim" data-run="crew off">Disband</button></span>' : ''}</li>${rows}${slots}`;
   };
   const list = tab === 'friends'
     ? all.filter((x) => x.friend).map(row).join('') + offline.map((h) => `<li class="person off"><span class="p-dot off"></span><b>${esc(h)}</b><small>offline</small><span class="p-acts"><button type="button" class="act dim" data-run="friend remove ${esc(h)}">Remove</button></span></li>`).join('')
@@ -2017,7 +2170,7 @@ export function consortiumMarkup(s, now = Date.now()) {
   const c = consortiumOf(s), inv = s.consortiumInvite, busy = active(s) || !!s.run;
   if (!c) {
     const invite = inv ? `<section class="card alert"><h2>Invite · ${fmtTime(inv.left)} left</h2><h1>${esc(inv.name)}</h1>
-      <p class="svc-line" title="Merge: reach their servers, keep everything of yours">${glyph('router')} ${esc(inv.from)} · ${inv.members.length + 1} members</p>
+      <p class="svc-line" title="Merge: Gives you access to their servers. You keep everything of yours.">${glyph('router')} ${esc(inv.from)} · ${inv.members.length + 1} members</p>
       <div class="row">${btn('consortium accept', 'Merge', true)}${btn('consortium decline', 'Decline')}</div></section>` : '';
     return `<div class="page-grid"><div class="con-col">${invite}<section class="card"><h2>Consortium</h2><h1 title="Merge servers with other hackers: reach each other's servers, and a bigger network pays everyone">None</h1>
       <div class="row"><button type="button" class="btn ${inv ? '' : 'primary'}" data-prefill="consortium create ">Found one</button></div></section></div></div>`;
@@ -2076,9 +2229,13 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
   // one you're looking at, its sections as sub-folders. Looking at one you aren't playing, Use switches to it, at home
   // (and while trying classes out, your level comes with you).
   const xpBar = (k) => { const h = hackerOf(s, k), f = Math.max(0, Math.min(1, (h.xp || 0) / xpToNext(h.level))); return `<span class="arch-xp"><b style="width:${Math.round(f * 100)}%"></b></span>`; };
-  const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', `Skills and talents${free ? ` · ${free} free` : ''}`], ['protocols', `Protocols${newOn(s, 'loadout') ? ` · ${newOn(s, 'loadout')} new` : ''}`], ['daemons', `Daemons${newOn(s, 'daemons') ? ` · ${newOn(s, 'daemons')} new` : ''}`], ['program', 'Programs']].map(([k, l]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}</button>`)).join('')}</nav>`; // a tab with something new in it: teal, like the top bar's count
-  const tabs = Object.entries(ARCHETYPES).map(([k, x]) => `<button type="button" class="arch${k === id ? ' on' : ''}" data-arch="${k}" aria-pressed="${k === id}" title="${esc(x.role.join(' · '))}"><b>${esc(x.name)}${k === equippedArch ? '<i class="arch-inuse" title="In use"></i>' : ''}</b><span>Lv ${hackerLevel(s, k)}</span>${xpBar(k)}</button>${k === id ? sections : ''}`).join('')
-    + (id === equippedArch ? '' : `<button type="button" class="btn small arch-use" data-command="archetype ${id}" ${busy ? 'disabled title="At home only"' : `title="Play ${esc(a.name)}"`}>Use ${esc(a.name)}</button>`);
+  const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', 'Skills and talents', free, `${free} ${free === 1 ? 'talent pick' : 'talent picks'} free.`], ['protocols', 'Protocols', newOn(s, 'loadout'), `${newOn(s, 'loadout')} new.`], ['daemons', 'Daemons', newOn(s, 'daemons'), `${newOn(s, 'daemons')} new.`], ['program', 'Programs']].map(([k, l, n, nTip]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}${n ? (k === 'skills' ? `<span class="ltab-n" title="${esc(nTip)}">${n}</span>` : `<i class="mk-dot" title="${esc(nTip)}"></i>`) : ''}${k === 'skills' && newOn(s, 'skills') ? `<i class="mk-dot" title="${newOn(s, 'skills')} new."></i>` : ''}</button>`)).join('')}</nav>`; // a count as a chip (free talent picks, new items) beside the name // a tab with something new in it: teal, like the top bar's count
+  // While classes are free to try (combat.mjs classTrial), an unplayed class shows the level Use would bring it.
+  const trialTip = `Free to try: Until a class reaches level ${LOADOUT.trialUntil}, Use on a class you haven't played brings your level and XP. The class you leave goes back to level 1.`;
+  const lvTab = (k) => { const c = trialCarry(s, k, equippedArch); return c ? `<span title="${esc(`${trialTip}\n▸ Use brings level ${c.level}.`)}">Lv ${c.level}</span>` : `<span${k === equippedArch && classTrial(s) ? ` title="${esc(trialTip)}"` : ''}>Lv ${hackerLevel(s, k)}</span>`; };
+  const carry = trialCarry(s, id, equippedArch), useTip = `Use ${a.name}: Class switch.${carry ? `\n${trialTip}\n▸ You play it at level ${carry.level}.` : ''}`;
+  const tabs = Object.entries(ARCHETYPES).map(([k, x]) => `<button type="button" class="arch${k === id ? ' on' : ''}" data-arch="${k}" aria-pressed="${k === id}" title="${esc(x.role.join(' · '))}"><b>${esc(x.name)}${k === equippedArch ? '<i class="arch-inuse" title="In use"></i>' : ''}</b>${lvTab(k)}${xpBar(k)}</button>${k === id ? sections : ''}`).join('')
+    + (id === equippedArch ? '' : `<button type="button" class="btn small arch-use" data-command="archetype ${id}" ${busy ? 'disabled title="At home only"' : `title="${esc(useTip)}"`}>Use ${esc(a.name)}</button>`);
 
   return `<div class="loadout">
     <div class="lo-side"><nav class="arch-tabs" aria-label="Classes">${tabs}</nav></div>
@@ -2089,10 +2246,25 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
 }
 
 // ---------- the map ----------
+// The *Wire*: an invasion's road from its server to HOME, drawn once as it sets out (dotted red ahead of the invader, a
+// faint solid line behind it), and a red notch on HOME's halo where it will hit. The draw, HOME's flash as it lands and
+// a chip's bite run once, timed from when they happened (a negative delay), so a redraw never plays them again.
+const ago = (ms, run) => -(ms > run ? 99999 : Math.round(ms)); // an animation's delay: once it has run, a fixed one (the markup holds still and the map isn't redrawn)
+function wireSvg(s, w) {
+  const inv = s.invasion, L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y), f1 = (v) => v.toFixed(1);
+  const since = inv.state === 'travel' ? inv.total - inv.left : inv.total + (inv.homeFor || 0), at = (ms) => `animation-delay:${ago(ms, 700)}ms`;
+  const done = L * w.p;
+  return `<g class="wire" aria-hidden="true"><g transform="translate(${f1(w.a.x)} ${f1(w.a.y)}) rotate(${f1(w.ang)})"><g class="wire-draw" style="${at(since)}">`
+    + (done > 0.5 ? `<line class="wire-done" x1="0" y1="0" x2="${f1(done)}" y2="0"/>` : '') + (done < L - 0.5 ? `<line class="wire-ahead" x1="${f1(done)}" y1="0" x2="${f1(L)}" y2="0"/>` : '')
+    + `</g></g><path class="wire-notch" transform="translate(${f1(w.notch.x)} ${f1(w.notch.y)}) rotate(${f1(w.ang)})" d="M-6 -5 L1 0 L-6 5 Z"/></g>`;
+}
 function homeBars(s, y = 50) {
   // Under HOME on the map: the server's Integrity as a bar (teal, amber below 60%, red below 30%).
+  // An invader's last chip (invasion.mjs inv.bite): a red bite at the bar's end, gone dark 1.6 s on.
   const srv = s.server, f = Math.max(0, Math.min(1, srv.integrity / srv.max)), hue = f <= 0.3 ? 'low' : f <= 0.6 ? 'mid' : '';
-  return `<g transform="translate(0 ${Math.round(y * 10) / 10})"><g class="mbars"><g class="hb hp ${hue}"><title>Integrity ${srv.integrity}/${srv.max}</title><rect x="-28" y="-2" width="56" height="4" rx="1" class="hb-track"/><rect x="-28" y="-2" width="${(56 * f).toFixed(1)}" height="4" rx="1" class="hb-fill"/></g></g></g>`;
+  const b = s.invasion?.bite, ago = b ? Date.now() - b.at : Infinity;
+  const bite = ago < 1600 ? `<rect class="hb-bite" x="${(-28 + 56 * f).toFixed(1)}" y="-2" width="${Math.max(1.2, (56 * b.n) / srv.max).toFixed(1)}" height="4" style="animation-delay:${-Math.round(ago)}ms"/>` : '';
+  return `<g transform="translate(0 ${Math.round(y * 10) / 10})"><g class="mbars"><g class="hb hp ${hue}"><title>Integrity ${srv.integrity}/${srv.max}</title><rect x="-28" y="-2" width="56" height="4" rx="1" class="hb-track"/><rect x="-28" y="-2" width="${(56 * f).toFixed(1)}" height="4" rx="1" class="hb-fill"/>${bite}</g></g></g>`;
 }
 // The network map is one floor at a time (floors.mjs, docs/servers.md 5): that floor's diagram, at its slots' places.
 // Home sits above the stack, over the floor's entry (floor 1's is SPRAWL-00, the rest an up-link ▲), and every
@@ -2167,18 +2339,18 @@ export function mapLayout(s, floor = null, portrait = mapPortrait) {
   }
   // A thread's file in transit between two servers here: on the way between them (threads.mjs).
   for (const t of transitNodes(s, byId, idOf, portrait ? { links: g.links } : g)) put(t);
-  // The invader: from its server when it's on this floor, else up through the entry; it stops just outside home.
+  // The invader (the *Wire*): its road from its server to HOME's halo, red; it rides it, its time left on it, and docks on
+  // the halo. From its server when it's on this floor, else up through the entry.
   const inv = s.invasion, src = inv && (byId[inv.from] || byId[idOf[g.entry]]);
+  let road = null;
   if (src) {
-    const tgt = null;
-    const dx = src.x - home.x, dy = src.y - home.y, len = Math.hypot(dx, dy) || 1;
-    const wall = tgt ? { x: Math.round(src.x + (tgt.x - src.x) * 0.85), y: Math.round(src.y + (tgt.y - src.y) * 0.85) } : { x: Math.round(home.x + (dx / len) * 70), y: Math.round(home.y + (dy / len) * 70) };
-    const start = tgt ? src : { x: src.x - (dx / len) * 30, y: src.y - (dy / len) * 30 };
+    const dx = home.x - src.x, dy = home.y - src.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const under = -uy > Math.cos(Math.PI * 0.3), a = { x: src.x + ux * 22, y: src.y + uy * 22 }, b = { x: home.x - ux * (under ? 92 : 40), y: home.y - uy * (under ? 92 : 40) }; // from below, it docks clear of HOME's name, bar and number
     const p = inv.state === 'travel' ? Math.round((1 - inv.left / inv.total) * 50) / 50 : 1; // 2% steps
-    nodes.push({ id: 'invader', kind: 'invader', inv, x: Math.round(start.x + (wall.x - start.x) * p), y: Math.round(start.y + (wall.y - start.y) * p) });
-    links.push({ from: src.id, to: 'invader', hot: inv.state === 'breach', ghost: inv.state === 'travel' });
+    road = { a, b, p, ang: Math.atan2(uy, ux) * 180 / Math.PI, notch: { x: home.x - ux * 27, y: home.y - uy * 27 } };
+    nodes.push({ id: 'invader', kind: 'invader', inv, x: Math.round(a.x + (b.x - a.x) * p), y: Math.round(a.y + (b.y - a.y) * p) });
   }
-  return { nodes, links, floor: n, slots: idOf }; // slots: the floor's slot → the node drawn on it (runners.mjs revealed agrees with it)
+  return { nodes, links, road, floor: n, slots: idOf }; // slots: the floor's slot → the node drawn on it (runners.mjs revealed agrees with it)
 }
 
 // The consortium's network: your home server in the middle, a trunk line out to each member's
@@ -2295,7 +2467,14 @@ const SV_R = 16;
 const KIND_GLYPH = { Mailhub: 'letter', Relay: 'relay', Mirror: 'mirror', Archive: 'storage', Lab: 'flask', Router: 'router', Honeypot: 'honeypot', Cold: 'cold' };
 function serverIcon(l, st) {
   const kind = KIND_OF[l.template] || 'Relay', taken = takenOf(l), total = takeable(l).length, share = total ? Math.min(1, taken / total) : 0;
-  return `<circle r="11" class="sv-plate"/>${st === 'new' ? `<circle r="${SV_R}" class="sv-ring"/><circle r="${SV_R}" class="ring"/>` : ''}<g class="sv-kind" title="${esc(layoutRule(l))}" transform="translate(-9 -10) scale(1.125)"><rect width="16" height="16" class="sv-hit"/>${GLYPHS[KIND_GLYPH[kind]]}</g><rect class="sv-track" x="-8" y="11" width="16" height="2"/>${share ? `<rect class="sv-lit" x="-8" y="11" width="${(16 * share).toFixed(1)}" height="2"/>` : ''}`;
+  return `<circle r="11" class="sv-plate"/>${st === 'new' ? `<circle r="${SV_R}" class="sv-ring"/><circle r="${SV_R}" class="ring"/>` : ''}<g class="sv-kind" title="${esc(layoutRule(l))}" transform="translate(-9 -10) scale(1.125)"><rect width="16" height="16" class="sv-hit"/>${GLYPHS[KIND_GLYPH[kind]]}</g><rect class="sv-track" x="-8" y="11" width="16" height="2"/>${share ? `<rect class="sv-lit" x="-8" y="11" width="${(16 * share).toFixed(1)}" height="2"/>` : ''}${warmCarrySvg(l)}`;
+}
+// The kept Warm cache under a server's node (view.mjs warmCarryChip's ladder, drawn in the map's SVG): its rungs and ×n.
+function warmCarrySvg(l) {
+  const n = Math.min(WARM_MAX, l?.floorplan?.warmCarry || 0);
+  if (!n) return '';
+  const rungs = Array.from({ length: WARM_MAX }, (_, i) => { const h = 3 + Math.round((i * 5) / (WARM_MAX - 1)); return `<rect x="${-14 + i * 2.4}" y="${24 - h}" width="1.6" height="${h}"${i < n ? ' class="on"' : ''}/>`; }).join('');
+  return `<g class="sv-warm"><title>${esc(`Warm cache\nVisit bonus\nDeadman's Switch kept ${n} ${n === 1 ? 'stack' : 'stacks'} from your last visit. Your next visit here starts with them: +${n * 10}% XP and +${n * 5} Scavenge.\n▸ A disconnect on that visit loses them.`)}</title>${rungs}<text x="11" y="24">×${n}</text></g>`;
 }
 // A thin progress arc around a node (share 0–1).
 const arc = (r, share, cls) => { const c = 2 * Math.PI * r; return `<circle r="${r}" class="marc-bg ${cls}"/><circle r="${r}" class="marc ${cls}" stroke-dasharray="${(c * Math.min(1, share)).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90)"/>`; };
@@ -2307,7 +2486,9 @@ export function threatsOf(s, now = Date.now()) {
   const inv = s.invasion;
   if (inv) add(inv.state === 'travel'
     ? { cls: 'warn', icon: 'kill', name: inv.name, where: `${inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() : 'invasion'} · HOME`, tag: `lv ${inv.level}`, left: inv.left, total: inv.total, sel: 'invader', verb: 'arrives' }
-    : { cls: 'hot', icon: 'kill', name: inv.name, where: 'at HOME', tag: `lv ${inv.level}`, pct: 1, sel: 'invader' });
+    : (() => { const b = bountyOf(s, inv); return { cls: 'hot', icon: 'kill', name: inv.name, where: 'at HOME', tag: `lv ${inv.level}`, left: leavesIn(inv), total: LEAVE_MS, sel: 'invader', verb: 'leaves', // its leave clock, its bounty in the tooltip
+      tip: `${inv.name}: Invader at HOME.\nIt chips your Integrity while it sits there, and its bounty grows until you stop it. Left alone, it leaves unpaid.\n▸ It leaves in ${fmtTime(leavesIn(inv))}.`,
+      more: b ? `<span class="rw" title="${esc(`Bounty: ${MATERIALS[b.code]?.name || b.code}`)}">${glyph(b.code)}<b>${b.now}</b></span>` : '' }; })());
   else if (threatTop(s) && s.net?.next > 0) add({ cls: 'dim', icon: 'clock', name: 'Next invasion', where: 'HOME', left: s.net.next, total: CONFIG.invasion.everyMs[1], sel: 'server' });
   for (const ev of eventsOf(s)) { const c = EVENT_CARDS[ev.card], l = s.locations.find((x) => x.id === ev.loc); add({ cls: 'drop', icon: EVENT_ICON[ev.card] || 'signal', left: ev.left, total: c.ms, sel: l ? l.id : 'server', verb: c.fight ? 'leaves' : 'ends', ...railOf(s, ev, l) }); }
   for (const row of siteRows(s)) add(row); // a Settlement run's clock (sites.mjs)
@@ -2355,7 +2536,7 @@ export function finishMarkup(s) {
   const f = finishOf(s);
   if (!f) return '';
   const next = goalsOf(s)[0];
-  const pays = f.pays.length ? `<p class="fin-pays">${f.pays.map(([g, n]) => `<span class="fin-pay" title="${esc(STATS[g]?.name || (g === 'credits' ? 'Credits' : g))}">${glyph(g)}+${n.toLocaleString('en-US')}</span>`).join('')}</p>` : '';
+  const pays = f.pays.length ? `<p class="fin-pays">${f.pays.map(([g, n, tip]) => `<span class="fin-pay" title="${esc(tip || STATS[g]?.name || ({ credits: 'Credits', xp: 'XP' })[g] || g)}">${glyph(g)}+${n.toLocaleString('en-US')}</span>`).join('')}</p>` : '';
   return `<section class="pz-card fin-card" id="fin-card" role="dialog" aria-label="${esc(`${FINISH[f.kind]}: ${f.name}`)}">
     <header class="pz-head"><p class="pz-kick">${esc(FINISH[f.kind])}</p><h1>${esc(f.name)}</h1></header>${pays}
     ${next ? `<div class="fin-next"><p class="pz-kick">Next</p>${goalButton(s, next)}</div>` : ''}
@@ -2388,6 +2569,7 @@ export function mapChips(s, pick = null) {
   const th = threatsOf(s), jobs = trackedJobs(s), ready = jobs.filter((j) => j.ready).length, open = jobs.length - ready, rr = runnerRail(s, pick);
   const soon = th.filter((x) => x.left != null).sort((a, b) => a.left - b.left)[0];
   const chips = [
+    hotChip(s),
     th.length ? `<button type="button" class="ph-chip hot" data-phone="threats" aria-label="${th.length} threat${th.length > 1 ? 's' : ''} and timers">${glyph('kill')}<b>${th.length}</b>${soon ? `<small data-chip-t>${fmtTime(soon.left)}</small>` : ''}</button>` : '',
     open || (rr && !ready) ? `<button type="button" class="ph-chip job" data-phone="jobs" aria-label="${open} contract${open === 1 ? '' : 's'} under way">${glyph('contract')}${open ? `<b>${open}</b><small>contract${open === 1 ? '' : 's'}</small>` : '<small>Runners</small>'}</button>` : '',
     ready ? `<button type="button" class="ph-chip ok" data-phone="jobs" aria-label="${ready} contract${ready === 1 ? '' : 's'} ready to turn in"><b>✓ ${ready}</b><small>ready</small></button>` : '',
@@ -2397,10 +2579,19 @@ export function mapChips(s, pick = null) {
 }
 // A chip's list, for the sheet: the threat rail, or the contract tracker with the Runners under it.
 export const mapRail = (s, which, sel = null, runner = null) => (which === 'threats' ? threatRail(s) : which === 'pins' ? goalsTracker(s) : pathTracker(s, sel) + contractTracker(s, sel, null, pathJobId(s)) + runnerRail(s, runner));
+// The hot strain (combat.mjs HOT, the picked *On the rail*): a timer row of its own, in amber (a reward), over the map's
+// threats and over a server's Contracts; a phone gets it as a chip. Redrawn with the rail; nothing ticks of its own.
+export function hotRail(s, now = Date.now()) {
+  const id = hotStrain(s, now), st = id && STRAINS[id];
+  if (!st) return '';
+  const left = s.hot.until - now, tip = `${st.name} runs hot\nHot strain · 4 hours\n${st.name} kills pay half again in XP and lead. One strain at your level runs hot every 4 hours.\n▸ ${fmtTime(left)} left.`;
+  return `<aside class="threat-rail hs-rail" aria-label="Hot strain"><button type="button" class="tr-row hs" title="${esc(tip)}">${glyph('burn')}<span class="tr-txt"><b>${esc(st.name)} <small>hot</small></b><small>${glyph('xp')} +50%</small></span><span class="tr-t">${fmtTime(left)}</span><span class="tr-bar"><i style="width:${Math.max(0, Math.min(100, (left / HOT.everyMs) * 100)).toFixed(0)}%"></i></span></button></aside>`;
+}
+const hotChip = (s, now = Date.now()) => { const id = hotStrain(s, now), st = id && STRAINS[id]; return st ? `<button type="button" class="ph-chip hs" title="${esc(`${st.name} runs hot\nHot strain · 4 hours\n${st.name} kills pay half again in XP and lead.\n▸ ${fmtTime(s.hot.until - now)} left.`)}">${glyph('burn')}<b>${esc(st.name)}</b><small>${fmtTime(s.hot.until - now)}</small></button>` : ''; };
 function threatRail(s) {
-  const list = threatsOf(s);
-  if (!list.length) return '';
-  return `<aside class="threat-rail" aria-label="Threats and timers">${list.map((x) => { const pct = x.pct != null ? x.pct : x.total ? Math.max(0, Math.min(1, 1 - (x.left || 0) / x.total)) : 1; return `<button type="button" class="tr-row ${x.cls}" data-select="${esc(x.sel)}">${glyph(x.icon)}<span class="tr-txt"><b>${esc(x.name)}${x.tag ? ` <small>${esc(x.tag)}</small>` : ''}</b><small>${esc(x.where)}</small></span><span class="tr-t">${x.left != null ? fmtTime(x.left) : x.pct != null ? `${Math.round(x.pct * 100)}%` : ''}</span><span class="tr-bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></span></button>`; }).join('')}</aside>`;
+  const list = threatsOf(s), hs = hotRail(s);
+  if (!list.length) return hs;
+  return hs + `<aside class="threat-rail" aria-label="Threats and timers">${list.map((x) => { const pct = x.pct != null ? x.pct : x.total ? Math.max(0, Math.min(1, 1 - (x.left || 0) / x.total)) : 1; return `<button type="button" class="tr-row ${x.cls}" data-select="${esc(x.sel)}"${x.tip ? ` title="${esc(x.tip)}"` : ''}>${x.more ? `<template class="tt-more">${x.more}</template>` : ''}${glyph(x.icon)}<span class="tr-txt"><b>${esc(x.name)}${x.tag ? ` <small>${esc(x.tag)}</small>` : ''}</b><small>${esc(x.where)}</small></span><span class="tr-t">${x.left != null ? fmtTime(x.left) : x.pct != null ? `${Math.round(x.pct * 100)}%` : ''}</span><span class="tr-bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></span></button>`; }).join('')}</aside>`;
 }
 
 // The contract tracker (WoW's objective tracker): the contracts you hold and haven't delivered, each with whose it is
@@ -2437,9 +2628,9 @@ function contractTracker(s, sel = null, here = null, skip = null) {
     const tip = here && !j.ready ? j.tip.replace(/\n▸.*$/, '') : j.tip, tag = act ? 'button type="button"' : 'div';
     return `<${tag} class="ct-row${j.ready ? ' ready' : ''}${on ? ' on' : ''}${act ? '' : ' still'}" ${act} title="${esc(tip)}">${j.pay ? `<template class="tt-more">${j.pay}</template>` : ''}${ctInner(j)}</${tag.split(' ')[0]}>`;
   }).join('');
-  // The kicker counts the rows you see; how many of the board's slots they fill (story and floor jobs take none) is its tip.
+  // The kicker counts the board's slots in use, as Mail's Contracts does (story and floor jobs take none: its tip).
   const h = heldCount(s), slots = `${h} of ${MAIL.take} contract slots in use${list.length > h ? `; story and floor jobs don’t take a slot` : ''}.`;
-  return `<section class="ctrack" aria-label="Contracts"><h3 class="ct-head" title="${esc(slots)}">${glyph('contract')}Contracts<small>${list.length}</small></h3>${rows}</section>`;
+  return `<section class="ctrack" aria-label="Contracts"><h3 class="ct-head" title="${esc(slots)}">${glyph('contract')}Contracts<small>${h}/${MAIL.take}</small></h3>${rows}</section>`;
 }
 
 // The Path (arcs.mjs pathOf): the one thing the story wants next, over Contracts. Its head is the floor's flag (Mail's
@@ -2536,7 +2727,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
   // A member's server (or home) shows on the consortium's map, whichever view was asked for.
   const con = !!consortiumOf(s) && (view === 'consortium' || sel === 'roamer' || sel.startsWith('member-') || memberServers(s).some((l) => l.id === sel));
   const fl = con ? null : mapFloorOf(s, sel, floor);
-  const { nodes, links } = con ? consortiumLayout(s) : mapLayout(s, fl);
+  const { nodes, links, road } = con ? consortiumLayout(s) : mapLayout(s, fl);
   const find = (id) => nodes.find((n) => n.id === id);
   if (!find(sel)) sel = 'server';
   // A steady scale: the scope is at least this big, so a young network isn't blown up huge.
@@ -2608,8 +2799,8 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     const pick = on ? reticle(n.kind === 'server' ? 13 : n.kind === 'location' && !n.loc.rogue ? SV_R : 9) : '';
     if (n.kind === 'server') {
       const srv = s.server;
-      const homeEv = eventsOf(s).some((ev) => EVENT_CARDS[ev.card].home); // a spotter at your wall (events.mjs): the antenna
-      return `<g class="mnode server${on}${homeEv ? ' drop' : ''}" data-select="server" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Your server"><circle r="26" class="mhit"/><circle r="24" class="halo"/><g class="srv-glyph" transform="translate(-14 -14) scale(1.75)">${GLYPHS.integrity}</g>${homeEv ? '<g class="dropmark" transform="translate(22 -22) scale(1.4)"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g>' : ''}${pick}<text y="38" class="mlabel home" text-anchor="middle">HOME</text>${homeBars(s, 38 + 12 / (mapScale || 1))}<text y="38" dy="2.75em" class="msub" text-anchor="middle">${srv.integrity}/${srv.max}</text></g>`;
+      const homeEv = eventsOf(s).find((ev) => EVENT_CARDS[ev.card].home) || null; // a spotter at your wall (events.mjs): the antenna
+      return `<g class="mnode server${on}${homeEv ? ' drop' : ''}" data-select="server" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Your server"><circle r="26" class="mhit"/><circle r="24" class="halo"/><g class="srv-glyph" transform="translate(-14 -14) scale(1.75)">${GLYPHS.integrity}</g>${s.invasion && s.invasion.state !== 'travel' && (s.invasion.homeFor || 0) < 1000 ? `<circle r="24" class="homeflash" style="animation-delay:${-Math.round(s.invasion.homeFor || 0)}ms"/>` : ''}${homeEv ? antenna(homeEv, 22, 24) : ''}${pick}<text y="38" class="mlabel home" text-anchor="middle">HOME</text>${homeBars(s, 38 + 12 / (mapScale || 1))}<text y="38" dy="2.75em" class="msub" text-anchor="middle">${srv.integrity}/${srv.max}</text></g>`;
     }
     if (n.kind === 'zone') {
       const live = liveSpawns(s), here = s.run?.loc === CONFIG.zone.id;
@@ -2628,10 +2819,10 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
       return `<g class="mnode intrusion f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="intrusion" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Intrusion ${esc(n.virus.name)}"><circle r="18" class="mhit"/><circle r="8" class="pulse"/><path d="M0 -6 L6 0 L0 6 L-6 0 Z"/>${pick}${label(n, 8, n.virus.name, n.fighting ? 'fighting' : `lv ${n.virus.level} · at the gate`, 'hot')}</g>`;
     }
     if (n.kind === 'invader') {
-      const inv = n.inv, kind = inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() + ' · ' : '';
-      const sub = kind + (inv.state === 'travel' ? `${fmtLeft(inv.left)} out` : 'at HOME');
-      const ang = Math.atan2(-n.y, -n.x) * 180 / Math.PI; // it points at home
-      return `<g class="mnode invader ${inv.state} f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="invader" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Invasion: ${esc(inv.name)}"><circle r="18" class="mhit"/><circle r="13" class="vring"/><path class="vbody" d="M0 -9.5 L2.3 -3.8 L8.1 -4.6 L4.3 0 L8.1 4.6 L2.3 3.8 L0 9.5 L-2.3 3.8 L-8.1 4.6 L-4.3 0 L-8.1 -4.6 L-2.3 -3.8 Z"/><circle r="2.6" class="vcore"/>${pick}${label({ ...n, angle: undefined }, 7, inv.name, sub, inv.state === 'breach' ? 'hot' : '')}</g>`;
+      const inv = n.inv, kind = inv.kind && inv.kind !== 'raider' ? labelOf(inv).toLowerCase() : 'invasion', travel = inv.state === 'travel';
+      const docked = travel ? '' : `<circle r="13" class="burst" style="animation-delay:${ago(inv.homeFor || 0, 2200)}ms"/>`; // it rings twice as it lands, then holds still
+      const eta = travel ? `<text class="eta" y="-16" text-anchor="middle">${fmtLeft(inv.left)}</text>` : '';
+      return `<g class="mnode invader ${inv.state} f-threat${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="invader" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Invasion: ${esc(inv.name)}"><circle r="18" class="mhit"/>${docked}<path class="vbody" d="M0 -9.5 L2.3 -3.8 L8.1 -4.6 L4.3 0 L8.1 4.6 L2.3 3.8 L0 9.5 L-2.3 3.8 L-8.1 4.6 L-4.3 0 L-8.1 -4.6 L-2.3 -3.8 Z"/><circle r="2.6" class="vcore"/>${eta}${pick}${label({ ...n, angle: undefined }, 7, inv.name, travel ? kind : `${kind} · at HOME`, travel ? '' : 'hot')}</g>`;
     }
     if (n.kind === 'post') return postNodeSvg(s, n, on + (crowded.has(n.id) ? ' crowded' : ''), pick + label(n, 14, POST.name, postNodeSub(s)));
     if (n.kind === 'hub') {
@@ -2650,7 +2841,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
     if (n.kind === 'transit') return transitSvg(n, s.settings?.motion !== false);
     if (n.kind === 'hidden') {
       const h = n.hidden, flag = hiddenFlagged(s, h);
-      return `<g class="mnode hidden f-target${flag ? ' job' : ''}${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="${h.id}" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Unknown server"><circle r="18" class="mhit"/>${arc(8, h.lead / 100, 'lead')}<text class="qmark" text-anchor="middle" y="4">?</text>${pick}${label(n, 9, flag ? 'Flagged' : h.lead ? `${h.lead}%` : '', flag && h.lead ? `${h.lead}%` : '', 'dim')}</g>`;
+      return `<g class="mnode hidden f-target${flag ? ' job' : ''}${on}${crowded.has(n.id) ? ' crowded' : ''}" data-select="${h.id}" tabindex="0" role="button" transform="translate(${n.x} ${n.y})" aria-label="Unknown server"><circle r="18" class="mhit"/>${arc(8, h.lead / 100, 'lead')}<text class="qmark" text-anchor="middle" y="4">?</text>${h.pinged && h.family ? `<text class="mfam" text-anchor="middle" y="24">${esc(h.family)}</text>` : ''}${pick}${label(n, 9, flag ? 'Flagged' : h.lead ? `${h.lead}%` : '', flag && h.lead ? `${h.lead}%` : '', 'dim')}</g>`;
     }
     const l = n.loc, st = nodeState(s, l);
     const job = openContracts(s).some((c) => c.loc === l.id);
@@ -2670,7 +2861,7 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
   // twice the size, so they stay about 40px on screen.
   const W = maxX - minX, Hh = maxY - minY, C = CHART * ((mapScale || 1) < 0.5 ? 2 : 1), c2 = C / 2;
   const chart = `<defs><pattern id="mchart" width="${C}" height="${C}" patternUnits="userSpaceOnUse"><path class="mchart-line" d="M0 ${c2}H${C}M${c2} 0V${C}"/><path class="mchart-tick" d="M${c2 - 4} ${c2}H${c2 + 4}M${c2} ${c2 - 4}V${c2 + 4}"/></pattern></defs><rect class="mchart" x="${minX - 2 * W}" y="${minY - 2 * Hh}" width="${5 * W}" height="${5 * Hh}" fill="url(#mchart)"/>`;
-  const svg = `<svg class="map-svg${hoverNames ? ' names-hover' : ''}${filter.length ? ' mf' + filter.map((k) => ' mf-' + k).join('') : ''}" viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" data-vb="${minX} ${minY} ${maxX - minX} ${maxY - minY}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${con ? 'Map of your consortium' : `Floor ${fl}, ${esc(floorName(fl))}`}">${chart}${scope}${lines}${con ? '' : trafficMarkup(s, nodes)}${con ? '' : trails}${draw}${flagged}${con ? '' : runnersMap(s, fl, runner, mapPortrait, runnersAt, avoid) + runnerMark(s, runner, fl, mapPortrait, avoid, mapScale || 1)}</svg>`;
+  const svg = `<svg class="map-svg${hoverNames ? ' names-hover' : ''}${filter.length ? ' mf' + filter.map((k) => ' mf-' + k).join('') : ''}" viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" data-vb="${minX} ${minY} ${maxX - minX} ${maxY - minY}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${con ? 'Map of your consortium' : `Floor ${fl}, ${esc(floorName(fl))}`}">${chart}${scope}${lines}${road ? wireSvg(s, road) : ''}${con ? '' : trafficMarkup(s, nodes)}${con ? '' : trails}${draw}${flagged}${con ? '' : runnersMap(s, fl, runner, mapPortrait, runnersAt, avoid) + runnerMark(s, runner, fl, mapPortrait, avoid, mapScale || 1)}</svg>`;
   // Top corner: which map, and the map's own controls (names on hover, zoom back out).
   const tabs = `<div class="map-tools"><div class="map-left">${consortiumOf(s) ? `<div class="map-tabs comms-filters" role="group" aria-label="Show"><button type="button" data-mapview="mine" aria-pressed="${!con}">Your network</button><button type="button" data-mapview="consortium" aria-pressed="${con}">${esc(consortiumOf(s).name)}</button></div>` : ''}<div class="map-ctl comms-filters map-mode" role="group" aria-label="View"><button type="button" data-maplist="0" aria-pressed="${!list}">Map</button><button type="button" data-maplist="1" aria-pressed="${list}">List</button></div><details class="map-pick${filter.length ? ' on' : ''}"${pickOpen ? ' open' : ''}><summary data-mapfilter-toggle aria-label="Show">${filter.length ? filter.map((k) => MAP_FILTERS.find(([x]) => x === k)[1]).join(' + ') : 'All'}</summary><div class="map-pick-menu">${MAP_FILTERS.map(([k, l]) => `<label><input type="checkbox" data-mapfilter-check="${k}"${filter.includes(k) ? ' checked' : ''}><span>${l}</span></label>`).join('')}${filter.length ? '<button type="button" data-mapfilter-clear>Show all</button>' : ''}</div></details></div><div class="map-right"><div class="map-ctl comms-filters"><button type="button" data-run="map names ${hoverNames ? 'on' : 'hover'}" aria-pressed="${!hoverNames}" title="${hoverNames ? 'Names show on hover. Click to always show them.' : 'Show names only on hover'}">Aa</button><button type="button" data-locate="__sel" title="Zoom to the selected one">${glyph('trace')}</button><button type="button" data-map-zoom="reset" title="Zoom back out (double-click the map too). Scroll to zoom, drag to pan.">⤢</button></div></div></div>`;
   // pop: the selected node's card, popped up beside the node (app.js places it once the map is drawn).
@@ -2687,12 +2878,12 @@ export function mapMarkup(s, sel = 'server', view = 'mine', { side = true, pop =
 function floorLift(s, n, path = null, onMap = false) {
   const F = floorsOf(s), L = hackerLevel(s), here = s.run ? (s.run.loc === CONFIG.zone.id ? 1 : s.locations.find((l) => l.id === s.run.loc)?.depth || null) : null;
   const rows = FLOORS.map((f, i) => {
-    const k = i + 1, [lo, hi] = f.band, open = k <= F.reached, next = k === F.reached + 1;
+    const k = i + 1, [lo, hi] = f.band, later = k > lastFloor(), open = k <= F.reached && !later, next = k === F.reached + 1 && !later; // later: past the demo's last floor (demo.mjs), dark, the first marked Full game
     const band = open || next ? `<small><b class="${conClass(lo - L)}">${lo}</b>–<b class="${conClass(hi - L)}">${hi}</b></small>` : '';
     const A = open ? AUTHORS[holderOf(s, k)] : null; // its holder (floors.mjs): a stripe in its colour
     const held = A ? `\nHeld by ${A.name}: it writes most of the servers here, with ${AUTHOR_FAMILIES[A.id].map(familyName).join(', ').replace(/, ([^,]*)$/, ' and $1')}.\n${A.style}` : '';
     const pf = path && !onMap && path.floor === k && (path.down || k !== n) ? `<span class="path-flag${path.down ? ' ahead' : ''}" aria-hidden="true">${k}</span>` : ''; // the Path's step is here
-    return `<button type="button" class="fl-btn ${open ? 'open' : next ? 'next' : 'dark'}${k === n ? ' on' : ''}${A ? ' held' : ''}"${A ? ` style="--hc:${A.colour}"` : ''} ${open ? `data-floor="${k}" title="${esc(`${f.name}\nFloor ${k}, levels ${lo}–${hi}.${held}${waypointOf(s, k) ? `\nWaypoint: ${waypointOf(s, k).name}.` : ''}`)}"` : 'disabled'} aria-label="Floor ${k}"><b class="fl-n">${k}</b><span class="fl-name">${open ? esc(f.name) : next ? '???' : ''}</span>${band}${here === k ? '<i class="fl-you" title="You are here"></i>' : ''}${pf}</button>`;
+    return `<button type="button" class="fl-btn ${open ? 'open' : next ? 'next' : 'dark'}${later ? ' later' : ''}${k === n ? ' on' : ''}${A ? ' held' : ''}"${A ? ` style="--hc:${A.colour}"` : ''} ${open ? `data-floor="${k}" title="${esc(`${f.name}\nFloor ${k}, levels ${lo}–${hi}.${held}${waypointOf(s, k) ? `\nWaypoint: ${waypointOf(s, k).name}.` : ''}`)}"` : 'disabled'} aria-label="Floor ${k}"><b class="fl-n">${k}</b><span class="fl-name">${open ? esc(f.name) : next ? '???' : later && k === lastFloor() + 1 ? 'Full game' : ''}</span>${band}${here === k ? '<i class="fl-you" title="You are here"></i>' : ''}${pf}</button>`;
   });
   return `<nav class="floor-lift" aria-label="Floors">${rows.join('')}</nav>`;
 }
@@ -2788,7 +2979,11 @@ const rotLine = (s, l) => {
   if (p) return `<p class="svc-line"><span class="tag ${p.rare ? 'hot' : 'you'}">${p.rare ? '★' : '↻'} ${esc(p.name)}</span> ${levelTag(s, p.level, `Lv ${p.level}`)} · ${esc(p.room)}${p.until ? ` · ${hm(p.until - now)}` : ''}</p>`;
   return next ? `<p class="svc-line dim" title="Its logs rotate every ${ROOT.rotateMs / 3600000} hours: a fresh virus, and a new cache">↻ ${hm(Math.max(0, next - now))}</p>` : '';
 };
-const dropMark = (s, l) => { const evs = eventsAt(s, l.id), fd = evs.find((e) => e.card === 'feud'); return evs.length ? `<g class="dropmark" transform="translate(12 -12) scale(1.4)"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g>${fd ? feudMark(fd) : ''}` : ''; };
+// A world event's mark (the *Ring*): its antenna in amber, drawn in once and then still, and two amber rings the server
+// throws once as it lands. Timed from when it landed (a negative delay), so a redraw never plays them again.
+const evRing = (ev, r = 16) => { const age = Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)); return age > 3000 ? '' : `<circle class="ev-ring" r="${r}" style="animation-delay:${-age}ms"/><circle class="ev-ring" r="${r}" style="animation-delay:${380 - age}ms"/>`; };
+export const antenna = (ev, at = 12, r = 16) => `${ev ? evRing(ev, r) : ''}<g class="dropmark" transform="translate(${at} ${-at}) scale(1.4)"><g class="dm-in" style="animation-delay:${ev ? 120 + ago(Math.max(0, (EVENT_CARDS[ev.card]?.ms || 0) - (ev.left || 0)), 700) : -99999}ms"><path d="M0 4 L0 -3 M-3 -5 Q0 -8 3 -5 M-5 -7 Q0 -12 5 -7"/></g></g>`;
+const dropMark = (s, l) => { const evs = eventsAt(s, l.id), fd = evs.find((e) => e.card === 'feud'); return evs.length ? `${antenna(evs[evs.length - 1])}${fd ? feudMark(fd) : ''}` : ''; };
 // A feud's tug-of-war under the antenna: its bar in the two factions' colours.
 const feudMark = (ev) => { const [a, b] = ev.sides, w = 18, x = (w * feudShare(ev, a)).toFixed(1); return `<g class="feudmark" transform="translate(3 -33)"><title>${esc(ev.sides.map((f) => `${FX[f].short} ${Math.round(feudShare(ev, f) * 100)}%`).join(', '))}</title><rect width="${x}" height="3" style="fill:${FX[a].color}"/><rect x="${x}" width="${(w - x).toFixed(1)}" height="3" style="fill:${FX[b].color}"/></g>`; };
 // An event on this server (events.mjs): its card (event-cards.mjs); a leaked key as a tile until its vault is open.
@@ -2836,7 +3031,7 @@ function consortiumLine(s, l) {
 
 // The disconnects on a server since your last clean jack out (loc.deaths), each a little more on its reconnect wait
 // (combat.mjs relockWait): a small mark beside its Connect.
-export const deathMark = (n) => (n > 0 ? `<span class="tag hot death-mark" title="${esc(`+${CONFIG.deathWait.each / 1000} s for each disconnect on this run, up to ${CONFIG.deathWait.cap / 60000} min.`)}">☠ ${n}</span>` : '');
+export const deathMark = (n) => (n > 0 ? `<span class="tag hot death-mark" title="${esc(`Disconnects: +${CONFIG.deathWait.each / 1000} s to the reconnect for each on this run, up to ${CONFIG.deathWait.cap / 60000} min.`)}">☠ ${n}</span>` : '');
 // The rogue server's card: the main thing to do, so it also leads the server card.
 function zoneCard(s) {
   const here = s.run?.loc === CONFIG.zone.id, sig = signalNow(s), max = maxSignal(s), need = Math.ceil(max * CONFIG.zone.minSignal);
@@ -2888,7 +3083,7 @@ export function homeRing(s) {
   let road = '';
   if (onRoad) {
     const gone = Math.max(0, Math.min(1, 1 - inv.left / Math.max(1, inv.total))), y = rf1(-RTOP + 8 + (RTOP + RC - RB1 - 24) * gone);
-    road = `<g class="road-g"><title>${esc(`${inv.name}: at HOME in ${fmtLeft(inv.left)}`)}</title><line class="road" x1="${RC}" y1="${-RTOP}" x2="${RC}" y2="${RC - RB1 - 8}"/>`
+    road = `<g class="road-g"><title>${esc(`${inv.name}: at HOME in ${fmtLeft(inv.left)}`)}</title>${flowSvg([{ x: RC, y: -RTOP }, { x: RC, y: RC - RB1 - 8 }], 'road', 8, { id: 'hr' })}`
       + `<rect class="mark" x="${RC - 6}" y="${y - 6}" width="12" height="12" transform="rotate(45 ${RC} ${y})"/><text class="eta" x="${RC + 14}" y="${rf1(y + 7)}">${fmtLeft(inv.left)}</text></g>`;
   }
   const r = 63, c = 2 * Math.PI * r;
@@ -2948,7 +3143,7 @@ function mapSide(s, sel, node) {
       <div class="stats">${stat('Servers', mine.length)}${stat('Rogue', mine.filter((l) => l.rogue).length)}</div>
       ${mine.map((l) => `<p class="svc-line"><button type="button" class="act" data-select="${esc(l.id)}">${esc(l.name)}</button> ${l.rogue ? 'rogue' : 'traced'} · lv ${l.level}</p>`).join('')}
       ${consortiumOf(s).raid?.member === h ? `<p class="svc-line"><span class="tag hot">Invasion</span> ${esc(consortiumOf(s).raid.name)} lv ${consortiumOf(s).raid.level} at their wall · ${fmtLeft(consortiumOf(s).raid.left)}</p><div class="row"><button type="button" class="btn primary" data-command="consortium defend ${esc(h)}" ${busy ? 'disabled title="Finish what you are doing first"' : ''}>Defend their wall</button></div>` : ''}
-      ${rebooting(s, h) ? '<p class="svc-line"><span class="tag warn" title="Crashed: their server is on the map below them, open to clear.">Crashed</span></p>' : ''}</section>${networkCardMarkup(s, h)}`;
+      ${rebooting(s, h) ? '<p class="svc-line"><span class="tag warn" title="Crashed: Their server is on the map below them and open to clear.">Crashed</span></p>' : ''}</section>${networkCardMarkup(s, h)}`;
   }
   if (node.kind === 'intrusion') return alertCard();
   if (false) {
@@ -3035,9 +3230,17 @@ function mapSide(s, sel, node) {
     ${dropLine(s, l)}
     ${programsLine(s, l)}
     ${l.takenOver && !l.relay && !kitOf(s).relay ? `<p class="op-hint">${boardOpen(s) ? 'You can install a relay here once you have one. Buy one in Halcyon\'s store, or earn one from a contract.' : 'You can install a relay here once you have one. Halcyon Mutual sells them once you start working for them.'}</p>` : ''}
-    <div class="row">${l.takenOver && !l.relay ? `<button type="button" class="btn" data-command="relay ${esc(l.id)}" ${kitOf(s).relay ? '' : 'disabled title="You have no relay yet."'}>Install relay${kitOf(s).relay ? ` (${kitOf(s).relay})` : ''}</button>` : ''}${!l.takenOver && !l.member && !l.passwordKnown && kitOf(s).cracker ? `<button type="button" class="btn" data-command="use cracker ${esc(l.id)}">Key cracker (${kitOf(s).cracker})</button>` : ''}${st === 'here' ? btn('net', 'Back to the run', true) : `<button type="button" class="btn ${st !== 'done' ? 'primary' : ''}" data-command="connect ${esc(l.id)}" ${busy ? 'disabled title="Finish what you are doing first"' : relockLeft(l) ? 'disabled title="Still tracing your last connection"' : ''}>${relockLeft(l) ? `Connect · ${relockLeft(l)}s` : 'Connect'}</button>${st !== 'done' ? `` : ''}`}${!l.member && !l.trunk && s.locations.includes(l) && MEMORY.on && !freeOfMemory(l) ? `<button type="button" class="btn small mem-x" data-command="detach ${esc(l.id)}" data-confirm="Click again to detach" ${busy ? 'disabled' : ''} title="Free a memory slot. Frozen until you attach it again.">${glyph('memory')}Detach · ${memoryCost(l)}</button>` : ''}${st !== 'here' ? deathMark(l.deaths) : ''}</div></section>`;
+    <div class="row">${l.takenOver && !l.relay ? `<button type="button" class="btn" data-command="relay ${esc(l.id)}" ${kitOf(s).relay ? '' : 'disabled title="You have no relay yet."'}>Install relay${kitOf(s).relay ? ` (${kitOf(s).relay})` : ''}</button>` : ''}${!l.takenOver && !l.member && !l.passwordKnown && kitOf(s).cracker ? `<button type="button" class="btn" data-command="use cracker ${esc(l.id)}">Key cracker (${kitOf(s).cracker})</button>` : ''}${st === 'here' ? btn('net', 'Back to the run', true) : `<button type="button" class="btn ${st !== 'done' ? 'primary' : ''}" data-command="connect ${esc(l.id)}" ${busy ? 'disabled title="Finish what you are doing first"' : relockLeft(l) ? 'disabled title="Still tracing your last connection"' : ''}>${relockLeft(l) ? `Connect · ${relockLeft(l)}s` : 'Connect'}${warmCarryChip(l, 'small')}</button>${st !== 'done' ? `` : ''}`}${!l.member && !l.trunk && s.locations.includes(l) && MEMORY.on && !freeOfMemory(l) ? `<button type="button" class="btn small mem-x" data-command="detach ${esc(l.id)}" data-confirm="Click again to detach" ${busy ? 'disabled' : ''} title="Free a memory slot. Frozen until you attach it again.">${glyph('memory')}Detach · ${memoryCost(l)}</button>` : ''}${st !== 'here' ? deathMark(l.deaths) : ''}</div></section>`;
 }
 
+// A Warm cache Deadman's Switch kept for a server (combat.mjs disconnect: its floorplan's warmCarry), in sight at rest
+// (the picked *On the screen*): its ladder under the server's node and on Connect. '' with none.
+export function warmCarryChip(l, tag = 'span') {
+  const n = Math.min(WARM_MAX, l?.floorplan?.warmCarry || 0);
+  if (!n) return '';
+  const tip = `Warm cache\nVisit bonus\nDeadman's Switch kept ${n} ${n === 1 ? 'stack' : 'stacks'} from your last visit. Your next visit here starts with them: +${n * 10}% XP and +${n * 5} Scavenge.\n▸ A disconnect on that visit loses them.`;
+  return `<${tag} class="warm-carry" title="${esc(tip)}">${ladderHtml(n, 'fp-ladder', 6)}×${n}</${tag}>`;
+}
 // The Antenna (a Lantern Route piece, sets.mjs): a server's ★ rare spawn on its map card, the room it waits in.
 export function rareLine(s, l) {
   const R = l.floorplan, rooms = R?.rare && seesRare(s) ? Object.keys(R.rare).filter((id) => R.rare[id] && R.graph?.rooms?.[id]) : [];
@@ -3068,12 +3271,31 @@ function memPips(j) {
 }
 // Volume sliders: music, ambience (radio, rain, the street, the room tone), places (each floor's and hub's loop, a
 // virus family's idle in a fight: places.mjs), effects.
-export const volumesOf = (s) => ({ music: 0.8, ambience: 0.8, places: 0.8, sfx: 0.8, ...(s.settings?.volume || {}) });
+export const volumesOf = (s) => ({ master: 0.8, music: 0.8, radio: 0.8, ambience: 0.8, places: 0.8, sfx: 0.8, ...(s.settings?.volume || {}) });
+// What plays: each bus at its slider, 0 while its mute key is off (Ambience, Places and Effects keep theirs in
+// settings.mute; Master, Music and Radio are the Sound, Music and Radio switches).
+export const heardVolumes = (s) => { const v = volumesOf(s), m = s.settings?.mute || {}; for (const k of ['ambience', 'places', 'sfx']) if (m[k]) v[k] = 0; return v; };
+// A bus's mute key (the *One card*): a speaker, struck through when off.
+const SPK = '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path class="w" d="M11 5.5a3.5 3.5 0 0 1 0 5M12.8 3.8a6 6 0 0 1 0 8.4"/><path class="x" d="M11 6l4 4M15 6l-4 4"/></svg>';
+export const muteOn = (s, id) => (id === 'master' ? !!s.settings.sound : id === 'music' ? s.settings.music !== false : id === 'radio' ? s.settings.radio !== false : !s.settings.mute?.[id]);
+// The Sound card (the *One card*): Master on top over a hairline, then each bus, a mute key on each row.
 function volumeCard(s) {
-  const v = volumesOf(s);
-  const row = (id, label, title) => `<label class="vol-row" title="${esc(title)}"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label>`;
-  return `<section class="card vol-card"><h2>Sound</h2>${s.settings.sound ? '' : '<p class="svc-line">Sound is off.</p>'}
-    ${row('music', 'Music', 'The soundtrack')}${row('ambience', 'Ambience', 'Radio chatter, rain, thunder, the street and the room tone')}${row('places', 'Places', 'Each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight. 0 turns them off')}${row('sfx', 'Effects', 'Hits, keys, alerts and everything else the game plays')}</section>`;
+  const v = volumesOf(s), master = !!s.settings.sound;
+  const key = (id, name) => `<button type="button" class="vol-mute" data-mute="${id}" aria-pressed="${muteOn(s, id)}" aria-label="${name} ${muteOn(s, id) ? 'on' : 'off'}"${tipAttrs(`${name}: on or off.`, 'Setting')}>${SPK}</button>`;
+  const row = (id, label, tip) => `<div class="vol-row${id === 'master' ? ' master' : ''}${muteOn(s, id) ? '' : ' off'}"${tipAttrs(tip, 'Setting')}>${key(id, label)}<label class="vol-slide"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label></div>`;
+  return `<section class="card vol-card${master ? '' : ' muted'}"><h2>Sound</h2>
+    ${row('master', 'Master', 'Master: Sets the volume of everything the game plays.')}${row('music', 'Music', 'Music: The soundtrack and the fight themes.')}${row('radio', 'Radio', 'Radio: Stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station.')}${row('ambience', 'Ambience', 'Ambience: Rain, thunder, the street, the window and the room tone.')}${row('places', 'Places', 'Places: The sound of each floor and hub, and a virus family\'s hum under a fight.')}${row('sfx', 'Effects', 'Effects: Hits, keys, alerts and every other sound the game plays.')}</section>`;
+}
+// Cues (routines.mjs CUES): while your program plays, the ways a cue reaches you. Each key is one.
+export const cuesOf = (s) => ({ sound: true, flash: true, buzz: true, ...(s.settings?.cues || {}) });
+const CUE_GLYPH = {
+  sound: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg>',
+  flash: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 5h12M5 2v12" opacity=".5"/></svg>',
+  buzz: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="2.5" width="6" height="11" rx="1.2"/><path d="M2.5 5.5v5M13.5 5.5v5"/></svg>',
+};
+function cueKeys(s) {
+  const c = cuesOf(s), tips = { sound: 'Sound: A cue plays its voice.', flash: 'Flash: A cue glints the screen\'s edge. Red means a tell or low Integrity, and amber means a drop.', buzz: 'Buzz: A cue vibrates the phone.\n▸ Android phones only.' };
+  return `<div class="set-cues"${tipAttrs('Cues: While your program plays, a cue asks you to look back when a tell lands, Integrity falls under its line, or a rare item drops. Each key is one way it reaches you.', 'Setting')}><span class="set-name">Cues</span><span class="keys">${['sound', 'flash', 'buzz'].map((k) => `<button type="button" class="set-key" data-cue-key="${k}" aria-pressed="${c[k]}"${tipAttrs(tips[k], 'Cue')}>${CUE_GLYPH[k]}${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>`;
 }
 
 function paceCard(s) {
@@ -3089,7 +3311,7 @@ const systemTabs = (tab, dev) => dev ? `<nav class="ltabs sys-tabs" role="tablis
 // the monitor's color, plate and stickers), Terminal (terminal-view.mjs: the boot, the prompt and the cursor) and
 // House (house-view.mjs: your house and its furniture).
 export const RIG_TABS = [['achievements', 'Achievements'], ['casing', 'Casing'], ['terminal', 'Terminal'], ['house', 'House']];
-const rigTabs = (s, tab) => `<nav class="ltabs sys-tabs" role="tablist" aria-label="Rig">${RIG_TABS.map(([k, l]) => `<button type="button" role="tab" data-rtab="${k}" aria-selected="${tab === k}">${esc(l)}${k === 'achievements' ? `<small class="sys-pts">${glyph('medal')}${pointsOf(s)}</small>` : ''}</button>`).join('')}</nav>`;
+const rigTabs = (s, tab) => `<nav class="ltabs sys-tabs" role="tablist" aria-label="Rig">${RIG_TABS.map(([k, l]) => `<button type="button" role="tab" data-rtab="${k}" aria-selected="${tab === k}">${esc(l)}${k === 'achievements' ? `<small class="sys-pts">${glyph('medal')}${pointsOf(s)}</small>` : ''}${rigNew(s, k) ? `<i class="mk-dot" title="${rigNew(s, k)} new."></i>` : ''}</button>`).join('')}</nav>`;
 export function rigMarkup(s, { tab = 'achievements', ach = {}, house = {}, casing = 'color' } = {}) {
   if (tab === 'house') return rigTabs(s, tab) + housePageMarkup(s, house);
   if (tab === 'casing') return rigTabs(s, tab) + casingPageMarkup(s, { sec: casing });
@@ -3115,99 +3337,103 @@ function slideRow(run, name, opts, cur, { tip = '', kind = '' } = {}) {
 }
 // attr: the input's own action (data-run="…" or data-toggle="…").
 const checkRow = (attr, name, on, { tip = '', kind = '', disabled = false } = {}) => `<label class="set-check${disabled ? ' off' : ''}"${tipAttrs(tip, kind)}><input type="checkbox" ${attr} ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span>${name}</span></label>`;
-const LOOKS = 'Graphics · costs looks';
+const LOOKS = 'Graphics · costs speed';
 function graphicsCard(s, phone) {
   const g = GX.graphicsOf(s), on = GX.presetOf(s, phone), plain = s.settings.shell === 'plain', lvl = sfxLevel(s);
-  const presetTip = { auto: `Auto: your device's preset, ${GX.PRESET_NAMES[GX.autoPreset(phone)]} on this one.\n▸ A phone plays Balanced, a desktop Quality.`, quality: 'Quality: every row at its full look.', balanced: 'Balanced: the virus drawn slower, a part breaking into fewer bits, a steady tether.\n▸ A phone runs smoother with it.', performance: 'Performance: the virus still, nothing ambient moving, a part fading out, chip effects in Now only, subtle screen effects.\n▸ For a slow phone.' };
+  const presetTip = { auto: `Auto: Your device's preset, ${GX.PRESET_NAMES[GX.autoPreset(phone)]} on this one.\n▸ A phone plays Balanced, a desktop Quality.`, quality: 'Quality: Every row at its full look.', balanced: 'Balanced: The virus drawn slower, a part breaking into fewer bits, a steady tether.\n▸ A phone runs smoother with it.', performance: 'Performance: The virus still, nothing ambient moving, a part fading out, chip effects in Now only, subtle screen effects.\n▸ For a slow phone.' };
   const presets = ['auto', 'quality', 'balanced', 'performance'].map((k) => `<button type="button" class="${on === k ? 'on' : ''}" data-run="graphics ${k}" aria-pressed="${on === k}"${tipAttrs(presetTip[k], 'Graphics preset')}>${GX.PRESET_NAMES[k]}${k === 'auto' ? ` <small>${GX.PRESET_NAMES[GX.autoPreset(phone)]}</small>` : ''}</button>`).join('');
   const fxOff = (id) => !!s.settings.screenFxOff?.[id];
-  const fxTip = { signal: 'Low Integrity: the screen\'s edges warm as your Integrity falls under a half, and pulse under a quarter.', hits: 'Hits: a big hit on you tears the backdrop.', crits: 'Crits: a crit tears the virus picture.', floor: 'Floor colour: each floor paints the screen in its own palette.', lamps: 'Status lights: the casing\'s lamps show the gate, the wall, the net and your daemons.' };
+  const fxTip = { signal: 'Low Integrity: The screen\'s edges warm as your Integrity falls under half, and pulse under a quarter.', hits: 'Hits: A big hit on you tears the backdrop.', crits: 'Crits: A crit tears the virus picture.', floor: 'Floor colour: Each floor paints the screen in its own palette.', lamps: 'Status lights: The casing\'s lamps show the gate, HOME, the net and your daemons.' };
   return `<section class="card gx-card"><h2>Graphics${on === 'custom' ? ' <small>Custom</small>' : ''}</h2>
     <div class="gx-seg" role="group" aria-label="Graphics preset">${presets}</div>
-    <h3 class="gx-sub">Costs looks</h3>
-    ${slideRow('graphics virus', 'Virus picture', [['still', 'Still'], ['slow', 'Slow'], ['full', 'Full']], g.virus, { tip: 'Virus picture: the virus in a fight, drawn at 25 frames a second (Full), 8 (Slow) or Still.\n▸ On a phone it is a small icon, and Slow looks the same there.', kind: LOOKS })}
-    ${slideRow('graphics dissolve', 'Part dissolve', [['fade', 'Fade'], ['fewer', 'Fewer'], ['all', 'All bits']], g.dissolve, { tip: 'Part dissolve: a broken part flies apart in all its 1s and 0s, in a third of them (Fewer), or fades out.', kind: LOOKS })}
-    ${slideRow('screen fx', 'Screen effects', SFX.levels.map((l) => [l, l[0].toUpperCase() + l.slice(1)]), lvl, { tip: 'Screen effects: light around the game (the backdrop, the screen\'s edges, the casing\'s lamps) and how much moves in a fight. Off is numbers and bars only; Subtle and Medium add the number, the bar and who did it; Bold adds impact bursts, sparks and flashes.', kind: LOOKS })}
+    <h3 class="gx-sub">Looks that cost speed</h3>
+    ${slideRow('graphics virus', 'Virus picture', [['still', 'Still'], ['slow', 'Slow'], ['full', 'Full']], g.virus, { tip: 'Virus picture: Draws the virus in a fight at 25 frames a second (Full), 8 (Slow), or as a still picture (Still). On a phone it is a small icon, and Slow looks the same there.', kind: LOOKS })}
+    ${slideRow('graphics dissolve', 'Part dissolve', [['fade', 'Fade'], ['fewer', 'Fewer'], ['all', 'All bits']], g.dissolve, { tip: 'Part dissolve: A broken part flies apart in all its 1s and 0s, in a third of them (Fewer), or fades out.', kind: LOOKS })}
+    ${slideRow('screen fx', 'Screen effects', SFX.levels.map((l) => [l, l[0].toUpperCase() + l.slice(1)]), lvl, { tip: 'Screen effects: Light round the game and motion in a fight.\n▸ Off: numbers and bars. Subtle, Medium: who did what. Bold: bursts, sparks and flashes.', kind: LOOKS })}
     <div class="set-checks">
-      ${checkRow(`data-run="graphics ambient ${g.ambient ? 'off' : 'on'}"`, 'Ambient motion', g.ambient, { tip: 'Ambient motion: the map\'s pulses and files, the rooms\' bits and links, the backdrop\'s drift and the screen\'s roll.\n▸ Off, they hold still.', kind: LOOKS })}
+      ${checkRow(`data-run="graphics ambient ${g.ambient ? 'off' : 'on'}"`, 'Ambient motion', g.ambient, { tip: 'Ambient motion: The map\'s pulses and files, the rooms\' bits and links, the backdrop\'s drift and the screen\'s roll.\n▸ Off, they hold still.', kind: LOOKS })}
       ${checkRow(`data-run="graphics chips ${g.chips ? 'off' : 'on'}"`, 'Effects a cycle early', g.chips, { tip: 'Effects a cycle early: A themed part\'s chips play its effect faintly a cycle ahead, as well as in Now.', kind: LOOKS })}
       ${checkRow(`data-run="graphics tether ${g.tether ? 'off' : 'on'}"`, 'Tether glow pulses', g.tether, { tip: 'Tether glow pulses: A tether\'s glow swells and fades.\n▸ Off, it glows steady.', kind: LOOKS })}
       ${checkRow(`data-run="graphics brews ${g.brews ? 'off' : 'on'}"`, 'Brews', g.brews, { tip: 'Brews: An armed skill\'s key plays its brew until you fire it.\n▸ Off, the key just lights.', kind: LOOKS })}
     </div>
     <h3 class="gx-sub">Screen</h3>
     <div class="set-checks">
-      ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
+      ${checkRow('data-toggle="motion"', 'Motion', !!s.settings.motion, { tip: 'Motion: Everything that moves. Off, the game holds still, whatever the rows above say.', kind: 'Setting' })}
+      ${checkRow(`data-run="flashing ${s.settings.flashing === false ? 'on' : 'off'}"`, 'Flashing', s.settings.flashing !== false, { tip: 'Flashing: NO CARRIER\'s strobe, the window\'s lightning and a big hit\'s tear.\n▸ Off, each fades in and out once. Motion is untouched.', kind: 'Setting' })}
       ${checkRow('data-run="shell toggle"', 'CRT effects', !plain, { tip: 'CRT effects: The CRT screen, the boot sequence, the status line and the glitches when you\'re hit.', kind: 'Setting' })}
-      ${checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: the monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
-      ${checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: the city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
-      ${((g2) => checkRow(`data-run="grain ${g2 ? 'off' : 'on'}"`, 'Grain', g2, { tip: 'Grain: film grain moving over the screen.\n▸ It starts off on a phone.', kind: 'Setting', disabled: plain }))(s.settings.grain ?? !phone)}
+      ${phone ? '' : checkRow(`data-run="casing ${s.settings.casing === false ? 'on' : 'off'}"`, 'Casing', s.settings.casing !== false, { tip: 'Casing: The monitor around the screen, on wide screens.', kind: 'Setting', disabled: plain })}
+      ${phone ? '' : checkRow(`data-run="window ${s.settings.window === false ? 'on' : 'off'}"`, 'Window', s.settings.window !== false, { tip: 'Window: The city outside, beside the monitor.', kind: 'Setting', disabled: plain || s.settings.casing === false })}
+      ${((g2) => checkRow(`data-run="grain ${g2 ? 'off' : 'on'}"`, 'Grain', g2, { tip: 'Grain: Film grain moving over the screen.\n▸ It starts off on a phone.', kind: 'Setting', disabled: plain }))(s.settings.grain ?? !phone)}
       ${Object.entries(SFX.effects).map(([id, name]) => checkRow(`data-run="screen fx ${id} ${fxOff(id) ? 'on' : 'off'}"`, name, !fxOff(id), { tip: fxTip[id], kind: 'Screen effect', disabled: plain || lvl === 'off' })).join('')}
     </div>
-    <div class="row"><button type="button" class="btn" data-run="shell boot" ${plain ? 'disabled' : ''}>Reboot screen</button></div></section>`;
+    <div class="row"><button type="button" class="btn" data-run="shell boot" ${plain ? 'disabled' : ''}${tipAttrs('Reboot screen: Plays the boot sequence again.', 'Screen')}>Reboot screen</button></div></section>`;
 }
-function optionsCard(s) {
-  const avail = UI.ROOM.avail, fits = UI.STEPS.filter((z) => z <= UI.maxScale(avail)), set = s.settings.uiScale ?? 1;
-  const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...fits.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
+function optionsCard(s, phone = false) {
+  const avail = UI.ROOM.avail, set = s.settings.uiScale ?? 1, top = UI.maxScale(avail);
+  const scales = [['auto', `Auto ${Math.round(UI.scaleFor('auto', avail) * 100)}%`], ...UI.STEPS.map((z) => [Math.round(z * 100), `${Math.round(z * 100)}%`])];
   const cur = set === 'auto' ? 'auto' : Math.round(UI.scaleFor(set, avail) * 100);
+  const fit = scales.reduce((n, [v], i) => (v === 'auto' || v / 100 <= top + 1e-9 ? i : n), 0); // past it, the layout narrows to grow
+  const scale = slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: The screen drawn larger or smaller. Auto sizes it to your screen.\n▸ Past the dashes the screen takes a narrower layout to grow, as it would in a smaller window.', kind: 'Setting' })
+    .replace('<label class="set-slide"', `<label class="set-slide set-scale" style="--fit:calc(7px + ${(fit / (scales.length - 1)).toFixed(3)} * (100% - 14px))"`);
   return `<section class="card settings-card"><h2>Options</h2>
-    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: how long a fight\'s cycle lasts.\n▸ Rules count cycles, so the balance never changes.', kind: 'Setting' })}
-    ${slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: the screen drawn larger or smaller, for big displays. Auto sizes it to your screen, as far as the layout has room.\n▸ Type ui scale 125 for a size of your own.', kind: 'Setting' })}
+    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: Sets how long a fight\'s cycle lasts.\nFight rules count cycles, so a fight plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
+    ${scale}${cueKeys(s)}
     <div class="set-checks">
-      ${checkRow('data-toggle="sound"', 'Sound', !!s.settings.sound)}
-      ${checkRow(`data-run="music ${s.settings.music === false ? 'on' : 'off'}"`, 'Music', s.settings.music !== false, { tip: 'Music: a track for home, runs and fights.', kind: 'Setting', disabled: !s.settings.sound })}
-      ${checkRow(`data-run="radio ${s.settings.radio === false ? 'on' : 'off'}"`, 'Radio', s.settings.radio !== false, { tip: 'Radio: stray transmissions in the static.', kind: 'Setting', disabled: !s.settings.sound })}
-      ${checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: the phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
-      ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false)}
-      ${checkRow(`data-run="channel ${s.settings.channel === false ? 'on' : 'off'}"`, '#net', s.settings.channel !== false, { tip: '#net: the channel\'s latest line over the prompt.', kind: 'Setting' })}
+      ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: The phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
+      ${checkRow(`data-run="tips ${s.settings.tips === false ? 'on' : 'off'}"`, 'Tips', s.settings.tips !== false, { tip: 'Tips: wick\'s tips the first time you meet something new.', kind: 'Setting' })}
+      ${checkRow(`data-run="channel ${s.settings.channel === false ? 'on' : 'off'}"`, '#net', s.settings.channel !== false, { tip: '#net: The channel\'s latest line over the prompt.', kind: 'Setting' })}
     </div>
-    <div class="row"><button type="button" class="btn" data-run="tips replay">Replay tips</button></div></section>`;
+    <div class="row"><button type="button" class="btn" data-run="tips replay"${tipAttrs('Replay tips: Every tip you have seen shows again, the next time you meet its thing.', 'Setting')}>Replay tips</button></div></section>`;
 }
 // The save: a file out and back in (backup.mjs), Feedback (a report and the Discord), the demo's telemetry, a new game.
+// A strip across the top of the page, so Export, Import and Feedback show on any screen.
 // importing: a save read from a file, waiting for yes ({ who: { handle, level, cls } }).
 function saveCard(s, importing) {
   const ask = importing ? `<p class="svc-line">Replace this game with <b>${esc(importing.who.handle)}</b> · Lv ${importing.who.level} ${esc(importing.who.cls)}?</p>
     <div class="row"><button type="button" class="btn primary" data-backup="load">Load it</button><button type="button" class="btn" data-backup="cancel">Cancel</button></div>` : '';
-  const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: 'Share play data: When you play, how far you get and which bosses win, sent without your handle.\n▸ It helps tune the demo.', kind: 'Setting' })}</div>` : '';
-  return `<section class="card save-card"><h2>Save <small class="save-ver">${esc(version())}</small></h2>
-    <div class="row"><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button></div>
-    ${ask}${tm}<div class="row"><button type="button" class="btn" data-run="reset game">Reset game</button></div></section>`;
+  const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: PLAY_DATA_TIP, kind: 'Setting' })}</div>` : '';
+  return `<section class="card save-card save-strip"><div class="save-bar"><h2>Save <small class="save-ver">${esc(version())}</small></h2><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button><button type="button" class="btn save-reset" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div>
+    ${ask}${tm}</section>`;
 }
 export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', phone = false, importing = null } = {}) {
   if (tab !== 'dev' || !dev) tab = 'settings';
   const head = systemTabs(tab, dev);
   if (tab === 'dev') return head + devMarkup(s, coop);
-  return `${head}<div class="page-grid settings-page"><div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s)}</div>
-    <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}${saveCard(s, importing)}</div></div>`;
+  return `${head}<div class="page-grid settings-page">${saveCard(s, importing)}<div style="display:grid;gap:12px;align-content:start">${volumeCard(s)}${optionsCard(s, phone)}</div>
+    <div style="display:grid;gap:12px;align-content:start">${graphicsCard(s, phone)}</div></div>`;
 }
 
 // What a won fight gave you, as rows for the card over the virus picture.
 // events: everything from the fight (loot from breaks) through the victory batch.
 // Each row: { text (one line, for tests and screen readers), label, qty, kind, pack, rarity, sub }.
+// A won fight's batch for its spoils card: from the victory line on, and what dropped before it in the same batch (a
+// boss's sure item and a jackpot come out before the victory line: combat.mjs finish).
+export const wonBatch = (events, won) => events.filter((e) => e.id >= won.id || ['loot', 'drop', 'collected', 'mastery'].includes(e.type) || e.held);
 export function spoilsOf(events) {
   const out = [];
   const add = (label, qty, kind, extra = {}) => out.push({ label, qty, kind, pack: false, ...extra, text: extra.text || (qty ? `${qty} ${label}` : label) });
+  const masteryRows = [], catchRows = [], oddsRows = []; // an ability's next tier: the card's last rows; a daemon caught: its first
   const loot = events.filter((e) => e.type === 'loot');
   const comps = loot.reduce((n, e) => n + (e.credits ? 0 : e.harvest || 1), 0); // a break's one, a Harvester's or an elite's more (a Payload Box is credits)
   if (comps) add('Components', String(comps), 'loot', { text: `${comps} components` });
-  const xp = events.filter((e) => e.type === 'xp').reduce((n, e) => n + e.amount, 0);
-  if (xp) add('XP', `+${xp}`, 'xp', { text: `+${xp} XP` });
+  // Mapped (floorplan.mjs mapped): its lump and its credits lead the card as rows of their own (the picked *Held row*).
+  const mappedXp = (e) => e.type === 'xp' && / · .+ Mapped\.$/.test(e.message || '');
+  for (const e of events) if (mappedXp(e)) add(`${e.message.match(/ · (.+) Mapped\.$/)[1]} Mapped`, `+${e.amount} XP`, 'fast', { sico: 'xp', text: `Mapped +${e.amount} XP` });
+  for (const e of events) if (e.type === 'info' && e.credits && /^Mapped: /.test(e.message || '')) add('Credits', `+${e.credits}`, 'credits', { text: `+${e.credits} credits` });
+  const xp = events.filter((e) => e.type === 'xp' && !mappedXp(e)).reduce((n, e) => n + e.amount, 0);
+  if (xp) add('XP', `+${xp}`, 'xp', { text: `+${xp} XP`, ledger: xpLedger(events.filter((e) => !mappedXp(e)), xp) });
   for (const e of events) {
-    if (e.type === 'fast-kill') add('Fast kill', `+${e.amount} XP`, 'fast', { text: `Fast kill +${e.amount} XP`, sub: `${e.cycles} cycles` });
-    else if (e.type === 'hot-kill') add('Hot strain', `+${e.amount} XP`, 'fast', { text: `Hot strain +${e.amount} XP` });
-    else if (e.type === 'xp' && / decoded$/.test(e.message?.split(' · ')[1]?.replace(/\.$/, '') || '')) add(`Decoded: ${e.message.split(' · ')[1].replace(/ decoded\.?$/, '')}`, `+${e.amount} XP`, 'fast', { text: `${e.message.split(' · ')[1]} +${e.amount} XP` });
-    else if (e.type === 'rested') add('Rested', `+${e.amount} XP`, 'fast', { text: `Rested +${e.amount} XP` });
-    else if (e.type === 'set-xp') { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); add(who, `+${e.amount} XP`, 'fast', { text: `${who} +${e.amount} XP`, sub: 'the kill after a delivery' }); } // a set bonus (sets.mjs)
-    else if (e.type === 'fresh') add(`${XP_KINDS[e.kind] || 'XP'} bonus`, `+${e.amount} XP`, 'fast', { text: `${XP_KINDS[e.kind] || 'XP'} bonus +${e.amount} XP` }); // the first of a kind in 20 minutes pays half again (combat.mjs FRESH)
-    else if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
+    if (e.type === 'level-up') add(`Level ${e.level}`, '', 'level', e.unlocked?.length ? { sub: 'New skill unlocked' } : {});
     else if (e.type === 'server-level') add(`Server level ${e.level}`, '', 'level');
     else if (e.type === 'code' && e.gains) for (const [m, n] of Object.entries(e.gains)) add(MATERIALS[m]?.name || m, `+${n}`, m === 'exploit' ? 'exploit' : 'code', { pack: !!e.pack, text: `+${n} ${MATERIALS[m]?.name || m}` });
     else if (e.type === 'drop' && e.daemon && DAEMONS[e.daemon]) {
       // A daemon from an invasion: its name and level, and its line (or that it scrapped for code, a row of its own).
-      if (!e.scrap) add(`${DAEMONS[e.daemon].name} lv ${e.level}`, '', 'daemon', { sub: daemonText(e.daemon, e.level), text: `Daemon: ${DAEMONS[e.daemon].name} lv ${e.level}` });
+      // The picked *Faces*: it leads the card, its face in a frame, ▲ what it brings over yours (its number at your level).
+      if (!e.scrap) catchRows.push({ label: DAEMONS[e.daemon].name, lv: e.level, qty: '', kind: 'daemon', catch: true, face: spriteHtml(e.daemon, { size: 4, cls: 'still' }), up: e.had ? [daemonN(e.daemon, e.had), daemonN(e.daemon, e.level)] : null, sub: daemonText(e.daemon, e.level), title: `${DAEMONS[e.daemon].name} lv ${e.level}, daemon. ${daemonText(e.daemon, e.level)}${e.had ? ` It replaces yours (lv ${e.had}).` : ''}`, text: `Daemon: ${DAEMONS[e.daemon].name} lv ${e.level}` });
     } else if (e.type === 'drop') {
       const what = e.item ? itemLabel(e.item) : 'Drop';
       const kind = e.item ? 'item' : what === 'Daemon' ? 'daemon' : 'item';
-      add(what, '', kind, { pack: !!e.pack, rarity: e.item?.rarity, sub: e.item ? statLine(e.item.stats) : '' });
+      add(what, '', kind, { pack: !!e.pack, rarity: e.item ? shownRarity(e.item) : undefined, sub: e.item ? statLine(e.item.stats) : '', ...(e.over ? { over: true } : {}) }); // over: it waits in the overflow (combat.mjs addItem)
     } else if (e.type === 'lead') {
       // Say where the trace leads: the server that sent this family, an unknown server, or a hub.
       const m = e.message.match(/(\w+) lead \+(\d+)% \((\d+)%\)/), h = e.message.match(/Unknown (\w+) server past ([^:]+): (\d+)%/), f = e.message.match(/(\S+(?: \S+)?) hub trace (\d+)%/);
@@ -3219,6 +3445,9 @@ export function spoilsOf(events) {
     else if (e.type === 'collected') add('New in collection', '', 'found', { text: `New in collection: ${e.message.replace(/^Collection: /, '')}` });
     else if (e.type === 'located') add(e.message.replace(/^[^:]*: /, 'Found ').replace(/\.$/, ''), '', 'found');
     else if (e.type === 'contract-ready') { if (/is down\. Contract ready/.test(e.message || '')) add('Bounty target down', '', 'bounty', { sub: 'Deliver it from Mail' }); else add('Contract ready', '', 'found'); }
+    else if (e.type === 'mastery' && ABILITIES[e.ability]) masteryRows.push({ label: e.message.split(':')[0], qty: ROMAN[e.tier] || String(e.tier), kind: 'mastery', ico: ABILITIES[e.ability].icon, from: 99, pct: 100, bar: 'up', title: `${e.message.split(':')[0]}: Mastery ${e.tier}. Its effect plays at tier ${e.tier}.${e.tier < 3 ? ` Tier ${e.tier + 1} at ${thresholdsOf(e.ability)[e.tier + 1]} uses.` : ''}`, text: e.message.replace(/\.$/, '') });
+    // What it held back (the picked *Pity fill*): a row with the next kill's odds, the gain filling the bar.
+    else if (e.type === 'info' && e.held) oddsRows.push({ label: e.held.name, qty: '', kind: 'odds', odds: e.held, sub: 'next kill', title: e.message, text: e.message });
     else if (e.type === 'outpost-held') {
       // A consortium bounty: its own row, with the flair it deserves.
       const b = String(e.message || '').match(/Bounty: \+(\d+) credits(?:, \+(\d+) ([^.]+))?/);
@@ -3226,10 +3455,45 @@ export function spoilsOf(events) {
       else add('Outpost secured', '', 'found');
     }
   }
+  out.unshift(...catchRows);
+  out.push(...oddsRows, ...masteryRows);
+  // The Warm cache's extra XP from this fight, held till you jack out (visit.mjs holdWarm; the xp events carry it).
+  const held = events.reduce((n, e) => n + (e.type === 'xp' && e.warmHeld || 0), 0), stacks = Math.max(0, ...events.map((e) => e.warm || 0));
+  if (held) out.push({ label: 'Warm cache', lv: null, n: stacks, held, qty: '', kind: 'held', sico: 'xp', title: `Warm cache\nVisit bonus\n${stacks} ${stacks === 1 ? 'stack' : 'stacks'} gave this fight ${held.toLocaleString('en-US')} more XP. It is held until you jack out.\n▸ A disconnect loses it.`, text: `Warm cache held +${held} XP` });
   return out;
 }
+// The XP row's *Ledger*: what its total is made of, the kill (or the deed) first, then each bonus by name; a loot roll
+// a bonus added in amber; a crew's split. Empty when the total is all one thing.
+const LEDGER = {
+  'fast-kill': (e) => ({ k: 'fast', ico: 'clock', label: 'Fast kill', sub: `${e.cycles} cycles`, tip: 'Fast kill\nXP bonus\nBeat your own usual pace by a quarter and the kill pays a quarter more.' }),
+  'hot-kill': () => ({ k: 'hot', ico: 'burn', label: 'Hot strain', tip: 'Hot strain\nXP bonus\nThe strain running hot pays half again, for four hours.' }),
+  'orphan-xp': () => ({ k: 'orphan', ico: 'node', label: 'Orphan', tip: 'Orphan\nXP bonus\nWhile INIT’s table runs Full, an orphan’s kill pays more.' }),
+  'read-xp': (e) => ({ k: 'read', ico: 'eye', label: `Read ${e.reads}`, roll: !!e.clean, tip: 'Read tells\nXP bonus\nEach tell you answer adds a tenth of the kill’s XP, up to four tenths. Read every tell and the loot rolls one extra time.' }),
+  rested: () => ({ k: 'rested', ico: 'regen', label: 'Rested', tip: 'Rested\nXP bonus\nTime logged off banks XP that doubles your kills until it runs out.' }),
+  'set-xp': (e) => { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); return { k: 'set', ico: 'xp', label: who, sub: e.every ? 'every kill' : 'after a delivery', tip: `${who}\nSet bonus\n${e.every ? 'Every kill pays more XP.' : 'The kill after a delivered contract pays more XP.'}` }; },
+  'objective-xp': (e) => ({ k: 'obj', ico: 'target', label: e.name || 'Objective', roll: e.rolls > 0, tip: `${e.name || 'Objective'}\nObjective\nMet, it pays half the kill’s XP again and rolls the loot once more.` }),
+  fresh: (e) => ({ k: 'fresh', ico: 'signal', label: 'Fresh', sub: XP_KINDS[e.kind] || '', tip: 'Fresh\nXP bonus\nThe first XP of a kind in 20 minutes of play pays half again.' }),
+};
+export function xpLedger(events, total) {
+  const lines = [];
+  for (const e of events) {
+    const why = e.type === 'xp' ? String(e.message || '').split(' · ')[1]?.replace(/\.$/, '') || '' : '';
+    if (LEDGER[e.type]) lines.push({ ...LEDGER[e.type](e), n: e.amount });
+    else if (e.type === 'xp' && / decoded$/.test(why)) lines.push({ k: 'decoded', ico: 'cipher', label: `Decoded: ${why.replace(/ decoded$/, '')}`, n: e.amount, tip: 'Decoded\nResearch\nA part you learn pays XP the first time.' });
+    if (e.type === 'xp' && e.band) lines.push({ k: 'table', ico: 'table', label: 'Clear table', n: e.band, tip: 'Clear table\nINIT’s table · Clear band\nWhile the process table runs Clear, Break-ins and Intel pay up to a quarter more XP.' });
+  }
+  const split = events.find((e) => e.type === 'xp' && e.split)?.split;
+  if (!lines.length && !split) return null;
+  const main = events.filter((e) => e.type === 'xp' && !/ decoded\.?$/.test(e.message || '')).sort((a, b) => b.amount - a.amount)[0];
+  const why = String(main?.message || '').split(' · ')[1]?.replace(/\.$/, '') || '';
+  const base = { k: 'base', ico: main?.kill ? 'kill' : 'xp', label: main?.kill ? 'Kill' : why ? why[0].toUpperCase() + why.slice(1) : 'XP', n: Math.max(0, total - lines.reduce((n, l) => n + l.n, 0)), tip: '' };
+  return [base, ...lines, ...(split ? [{ k: 'split', ico: 'run', label: `Split with ${split.with.join(', ') || 'your crew'}`, n: `${split.pct}%`, tip: `Split\nXP\nThe kill’s XP, split between you and your crew, with a tenth more for each extra member.\n▸ ${split.pct}% of a solo kill each.` }] : [])];
+}
+const TABLE_GLYPH = '<svg class="glyph x-gi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1"></rect><path d="M2 6h12M2 9.5h12M6.5 6v7.5"></path></svg>';
+const ledgerMarkup = (lines) => `<ul class="x-led">${lines.map((l, j) => `<li class="x-li k-${l.k}" style="--j:${j}"${l.tip ? ` title="${esc(l.tip + (typeof l.n === 'number' ? `\n▸ +${l.n} XP.` : ''))}"` : ''}>${l.ico === 'table' ? TABLE_GLYPH : glyph(l.ico, 'x-gi')}<span class="x-l">${esc(l.label)}${l.sub ? ` <small>${esc(l.sub)}</small>` : ''}</span>${l.roll ? `<span class="x-roll" title="Loot roll\nBonus\nThe kill’s loot rolls once more.">${glyph('item', 'x-gi')}+1</span>` : ''}<b${l.k === 'split' ? ' class="m"' : ''}>${l.k === 'base' || l.k === 'split' ? '' : '+'}${typeof l.n === 'number' ? l.n.toLocaleString('en-US') : l.n}</b></li>`).join('')}</ul>`;
 
 const SPOIL_ICON = {
+  stop: '<rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" stroke="none"/>', // the auto jack-out's red row (away.mjs)
   xp: '<path d="M3 11l5-5 5 5M3 7l5-5 5 5"/>',
   code: '<path d="M6 3L2 8l4 5M10 3l4 5-4 5"/>',
   exploit: '<path d="M8 2l2 4 4 .5-3 3 .8 4.5L8 12l-3.8 2 .8-4.5-3-3L6 6z"/>',
@@ -3245,26 +3509,46 @@ const SPOIL_ICON = {
   level: '<path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2 4.1 13.4l.9-4.4-3.3-3 4.4-.5z"/>',
   credits: '<ellipse cx="8" cy="5" rx="5" ry="2"/><path d="M3 5v6c0 1.1 2.2 2 5 2s5-.9 5-2V5M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>',
   fast: '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>',
+  research: '<circle cx="8" cy="8" r="2"/><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/>', // a part researched (research.mjs researchRows): the eye
   score: '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M5 8.2l2 2 4-4.4"/>', // a puzzle room's board, how it went
+  of: GLYPHS.tray, // the overflow (overflowRows)
 };
-const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k] || SPOIL_ICON.item}</svg>`;
-const spRow = (r, i) => `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}" style="--i:${i}">${spIcon(r.kind)}<span class="sp-lbl"><span class="sp-t" data-decode="${esc(r.label)}">${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null ? `<span class="sp-bar lead"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>` : ''}</span>${r.pack ? '<span class="sp-pack">pack</span>' : ''}<b class="sp-qty">${esc(r.qty)}</b></li>`;
+// A drop's OVERFLOW tag on the spoils card: it waits (combat.mjs addItem), or will when the pack banks.
+const OVER_TAG = 'Overflow: Your stash is full. This waits in your overflow, and Connect waits with it.\n▸ Make room at home to keep it.';
+export const spIcon = (k) => `<svg class="sp-ico" viewBox="0 0 16 16" aria-hidden="true">${SPOIL_ICON[k === 'rep' ? 'found' : k] || SPOIL_ICON.item}</svg>`;
+const spBar = (r) => `<span class="sp-bar ${r.bar || 'lead'}"><span class="sp-was" style="width:${r.from}%"></span><span class="sp-now" style="--from:${r.from}%;--to:${r.pct}%"></span></span>`; // a lead's under its name; another (bar: 'up') beside it
+const spRow = (r, i) => r.repMove ? repRowMarkup(r, i) : `<li class="sp-row k-${r.kind}${r.rarity ? ' r-' + r.rarity : ''}${r.catch ? ' sp-catch' : ''}${r.best ? ' best' : ''}" style="--i:${i}${r.hold ? `;--hold:${r.hold}ms` : ''}${r.best ? `;--ph:${PILLAR[r.rank].h}px` : ''}${r.color ? `;--fc:${r.color}` : ''}${r.odds ? `;--odd:var(${r.odds.set ? '--r-set' : '--r-zeroday'})` : ''}"${r.title ? ` title="${esc(r.title)}"` : ''}>${r.best ? '<i class="pillar"></i><i class="wash"></i>' : ''}${r.face ? `<span class="sp-cface">${r.face}</span>` : r.ico ? `<span class="sp-aico" ${icon(r.ico)}></span>` : spIcon(r.sico || r.kind)}<span class="sp-lbl"><span class="sp-t"${r.lv || r.held ? '' : ` data-decode="${esc(r.label)}"`}>${esc(r.label)}${r.lv ? ` <em>lv ${r.lv}</em>` : ''}${r.held ? ` <em>×${r.to && r.to > r.n ? `<i>${r.n}→</i>${r.to}` : r.n}</em>` : ''}</span>${r.subHtml ? `<small>${r.subHtml}</small>` : r.sub ? `<small>${esc(r.sub)}</small>` : ''}${r.pct != null && !r.bar ? spBar(r) : ''}</span>${r.bar ? spBar(r) : ''}${r.over ? `<span class="of-tag" data-tt-kind="Stash ${STASH_CAP}/${STASH_CAP}" title="${esc(OVER_TAG)}">${glyph('tray')}overflow</span>` : r.pack ? '<span class="sp-pack">pack</span>' : ''}${r.odds ? `<span class="up">+${Number(Math.max(0, r.odds.now - r.odds.was).toPrecision(2))}</span><span class="cxg-odds"><i class="cxg-bar"><b class="was" style="width:${r.odds.was}%"></b><b class="gn" style="left:${r.odds.was}%;width:${Math.max(0, r.odds.now - r.odds.was)}%"></b></i><em>${r.odds.now}%</em></span>` : ''}${r.odds ? '' : r.held ? `<span class="held-q">${glyph('xp')}+${r.held.toLocaleString('en-US')}</span>` : r.up ? `<b class="sp-up">▲ <i>${r.up[0]}→</i>${r.up[1]}</b>` : `<b class="sp-qty">${r.qtyHtml ?? esc(r.qty)}</b>`}</li>${r.ledger ? `<li class="x-wrap">${ledgerMarkup(r.ledger)}</li>` : ''}`;
 
 // The card itself. head: { name, level, family, cycles, damage, clean }. xp: { level, from, to } (0–1) or null.
+// Drops by rarity (the picked *Pillar*): the best drop, yellow and up, lands last of the drops after a beat (hold, ms),
+// and a pillar of its colour rises behind its row and fades (h, px: short for a yellow, tall for a unique or a set
+// piece). Every row from it on waits the beat too.
+export const PILLAR = { custom: { hold: 380, h: 90 }, zeroday: { hold: 560, h: 300 }, set: { hold: 560, h: 300 } };
+const PILLAR_RANK = { custom: 2, zeroday: 3, indemnified: 3, set: 3 };
+export function pillarOrder(rows) {
+  const items = rows.filter((r) => r.kind === 'item' && PILLAR_RANK[r.rarity]);
+  if (!items.length) return rows;
+  const top = Math.max(...items.map((r) => PILLAR_RANK[r.rarity])), pick = items.find((r) => PILLAR_RANK[r.rarity] === top);
+  const rank = pick.rarity === 'set' ? 'set' : top === 3 ? 'zeroday' : 'custom';
+  const rest = rows.filter((r) => r !== pick), last = rest.reduce((n, r, i) => (r.kind === 'item' ? i : n), -1);
+  const out = [...rest.slice(0, last + 1), { ...pick, best: true, rank }, ...rest.slice(last + 1)];
+  const at = out.findIndex((r) => r.best);
+  return out.map((r, i) => (i >= at ? { ...r, hold: PILLAR[rank].hold } : r));
+}
 export function spoilsMarkup(head, rows, xp, goLabel = 'Continue') {
   const icon = spIcon;
   const bar = (from, to, cls = '') => `<span class="sp-bar ${cls}"><span class="sp-was" style="width:${from * 100}%"></span><span class="sp-now" style="--from:${from * 100}%;--to:${to * 100}%"></span></span>`;
-  const main = rows.filter((r) => r.kind !== 'xp' && r.kind !== 'level');
+  const main = pillarOrder(rows.filter((r) => r.kind !== 'xp' && r.kind !== 'level'));
   const xpRow = rows.find((r) => r.kind === 'xp');
   const levels = rows.filter((r) => r.kind === 'level');
   return `<div class="sp-card" role="status" aria-label="${esc(rows.map((r) => r.text).join(', '))}">
     <i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
     <header class="sp-head"><span class="sp-kicker">Neutralized</span><strong class="sp-name" data-decode="${esc(head.name)}">${esc(head.name)}</strong>
       <span class="sp-meta">Lv ${head.level} ${esc(head.family)} · ${head.cycles} cycles · ${head.clean ? '<em class="sp-clean">clean</em>' : `−${head.damage}`}</span></header>
-    ${xpRow || levels.length ? `<div class="sp-xp" style="--i:0">${icon('xp')}<span class="sp-lbl">Lv ${xp?.level ?? ''}</span>${xp ? bar(xp.from, xp.to, levels.length ? 'up' : '') : ''}<b class="sp-qty">${xpRow ? esc(xpRow.qty) : ''} XP</b></div>` : ''}
+    ${xpRow || levels.length ? `<div class="sp-xp" style="--i:0">${icon('xp')}<span class="sp-lbl">Lv ${xp?.level ?? ''}</span>${xp ? bar(xp.from, xp.to, levels.length ? 'up' : '') : ''}<b class="sp-qty">${xpRow ? esc(xpRow.qty) : ''} XP</b></div>${xpRow?.ledger ? ledgerMarkup(xpRow.ledger) : ''}` : ''}
     ${levels.map((r, i) => `<div class="sp-level" style="--i:${i + 1}">${icon('level')}<span>${esc(r.label)}</span>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</div>`).join('')}
     <ul class="sp-rows">${main.map((r, i) => spRow(r, i + 1 + levels.length)).join('')}</ul>
-    <button type="button" class="sp-go" data-spoils-go style="--i:${main.length + levels.length + 1}">${esc(goLabel)} <kbd>Enter</kbd></button></div>`;
+    <button type="button" class="sp-go" data-spoils-go style="--i:${main.length + levels.length + 1}${main.some((r) => r.best) ? `;--hold:${PILLAR[main.find((r) => r.best).rank].hold}ms` : ''}">${esc(goLabel)} <kbd>Enter</kbd></button></div>`;
 }
 
 // What a pull or a jack-out gave you, in the same card. kicker: 'Pulled' | 'Banked'.
@@ -3284,6 +3568,29 @@ export function receiptLead(s, id) {
     <div class="rc-stamps">${STAMP_ORDER.map(stamp).join('')}</div>
     <button type="button" class="sp-go rc-later" data-gain-cmd="receipt later" title="Keep it in your files. Hand it in at your commission’s hub.">Later</button>`;
 }
+// Back from away (the picked *Card*): what the time away paid, row by row: Rested, the retainer with its hours as cells
+// (lit as far as it built: it stops at 8 hours), each transfer that landed. e: the back event (invasion.mjs rest, with
+// mail.mjs tickMail's credits, pays and periods); transfers: the batch's transfer-in events (market.mjs, their rows).
+export function backRows(e, transfers = []) {
+  const rows = [];
+  if (e.rested) rows.push({ kind: 'xp', label: 'Rested', qty: `+${e.rested.toLocaleString('en-US')}`, sub: 'Kills pay double XP', title: 'Rested\nXP bonus\nTime logged off banks XP that doubles your kills until it runs out.', text: `Rested +${e.rested} XP` });
+  if (e.credits) {
+    const cells = Math.min(16, Math.max(1, Math.ceil((e.periods || e.pays || 1) / 2))), lit = Math.min(cells, Math.ceil((e.pays || 1) / 2)), F = FX[e.payer] || FX.halcyon;
+    const bar = `<span class="bk-hours">${Array.from({ length: cells }, (_, i) => `<i class="${i < lit ? '' : 'off'}"></i>`).join('')}</span>${(e.periods || 0) > (e.pays || 0) ? 'max' : ''}`;
+    rows.push({ kind: 'credits', label: `${F.short} retainer`, qty: `+${e.credits.toLocaleString('en-US')}`, subHtml: bar, title: `${F.short} retainer\nCommission\nPays every 30 minutes while you are away, for 8 hours at most.\n▸ ${e.pays} payments: ${(e.pays || 0) / 2} hours paid.`, text: `${F.short} retainer +${e.credits} credits` });
+  }
+  for (const t of transfers) if (t.row) rows.push(t.row);
+  // An invader at HOME: the red last row, with what it has chipped so far (it chips only while you're logged on).
+  const inv = e.invader;
+  if (inv && rows.length) rows.push({ kind: 'home', sico: 'lost', label: `${inv.name} at HOME`, qty: inv.chipped ? `−${inv.chipped.toLocaleString('en-US')}` : '', text: `${inv.name} at HOME${inv.chipped ? `, −${inv.chipped} Integrity` : ''}`, title: `${inv.name}\nInvader at HOME\nIt chips your Integrity while you're logged on${inv.chipped ? `: −${inv.chipped.toLocaleString('en-US')} so far` : ''}.\n▸ Intercept it from the map.` });
+  return rows;
+}
+// Banked's lead after a jack out (the picked *Bar and chips*): the spoils card's XP bar filling with the Warm cache's
+// held XP, paid now, and its ladder under it. xp: { level, from, to } (0–1); n: its stacks.
+export function warmPaidLead(xp, n, held) {
+  const tip = `Warm cache\nVisit bonus\n${n} ${n === 1 ? 'room' : 'rooms'} on this visit held ${held.toLocaleString('en-US')} XP for your jack out.\n▸ Paid now.`;
+  return `<div class="sp-xp" style="--i:0" title="${esc(tip)}">${spIcon('xp')}<span class="sp-lbl">Lv ${xp.level}</span><span class="sp-bar${xp.up ? ' up' : ''}"><span class="sp-was" style="width:${xp.from * 100}%"></span><span class="sp-now" style="--from:${xp.from * 100}%;--to:${xp.to * 100}%"></span></span><b class="sp-qty">+${held.toLocaleString('en-US')} XP</b></div><div class="sp-heldline warmtag" style="--i:0">${ladderHtml(n, 'mini-ladder', 7)}<span>Warm cache ×${n}</span></div>`;
+}
 export function gainMarkup(kicker, name, rows, go = true, lead = '') {
   return `<div class="sp-card gain-card" role="status" aria-label="${esc(kicker)}: ${esc(rows.map((r) => r.text).join(', ') || 'nothing')}">
     <i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
@@ -3293,12 +3600,32 @@ export function gainMarkup(kicker, name, rows, go = true, lead = '') {
     ${go ? `<button type="button" class="sp-go" data-gain-go style="--i:${rows.length + 1}">Continue <kbd>Enter</kbd></button>` : ''}</div>`;
 }
 
+// Rep paid (the picked *Rows*): the giver's row, then a smaller row for each faction it moved, in that faction's colour,
+// with its tier pips; a crossed tier names both tiers (▲ New on a tier up: the picked *At the hub*) and its pip turns.
+// events: a batch's rep-up and rep-down (factions.mjs changeRep: faction, from, rep, tier, wasTier, ripple).
+export function repRows(events) {
+  const by = new Map();
+  for (const e of events) if ((e.type === 'rep-up' || e.type === 'rep-down') && FX[e.faction]) {
+    const m = by.get(e.faction);
+    if (m) { m.b = e.rep; m.tb = e.tier; } else by.set(e.faction, { f: e.faction, a: e.from ?? e.rep, b: e.rep, ta: e.wasTier ?? e.tier, tb: e.tier, ripple: !!e.ripple });
+  }
+  const moves = [...by.values()].filter((m) => m.b !== m.a), giver = moves.find((m) => !m.ripple)?.f || moves[0]?.f;
+  return moves.sort((x, y) => (y.f === giver) - (x.f === giver)).map((m) => {
+    const F = FX[m.f], d = m.b - m.a, cross = m.ta !== m.tb, rel = m.f === giver ? 'Rep' : FX[giver]?.rivals?.includes(m.f) ? `${FX[giver].short}’s rival` : `${FX[giver]?.short || ''}’s ally`;
+    const line = cross ? `Rep ${m.a} → ${m.b}. ${d > 0 ? 'Up' : 'Down'} to ${F.tiers[m.tb]}.` : `Rep ${m.a} → ${m.b}, ${F.tiers[m.tb]}.`;
+    const ans = m.f === giver ? '' : FX[giver]?.rivals?.includes(m.f) ? '\n▸ Work for a faction costs half its rep with each rival.' : '\n▸ Work for a faction pays a quarter of its rep to each ally.';
+    return { kind: 'rep', repMove: { ...m, giver: m.f === giver, cross, up: d > 0 }, label: F.short, qty: `${d > 0 ? '+' : '−'}${Math.abs(d)}`, color: F.color, title: `${F.name}\n${rel}\n${line}${ans}`, text: `${F.short} ${d > 0 ? '+' : '−'}${Math.abs(d)} rep${cross ? `, ${F.tiers[m.tb]}` : ''}` };
+  });
+}
+const movePips = (m) => `<span class="rpips">${REP_TIERS.map((_, i) => `<i class="${i <= (m.cross ? m.ta : m.tb) ? 'on' : ''}${m.cross && i === (m.up ? m.tb : m.ta) ? ' turn' : ''}"></i>`).join('')}</span>`;
+const repRowMarkup = (r, i) => { const m = r.repMove, T = FX[m.f].tiers; return `<li class="sp-row k-rep rr${m.giver ? '' : ' rip'}${m.cross ? ` cross ${m.up ? 'up' : 'down'}` : ''}" style="--i:${i};--fc:${r.color}" title="${esc(r.title)}">${glyph('f-' + m.f, 'sp-ico')}<span class="sp-lbl"><span class="sp-t">${esc(r.label)}${m.cross && m.up ? ' <em class="rr-new">▲ New</em>' : ''}</span>${m.cross ? `<small class="rr-tier">${esc(T[m.ta])} → <b>${esc(T[m.tb])}</b></small>` : ''}</span>${movePips(m)}<b class="sp-qty">${esc(r.qty)}</b></li>`; };
 // "New" counts on the Loadout and Daemons tabs: what arrived since you last opened each.
 // s.seen keeps what you've seen; a save from before badges starts with everything seen.
 const NEW_TABS = {
   loadout: (s) => (s.stash || []).map((it) => it.id),
   daemons: (s) => Object.entries(s.daemonLv || {}).map(([id, v]) => `${id}:${v}`),
   skills: (s) => knownSkills(s, classOf(s)).map((id) => `${classOf(s)}:${id}`), // a level that unlocked a skill: shown on Loadout
+  codex: (s) => codexEntries(s).filter((r) => r.known).map((r) => `${r.key}@${r.pct ?? 0}`), // an entry met, or a part of it decoded
 };
 export function newOn(s, tab) {
   if (!NEW_TABS[tab]) return 0;
@@ -3307,6 +3634,9 @@ export function newOn(s, tab) {
   const seen = new Set(s.seen[tab] || []);
   return NEW_TABS[tab](s).filter((x) => !seen.has(x)).length;
 }
+// One mark for what's new (the picked *Dot*): what on a tab you haven't pointed at yet, and pointing at one.
+export function freshOn(s, tab) { if (!NEW_TABS[tab]) return []; newOn(s, tab); const seen = new Set(s.seen[tab] || []); return NEW_TABS[tab](s).filter((x) => !seen.has(x)); }
+export function seeOne(s, tab, key) { if (!NEW_TABS[tab]) return; newOn(s, tab); if (!s.seen[tab].includes(key)) s.seen[tab].push(key); }
 export function sawTab(s, tab) {
   if (!NEW_TABS[tab]) return;
   newOn(s, tab);
@@ -3347,7 +3677,7 @@ const CREW_PARTY = (s, mates, inFight, fc, actedWho) => `<div class="party">${ma
         // What they mean to do this cycle: the skill (its verb's colour and icon) and the part.
         const a = q && ABILITIES[q.ability], tgt = q?.target && part(s, q.target);
         const intent = !live ? '' : !up ? '<div class="pm-intent dim">down</div>' : a ? `<div class="pm-intent verb-${a.verb}" title="${esc(a.help || a.short || '')}">${glyph(a.verb)}<b>${esc(a.name)}</b>${tgt ? `<span class="pm-at">→ ${esc(tgt.name)}</span>` : ''}${q.last ? '<small>last</small>' : ''}</div>` : '<div class="pm-intent dim">holding</div>';
-        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) : ''}</div>`;
+        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(subOf(m) ? SUBS[subOf(m)].name : ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) : ''}</div>`;
       }).join('')}</div>`;
 // The crew window (app.js floats it, draggable): the crew as they'll join you, live in a run fight
 // (bars, who's down, what each means to do this cycle). Only there when you have a crew.
@@ -3436,7 +3766,8 @@ export function hubOptions(s, f, now = Date.now()) {
   const comm = [{ key: 'commission', label: 'Commission', meta: mine ? '<span class="tag you">yours</span>' : `${glyph('credits')}${retainerWith(s, f)}` }, ...(mine && kept ? [{ key: 'receipts', label: 'Receipts', meta: `${kept}` }] : [])];
   return [
     { key: 'market', label: 'Market', meta: `⇄ ${Math.round(travelMs(s, f) / 60000)}m` },
-    { key: 'shop', label: 'Shop', meta: f === 'halcyon' ? 'instant' : `${shopOf(s, f).shelf.filter((x) => !x.locked && !x.sold).length}` },
+    { key: 'shop', label: 'Shop', meta: `${s.tierNew?.[f] != null ? '<i class="new-dot" title="New: a rep tier opened more of its Shop."></i>' : ''}${f === 'halcyon' ? 'instant' : `${shopOf(s, f).shelf.filter((x) => !x.locked && !x.sold).length}`}` },
+    { key: 'sell', label: 'Sell', meta: 'instant' },
     { key: 'work', label: 'Work', meta: `${offers}` },
     ...supplyOption(s, f),
     ...comm,
@@ -3458,29 +3789,38 @@ const busyOf = (s) => (active(s) ? 'Finish the fight first' : '');
 // A hub's Shop (store.mjs), one shape for every hub, top to bottom: the shelf (its clock), the chase line on its tier
 // rail, the tools, the codebases. Prices are credit icons; a locked thing shows the tier pips it needs, its tier on hover.
 const tierPips = (f, need) => `<span class="rpips" style="--fc:${FX[f].color}" title="${esc(`For ${FX[f].tiers[need]} and up (${REP_TIERS[need]} rep).`)}">${REP_TIERS.map((_, i) => `<i class="${i <= need ? 'on' : ''}"></i>`).join('')}</span>`;
-const credits = (n) => `<span class="price">${glyph('credits')}${Number(n).toLocaleString('en-US')}</span>`;
+const credits = (n, list = 0) => `<span class="price"${list > n ? ` title="${esc(`Price\nShop\n${Number(n).toLocaleString('en-US')} credits. The list is ${Number(list).toLocaleString('en-US')}; your rep tier takes ${Math.round((1 - n / list) * 100)}% off.\n▸ Each tier above the first takes 5% more.`)}"` : ''}>${list > n ? `<s class="list">${Number(list).toLocaleString('en-US')}</s>` : ''}${glyph('credits')}${Number(n).toLocaleString('en-US')}</span>`;
+// The list a Shop price came off (store.mjs cut: 5% a rep tier above the first), struck before it (the picked *Struck list*).
+const listOf = (s, f, n) => { const i = repTier(s, f).i; return i ? Math.round(n / (1 - SHOP.discount * i) / 10) * 10 : 0; };
 const buyBtn = (s, cmd, why) => `<button type="button" class="btn small${why ? '' : ' primary'}" data-command="${esc(cmd)}" ${why ? `disabled title="${esc(why)}"` : ''}>Buy</button>`;
 const shortOf = (s, price) => (s.server.credits < price ? `It costs ${price} credits. You have ${s.server.credits}.` : '');
 // A protocol's tile: its glyph, name in its rarity colour, kind and level, its three biggest stats (▲ ▼ against what its
 // slot runs now) and implicit, then the price and Buy (Sold, or the pips it needs). The card on hover has the rest.
-function shopTile(s, f, { it, ref, price, need, locked, sold, cmd, name }) {
-  const out = loadOut(s, it), vs = loadSlot(s, it) >= 0, why = blockOf(s, price);
+function shopTile(s, f, { it, ref, price, need, locked, sold, cmd, name, sell = false }) {
+  const out = loadOut(s, it), vs = loadSlot(s, it) >= 0, why = sell ? '' : blockOf(s, price);
   const top = Object.entries(it.stats).filter(([k]) => STATS[k]).sort(([a, x], [b, y]) => Math.abs(y) / STATS[b].base - Math.abs(x) / STATS[a].base).slice(0, 3);
   const stats = top.map(([k, v]) => { const d = v - (out?.stats?.[k] || 0); return `<span class="silk-st${v < 0 ? ' neg' : ''}">${glyph(k)}<b>${v < 0 ? '−' : '+'}${fmtStat(k, Math.abs(v))}</b><span class="sr-only"> ${esc(STATS[k].name)}</span>${vs && Math.abs(d) > 1e-9 ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'}</i>` : ''}</span>`; }).join('');
   const imp = it.implicit && IMPLICITS[it.implicit] ? `<span class="shop-imp" style="--fc:${FX[it.implicit].color}">${glyph('f-' + it.implicit)}${esc(IMPLICITS[it.implicit].name)}</span>` : '';
-  const acts = sold ? '<span class="tag dim">Sold</span>' : `${credits(price)}${locked ? tierPips(f, need) : buyBtn(s, cmd, why)}`;
+  const acts = sold ? '<span class="tag dim">Sold</span>' : sell ? `${credits(price)}<button type="button" class="btn small primary" data-command="${esc(cmd)}">Sell</button>` : `${credits(price, listOf(s, f, price))}${locked ? tierPips(f, need) : buyBtn(s, cmd, why)}`;
   return `<li class="ptile prem ${rarityClass(it)}${locked ? ' locked' : ''}${sold ? ' sold' : ''}" data-ptip="${esc(ref)}"><span class="prem-glyph">${glyphMarkup(it, 'sm')}</span><b class="iname ${rarityClass(it)}">${esc(name || itemLabel(it))}</b><small>${name ? '' : `${esc(rarityName(it))} `}${esc(SLOTS[groupOf(it)]?.name || '')} · Lv ${it.level}</small><span class="silk-sts">${stats}${imp}</span>
       <div class="ptile-acts">${acts}</div></li>`;
+}
+// Selling (store.mjs sellAt, the picked *Counter*): your stash as the Shop's tiles, what each fetches here and Sell.
+// What a class runs stays off it, and so does a kept protocol.
+export function sellMarkup(s, f) {
+  const list = sellable(s), t = repTier(s, f);
+  const tip = `Sell\n${FX[f].short}\n${FX[f].short} buys any protocol no class runs for a quarter of its shelf price at its level, 5% more a rep tier. Credits at once.\n▸ ${t.name}: +${Math.round(SHOP.discount * t.i * 100)}%.`;
+  return `<div class="shop sell-win"><h3 class="shop-h sell-head"><span title="${esc(tip)}">Stash</span><small class="sell-stash" title="Your stash: ${(s.stash || []).length} of ${STASH_CAP}.">${glyph('storage')}${(s.stash || []).length}/${STASH_CAP}</small></h3>${list.length ? `<ul class="ptiles shop-shelf">${list.map((it) => shopTile(s, f, { it, ref: it.id, price: sellPrice(s, f, it), cmd: `sell ${f} ${it.id}`, sell: true })).join('')}</ul>` : '<p class="quiet" title="Loaded protocols stay off the counter. Unload one to sell it.">Nothing to sell</p>'}</div>`;
 }
 export function shopMarkup(s, f) {
   const shop = shopOf(s, f), mins = Math.ceil(shop.leftMs / 60000);
   const head = (title, right = '', tip = '') => `<h3 class="shop-h"><span${tip ? ` title="${esc(tip)}"` : ''}>${esc(title)}</span>${right}</h3>`;
   const clock = `<span class="shop-clock" title="${esc(`New stock in ${mins} ${mins === 1 ? 'minute' : 'minutes'} of play, and at each level.`)}">${glyph('clock')}${mins}m</span>`;
   const shelf = shop.shelf.map((x) => shopTile(s, f, { it: x.it, ref: `p:${f}:${x.i}`, price: x.price, need: x.need, locked: x.locked, sold: x.sold, cmd: `buy ${f} shelf-${x.i}` })).join('');
-  const rail = [1, 2, 3].map((t) => { const xs = shop.chase.filter((c) => c.need === t); return xs.length ? `<div class="shop-col${repTier(s, f).i < t ? ' shut' : ''}" style="--n:${xs.length}"><span class="shop-tier">${tierPips(f, t)}<small>${esc(FX[f].tiers[t])}</small></span><ul class="ptiles">${xs.map((c) => shopTile(s, f, { it: chaseItem(s, f, c.id, seeded(7)), ref: `p:${f}:c-${c.id}`, price: c.price, need: c.need, locked: c.locked, cmd: `buy ${f} ${c.id}`, name: c.name })).join('')}</ul></div>` : ''; }).join('');
-  const tools = shop.tools.map((t) => `<li class="shop-tool" title="${esc(`${t.name}. ${t.about} You have ${t.have}.`)}">${glyph(t.id, 'badge')}<b>${esc(t.name)}</b>${credits(t.price)}${buyBtn(s, `buy ${f} ${t.id}`, shortOf(s, t.price))}</li>`).join('');
+  const rail = [1, 2, 3].map((t) => { const xs = shop.chase.filter((c) => c.need === t); return xs.length ? `<div class="shop-col${repTier(s, f).i < t ? ' shut' : ''}${s.tierNew?.[f] === t ? ' is-new' : ''}" style="--n:${xs.length}"><span class="shop-tier">${tierPips(f, t)}<small>${esc(FX[f].tiers[t])}</small>${s.tierNew?.[f] === t ? '<span class="new-tag" title="New: Opened by your rep tier since your last visit.">New</span>' : ''}</span><ul class="ptiles">${xs.map((c) => shopTile(s, f, { it: chaseItem(s, f, c.id, seeded(7)), ref: `p:${f}:c-${c.id}`, price: c.price, need: c.need, locked: c.locked, cmd: `buy ${f} ${c.id}`, name: c.name })).join('')}</ul></div>` : ''; }).join('');
+  const tools = shop.tools.map((t) => `<li class="shop-tool" title="${esc(`${t.name}. ${t.about} You have ${t.have}.`)}">${glyph(t.id, 'badge')}<b>${esc(t.name)}</b>${credits(t.price, listOf(s, f, t.price))}${buyBtn(s, `buy ${f} ${t.id}`, shortOf(s, t.price))}</li>`).join('');
   const cbs = shop.codebases.filter((x) => !x.known);
-  const codebases = cbs.map((x) => `<li class="shop-tool" title="${esc(`${PROGRAMS[x.id].name} codebase, ${PROGRAMS[x.id].weight}. ${PROGRAMS[x.id].rule}`)}">${glyph('module', 'badge')}<b>${esc(PROGRAMS[x.id].name)}</b>${credits(x.price)}${x.locked ? tierPips(f, x.need) : buyBtn(s, `buy ${f} codebase-${x.id}`, shortOf(s, x.price))}</li>`).join('');
+  const codebases = cbs.map((x) => `<li class="shop-tool" title="${esc(`${PROGRAMS[x.id].name} codebase, ${PROGRAMS[x.id].weight}. ${PROGRAMS[x.id].rule}`)}">${glyph('module', 'badge')}<b>${esc(PROGRAMS[x.id].name)}</b>${credits(x.price, listOf(s, f, x.price))}${x.locked ? tierPips(f, x.need) : buyBtn(s, `buy ${f} codebase-${x.id}`, shortOf(s, x.price))}</li>`).join('');
   return `<div class="shop">${head('Shelf', clock)}<ul class="ptiles shop-shelf">${shelf}</ul>
     ${head(CHASE_LINE[f], '', `${FX[f].short}’s own protocols: a signature rule and its implicit, rolled at your level when you buy one.`)}<div class="shop-rail" style="grid-template-columns:${[1, 2, 3].map((t) => `${shop.chase.filter((c) => c.need === t).length}fr`).join(' ')}">${rail}</div>
     ${head('Tools')}<ul class="shop-tools">${tools}</ul>
@@ -3511,14 +3851,15 @@ function workMarkup(s, f) {
 }
 function serversMarkup(s, f) {
   const theirs = s.locations.filter((l) => l.faction === f);
-  return theirs.length ? `<ul class="craft-list">${theirs.map((l) => `<li><span><b>${esc(l.name)}</b><small>lv ${l.level} · layer ${l.depth || 1}</small></span><button type="button" class="btn small" data-go="map:${esc(l.id)}">Map</button></li>`).join('')}</ul>` : '<p class="quiet">None on your map.</p>';
+  return theirs.length ? `<ul class="craft-list">${theirs.map((l) => `<li><span><b>${esc(l.name)}</b><small>lv ${l.level} · floor ${l.depth || 1}</small></span><button type="button" class="btn small" data-go="map:${esc(l.id)}">Map</button></li>`).join('')}</ul>` : '<p class="quiet">None on your map.</p>';
 }
 const WINDOWS = {
   market: { title: 'Market', body: (s, f, now) => marketMarkup(s, f, now) },
   shop: { title: 'Shop', body: (s, f) => shopMarkup(s, f) },
+  sell: { title: 'Sell', body: (s, f) => sellMarkup(s, f) },
   work: { title: 'Work', body: (s, f) => workMarkup(s, f) },
-  order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One order at a time, never on a clock; the next comes an hour of play after you deliver` },
-  commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch at any hub you have found.' },
+  order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One at a time, no deadline. The next comes an hour of play after you deliver.` },
+  commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch commissions at any hub you have found.' },
   receipts: { title: 'Receipts', body: (s, f) => receiptsMarkup(s, f), tip: (f) => `Kept receipts, handed in for ${FX[f].short}: +${RECEIPT.rep} rep each, and ${RECEIPT.perPart} make a part of its piece` },
   piece: { title: 'Assemble', body: (s, f) => pieceMarkup(s, f), tip: (f) => `${PARTS.need} parts from feuds won and receipts stamped for ${FX[f].short}: the piece at your level, then a re-tune to your level` },
   servers: { title: 'Their servers', body: (s, f) => serversMarkup(s, f), tip: (f) => `Take one over and stamp its receipt` },
@@ -3539,7 +3880,7 @@ export function hubBanner(s, f, now = Date.now()) {
     { cls: 'you', html: `ssh ${handle}@${esc(hubHost(s, f))}` },
     { cls: 'note', html: `Connecting to ${esc(h.name)} … ⇄ ${Math.round(travelMs(s, f) / 60000)} min` },
     { cls: 'good', html: 'Connected.' },
-    { cls: 'hub-banner', html: `<pre class="hub-ascii" aria-hidden="true">${MARK[f].map(esc).join('\n')}</pre><span class="hub-motd"><b>${esc(F.name)}</b><span class="tag dim">lv ${h.level}</span><span class="tag" title="Rep ${rep(s, f)}">${esc(t.name)}</span></span>` },
+    { cls: 'hub-banner', html: `<pre class="hub-ascii" aria-hidden="true">${MARK[f].map(esc).join('\n')}</pre><span class="hub-motd"><b>${esc(F.name)}</b><span class="tag dim">lv ${h.level}</span><span class="tag${s.tierNew?.[f] === t.i ? ' tier-new' : ''}" style="--fc:${F.color}" title="${esc(s.tierNew?.[f] === t.i ? `${t.name}\n${F.short} rep tier\nIts Shop −${Math.round(SHOP.discount * t.i * 100)}% and the protocols of its ${t.name} column.\n▸ New since your last visit.` : `Rep ${rep(s, f)}`)}">${esc(t.name)}</span></span>` },
     { cls: 'hub-say', html: `<b>${esc(g.who)}:</b> ${esc(g.line)}` },
     hubMenuLine(s, f, now),
   ];
@@ -3638,7 +3979,7 @@ export function marketMarkup(s, f, now) {
   return `<div class="mk-tags">${condSq}${tags}<span class="tag dim" title="File transfer">⇄ ${min} min</span>${shockTag(s, f)}</div>
     <div class="mk-table mk-wares">${head}${rows}</div>${flying}`;
 }
-const GLYPH_OF_GOOD = { shelf: 'protocol', chase: 'protocol', relay: 'relay', cracker: 'cracker', injector: 'injector', signal: 'signal', repair: 'repair', cipher: 'cipher', worm: 'worm', kernel: 'kernel', exploit: 'exploit', salvage: 'salvage', crate: 'crate', blueprint: 'blueprint' };
+export const GLYPH_OF_GOOD = { shelf: 'protocol', chase: 'protocol', relay: 'relay', cracker: 'cracker', injector: 'injector', signal: 'signal', repair: 'repair', cipher: 'cipher', worm: 'worm', kernel: 'kernel', exploit: 'exploit', salvage: 'salvage', crate: 'crate', blueprint: 'blueprint' };
 
 // Your first class, picked right after you log in (docs/ui.md The class picker): four squares, each its emblem, name and
 // roles. A pick opens a drawer from its square (traits, the two skills it starts with, its subclasses; rules in
@@ -3654,7 +3995,7 @@ export function classPickMarkup() {
     const traits = pkRow(glyph('damage'), `<small class="pk-lb">Passive</small><b>${esc(a.passive.name)}</b>`, '', pkTip(a.passive.name, a.passive.rule, 'Passive'), ' gl')
       + pkRow(glyph('sync'), `<small class="pk-lb">Sync</small><b>${ruleHtml(SYNC[k].plain)}</b>`, '', pkTip('Sync bonus', `Fired in a Sync Window, your command deals ${Math.round(CONFIG.sync.bonus * 100)}% more damage and ${SYNC[k].rule.replace(/^./, (c) => c.toLowerCase())}`, 'Sync bonus'), ' gl');
     const skills = [{ id: 'spike', name: spikeOf(k).name, rule: spikeOf(k).rule }, ...a.skills.filter((x) => unlockLevel(k, x.id) <= 1)].map((x) => { const ab = ABILITIES[x.id] || {}; return pkRow(pkIco(ab.icon || 'command'), `<b>${esc(x.name)}</b>`, `<small>${ruleHtml(ab.short || '')}</small>`, pkTip(x.name, x.rule || '', `${PK_KIND[ab.verb] || 'Utility'} · ${ab.cooldown ? `${ab.cooldown} cycle cooldown` : 'No cooldown'}`)); }).join('');
-    const subs = Object.entries(a.subs || {}).map(([id, x]) => pkRow(pkIco(`sub-${id}`), `<b>${esc(x.name)}</b>`, `<small>${esc(x.role.join(' · '))}</small>`, pkTip(x.name, x.solo, `Subclass · Level ${SUBCLASS.from}`), ' gl')).join('');
+    const subs = Object.entries(a.subs || {}).map(([id, x]) => pkRow(pkIco(`sub-${id}`), `<b>${esc(x.name)}</b>`, `<small>${esc(x.role.join(' · '))}</small>`, pkTip(x.name, x.edge.rule, `Subclass · Level ${SUBCLASS.from}`), ' gl')).join('');
     return `<div class="pk-card" data-pick-class="${k}" role="radio" aria-checked="false" tabindex="0">
       <span class="pk-fx" aria-hidden="true">${'<i></i>'.repeat(14)}</span>
       <span class="pk-sq"><kbd class="pk-key">${i + 1}</kbd><span class="pk-plate"><pre class="pk-art" aria-hidden="true">${esc(EMBLEMS[k].join('\n'))}</pre></span>

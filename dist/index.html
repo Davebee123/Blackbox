@@ -28,6 +28,9 @@
   <link rel="stylesheet" href="scanner.css">
   <link rel="stylesheet" href="phone.css">
   <link rel="stylesheet" href="brews.css">
+  <link rel="stylesheet" href="legible.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="paid.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -36,7 +39,7 @@
   <header class="topbar">
     <a href="./" class="brand" aria-label="BLACKBOX home"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">BLACKBOX</span></a>
     <nav class="modules" aria-label="Modules">
-      <button data-module="map" data-tt="Map: The network. Pick a server to connect or send a runner.">Map</button>
+      <button data-module="map" data-tt="Map: The network. Pick a server to connect to.">Map<span id="map-count" class="count" hidden></span></button>
       <button data-module="mail" data-tt="Mail: Messages and contracts. A ✓ means a contract is ready to deliver.">Mail<span id="mail-count" class="count" hidden></span><span id="mail-ready" class="ready-check" title="A contract is ready to deliver" hidden>✓</span></button>
       <button data-module="combat" id="tab-combat" data-tt="Fight: The fight you're in." class="ctx" hidden>Fight<span id="combat-dot" class="dot" hidden></span></button>
       <button data-module="net" id="tab-net" data-tt="Run: The server you're connected to." class="ctx" hidden>Run</button>
@@ -52,7 +55,7 @@
     <button type="button" class="people-btn" id="people" aria-label="People: friends and who's online" aria-expanded="false" aria-controls="people-panel" hidden><svg class="p-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="2.8"/><path d="M2.8 14c.4-3 2.5-4.6 5.2-4.6s4.8 1.6 5.2 4.6"/></svg><span id="people-count">0</span></button>
     <div class="pager" id="pager" role="group" aria-label="Pager" aria-expanded="false"></div>
     <section class="meters" aria-label="Server">
-      <div class="meter meter-level" id="meter-level" title="Your class level. Each class levels on its own.">
+      <div class="meter meter-level" id="meter-level" title="Level: Your class level. Each class levels on its own.">
         <span class="meter-label" id="level-label">Breaker</span>
         <strong id="level-value">1</strong>
         <span class="meter-bar"><span id="level-fill"></span></span>
@@ -70,19 +73,24 @@
         <span class="meter-label">Process table</span>
         <strong id="table-value">84%</strong>
       </div>
-      <div class="meter" title="Credits: for compiling, topping up and hub shops.">
+      <button type="button" class="meter meter-overflow" id="meter-overflow" hidden>
+        <svg class="glyph ph-ico bar-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 9.5h3.2l1 2h4.6l1-2h3.2v4h-13z"/><rect x="5" y="2" width="6" height="5" rx=".8"/><path d="M8 7v2"/></svg>
+        <span class="meter-label">Overflow</span>
+        <strong id="overflow-value">0</strong>
+      </button>
+      <div class="meter" data-tt-kind="Currency" title="Credits: Spent on Restore, hub shops and runners.">
         <svg class="glyph ph-ico ph-narrow bar-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M10 5.8A2.6 2.6 0 0 0 8 5c-1.4 0-2.5 1.3-2.5 3S6.6 11 8 11a2.6 2.6 0 0 0 2-.8M8 3.5v1.5M8 11v1.5"/></svg>
         <span class="meter-label">Credits</span>
         <strong id="vault-value">0</strong>
       </div>
-      <button type="button" class="meter meter-stores" id="meter-stores" aria-expanded="false" aria-controls="stores-panel" title="Materials: your Code and Components">
+      <button type="button" class="meter meter-stores" id="meter-stores" aria-expanded="false" aria-controls="stores-panel" title="Materials: Your Code and Components.">
         <svg class="glyph ph-ico bar-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.8v6.4L8 14.5 2 11.2V4.8z"/><path d="M2 4.8 8 8l6-3.2M8 8v6.5"/></svg>
         <span class="meter-label">Materials</span>
         <strong aria-hidden="true">▾</strong>
       </button>
     </section>
     <div class="toggles">
-      <button id="speed" title="Seconds per cycle. Rules count cycles, so speed never changes balance."><svg class="bar-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5M6.5 1.5h3"/></svg><span class="tg-v" id="speed-v">8s</span></button>
+      <button id="speed" title="Speed: Seconds a cycle. A fight plays the same at any speed."><svg class="bar-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5M6.5 1.5h3"/></svg><span class="tg-v" id="speed-v">8s</span></button>
       <button id="sound" aria-pressed="false" aria-label="Sound" title="Sound&#10;Music, effects and the room. Click to turn it on or off."><svg class="bar-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z"/><path class="tg-on" d="M10.8 5.6a3.4 3.4 0 0 1 0 4.8M12.6 3.8a6 6 0 0 1 0 8.4"/><path class="tg-off" d="M10.5 6l4 4M14.5 6l-4 4"/></svg></button>
     </div>
   </header>
@@ -105,10 +113,11 @@
           <div id="stage-flash" class="stage-flash" aria-live="polite"></div>
           <div id="spoils" class="spoils" hidden></div>
         </div>
+        <span class="sim-plate" title="SIM: A practice fight on a copy of your save. Nothing it gives or takes is kept.">SIM</span>
       </aside>
       <section class="log panel" aria-label="Combat log" data-pane="var/log/fight">
         <ol class="log-lines" id="log" role="log" aria-live="polite"></ol>
-        <button type="button" class="log-more" id="log-more" title="Fight log: shows every line." aria-expanded="false">▴ <span id="log-hidden">0</span></button>
+        <button type="button" class="log-more" id="log-more" title="Fight log: Shows every line." aria-expanded="false">▴ <span id="log-hidden">0</span></button>
       </section>
     </section>
     <section id="page-view" class="page" hidden></section>
@@ -119,6 +128,7 @@
   <div id="pg-ask" class="gain pg-ask-wrap" hidden></div>
   <div id="scene" class="gain sc-wrap" hidden></div>
   <div id="jr-find" class="gain jr-wrap" hidden></div>
+  <div id="rf-find" class="gain jr-wrap" hidden></div>
   <div id="fin-find" class="gain jr-wrap" hidden></div>
 
   <footer class="command-dock">
@@ -133,9 +143,10 @@
     </section>
     <div class="prompt-row">
       <div id="suggestions" class="suggestions" role="listbox" aria-label="Suggestions" hidden></div>
+      <div id="reply" class="reply" role="log" aria-live="polite" hidden></div>
       <form id="command-form" autocomplete="off">
         <label for="command-input" class="prompt"><span>rookie@blackbox:~$</span></label>
-        <span class="input-wrap"><input id="command-input" aria-label="Command" autocapitalize="off" spellcheck="false" maxlength="160"><span class="caret" id="caret" aria-hidden="true"><span id="caret-pad"></span><i></i></span></span>
+        <span class="input-wrap"><input id="command-input" aria-label="Command" autocapitalize="off" spellcheck="false" maxlength="160"><span class="caret" id="caret" aria-hidden="true"><span id="caret-pad"></span><i></i></span><span class="ghost" id="ghost" aria-hidden="true"><span class="pad"></span><span class="g"></span></span></span>
       </form>
       <button type="button" class="ph-prompt-x" id="ph-prompt-x" aria-label="Close the command line">×</button>
       <p id="notice" class="notice" role="status" hidden></p>
@@ -156,7 +167,7 @@
   <div class="knobs"><button type="button" class="knob" id="knob-sound" title="Sound"><i></i></button><button type="button" class="knob" id="knob-speed" title="Speed"><i></i></button></div>
   <div class="badge" aria-hidden="true">BLACKBOX · MODEL 7</div>
   <div class="lamps" aria-label="Status lamps">
-    <span class="lamp" id="lamp-pwr"><i></i>PWR</span><span class="lamp" id="lamp-gate"><i></i>GATE</span><span class="lamp" id="lamp-wall"><i></i>WALL</span><span class="lamp" id="lamp-net"><i></i>NET</span><span class="lamp" id="lamp-inst"><i></i>INST</span><span class="lamp" id="lamp-dmn"><i></i>DMN</span>
+    <span class="lamp" id="lamp-pwr"><i></i>PWR</span><span class="lamp" id="lamp-gate"><i></i>GATE</span><span class="lamp" id="lamp-home"><i></i>HOME</span><span class="lamp" id="lamp-net"><i></i>NET</span><span class="lamp" id="lamp-inst"><i></i>INST</span><span class="lamp" id="lamp-dmn"><i></i>DMN</span><span class="lamp" id="lamp-prg"><i></i>PRG</span>
   </div>
   <div class="decals"></div>
   <div class="props" aria-hidden="true"></div>

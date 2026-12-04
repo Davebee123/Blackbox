@@ -75,8 +75,11 @@ test('fast kills: beating your own usual pace pays more XP, and shows on the spo
   const fast = events.find((e) => e.type === 'fast-kill');
   assert.ok(fast && fast.amount > 0);
   const rows = spoilsOf(events);
-  assert.ok(rows.some((r) => r.kind === 'fast'));
-  assert.equal(rows.filter((r) => r.kind === 'xp').length, 1); // one XP row, the bonus included
+  const xp = rows.filter((r) => r.kind === 'xp');
+  assert.equal(xp.length, 1); // one XP row, the bonus inside it: its ledger names it (the picked *Ledger*)
+  const fl = xp[0].ledger.find((l) => l.k === 'fast');
+  assert.equal(fl.n, fast.amount);
+  assert.equal(xp[0].ledger.reduce((n, l) => n + (typeof l.n === 'number' ? l.n : 0), 0), +xp[0].qty.slice(1)); // the lines sum to the total
   // Not fast against your first few kills: there's no pace yet.
   const t = fresh();
   command(t, 'encounter cryptjack');

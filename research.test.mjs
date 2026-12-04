@@ -18,7 +18,7 @@ import { tellsOf, tellSigint } from './dist/tells.mjs';
 import { TIPS } from './dist/tips.mjs';
 import { play } from './dist/run.mjs';
 import { matesOf } from './dist/crew.mjs';
-import { FRESH } from './dist/combat.mjs';
+import { FRESH, spikeName } from './dist/combat.mjs';
 
 CONFIG.enemyCrit = 0; CONFIG.misses = false; CONFIG.baseCrit = 0;
 FRESH.bonus = 0;
@@ -130,16 +130,16 @@ test('the Codex reveals by tier: name and what it hits, then numbers, then rule,
   };
   const c0 = card(0);
   assert.match(c0, /cx-part t0/); assert.match(c0, /<p class="cxp-hits">Encrypt · encrypts you<\/p>/);
-  assert.match(c0, /\?\?\? Integrity/); assert.match(c0, /Research 3 to learn its numbers\. Break one, cut it or answer its tell\./);
+  assert.match(c0, /\?\?\? Integrity/); assert.match(c0, /\?\?\?<\/span>Its numbers</); assert.match(c0, /class="cxp-res" title="[^"]*At 3, its numbers; at 15, its rule, its answer and its tells; at 60, its drop chance and its mastery\./, 'when each shows: the bar\'s tooltip, once');
   assert.match(c0, /<small class="cxr-n">0\/60<\/small>/);
   const c1 = card(TIER.decoded);
   assert.match(c1, /cx-part t3/); assert.match(c1, /<b>\d+<\/b> Integrity/); assert.match(c1, /<b>Encrypt<\/b><span class="cxp-dmg">\+\d+ encryption<\/span>/);
-  assert.doesNotMatch(c1, /cxp-answer|cxp-does/); assert.match(c1, /Research 15 to learn its rule, its answer and its tells\./);
+  assert.doesNotMatch(c1, /cxp-answer|cxp-does/); assert.match(c1, /\?\?\?<\/span>Its rule, answer and tells</);
   assert.match(c1, /<i class="cxr-mk on" style="left:5%"/); assert.match(c1, /<i class="cxr-mk" style="left:25%"/);
   const c5 = card(TIER.rule);
   assert.match(c5, /<p class="cxp-does">Encrypts you/); assert.match(c5, /<p class="cxp-answer">Break it to end the encryption/);
   assert.match(c5, /<p class="cxp-rides">Charges <b>Full Disk<\/b>/, 'the tells it can ride');
-  assert.match(c5, /Research 60 to learn its drop chance\./); assert.doesNotMatch(c5, /Drops /); assert.doesNotMatch(c5, /pmast/);
+  assert.match(c5, /\?\?\?<\/span>Its drop chance</); assert.doesNotMatch(c5, /Drops /); assert.doesNotMatch(c5, /pmast/);
   const c20 = card(TIER.mastered);
   assert.match(c20, /cx-part t60 mastered/); assert.match(c20, /class="pmast"/); assert.match(c20, /Drops components 75% of the time in a room fight/);
   assert.match(c20, /Mastered\. It drops components 25% more often, and you deal 3% more damage to it\./);
@@ -209,7 +209,7 @@ test('the perk: +3% from all your damage on that part only, in every preview on 
   // The board's numbers: the Spike readout on the row and the loss preview slice both say it.
   command(s, 'spike encryptor');
   assert.equal(forecast(s).parts.encryptor, d20, 'the loss preview');
-  assert.match(boardMarkup(s, null), new RegExp(`title="Target Encryptor: spike deals ${d20}"`), 'the row says it');
+  assert.match(boardMarkup(s, null), new RegExp(`title="Target Encryptor: ${spikeName(s)} deals ${d20}"`), 'the row says it');
   const was = p.integrity, ev = resolveCycle(s), dealt = ev.find((e) => e.type === 'damage' && e.target === 'encryptor')?.amount;
   assert.equal(dealt, d20, 'and the hit lands for what the preview said');
   assert.equal(was - p.integrity, d20);

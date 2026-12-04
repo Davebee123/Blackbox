@@ -57,29 +57,28 @@ test('Scrap all whites and Scrap all not ▲: counts, the confirm, one command; 
   const html = protocolStashCard(s);
   assert.match(html, /data-confirm="Scrap 3\?"/);
   assert.doesNotMatch(html, /confirm\(/);
+  // Its tooltip gives the yield as icons: components as the range the deconstruct rolls in, then code and Exploits.
+  const { scrapYield } = await import('./dist/combat.mjs');
+  const y = scrapYield(notUp);
+  assert.match(html, new RegExp(`title="Scrap all not ▲\\n[^"]*\\n▸ 3 protocols\\."[^>]*><template class="tt-more"><span class="rw" title="Components">[^]*?<b>\\+${y.lo}–${y.hi}</b>`));
   const ev = command(s, `deconstruct ${notUp.map((x) => x.id).join(' ')}`);
+  const paid = Number(/(\d+) Components/i.exec(ev.map((e) => e.message).join(' '))?.[1]);
+  assert.ok(paid >= y.lo && paid <= y.hi, `${paid} components, in ${y.lo}–${y.hi}`);
   assert.match(ev.map((e) => e.message).join(' '), /3 protocols deconstructed/);
   assert.ok(!stashItem(s, w1.id) && !stashItem(s, blue.id), 'gone');
   assert.ok(stashItem(s, best.id) && stashItem(s, uniq.id) && stashItem(s, high.id), 'spared');
 });
 
-test('a full stash pushes out its oldest white that no class runs, not the new drop', async () => {
+test('a full stash pushes nothing out: the new drop waits in the overflow (overflow.test.mjs)', async () => {
   const { STASH_CAP } = await import('./dist/gear.mjs');
   const { stashItem } = await import('./dist/combat.mjs');
   const s = fresh(); s.tutorialCompleted = true; hackerOf(s).level = 10;
-  const loadedWhite = addItem(s, rollItem(seeded(1), { level: 10, slot: 'exploit', rarity: 'stock' }));
-  command(s, `load ${loadedWhite.id}`);
-  const firstBlue = addItem(s, rollItem(seeded(2), { level: 10, rarity: 'tuned' }));
   const oldWhite = addItem(s, rollItem(seeded(3), { level: 10, rarity: 'stock' }));
   for (let i = 0; s.stash.length < STASH_CAP; i++) addItem(s, rollItem(seeded(10 + i), { level: 10, rarity: i % 2 ? 'stock' : 'tuned' }));
   const yellow = addItem(s, rollItem(seeded(99), { level: 10, rarity: 'custom' }));
-  assert.ok(yellow && stashItem(s, yellow.id), 'the new yellow is kept');
   assert.equal(s.stash.length, STASH_CAP);
-  assert.ok(!stashItem(s, oldWhite.id), 'the oldest free white went');
-  assert.ok(stashItem(s, loadedWhite.id) && stashItem(s, firstBlue.id), 'the loaded white and the blue stay');
-  s.stash = s.stash.filter((x) => x.rarity !== 'stock' || x.id === loadedWhite.id);
-  while (s.stash.length < STASH_CAP) addItem(s, rollItem(seeded(200 + s.stash.length), { level: 10, rarity: 'tuned' }));
-  assert.equal(addItem(s, rollItem(seeded(300), { level: 10, rarity: 'tuned' })), null, 'no free white: the new drop is deconstructed, as before');
+  assert.ok(stashItem(s, oldWhite.id), 'the oldest white stays');
+  assert.deepEqual(s.overflow.map((x) => x.id), [yellow.id], 'the yellow waits');
 });
 
 // Beneficiary (PAGE NINE's): its heal below half fires at most once every 3 cycles (combat.mjs fxEvery).

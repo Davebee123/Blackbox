@@ -11,8 +11,8 @@ import INFILTRATOR_FX from './classes/infiltrator.mjs';
 import OPERATOR_FX from './classes/operator.mjs';
 
 import { contractKill, contractTakeover, mailCommand, tickMail, initMail, openContracts, systemLetter, contractDefuse, contractLocated, itemRestore } from './mail.mjs';
-import { snapRestore, warmXp, warmScavenge, holdWarm } from './visit.mjs';
-import { buy, indemnityRestore, hubsRestore, shopRestore } from './store.mjs';
+import { snapRestore, warmXp, warmScavenge, holdWarm, warmOf } from './visit.mjs';
+import { buy, sellAt, indemnityRestore, hubsRestore, shopRestore } from './store.mjs';
 import { buyFrom, claimServer, reclaimCheck, clearedFor, strikeServer, setCommission, repRestore } from './factions.mjs';
 import { receiptCommand } from './receipts.mjs';
 import { tickMarket, marketCommand } from './market.mjs';
@@ -32,8 +32,8 @@ import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tell
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
 import { actsStart, actsOf, LASH_VERBS, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, floorFor, line, lift, own, FLOORS } from './data.mjs';
-import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit } from './objectives.mjs';
+import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS } from './data.mjs';
+import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
 import { hardenRestore } from './firewall.mjs';
@@ -49,7 +49,7 @@ import { LEG, legendFired } from './legends.mjs';
 import { spawnHidden, huntKill, hiddenNode, hiddenLead, HIDDEN, installRelay, useItem, syncFlags, traceNear, leadOf, firstRank } from './hidden.mjs';
 import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, graphOf, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
 import { orphanXpMult, intelXpMult, trashItemMult, clearOddsMult } from './table.mjs';
-import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
+import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, OVERFLOW_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
 
 import ITEMS from './content/items.mjs';
 import EARN from './content/earned.mjs';
@@ -63,12 +63,12 @@ import { collectionRestore, homeOfUnique, logGo } from './collection.mjs';
 import { researchOf, gainResearch, knows as knowsAt, masteryDmg, masteryDrop, TIER, researchAt } from './research.mjs';
 import { PARTS, heatOf } from './parts.mjs';
 import { crewOf, factionAuthor, AUTHORS } from './authors.mjs';
-import { noteUse } from './mastery.mjs';
+import { noteUse, earnedTier, masterable } from './mastery.mjs';
 import { markEvent, markOnce } from './timeline.mjs';
 import { nativeVerb, NATIVE_VERBS, nativeCycle, nativeTaken, remHit, hotfixBroke, nativeLand } from './nativeacts.mjs';
 import { fightNet, noteKill, nativeRoll, biasCode, richMult, networkRestore, networkCommand, lairUniques, lairFell, mine, netOf, isNative, named, nameOf, nameNative, openLair } from './network.mjs';
 
-export const SAVE_VERSION = 68; // v68: one smooth curve, no floor steps: items refilled on it (gear.mjs curveRestore, keyed on s.curve 4); v67: a disconnect keeps the visit: a run's snap goes (visit.mjs snapRestore, keyed on the field); v66: nothing invades while you're logged off: the away clock's fields go (invasion.mjs awayRestore, keyed on the fields); v65: one Integrity bar: s.signal, Degraded and your own occupation fold into s.server.integrity (combat.mjs healthRestore, keyed on the fields); v64: a board recovery aimed at an unknown server moves to a found one (mail.mjs itemRestore, keyed on the field); v63: the Graphics settings, s.settings.graphics (graphics.mjs migrateGraphics, keyed on the field); v62: runners, s.runners (runners.mjs runnersOf: made on first use, keyed on the field); v61: every hub's Shop has one shape: the agency stock, premium shelves and hub stock go (store.mjs shopRestore, keyed on the fields); v60: payloads, held hubs and swarms are cut: a held hub is paid out once (store.mjs hubsRestore, keyed on the fields); v59: journals, s.journals (journals.mjs findJournal: made on first use, keyed on the field); v58: one rep scale: rep under 1 comes back as 1 (factions.mjs repRestore, keyed on the value); s.commission and s.receipts are new; v57: the talent tiers: old ranks and two-way picks become tier picks where the talent survives (talents.mjs tiersRestore, keyed on the old fields); v56: floors as tiers: items refilled on the tiers (gear.mjs curveRestore, keyed on s.curve 3); v55: gear carries your power: items filled at their level (gear.mjs curveRestore, keyed on s.curve 2); v54: the compounding curve: items lifted at their level (gear.mjs curveRestore, keyed on s.curve); v53: the cryptogram's key, s.cipher (puzzles.mjs cipherOf: made on first use, keyed on the field); v52: rivals' memory, s.rivals (rivals.mjs rivalsRestore: made on first use, keyed on the field); v51: the scanner's log, s.scanner (scanner.mjs scannerOf: made on first use, keyed on the field); v50: site traits become server specials (specials.mjs specialsRestore); v49: crafting is gone: recipes, plans and their files become credits, Zero-day source the Zero-day (progression.mjs craftRestore); v48: Indemnity retires: an older save's unspent Indemnity becomes credits once, with a letter from Halcyon (store.mjs indemnityRestore); v47: one kind of component: an older save's pile of named pieces (s.salvage) becomes its count, s.components (salvage.mjs componentsRestore); v46: no default subclass: a class past level 10 that never picked plays its core until it does (subRestore); v45: sets, each loaded protocol stamped with when it went on and the storyline's LOWLIGHT Badge beat armed (sets.mjs setsRestore); v44: whole-number stats, Regen over 5 cycles and Payload flat (gear.mjs statsRestore); v43: threads, quests found in rooms (threads.mjs threadsRestore); v42: the long climb, XP into a level keeps its share (progression.mjs climbRestore); v41: layers become floors (floors.mjs floorsRestore); v40: outposts, buildings, plans, services, architecture and the dividend retire for sockets (sockets.mjs retireOutposts, netrooms.mjs socketRoomsRestore, GAME_RULES.md "Saves"); v39: every server is a room graph (netrooms.mjs roomsRestore, GAME_RULES.md "Runs: servers as rooms"); v38: two shipped presets renamed (presetRenameRestore); v37: 15-key pools, reordered lines and presets (kitRestore); v36: networks (network.mjs networkRestore: a network seed for every save); v31: subclasses (retireClassTrees); v32: Payload is a percentage; v33: invasion kinds, bounties, signatures, and the firewall follows the network (invasionRestore, firewallRestore); v34: one level, no server XP, specialty, ports, home-fight services or greys (progression.mjs progressionRestore); v35: the nine-key bar, run skills off it, one-clock tells (barRestore)
+export const SAVE_VERSION = 70; // v70: a routine is sentences: each routine's handlers become lines (routines.mjs toLines, keyed on the field); v69: the overflow: nothing is scrapped into a full stash; drops wait in s.overflow (combat.mjs overflowRestore, keyed on the field); v68: one smooth curve, no floor steps: items refilled on it (gear.mjs curveRestore, keyed on s.curve 4); v67: a disconnect keeps the visit: a run's snap goes (visit.mjs snapRestore, keyed on the field); v66: nothing invades while you're logged off: the away clock's fields go (invasion.mjs awayRestore, keyed on the fields); v65: one Integrity bar: s.signal, Degraded and your own occupation fold into s.server.integrity (combat.mjs healthRestore, keyed on the fields); v64: a board recovery aimed at an unknown server moves to a found one (mail.mjs itemRestore, keyed on the field); v63: the Graphics settings, s.settings.graphics (graphics.mjs migrateGraphics, keyed on the field); v62: runners, s.runners (runners.mjs runnersOf: made on first use, keyed on the field); v61: every hub's Shop has one shape: the agency stock, premium shelves and hub stock go (store.mjs shopRestore, keyed on the fields); v60: payloads, held hubs and swarms are cut: a held hub is paid out once (store.mjs hubsRestore, keyed on the fields); v59: journals, s.journals (journals.mjs findJournal: made on first use, keyed on the field); v58: one rep scale: rep under 1 comes back as 1 (factions.mjs repRestore, keyed on the value); s.commission and s.receipts are new; v57: the talent tiers: old ranks and two-way picks become tier picks where the talent survives (talents.mjs tiersRestore, keyed on the old fields); v56: floors as tiers: items refilled on the tiers (gear.mjs curveRestore, keyed on s.curve 3); v55: gear carries your power: items filled at their level (gear.mjs curveRestore, keyed on s.curve 2); v54: the compounding curve: items lifted at their level (gear.mjs curveRestore, keyed on s.curve); v53: the cryptogram's key, s.cipher (puzzles.mjs cipherOf: made on first use, keyed on the field); v52: rivals' memory, s.rivals (rivals.mjs rivalsRestore: made on first use, keyed on the field); v51: the scanner's log, s.scanner (scanner.mjs scannerOf: made on first use, keyed on the field); v50: site traits become server specials (specials.mjs specialsRestore); v49: crafting is gone: recipes, plans and their files become credits, Zero-day source the Zero-day (progression.mjs craftRestore); v48: Indemnity retires: an older save's unspent Indemnity becomes credits once, with a letter from Halcyon (store.mjs indemnityRestore); v47: one kind of component: an older save's pile of named pieces (s.salvage) becomes its count, s.components (salvage.mjs componentsRestore); v46: no default subclass: a class past level 10 that never picked plays its core until it does (subRestore); v45: sets, each loaded protocol stamped with when it went on and the storyline's LOWLIGHT Badge beat armed (sets.mjs setsRestore); v44: whole-number stats, Regen over 5 cycles and Payload flat (gear.mjs statsRestore); v43: threads, quests found in rooms (threads.mjs threadsRestore); v42: the long climb, XP into a level keeps its share (progression.mjs climbRestore); v41: layers become floors (floors.mjs floorsRestore); v40: outposts, buildings, plans, services, architecture and the dividend retire for sockets (sockets.mjs retireOutposts, netrooms.mjs socketRoomsRestore, GAME_RULES.md "Saves"); v39: every server is a room graph (netrooms.mjs roomsRestore, GAME_RULES.md "Runs: servers as rooms"); v38: two shipped presets renamed (presetRenameRestore); v37: 15-key pools, reordered lines and presets (kitRestore); v36: networks (network.mjs networkRestore: a network seed for every save); v31: subclasses (retireClassTrees); v32: Payload is a percentage; v33: invasion kinds, bounties, signatures, and the firewall follows the network (invasionRestore, firewallRestore); v34: one level, no server XP, specialty, ports, home-fight services or greys (progression.mjs progressionRestore); v35: the nine-key bar, run skills off it, one-clock tells (barRestore)
 
 // run.mjs registers callbacks here (it imports this file, so we can't import it).
 export const hooks = { flee: null, now: null };
@@ -105,6 +105,7 @@ export function fresh() {
     daemonLv: {}, // daemon id → its level (invasions drop them: daemons.mjs)
     // Protocols: one shared stash; each class loads its own (gear.rigs[class] = protocol ids).
     stash: [],
+    overflow: [], // drops waiting for stash room, oldest first (addItem); Connect is off while it holds any
     gear: { rigs: {} },
     // The server runs services (id → version), one install at a time.
     services: {},
@@ -204,6 +205,8 @@ export const CANTRIP_IDS = ['spike', 'sigint'];
 // Key 1 under your class's own name (SPIKE in data.mjs): a command as you'd see it ("bash pulse" for "spike pulse").
 export const spikeWord = (s) => spikeOf(classOf(s)).word;
 export const spikeName = (s) => spikeOf(classOf(s)).name;
+// The ability a typed word names: key 1's class word (bash, …) is the spike (app.js's taps and outlines compare by it).
+export const wordAbility = (s, w) => (w === spikeWord(s) ? 'spike' : w);
 export const said = (s, text) => (text ? shownTargets(s, String(text).replace(/^spike(?= |$)/, spikeWord(s))) : text);
 // A command as you see it: a packed part (packParts) by its shown name, never its id.
 export const shownKey = (p) => (p.packedAs ? p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : p.id);
@@ -615,24 +618,66 @@ export function syncServer(s) {
   s.server.max = max;
   s.server.integrity = full ? max : Math.min(s.server.integrity, max);
 }
-// A new protocol into the stash. A full stash breaks it down for components instead.
+// A new protocol into the stash. Nothing is ever scrapped on the way in: a drop that finds the stash full (or others
+// already waiting) joins the overflow, oldest first (GAME_RULES.md "Stash"). Its first OVERFLOW_CAP are the tray; the
+// rest stay held in your pack. Each freed stash slot pulls the oldest in (drainOverflow); while it holds anything,
+// Connect is off (run.mjs connect). over: the drop's spoils row wears OVERFLOW (it waits, or will when the pack banks).
 export function addItem(s, item, why = 'Loot: ') {
   s.stash ||= [];
   if (item.unique && !(s.collection ||= {})[item.unique]) { s.collection[item.unique] = hooks.now?.() ?? Date.now(); emit(s, 'collected', `Collection: ${item.name}.`, { unique: item.unique, go: logGo(homeOfUnique(item.unique)) }); }
-  // A full stash pushes out its oldest white that no class runs; with none, the new drop is deconstructed.
-  const old = s.stash.length >= STASH_CAP && !keptItem(item) ? s.stash.find((x) => x.rarity === 'stock' && !keptItem(x) && !loadedOn(s, x.id)) : null;
-  if (old) {
-    s.stash = s.stash.filter((x) => x !== old);
-    emit(s, 'info', `Your stash is full (${STASH_CAP}), so your oldest white, ${itemLabel(old)}, was deconstructed for ${deconstruct(s, old)}.`);
-  } else if (s.stash.length >= STASH_CAP && !keptItem(item)) {
-    const got = deconstruct(s, item);
-    emit(s, 'info', `Your stash is full (${STASH_CAP}), so ${itemLabel(item)} was deconstructed for ${got}.`);
-    return null;
-  }
+  drainOverflow(s, true);
+  const o = overflowOf(s), full = o.length > 0 || s.stash.length >= STASH_CAP;
   const it = { ...item, id: 'g' + (s.nextItem = (s.nextItem || 0) + 1) };
-  s.stash.push(it);
-  emit(s, 'drop', `${why}${itemLabel(it)}${it.unique || it.zeroDay ? ` (${it.unique && setOf(it.unique) ? setOf(it.unique).name : 'Zero-day'})` : ''}: ${statLine(it.stats)}.`, { item: it, rarity: it.rarity, ...(it.unique && setOf(it.unique) ? { set: setOf(it.unique).id } : {}) }); // set: a set piece (bot.mjs counts them)
+  (full ? o : s.stash).push(it);
+  const over = full || !!packOver(s).over;
+  const where = !full ? '' : o.length > OVERFLOW_CAP ? ' Your overflow is full: it stays in your pack.' : ` Your stash is full: it waits in your overflow (${o.length}/${OVERFLOW_CAP}).`;
+  emit(s, 'drop', `${why}${itemLabel(it)}${it.unique || it.zeroDay ? ` (${it.unique && setOf(it.unique) ? setOf(it.unique).name : 'Zero-day'})` : ''}: ${statLine(it.stats)}.${where}`, { item: it, rarity: it.rarity, ...(it.unique && setOf(it.unique) ? { set: setOf(it.unique).id } : {}), ...(over ? { over: true } : {}) }); // set: a set piece (bot.mjs counts them)
   return it;
+}
+// The overflow: drops waiting for stash room, oldest first. overflowHeld: how many (Connect is off while it's any).
+export const overflowOf = (s) => (Array.isArray(s.overflow) ? s.overflow : (s.overflow = []));
+export const overflowHeld = (s) => (Array.isArray(s.overflow) ? s.overflow.length : 0);
+// A drop into a run's pack: { over: true } when banking it won't fit the stash (its spoils row's OVERFLOW tag).
+export const packOver = (s) => (overflowHeld(s) || (s.stash || []).length + (s.run?.pack || []).filter((f) => f.kind === 'gear').length > STASH_CAP ? { over: true } : {});
+// Each free stash slot takes the oldest waiting drop. quiet: no line (addItem's own call, before its drop).
+export function drainOverflow(s, quiet = false) {
+  const o = s.overflow;
+  if (!o?.length) return 0;
+  s.stash ||= [];
+  const moved = [];
+  while (o.length && s.stash.length < STASH_CAP) { const it = o.shift(); s.stash.push(it); moved.push(itemLabel(it)); }
+  if (moved.length && !quiet) {
+    if (o.length) emit(s, 'info', `Into your stash: ${moved.join(', ')}. Overflow ${o.length}/${OVERFLOW_CAP}.`, { overflow: o.length });
+    else emit(s, 'overflow-clear', `Into your stash: ${moved.join(', ')}. Your overflow is empty: Connect is open.`);
+  }
+  return moved.length;
+}
+// Take an item out of wherever it waits at home (the stash or the overflow), unslotting it: a run's pack takes it.
+export function takeItem(s, id) {
+  const it = (s.stash || []).find((x) => x.id === id) || (s.overflow || []).find((x) => x.id === id);
+  if (!it) return null;
+  unslot(s, id);
+  s.stash = (s.stash || []).filter((x) => x.id !== id);
+  if (s.overflow) s.overflow = s.overflow.filter((x) => x.id !== id);
+  return it;
+}
+// Make room: the oldest whites no class runs, as many as the overflow holds (or as there are). makeRoomPick: which.
+export const makeRoomPick = (s) => (s.stash || []).filter((x) => x.rarity === 'stock' && !keptItem(x) && !loadedOn(s, x.id)).slice(0, overflowHeld(s));
+function makeRoom(s) {
+  if (!overflowHeld(s)) return warn(s, 'Your overflow is empty.');
+  const its = makeRoomPick(s);
+  if (!its.length) return warn(s, 'No white to scrap: every white is loaded. Deconstruct something else to make room.');
+  const rows = [];
+  for (const it of its) { s.stash = s.stash.filter((x) => x.id !== it.id); deconstruct(s, it, rows); }
+  const gains = Object.values(rows.reduce((m, r) => { const n = parseInt(r.qty, 10) || 0, was = m[r.label]; m[r.label] = was ? { ...was, qty: `+${(parseInt(was.qty, 10) || 0) + n}` } : { ...r }; return m; }, {}));
+  const done = emit(s, 'gear', `Make room: ${its.length} ${its.length === 1 ? 'white' : 'whites'} deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} ${its.length === 1 ? 'white' : 'whites'}` });
+  drainOverflow(s);
+  return done;
+}
+// The overflow on an older save: an empty one. Keyed on the field, safe to run twice.
+export function overflowRestore(s) {
+  if (!Array.isArray(s.overflow)) s.overflow = [];
+  drainOverflow(s, true);
 }
 // Break an item down: components, code (the family it dropped from) and Exploits. Returns a summary.
 // out (optional): rows for the gain card (app.js), { label, qty, kind, text }.
@@ -647,6 +692,18 @@ export function deconstruct(s, item, out = null) {
   if (ex) mats.exploit = (mats.exploit || 0) + ex;
   if (out) out.push({ label: 'Components', qty: `+${n}`, kind: 'loot', text: `${n} components` }, ...(d.code ? [{ label: MATERIALS[code].name, qty: `+${d.code}`, kind: 'code', text: `${d.code} ${MATERIALS[code].name}` }] : []), ...(ex ? [{ label: 'Exploit', qty: `+${ex}`, kind: 'exploit', text: `${ex} Exploit` }] : []));
   return [`${n} components`, d.code && `${d.code} ${MATERIALS[code].name}`, ex && `${ex} Exploit${ex > 1 ? 's' : ''}`].filter(Boolean).join(', ');
+}
+// What deconstructing these would give (the stash's Scrap all tooltips): components as a range, code by kind ('any':
+// a random kind, for an item from no family), Exploits.
+export function scrapYield(items) {
+  const y = { lo: 0, hi: 0, code: {}, exploit: 0 };
+  for (const it of items) {
+    const d = DECONSTRUCT[it.rarity] || DECONSTRUCT.stock, lv = Math.floor((it.level || 1) / 10);
+    y.lo += d.salvage[0] + lv; y.hi += d.salvage[1] + lv;
+    if (d.code) { const c = (it.from && codeOf(it.from)) || 'any'; y.code[c] = (y.code[c] || 0) + d.code; }
+    if (!it.compiled && d.exploit) y.exploit += d.exploit;
+  }
+  return y;
 }
 // ---------- drops ----------
 // Uniques written in content/items.mjs (the editor's Uniques page).
@@ -776,6 +833,11 @@ export function listenCommand(s, text) {
   if (isNative(u.id)) return emit(s, 'info', `Listening for ${u.name}. Kills on a server running a Listening Post roll for it twice as often, and it drops ${1 + postsOf(s)} times as often off its network.`);
   return emit(s, 'info', `Listening for ${u.name}. Kills on a server running a Listening Post roll for it twice as often.`);
 }
+// What a kill held back (the spoils card's odds row, the picked *Pity fill*): its names, a set piece or uniques, and the
+// next kill's odds before and after this miss (%).
+const heldOf = (names, set, was, now) => ({ name: names.join(' · '), set, was: oddsPct(was), now: oddsPct(now) });
+// A chance as a percent precise enough to show a small one and its growth: two figures under 1%, a tenth under 10%.
+export const oddsPct = (p) => { const v = Math.max(0, p) * 100; return v >= 10 ? Math.round(v) : v >= 1 ? Math.round(v * 10) / 10 : Number(v.toPrecision(2)); };
 function bossUnique(s, boss, level) {
   if (lairHeld(BOSSES[boss])) return nativeBossUnique(s, boss, level);
   const pool = bossUniques(boss);
@@ -789,8 +851,9 @@ function bossUnique(s, boss, level) {
     const u = from[Math.floor(rand(s) * from.length)];
     addItem(s, uniqueItem(u, level, () => rand(s)), `${name} drops: `);
   } else {
+    const was = bossChance(s, boss);
     (s.pity ||= {})[boss] = (s.pity[boss] || 0) + 1;
-    emit(s, 'info', `No unique from ${name} this time. The next kill has a ${Math.round(bossChance(s, boss) * 100)}% chance.`);
+    emit(s, 'info', `No unique from ${name} this time. The next kill has a ${oddsPct(bossChance(s, boss))}% chance.`, { held: heldOf(pool.map((u) => u.name), false, was, bossChance(s, boss)) });
   }
 }
 // A native boss (network.mjs, its lair): its network's natives open at its level, at BOSS_LOOT's odds and pity
@@ -820,8 +883,10 @@ function nativeBossUnique(s, boss, level) {
     if (isNative(it.unique)) it.home = { name: nameOf(s, who), who };
     addItem(s, it, `${name} drops: `);
   } else {
+    const was = lairChance(s, who);
     (s.pity ||= {})[key] = (s.pity[key] || 0) + 1;
-    emit(s, 'info', `No ${pool.some((id) => !isNative(id)) ? '' : 'native '}unique from ${name} this time. The next kill has a ${Math.round(lairChance(s, who) * 100)}% chance.`);
+    const held = heldOf(own.length ? own.map((id) => UNIQUES[id]?.name).filter(Boolean) : ['Uniques'], false, was, lairChance(s, who));
+    emit(s, 'info', `No ${pool.some((id) => !isNative(id)) ? '' : 'native '}unique from ${name} this time. The next kill has a ${oddsPct(lairChance(s, who))}% chance.`, { held });
   }
 }
 // Set pieces (sets.mjs SET_LOOT): each source rolls once an event for the pieces it drops, at its kind's odds. Its
@@ -852,14 +917,15 @@ export function setDrop(s, ctx, level, who, { pack = false, path = null, why = `
     const set = setOf(it.unique);
     if (pack && s.run) {
       s.run.pack.push({ path: path || `#set-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it });
-      emit(s, 'drop', `${who} dropped ${itemLabel(it)}, a ${set?.name || 'set'} piece: ${statLine(it.stats)}. In your pack until you jack out.`, { item: it, pack: true, rarity: it.rarity, set: set?.id || null, setFrom: ctx.kind });
+      emit(s, 'drop', `${who} dropped ${itemLabel(it)}, a ${set?.name || 'set'} piece: ${statLine(it.stats)}. In your pack until you jack out.`, { item: it, pack: true, ...packOver(s), rarity: it.rarity, set: set?.id || null, setFrom: ctx.kind });
       return it;
     }
     return addItem(s, it, why);
   }
   if (!lacking) return null;
+  const was = setChance(s, ctx, level);
   (s.pity ||= {})[key] = (s.pity[key] || 0) + 1;
-  emit(s, 'info', `No ${sets.length === 1 ? sets[0] : 'set'} piece from ${who} this time. The next ${SET_EVENT[ctx.kind] || 'kill'} has a ${Math.round(setChance(s, ctx, level) * 100)}% chance.`, { set: sets.length === 1 ? setOf(pool[0].id)?.id : null, setFrom: ctx.kind });
+  emit(s, 'info', `No ${sets.length === 1 ? sets[0] : 'set'} piece from ${who} this time. The next ${SET_EVENT[ctx.kind] || 'kill'} has a ${oddsPct(setChance(s, ctx, level))}% chance.`, { held: heldOf([sets.length === 1 ? sets[0] : 'Set piece'], true, was, setChance(s, ctx, level)), set: sets.length === 1 ? setOf(pool[0].id)?.id : null, setFrom: ctx.kind });
   return null;
 }
 // A guard's own set pieces (Kestrel Clearance), as save v45 kept them: its chance, and its table on its Codex page (the
@@ -889,7 +955,7 @@ function nativeDrop(s, e, pack = false) {
   noteKill(s, e); // what you learn about the network by fighting on it (network.mjs intelOf)
   const it = nativeRoll(s, fightNet(s, e), e.virus.level, e.virus.elite || e.virus.boss ? 3 : 1, e.virus.level);
   if (!it) return;
-  if (pack && s.run) { s.run.pack.push({ path: `${e.room}/#native-${e.seed}-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(it)}, native to ${it.home?.name || 'another network'}. In your pack until you jack out.`, { item: it, pack: true, rarity: it.rarity }); }
+  if (pack && s.run) { s.run.pack.push({ path: `${e.room}/#native-${e.seed}-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(it)}, native to ${it.home?.name || 'another network'}. In your pack until you jack out.`, { item: it, pack: true, ...packOver(s), rarity: it.rarity }); }
   else addItem(s, it, `Native to ${it.home?.name || 'another network'}: `);
 }
 // A puzzle board won on a floor with uniques of its own (source kind 'puzzle', floorplan.mjs finishPuzzle): a board
@@ -986,7 +1052,7 @@ export function jackpotRoll(s, floor, level, how = {}) {
 function jackpotDrop(s, v, floor, { elite = false, pack = false, path = '' } = {}) {
   const it = jackpotRoll(s, floor, v.level, { elite, boss: !!v.boss });
   if (!it) return;
-  if (pack && s.run) { s.run.pack.push({ path: `${path}/jackpot`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${v.name} dropped ${itemLabel(it)}. In your pack until you jack out.`, { item: it, pack: true, rarity: it.rarity, tier: it.tier }); }
+  if (pack && s.run) { s.run.pack.push({ path: `${path}/jackpot`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it }); emit(s, 'drop', `${v.name} dropped ${itemLabel(it)}. In your pack until you jack out.`, { item: it, pack: true, ...packOver(s), rarity: it.rarity, tier: it.tier }); }
   else addItem(s, it, it.tier === 'jackpot' ? 'Hall of Fame: ' : 'Head start: ');
 }
 export const strainTrophies = (strain, level) => Object.values(UNIQUES).filter((u) => !u.set && (u.sources || []).some((src) => src.kind === 'strain' && (src.id === strain || (!src.id && u.level <= level + 2))));
@@ -1165,6 +1231,16 @@ function fxReady(s, fx, id) {
   if (fx.limit === 'run') return !s.run?.fx?.[id];
   if (fx.limit === 'cooldown') return !((s.fxCooldown || {})[id] > (hooks.now?.() ?? Date.now()));
   return true;
+}
+// A unique's real-time cooldown (Deadman's Switch's 90 minutes): { left, total } in ms, left 0 while it's armed; null
+// for an item without one (the picked *On the thing*: a ring on its stash tile and datasheet, view.mjs coolRing).
+export function fxCooldownOf(s, it) {
+  const u = it?.unique && UNIQUES[it.unique];
+  if (!u) return null;
+  const i = fxList(u).findIndex((fx) => fx.limit === 'cooldown');
+  if (i < 0) return null;
+  const total = (fxList(u)[i].cooldown || 60) * 60000, left = Math.max(0, ((s.fxCooldown || {})[fxIdOf(it.unique, i)] || 0) - (hooks.now?.() ?? Date.now()));
+  return { left: Math.min(left, total), total };
 }
 function fxSpend(s, fx, id) {
   if (fx.limit === 'fight' && s.encounter) s.encounter.once['fx:' + id] = true;
@@ -1622,7 +1698,7 @@ export function encounterVirus(s, key, seed, opts = {}) {
   return virus;
 }
 // The floor a fight is on: opts.floor, the server you're on (a run: its location's floor, a rooms playtest's), or with
-// no server (home, SPRAWL-00's strays, a sim) your floor at the fight's level.
+// no server (home, SPRAWL-00's strays, a sim) the floor the fight's level deals content on.
 export function floorOfFight(s, mode, opts = {}, level = 1) {
   if (opts.floor) return opts.floor;
   if (mode === 'run' && s.run) {
@@ -1631,7 +1707,7 @@ export function floorOfFight(s, mode, opts = {}, level = 1) {
     if (loc?.depth) return loc.depth;
     if (!loc && s.rooms?.floor) return s.rooms.floor; // a rooms playtest's server
   }
-  return floorFor(level);
+  return dealFloor(level); // never below the demo's last floor
 }
 // Who the place says wrote what runs there (authors.mjs), when the virus has no author of its own: SPRAWL-00's strays
 // are nobody's, a faction's server is that faction's, a traced server's guards and Resident are its family's crew.
@@ -1718,6 +1794,8 @@ export const hackerOf = (s, arch = classOf(s)) => (s.hackers ||= {})[arch] ||= {
 export const hackerLevel = (s, arch = classOf(s)) => hackerOf(s, arch).level;
 // Still trying classes: no class has reached LOADOUT.trialUntil, so switching carries your level over.
 export const classTrial = (s) => !Object.values(s.hackers || {}).some((h) => h.level >= LOADOUT.trialUntil);
+// The level and XP a switch to id would carry over (the class you leave goes back to 1), or null.
+export const trialCarry = (s, id, from = classOf(s)) => { const cur = hackerOf(s, from), to = hackerOf(s, id); return id !== from && classTrial(s) && to.level === 1 && !to.xp && (cur.level > 1 || cur.xp) ? cur : null; };
 // XP for something at an enemy/location level: a share of a kill, scaled by the level gap.
 export const xpFor = (s, level, share = 1) => Math.round(killXp(level) * share * xpScale(level - hackerLevel(s)));
 // XP for a one-off deed (a first clear, Mapped, a takeover, a Root level, a decode, a first trade): its share of a
@@ -1756,7 +1834,9 @@ function tickHot(s, now) {
   const slot = Math.floor(now / HOT.everyMs);
   const pick = open[(Math.imul(slot, 2654435761) >>> 0) % open.length];
   s.hot = { strain: pick, until: (slot + 1) * HOT.everyMs };
-  emit(s, 'hot-strain', `${STRAINS[pick].name} is running hot. Its kills give 50% more XP and lead for 4 hours.`, { strain: pick });
+  // The fixed 4-hour window it falls in ends on the clock, so it says what's left (a strain picked at 11:58 ends at 12:00).
+  const m = Math.max(1, Math.ceil((s.hot.until - now) / 60000)), h = Math.floor(m / 60), left = [h && `${h} ${h === 1 ? 'hour' : 'hours'}`, m % 60 && `${m % 60} ${m % 60 === 1 ? 'minute' : 'minutes'}`].filter(Boolean).join(' ');
+  emit(s, 'hot-strain', `${STRAINS[pick].name} is running hot. Its kills give 50% more XP and lead for the next ${left}.`, { strain: pick, until: s.hot.until });
 }
 // ---------- varied play (Fresh) ----------
 // XP comes in kinds. The first XP of a kind other than fighting that you haven't earned in 20 minutes
@@ -1768,6 +1848,8 @@ function tickHot(s, now) {
 export const FRESH = { gapMs: 20 * 60000, bonus: 0.5, minKill: 0.5 };
 export const XP_KINDS = { fight: 'Fights', breakin: 'Break-ins', intel: 'Intel', build: 'Building', trade: 'Trading' };
 const playMs = (s) => s.pace?.ms || 0;
+// Whether a kind's Fresh bonus is ready now: 20 minutes of play since it last paid (or never).
+export const freshReady = (s, kind) => kind !== 'fight' && !!XP_KINDS[kind] && (s.freshAt?.[kind] == null || playMs(s) - s.freshAt[kind] >= FRESH.gapMs);
 export const freshCap = (level) => killXp(level) * deedScale(level); // the most one Fresh bonus pays at your level
 function freshBonus(s, amount, kind) {
   const L = hackerLevel(s), k = killXp(L);
@@ -1779,17 +1861,24 @@ function freshBonus(s, amount, kind) {
 }
 // kind: what earned it (XP_KINDS), for the Fresh bonus. tally: what it counts as in the XP mix
 // (a contract's activity), when there's no bonus.
-export function gainXp(s, amount, why, kind = null, tally = kind) {
+// extra: fields for the xp event (a kill's: kill, split; the spoils card's ledger, view.mjs xpLedger).
+export function gainXp(s, amount, why, kind = null, tally = kind, extra = null) {
   if (amount <= 0) return;
-  if (kind === 'breakin' || kind === 'intel') amount = Math.round(amount * intelXpMult(s)); // INIT's table, Clear (table.mjs)
+  let band = 0; // INIT's table, Clear (table.mjs): its share, on the xp event for the card's ledger
+  if (kind === 'breakin' || kind === 'intel') { const was = amount; amount = Math.round(amount * intelXpMult(s)); band = amount - was; }
   const bonus = freshBonus(s, amount, kind);
   if (bonus) { emit(s, 'fresh', `Fresh bonus +${bonus} XP (${XP_KINDS[kind]}).`, { amount: bonus, kind }); amount += bonus; }
-  { const extra = Math.round(amount * warmXp(s)) - amount; if (extra > 0 && !holdWarm(s, extra)) amount += extra; } // Warm cache (visit.mjs): held till you jack out
-  if (tally) (s.xpMix ||= {})[tally] = (s.xpMix[tally] || 0) + amount;
+  let held = 0; // Warm cache (visit.mjs): held till you jack out; the xp event carries it for the spoils card's Held row
   const h = hackerOf(s);
+  { const extra = Math.round(amount * warmXp(s)) - amount; if (extra > 0 && h.level < LOADOUT.maxLevel) { if (holdWarm(s, extra)) held = extra; else amount += extra; } } // none held at the cap
+  if (tally) {
+    (s.xpMix ||= {})[tally] = (s.xpMix[tally] || 0) + amount;
+    if (s.xpLevelMix?.level !== h.level) s.xpLevelMix = { level: h.level, mix: {} }; // this level's XP by kind (the Level chip's card: view.mjs xpMixCard)
+    s.xpLevelMix.mix[tally] = (s.xpLevelMix.mix[tally] || 0) + amount;
+  }
   if (h.level >= LOADOUT.maxLevel) return;
   h.xp += amount;
-  emit(s, 'xp', `+${amount} XP${why ? ' · ' + why : ''}.`, { amount, kind: tally });
+  emit(s, 'xp', `+${amount} XP${why ? ' · ' + why : ''}.`, { amount, kind: tally, ...(held ? { warmHeld: held, warm: warmOf(s) } : {}), ...(band > 0 ? { band } : {}), ...(extra || {}) });
   while (h.level < LOADOUT.maxLevel && h.xp >= xpToNext(h.level)) {
     const arch = classOf(s);
     // Pin the bar you have now before the level changes, so nothing falls off it (and the preset it follows).
@@ -2250,9 +2339,8 @@ function loadoutCommand(s, text) {
     if (!ARCHETYPES[id]) return warn(s, `No class called ${id}. Try: ${Object.keys(ARCHETYPES).join(', ')}.`);
     // Trying classes out: until any class reaches LOADOUT.trialUntil, a switch to a class you haven't
     // played takes your level and XP with it, so your first pick costs nothing to change.
-    const from = s.loadout.archetype, cur = hackerOf(s, from), to = hackerOf(s, id);
-    const trial = id !== from && classTrial(s) && to.level === 1 && !to.xp && (cur.level > 1 || cur.xp);
-    if (trial) { s.hackers[id] = { ...cur }; s.hackers[from] = { level: 1, xp: 0 }; }
+    const from = s.loadout.archetype, trial = trialCarry(s, id, from);
+    if (trial) { s.hackers[id] = { ...trial }; s.hackers[from] = { level: 1, xp: 0 }; }
     s.loadout.archetype = id;
     return emit(s, 'loadout', `Class: ${ARCHETYPES[id].name}, level ${hackerLevel(s, id)}.${trial ? ' Your level came with you.' : ''} ${ARCHETYPES[id].solo}`);
   }
@@ -2339,8 +2427,11 @@ function protocolCommand(s, text) {
     const rows = [];
     for (const it of its) { unslot(s, it.id); s.stash = s.stash.filter((x) => x.id !== it.id); deconstruct(s, it, rows); }
     const gains = Object.values(rows.reduce((m, r) => { const n = parseInt(r.qty, 10) || 0, was = m[r.label]; m[r.label] = was ? { ...was, qty: `+${(parseInt(was.qty, 10) || 0) + n}` } : { ...r }; return m; }, {}));
-    return emit(s, 'gear', `${its.length} protocols deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} protocols` });
+    const done = emit(s, 'gear', `${its.length} protocols deconstructed: ${gains.map((g) => `${g.qty.replace('+', '')} ${g.label}`).join(', ')}.`, { gains, name: `${its.length} protocols` });
+    drainOverflow(s); // each freed slot pulls the oldest waiting drop in
+    return done;
   }
+  if (word === 'makeroom') return makeRoom(s);
   if (word === 'scrap' || word === 'deconstruct') {
     const it = stashItem(s, arg);
     if (!it) return warn(s, arg ? `No item ${arg} in your stash.` : 'deconstruct <item>.');
@@ -2348,7 +2439,9 @@ function protocolCommand(s, text) {
     unslot(s, it.id);
     s.stash = s.stash.filter((x) => x.id !== it.id);
     const gains = [];
-    return emit(s, 'gear', `${itemLabel(it)} deconstructed: ${deconstruct(s, it, gains)}.`, { item: it.id, gains, name: itemLabel(it) });
+    const done = emit(s, 'gear', `${itemLabel(it)} deconstructed: ${deconstruct(s, it, gains)}.`, { item: it.id, gains, name: itemLabel(it) });
+    drainOverflow(s);
+    return done;
   }
 }
 
@@ -2454,6 +2547,7 @@ function engage(s) {
   barsTells(s); // act bars: the tells every act deals again (acts.mjs)
   // A boss whose act 1 has a name (BOSSES acts name: the Resident's Backlash): the act break's strip names it as the fight opens.
   { const v = s.encounter.virus, A = actsOf(v), a = A?.name && actInfo(v); if (a) emit(s, 'act-open', `ACT 1: ${A.name.toUpperCase()}. ${A.say || ''}`.trim(), { boss: v.boss, act: { ...a, name: A.name, emote: A.emote || null } }); }
+  hooks.programBoot?.(s); // routines.mjs: an elite, the hunter, a feud or a bounty waits for your first move while your program is on
 }
 
 // Fast kills: beat your own usual pace (cycles per 100 Integrity of virus, kept per class) by a
@@ -2489,16 +2583,17 @@ function payKill(s, e, base, why) {
   // Reading tells (tells.mjs): each one answered by a command adds to the kill.
   const reads = e.metrics?.reads || 0, read = reads ? Math.max(1, Math.round(xp * Math.min(TELL.read.xpMax, TELL.read.xp * reads))) : 0;
   if (read) emit(s, 'read-xp', `Read ${reads} ${reads === 1 ? 'tell' : 'tells'}: +${read} XP.${e.cleanRead ? ' You read every tell, so the loot rolls once more.' : ''}`, { amount: read, reads, clean: !!e.cleanRead });
-  const rested = Math.floor(Math.min(s.rested || 0, xp)); // whole XP only; the fraction waits in s.rested
+  const rested = hackerLevel(s) >= LOADOUT.maxLevel ? 0 : Math.floor(Math.min(s.rested || 0, xp)); // whole XP only; the fraction waits in s.rested; none burns at the cap
   if (rested) { s.rested -= rested; emit(s, 'rested', `Rested: +${rested} XP.`, { amount: rested }); }
   // LOWLIGHT Kit (2): the kill after a delivered contract pays more (s.killXp, a percentage; setDeliver).
   const kit = s.killXp ? Math.max(1, Math.round((xp * s.killXp) / 100)) : 0;
   if (kit) { emit(s, 'set-xp', `${s.killXpFrom || 'Set bonus'}: +${kit} XP.`, { amount: kit }); delete s.killXp; delete s.killXpFrom; }
   const haul = Math.round((xp * fxPct(s, 'kill-xp%')) / 100); // Long Haul (3)
-  if (haul) emit(s, 'set-xp', `Long Haul: +${haul} XP.`, { amount: haul });
+  if (haul) emit(s, 'set-xp', `Long Haul: +${haul} XP.`, { amount: haul, every: true });
   const obj = bonusXp(e, xp); // a met objective (objectives.mjs)
-  if (obj) emit(s, 'objective-xp', `Objective: +${obj} XP.`, { amount: obj });
-  gainXp(s, xp + bonus + hot + orphan + read + rested + kit + haul + obj, why, 'fight', e.xpKind || 'fight'); // xpKind: what it tallies as (a held server's respawns: build, netrooms.mjs)
+  if (obj) emit(s, 'objective-xp', `Objective: +${obj} XP.`, { amount: obj, name: OBJECTIVES[e.objective?.kind]?.name || 'Objective', rolls: bonusRolls(e) });
+  const solo = pool / (1 + PARTY_XP * (n - 1)), split = n > 1 ? { pct: Math.round((xp / Math.max(1, solo)) * 100), with: e.splitWith || [] } : null; // a crew's share (the spoils card's Split line)
+  gainXp(s, xp + bonus + hot + orphan + read + rested + kit + haul + obj, why, 'fight', e.xpKind || 'fight', { kill: true, ...(split ? { split } : {}) }); // xpKind: what it tallies as (a held server's respawns: build, netrooms.mjs)
 }
 
 // A room fight won on the network (netrooms.mjs, GAME_RULES.md "Runs: servers as rooms"): what the kill pays besides its XP. wild: SPRAWL-00
@@ -2535,7 +2630,7 @@ export function roomKill(s, e, { wild = false, sprawl = false, guard = false, bo
   // A Honeytoken on the server (sockets.mjs): its kills roll for loot once more.
   for (let i = (programsOn(loc).includes('honeytoken') ? 2 : 1) + (heldLoc(loc) && fxPct(s, 'held-roll') ? 1 : 0) + (guard ? rootRoll(loc) : 0), n = 0; n < i; n++) { // Tenure (3): a held server's kills roll once more; Root 3 its elites and guard posts once more again (root.mjs)
     const item = rollDrop(s, { kind: guard ? 'guard' : 'home', id: e.key, layer: layerOf(loc?.depth || 1), floor: loc?.depth || null, family: loc?.family || family, elite: !!v.elite, boss: v.boss || null, rare }, lvl);
-    if (item) { s.run.pack.push({ path: `${tag}/drop${n || ''}`, name: 'protocol.bin', kind: 'gear', size: '32k', item }); emit(s, 'drop', `${v.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true }); }
+    if (item) { s.run.pack.push({ path: `${tag}/drop${n || ''}`, name: 'protocol.bin', kind: 'gear', size: '32k', item }); emit(s, 'drop', `${v.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true, ...packOver(s) }); }
   }
   killSets(s, { v, key: e.key, guard, rare, floor: loc?.depth || 1, layer: layerOf(loc?.depth || 1), pack: true, path: tag }); // set pieces (sets.mjs)
   nativeDrop(s, e, true);
@@ -2557,6 +2652,15 @@ export function finish(s, result) {
   e.plan = [];
   e.paused = false;
   const d = defender(s);
+  // A practice fight (routines.mjs startTest: the Program page's Test, on a copy of your save): it ends, and pays,
+  // counts and records nothing.
+  if (e.test) {
+    Object.assign(e.metrics, { cycles: e.cycle, endIntegrity: d.integrity, result });
+    s.reports.push(structuredClone(e.metrics));
+    hooks.testEnd?.(s, result);
+    emit(s, result === 'victory' ? 'victory' : 'crashed', result === 'victory' ? `${e.virus.name} down in ${e.cycle} cycles. A test: nothing is kept.` : `${e.virus.name} burned your Integrity to zero. A test: nothing is lost.`, { mode: 'test' });
+    return;
+  }
   let lead = 0;
   // Lead falls with the level gap like XP does: a grey kill (10+ levels under you) traces nothing.
   if ((e.mode === 'home' || e.zone) && result === 'victory') lead = Math.round(CONFIG.leadBase * Math.min(1, xpScale(e.virus.level - hackerLevel(s))) * (e.virus.strain && e.virus.strain === hotStrain(s) ? 1 + HOT.bonus : 1));
@@ -2639,7 +2743,7 @@ export function finish(s, result) {
       const item = s.run && rollDrop(s, { kind: 'guard', id: e.key, layer: layerOf(loc?.depth || 1), family: loc?.family, boss: e.virus.boss || null }, e.virus.level);
       if (item) {
         s.run.pack.push({ path: `${e.room}/#drop-${e.seed}-${s.serial}`, name: 'protocol.bin', kind: 'gear', size: '32k', item });
-        emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true });
+        emit(s, 'drop', `${e.virus.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true, ...packOver(s) });
       }
       if (s.run) killSets(s, { v: e.virus, key: e.key, guard: true, floor: loc?.depth || 1, layer: layerOf(loc?.depth || 1), pack: true, path: `${e.room}/#${e.seed}-${s.serial}` }); // set pieces (sets.mjs)
       if (s.run) nativeDrop(s, e, true); // network.mjs: its own dice, into your pack
@@ -2893,7 +2997,7 @@ export function command(s, input, now = hooks.now?.() ?? Date.now()) {
     engage(s);
   } else if (/^(compile|relay craft|filter craft)( |$)/.test(text)) {
     warn(s, 'Nothing is crafted any more: protocols, filters and relays are found or bought.');
-  } else if (/^(gear|protocols|load|unload|scrap|deconstruct)( |$)/.test(text)) {
+  } else if (/^(gear|protocols|load|unload|scrap|deconstruct|makeroom)( |$)/.test(text)) {
     protocolCommand(s, text);
   } else if (/^(services|install|uninstall)( |$)/.test(text) || text === 'cancel install' || text === 'buyout install') {
     serviceCommand(s);
@@ -2954,6 +3058,8 @@ export function command(s, input, now = hooks.now?.() ?? Date.now()) {
     receiptCommand(s, text);
   } else if (/^market( |$)/.test(text)) {
     marketCommand(s, text, now);
+  } else if (/^sell \S+ \S+$/.test(text)) {
+    sellAt(s, text.split(' ')[1], text.split(' ')[2]); // a protocol to a hub (store.mjs)
   } else if (/^buy \S+ \S+$/.test(text)) {
     const [, f, id] = text.split(' ');
     buyFrom(s, f, id, now);
@@ -3646,7 +3752,8 @@ export function soonestAttacker(s, except = null) {
 
 // The codex: what a virus component does stays ??? until you've researched it (research.mjs: a break, a cut or a tell
 // answered; its name always shows, so you can target it). Keyed by strain or family, and the part.
-export const codexKey = (v, p) => `${v.strain || v.family}:${p.id}`;
+// A Botnet's numbered Zombies are one part to research and to name (routines.mjs), as a copy is.
+export const codexKey = (v, p) => `${v.strain || v.family}:${p.zombie ? 'zombie' : p.id}`;
 export const knowsPart = (s, v, p) => knowsAt(s, v, p, TIER.decoded);
 function breakPart(s, p) {
   const e = s.encounter;
@@ -3730,13 +3837,13 @@ function breakPart(s, p) {
   if (p.loot) e.lastLoot = p.loot; // a part that drops components broke (a Harvester's and an elite's one more: floorplan.mjs)
   // Components: 60% in a room fight, an elite's always, 35% elsewhere (sockets.mjs); a network rich in components
   // (network.mjs) and a part you've mastered (research.mjs, 25% more) on top.
-  if (p.loot && !again && rand(s) < componentChance(s, e, CONFIG.salvageChance) * richMult(s, fightNet(s), 'salvage') * masteryDrop(s, e.virus, p)) {
+  if (p.loot && !again && rand(s) < componentChance(s, e, CONFIG.salvageChance) * richMult(s, fightNet(s), 'salvage') * masteryDrop(s, e.virus, p) && !e.test) { // a practice fight drops nothing
     gainComponents(s, 1);
     e.metrics?.loot?.push(p.loot);
     emit(s, 'loot', 'Component recovered.', { target: p.id });
   }
   // An .exe build (exe.mjs) broken: one more component, and the Codex learns the build (codex-view.mjs).
-  if (p.exe && !again) {
+  if (p.exe && !again && !e.test) {
     gainComponents(s, 1);
     emit(s, 'loot', `The ${p.name} gives up a component.`, { target: p.id });
     (s.exeSeen ||= {})[p.exe] = true;
@@ -3891,15 +3998,18 @@ function useAbility(s, intent, auto = false) {
   // What a set bonus compares after the skill (sets.mjs SET_HOOKS.used): your shield, the parts' jams and timers, the
   // helpers and burns already out, and the crew's Integrity and shields. Only with a set piece loaded.
   const before = sxOf(s) ? { shield: e.shield || 0, parts: Object.fromEntries(livingParts(s).map((p) => [p.id, { jam: p.jammedUntil || 0, due: p.attack?.due }])), burns: new Set(e.burns), helpers: new Set(e.helpers), allies: alliesOf(s).map((a) => ({ who: a.who, st: a.st, integrity: defender(a.st)?.integrity || 0, shield: a.st.encounter?.shield || 0 })) } : null;
+  const tierWas = !s.who && auto !== 'daemon' && masterable(id, classOf(s)) ? earnedTier(s, classOf(s), id) : 0;
   e.metrics.actions[id] = (e.metrics.actions[id] || 0) + 1;
   noteUse(s, id, auto, classOf(s)); // ability mastery (mastery.mjs): yours, not a daemon's or a crewmate's
+  // Its next tier, as it comes: a quiet line in the log, and the fight card's last row (the picked *On the card*).
+  if (tierWas && earnedTier(s, classOf(s), id) > tierWas) emit(s, 'mastery', `${id === 'spike' ? spikeName(s) : ABILITIES[id].name}: Mastery ${earnedTier(s, classOf(s), id)}.`, { ability: id, cls: classOf(s), tier: earnedTier(s, classOf(s), id) });
   if (auto === 'daemon') e.metrics.daemon = (e.metrics.daemon || 0) + 1;
   else if (auto) e.metrics.auto++;
   midUse(s, id); // Syscall Table's run, Ring Minus One's wait: before the cooldown starts
   if (!intent.ignoreCooldown) e.readyAt[id] = e.cycle + fxCooldown(s, id, a);
   if (a.once && ((id === 'implant' && legend(s, 'long-tail')) || (id === 'crontab' && legend(s, 'cron-farm')))) { const on = ((e.onceOn ||= {})[id] ||= []); if (e.once[id]) legendFire(s, id === 'implant' ? 'long-tail' : 'cron-farm'); on.push(intent.target); }
   if (a.once) e.once[id] = true;
-  emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto });
+  emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)
   const base = target ? skillBase(s, id, target) : 0;
   e.lastSkill = id;
   e.lastCmd = { id, cycle: e.cycle, target: intent.target || null }; // what the Mimic plays back (tells.mjs)
@@ -4133,7 +4243,7 @@ const allyOf = (s, who) => hooks.crewAllies?.(s)?.find((x) => x.who === who)?.st
 const fightFromOf = (s) => (s.run?.rooms ? s.rooms?.fightFrom : null);
 export const healCap = (s) => { const d = defender(s), from = fightFromOf(s); return from != null ? Math.min(d.max, from) : d.max; };
 // lift: a restore that counts like a rest: it ignores the cap and raises it with you.
-export function heal(s, amount, label, { lift = false, gear = null, drawn = false, potent = false } = {}) {
+export function heal(s, amount, label, { lift = false, gear = null, drawn = false, potent = false, daemon = null } = {}) {
   const d = defender(s);
   const more = s.encounter ? fxSum(s, 'always', 'heal%') : 0; // the healing you receive (Sump Pump, Bedframe)
   if (more) amount = Math.max(1, Math.round(amount * (1 + more / 100)));
@@ -4147,7 +4257,7 @@ export function heal(s, amount, label, { lift = false, gear = null, drawn = fals
   if (healed < amount && d.integrity >= d.max) classEach('overheal', s, amount - healed); // healing past full (On-Call: sets.mjs)
   if (s.encounter?.commanding && healed) fxState(s.encounter).healed = (fxState(s.encounter).healed || 0) + healed; // what your command healed (Anchor Chain's next heal)
   if (lift && s.run?.rooms && s.rooms?.fightFrom != null) s.rooms.fightFrom = Math.max(s.rooms.fightFrom, d.integrity);
-  emit(s, 'heal', `${label} +${healed}${healed < amount && cap < d.max ? ` (capped at ${cap}, the Integrity you came in with)` : ''}. ${s.encounter.mode === 'run' ? 'Integrity' : 'Server'} ${d.integrity}/${d.max}.`, { amount: healed, ...(gear ? { gear } : {}) });
+  emit(s, 'heal', `${label} +${healed}${healed < amount && cap < d.max ? ` (capped at ${cap}, the Integrity you came in with)` : ''}. ${s.encounter.mode === 'run' ? 'Integrity' : 'Server'} ${d.integrity}/${d.max}.`, { amount: healed, ...(gear ? { gear } : {}), ...(daemon ? { daemon } : {}) }); // daemon: whose face it wears (app.js)
 }
 
 // Bastion Uptime: once per fight, a blow that would drop you to 0 leaves you at 1.
@@ -4650,7 +4760,7 @@ function programTurn(s, prog) {
   if (intent.error) { emit(s, 'hold', `⟳ Your program had no move: ${intent.error}`, { auto: 'program' }); e.metrics.holds++; return; }
   e.metrics.program = (e.metrics.program || 0) + 1;
   e.aim = { cycle: e.cycle, target: intent.target || null };
-  e.commanding = { id: intent.ability, target: intent.target || null, auto: true, program: true }; // like auto-repeat: never a read
+  e.commanding = { id: intent.ability, target: intent.target || null, auto: true, program: true, line: prog.line || 0 }; // like auto-repeat: never a read
   const before = beforeCommand(e);
   try { useAbility(s, intent, 'program'); } finally { e.commanding = false; }
   commandFx(s, before);
@@ -5491,7 +5601,7 @@ export function shuntRestore(s) {
   walk(s, 0);
 }
 export function restore(raw) {
-  if (!raw || ![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, SAVE_VERSION].includes(raw.version)) return fresh();
+  if (!raw || ![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, SAVE_VERSION].includes(raw.version)) return fresh();
   try {
     const s = bindRooms(structuredClone(raw));
     const was = s.version;
@@ -5653,6 +5763,7 @@ export function restore(raw) {
     tiersRestore(s); // the talent tiers: old ranks and picks become tier picks where the talent survives (talents.mjs); keyed on the old fields
     repRestore(s); // one rep scale: nothing under 1 (factions.mjs); keyed on the value
     hardenRestore(s); // harden.sh is gone: scripts you held come back as credits (firewall.mjs)
+    overflowRestore(s); // the overflow (addItem): an older save starts with an empty one; keyed on the field
     healthRestore(s); // one Integrity bar, and no crashes; keyed on s.signal, s.degraded, s.occupation
     snapRestore(s); // a disconnect keeps the visit: a run's snap goes (visit.mjs); keyed on the field
     awayRestore(s); // nothing invades while you're logged off: the away clock's fields go (invasion.mjs); keyed on the fields

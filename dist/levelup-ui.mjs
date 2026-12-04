@@ -51,7 +51,7 @@ export function createLevelUpUi({ calm, fighting, feel, keys = () => [], motion 
   // Reading it holds it up; leaving it lets it go a little later.
   host?.addEventListener('pointerenter', () => { if (up) clearTimeout(timer); });
   host?.addEventListener('pointerleave', () => { if (up) stay(3000); });
-  host?.addEventListener('click', (e) => { if (e.target.closest('[data-lu-close], [data-module]')) hide(); });
+  host?.addEventListener('click', (e) => { if (e.target.closest('[data-lu-close], [data-module], [data-command]')) hide(); });
   addEventListener('resize', () => { if (up) place(); });
   return {
     push(e) { if (e) { queue.push(e); queued(); } }, // queued: the page's tick wakes to show it

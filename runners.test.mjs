@@ -127,6 +127,8 @@ test('the Rail: the runners you know under Contracts; the one picked drawn in pa
   if (st.stage !== 'hub' && st.stage !== 'down') assert.match(mark, /class="mr-ring"/, 'a dashed ring where they head');
   assert.equal(runnerMark(s, r.handle, st.floor + 1), '', 'only on their own floor');
   assert.equal(runnerMark(s, null, st.floor), '');
+  (s.crewSim ||= []).push({ runner: true, name: r.handle });
+  assert.equal(runnerMark(s, r.handle, st.floor), '', 'hired: with you, not drawn at their old job');
 });
 
 // ---------- R2: meeting, standing and hiring ----------
@@ -207,7 +209,7 @@ test('meeting: a runner at work on your server fights in one of its rooms; Help,
   assert.equal(runnersOf(s).known[r.handle].by, 'met');
   assert.match(runnersOf(s).known[r.handle].met, new RegExp(loc.name));
   assert.equal(meetingOf(s, FP.isUp), null, 'helped on this job: they move on');
-  assert.match(roomsMarkup(s), /class="rc-tier"/, 'the room\'s card shows their standing, up');
+  assert.match(roomsMarkup(s), /class="rc-tier climb" data-climb="/, 'the room\'s card shows their standing, up');
   assert.ok(!s.crewSim?.length, 'helping never hires');
 });
 
@@ -662,4 +664,13 @@ test('SPRAWL-00: until the rooms tour is done, no runner fights in a room beside
   for (let k = 0; k < 400; k++) after.add(sprawlSpot(s, r, { ...stateOf(s, r), k }).folder);
   assert.ok(SPRAWL_RING1.every((p) => !before.has(p)), [...before].join(' '));
   assert.ok(SPRAWL_RING1.some((p) => after.has(p)), 'the whole plus once the tour is done');
+});
+
+test('the demo rolls only the traits in play, so no runner card shows one that does nothing', async () => {
+  const { LIVE_TRAITS } = await import('./dist/runners.mjs');
+  const { setDemo, DEMO_BUILD } = await import('./dist/demo.mjs');
+  const all = (fn) => [4242, 777, 31337].flatMap((seed) => fn(world(seed)).flatMap((r) => r.traits.map((t) => t.id)));
+  assert.ok(all(castOf).some((t) => !LIVE_TRAITS.includes(t)), 'the full game rolls every trait');
+  setDemo(DEMO_BUILD);
+  try { const ids = all(castOf); assert.ok(ids.length && ids.every((t) => LIVE_TRAITS.includes(t)), ids.join(' ')); } finally { setDemo(null); }
 });

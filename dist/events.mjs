@@ -601,6 +601,8 @@ export function eventCommand(s, text) {
   ev.fought = true; // a hunt you fought and let go got away (chains)
   s.gate = gate && gate !== s.encounter ? gate : null;
   s.encounter.event = ev.id;
+  const attention = { feud: 'feud', bounty: 'bounty', returning: 'bounty', hunt: 'hunt' }[ev.card];
+  if (attention) s.encounter.attention = attention; // an attention fight: with your program on, it waits for your first move (routines.mjs attentionOf)
   emit(s, 'jack-in', ev.card === 'call' ? `Defending ${placeName(s, ev.loc)}: ${foe.name} at its wall.` : `Intercepting ${foe.name}.`, { location: ev.loc });
   command(s, 'engage');
 }
@@ -758,7 +760,7 @@ export const blipRooms = (s, loc) => Object.fromEntries(blipsOf(s).filter((b) =>
 // ---------- run cards (docs/director.md section 4, runcards.mjs) ----------
 // One run in four on a traced server (netrooms.mjs WORLD.runcard picks which servers), from DIRECTOR.from, on dice of its
 // own (never shifting the deck's or the blips'). A forced kind (developer runcard) skips the roll.
-export const RUNCARD_DEAL = { chance: 0.25, kinds: ['surge', 'escort', 'pack'] };
+export const RUNCARD_DEAL = { chance: 0.25, kinds: ['surge', 'escort', 'pack', 'vault'] };
 function croll(s) {
   const d = s.director;
   let t = (d.cr = ((d.cr ?? ((s.seed || 1) ^ 0x5c4d1e7)) + 0x6d2b79f5) >>> 0);

@@ -141,13 +141,15 @@ test('the house survives a save and a load', () => {
   assert.deepEqual(H.placedOf(t).cat, ['loft', 20]);
 });
 
-test('the page: Rig → House, the picker with its count, locked tiles as blocks with what brings them', () => {
+test('the page: Rig → House, the picker with its count, locked tiles as the real piece (faint) with what brings them', () => {
   assert.deepEqual(RIG_TABS.at(-1), ['house', 'House']);
   const s = fresh();
   const html = housePageMarkup(s);
   assert.match(html, /Furniture <small class="hs-count">1\/20<\/small>/);
   assert.match(html, /data-hs-pick="mattress"[^>]*class|class="hs-tile out" data-hs-pick="mattress"/);
-  assert.match(html, /hs-tile locked[\s\S]*?█[\s\S]*?\?\?\?[\s\S]*?Win Cascade 25 times\./);
+  assert.match(html, /hs-tile locked[\s\S]*?<pre class="hs-mini"[^>]*>[^█<]+<\/pre><span class="hs-name">\?\?\?[\s\S]*?Win Cascade 25 times\./);
+  assert.match(houseMarkup(s), /class="hs-next"[^>]*--f:0\.000[^>]*>[\s\S]*?<b>0<\/b>\/50/, 'the next floor fills toward its points');
+  assert.match(houseMarkup(s, { fresh: new Set(['street']) }), /hs-floor hs-new" data-floor="street"><pre class="hs-shell" aria-hidden="true"><span style="--i:0">/, 'a floor just opened draws in a line at a time');
   assert.match(html, /Closer than a thread\./, 'a hidden one gives its hint');
   assert.match(rigMarkup(s, { tab: 'house' }), /hs-page/);
   // In hand: the piece dims, its ghost shows where it would go, dimmer where it doesn't fit.
@@ -162,4 +164,12 @@ test('furniture keeps to the text colour: no teal, red, violet, steel or amber',
   const css = readFileSync(new URL('./dist/house.css', import.meta.url), 'utf8');
   const piece = css.split('\n').filter((l) => /^\.hs-(piece|shell|ghost|house)/.test(l)).join('\n');
   assert.doesNotMatch(piece, /--(you|teal|threat|red|violet|daemon|steel|armor|amber)/);
+});
+
+test('floors opening at once read as a list: the Loft, the Cellar and the Shack', () => {
+  const s = fresh(), h = H.houseOf(s), open = H.floorsOpen(s);
+  h.seen = 0;
+  const e = H.tickHouse(s), names = open.map((f) => `the ${f.name}`);
+  if (names.length < 2) return;
+  assert.equal(e.message, `House: ${names.slice(0, -1).join(', ')} and ${names.at(-1)} are open.`);
 });

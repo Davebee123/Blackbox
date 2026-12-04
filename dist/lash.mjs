@@ -14,10 +14,11 @@ import { restartClass } from './restart.mjs';
 import { glyph } from './glyphs.mjs';
 
 // What a lash is made of. power: 0–1, the hit's share of your max (scaled up: a fifth of your max is 1);
-// heavy: a crit or a charge; mode: 'hit' | 'encrypt' (the Encryptor's attack) | 'tick' (encryption eating you).
+// heavy: a crit or a charge; mode: 'hit' | 'soak' (your shield took it) | 'encrypt' (the Encryptor's attack) | 'tick' (encryption eating you).
 export function sizeOf({ power = 0.3, heavy = false, mode = 'hit', full = false } = {}) {
   const p = Math.max(0, Math.min(1, power));
   if (mode === 'tick') return { strands: 0, bits: 0, rain: 0, glitch: 0, locks: full ? 6 : 4, travel: 0, life: 520 };
+  if (mode === 'soak') return { strands: 1, bits: 0, rain: 0, glitch: 0, locks: 0, travel: 150, life: 230 }; // your shield stops it short
   if (mode === 'encrypt') return { strands: 1, bits: 0, rain: 0, glitch: 0, locks: full ? 6 : 4, travel: 160, life: 420 };
   const strands = (heavy ? 2 : 1) + (full ? 1 : 0);
   const bits = Math.round((10 + p * 26 + (heavy ? 18 : 0)) * (full ? 1 : 0.55));
@@ -34,6 +35,8 @@ export function shakeOf({ power = 0.3, heavy = false, full = false } = {}) {
   const p = Math.max(0, Math.min(1, power));
   return { px: Math.round(Math.min(9, (2.5 + 5 * p) * (heavy ? 1.5 : 1)) * (full ? 1 : 0.5) * 10) / 10, ms: Math.round(300 + 80 * p) };
 }
+// How big a hit on you reads (0-1) by its share of your bar (the Heavy): on to half your bar, steep at first.
+export const hurtPower = (frac) => Math.min(1, Math.pow(Math.max(0, frac) / 0.5, 0.6));
 // Its path: a jolt that swings back and forth, each swing smaller.
 export const SHAKE = [1, -0.8, 0.55, -0.35, 0.18, -0.08];
 
@@ -134,7 +137,7 @@ export function createLash() {
   }
 
   // from: { x, y, chars } on the page (the part on the render, or its row), or null (encryption ticking);
-  // bar: your Integrity bar's element; onImpact(): when the tip lands (the screen shake, app.js).
+  // bar: your Integrity bar's element; onImpact(b): when the tip lands, where on the bar ({ x, y }).
   function lash({ from = null, bar, power = 0.3, heavy = false, mode = 'hit', full = false, onImpact = null }) {
     if (!bar) return 0;
     const r = bar.getBoundingClientRect();
@@ -145,7 +148,7 @@ export function createLash() {
     const at = from ? spec.travel : 0;
     if (mode === 'hit') { burst(b, spec, heavy); screen(spec, heavy); }
     if (spec.locks) locks(bar, spec, at);
-    setTimeout(() => { jolt(bar, mode === 'hit' ? 'fx-lashed' : 'fx-locked', 420); onImpact?.(); }, at);
+    setTimeout(() => { if (mode !== 'soak') jolt(bar, mode === 'hit' ? 'fx-lashed' : 'fx-locked', 420); onImpact?.(b); }, at);
     return at + spec.life;
   }
   return { lash };

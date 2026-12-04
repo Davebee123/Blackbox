@@ -1323,7 +1323,7 @@ export default {
       {
         "subject": "Relay: {server}",
         "body": [
-          "Seven. Seven. {Label} for {server}, the room at {addr}. It goes in your pack when you connect there.",
+          "Four. Nine. Nine. {Label} for {server}, the room at {addr}. It goes in your pack when you connect there.",
           "Install it in that room. Lose your Integrity with it on you and it's gone, and so is the job."
         ]
       }
@@ -1598,7 +1598,7 @@ export default {
       {
         "subject": "Count: orphans",
         "body": [
-          "Seven. Seven. {count} orphans, ◌, each one a trade still waiting for its other side. Close them."
+          "Four. Nine. Nine. {count} orphans, each one a trade still waiting for its other side. Close them."
         ]
       }
     ],

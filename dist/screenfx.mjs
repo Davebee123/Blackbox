@@ -11,7 +11,7 @@ import { restartClass } from './restart.mjs';
 //   Crits        your crit on a part: a short horizontal tear across the virus picture.
 //   Floor colour each floor its own palette (its accent tinting the panels at medium and bold) and a light texture in
 //                the backdrop (neon haze on the Sprawl, frost on Coldline).
-//   Status lights the casing's lamps (PWR GATE WALL NET INST DMN) glow and blink with real state.
+//   Status lights the casing's lamps (PWR GATE HOME NET INST DMN PRG) glow and blink with real state.
 // Off / subtle / medium (default) / bold, and each effect can be switched off on its own (screen fx <effect> off).
 // The same setting says how much moves on the fight board (the old Effects setting: off is minimal, subtle and medium
 // calm, bold full; `effects …` still works). Motion off or reduced motion: still (no tear runs, and screenfx.css
@@ -28,6 +28,8 @@ export const SFX = {
   tearMs: { subtle: 180, medium: 280, bold: 440 },
   critMs: { subtle: 140, medium: 220, bold: 340 },
   blinkMs: 2400, // a one-off blink (a #net line, a daemon firing) lasts this long
+  flickMs: 450, // PRG's flick, each cycle the program acts
+  stutterMs: 900, // a loss: NET stutters out over this long, then stays dark (the *Drop*)
 };
 
 // The eight floors' palettes (FLOORS in data.mjs, by index). Each replaces the structure colour (amber's job), the
@@ -42,7 +44,7 @@ export const PALETTES = [
   { floor: 4, name: 'Coldline', texture: 'frost', vars: { '--bg': '#02060a', '--panel': '#060e14', '--panel-2': '#0a141c', '--inset': '#02050a', '--text': '#dcecf4', '--bright': '#f2fbff', '--muted': '#94b4c4', '--dim': '#7896a6', '--amber': '#cfe9f7', '--amber-soft': '#a6cfe4', '--amber-deep': '#3d6278', ...line(207, 233, 247) } },
   { floor: 5, name: 'Deep Core', texture: 'heat', vars: { '--bg': '#0a0308', '--panel': '#12060f', '--panel-2': '#1a0915', '--inset': '#070206', '--text': '#f4d8ea', '--bright': '#ffeefa', '--muted': '#c690b4', '--dim': '#a37394', '--amber': '#f07ac8', '--amber-soft': '#d25ead', '--amber-deep': '#6e2257', ...line(240, 122, 200) } },
   { floor: 6, name: 'Kernel Space', texture: 'grid', vars: { '--bg': '#000000', '--panel': '#0a0a0a', '--panel-2': '#121212', '--inset': '#000000', '--text': '#ececec', '--bright': '#ffffff', '--muted': '#ababab', '--dim': '#8e8e8e', '--amber': '#f4f4f4', '--amber-soft': '#cfcfcf', '--amber-deep': '#5a5a5a', ...line(244, 244, 244) } },
-  { floor: 7, name: 'The Sink', texture: 'drips', vars: { '--bg': '#0a0303', '--panel': '#130606', '--panel-2': '#1b0909', '--inset': '#070202', '--text': '#f2dad6', '--bright': '#fff0ee', '--muted': '#c69890', '--dim': '#a57a73', '--amber': '#e09a94', '--amber-soft': '#c0706a', '--amber-deep': '#6a2420', ...line(224, 154, 148) } },
+  { floor: 7, name: 'The Sink', texture: 'drips', vars: { '--bg': '#0a0303', '--panel': '#130606', '--panel-2': '#1b0909', '--inset': '#070202', '--text': '#f2dad6', '--bright': '#fff0ee', '--muted': '#c69890', '--dim': '#a57a73', '--amber': '#ecc4bb', '--amber-soft': '#cfa097', '--amber-deep': '#6a3e38', ...line(236, 196, 187) } },
   { floor: 8, name: 'Bedrock', texture: 'static', vars: { '--bg': '#080807', '--panel': '#0f0f0d', '--panel-2': '#161613', '--inset': '#050504', '--text': '#e0dcd2', '--bright': '#f6f3ea', '--muted': '#aaa496', '--dim': '#8e897d', '--amber': '#cfc7b4', '--amber-soft': '#aaa290', '--amber-deep': '#4e4a40', ...line(207, 199, 180) } },
 ];
 export const paletteOf = (floor) => PALETTES.find((p) => p.floor === floor) || null;
@@ -108,21 +110,31 @@ export const warnOf = (health) => health != null && health < SFX.warn && health 
 
 // The casing's lamps, from real state. ctx: { gate (view.mjs gateOf), now, until: { net, dmn } (a blink's end) }.
 // Each lamp: { cls (on, low, hot, you, dmn or ''), blink ('' steady, slow, fast, busy, once), title }.
-export function lampsOf(s, { gate = null, now = Date.now(), until = {} } = {}) {
+export const PRG_TIP = 'PRG: Your program. Dim while it\'s on, lit while it plays your fights. Amber when a part is yours to play.';
+export function lampsOf(s, { gate = null, now = Date.now(), until = {}, prg = null } = {}) {
   const e = s.encounter, inv = s.invasion;
   const L = {};
   L.pwr = { cls: 'on', blink: '', title: 'PWR: power' };
   const waiting = gate && gate.phase !== 'active', fighting = gate?.phase === 'active' || e?.phase === 'active';
   L.gate = { cls: fighting ? 'hot' : waiting ? 'on' : '', blink: waiting ? 'fast' : '', title: waiting ? `GATE: ${gate.virus?.name || 'an intrusion'} waiting at the gate` : fighting ? `GATE: fighting ${e?.virus?.name || gate?.virus?.name || 'an intrusion'}` : 'GATE: intrusions at your gate (clear)' };
   const st = inv?.state;
-  L.wall = !inv ? { cls: '', blink: '', title: 'WALL: invasions on HOME (quiet)' }
-    : { cls: st === 'travel' ? 'low' : 'hot', blink: st === 'travel' ? '' : 'fast', title: `WALL: ${inv.name}${st === 'travel' ? ' on its way' : ' at HOME'}` };
+  L.home = !inv ? { cls: '', blink: '', title: 'HOME: invasions on HOME (quiet)' }
+    : { cls: st === 'travel' ? 'low' : 'hot', blink: st === 'travel' ? '' : 'fast', title: `HOME: ${inv.name}${st === 'travel' ? ' on its way' : ' at HOME'}` };
   const events = (s.events || []).length, news = (until.net || 0) > now;
   L.net = { cls: s.run ? 'you' : events || news ? 'on' : '', blink: news ? 'once' : '', title: `NET: ${s.run ? 'connected' : 'the network'}${events ? ` · ${events} event${events === 1 ? '' : 's'} up` : ''}${news ? ' · news on #net' : ''}` };
+  // A loss (the *Drop*): NET stutters out and stays dark while the server you lost holds you off; when it opens, NET
+  // blinks amber (until: { drop, lost, open }, app.js).
+  if ((until.lost || 0) > now) { const st = now - (until.drop || 0) < SFX.stutterMs; L.net = { cls: st ? 'you' : '', blink: st ? 'stutter' : '', title: 'NET: connection lost' }; }
+  else if ((until.open || 0) > now) L.net = { cls: 'on', blink: 'once', title: 'NET: the server is open again' };
   const moving = (s.market?.transfers || []).filter((t) => t.landsAt > now).length;
   L.inst = { cls: s.install ? 'on' : moving ? 'on' : '', blink: s.install || moving ? 'busy' : '', title: `INST: ${s.install ? 'installing' : moving ? `${moving} transfer${moving === 1 ? '' : 's'} on the way` : 'installs and transfers (idle)'}` };
   const slotted = (s.daemons || []).length, firing = (until.dmn || 0) > now;
   L.dmn = { cls: firing ? 'dmn' : slotted ? 'low dmn' : '', blink: firing ? 'once' : '', title: `DMN: daemons (${slotted} slotted${firing ? ', one firing' : ''})` };
+  // PRG (round 25's *Calls you*): off while your program is off, dim teal while it's on and you play, lit while it plays
+  // your fights, a flick each cycle it acts; amber and blinking fast while a part is yours to play.
+  // prg: { on, plays, yours } (app.js, routines.mjs), until.prg: a flick's end.
+  const P = prg || {}, flick = (until.prg || 0) > now;
+  L.prg = { cls: !P.on ? '' : P.yours ? 'on' : P.plays ? 'you' : 'you dim', blink: P.on && P.yours ? 'fast' : P.on && flick ? 'flick' : '', title: PRG_TIP };
   return L;
 }
 
@@ -135,11 +147,11 @@ export function screenState(s, ctx = {}) {
 // ---------- the DOM side ----------
 // Only these are ever written: <html>'s data-sfx / data-sfx-floor / data-sfx-tex and the palette's tokens, the
 // backdrop, the bezel, the casing's lamps, and the virus picture. screenfx.test.mjs holds it to that list.
-export const TOUCHES = ['html', 'fx-back', 'crt-bezel', 'lamp-pwr', 'lamp-gate', 'lamp-wall', 'lamp-net', 'lamp-inst', 'lamp-dmn', 'virus-canvas'];
+export const TOUCHES = ['html', 'fx-back', 'crt-bezel', 'lamp-pwr', 'lamp-gate', 'lamp-home', 'lamp-net', 'lamp-inst', 'lamp-dmn', 'lamp-prg', 'virus-canvas'];
 export function createScreenFx(doc, { canMove = () => true } = {}) {
   const $ = (id) => doc.getElementById(id);
   let level = 'medium', on = {}, painted = '';
-  const until = { net: 0, dmn: 0 };
+  const until = { net: 0, dmn: 0, prg: 0 };
   const replay = (el, cls, ms) => {
     if (!el) return;
     restartClass(el, ...cls.split(' '));
@@ -184,6 +196,6 @@ export function createScreenFx(doc, { canMove = () => true } = {}) {
       return true;
     },
     // A lamp's one-off blink (a #net line, a daemon firing): it shows on the next apply.
-    blink(id, now = Date.now()) { until[id] = now + SFX.blinkMs; },
+    blink(id, now = Date.now(), ms = SFX.blinkMs) { until[id] = now + ms; },
   };
 }

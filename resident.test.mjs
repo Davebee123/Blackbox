@@ -157,3 +157,10 @@ test('boss uniques: each boss has two; a kill without one raises the next kill\'
     assert.ok(t.stash.some((it) => bossUniques('resident').some((u) => u.id === it.unique)));
   } finally { BOSS_LOOT.chance = was; }
 });
+
+test('winning a fight on a run with no folder layout (the boss playtest) lists nothing and throws nothing', () => {
+  const s = fresh();
+  s.run = { loc: 'sim', cwd: '/core', integrity: 100, max: 100, pack: [], visited: ['/'] };
+  s.encounter = { zone: true, wild: 'lair' };
+  assert.doesNotThrow(() => hooks.runWon(s));
+});

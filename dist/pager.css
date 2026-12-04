@@ -6,7 +6,8 @@
 .pager button:focus-visible { outline: 1px solid var(--amber); outline-offset: 1px; }
 .pager .led { width: 7px; height: 7px; border-radius: 50%; background: #3a2c14; flex: none; }
 .pager .led.on { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-.pager .led.blink { animation: pagerblink 1.2s steps(1) infinite; }
+.pager .led.blink { animation: pagerflash 0.5s ease-out 2; } /* a new fact: the lamp flashes (the *On news*) */
+@keyframes pagerflash { 50% { opacity: 0.25; } }
 .pager .led.alert { background: var(--hot); box-shadow: 0 0 6px var(--hot); }
 .no-motion .pager .led { animation: none; }
 .pg-lamp { display: flex; align-items: center; padding: 6px 4px; background: none; border: 0; cursor: pointer; }
@@ -15,14 +16,18 @@
 .pg-tile .glyph { width: 14px; height: 14px; margin: 0; }
 .pg-tile:hover { background: rgba(241, 185, 47, 0.16); }
 .pg-tile.new { border-color: var(--amber); box-shadow: 0 0 6px rgba(241, 185, 47, 0.35); }
-/* A page you haven't seen: a band of light sweeps across its tile every few seconds until you look. */
-.pg-tile.new, .pg-tile.threat.new { background-image: linear-gradient(100deg, transparent 40%, rgba(255, 228, 165, 0.7) 50%, transparent 60%); background-size: 300% 100%; background-repeat: no-repeat; animation: pgsweep 2.6s ease-in-out infinite; }
-.pg-tile.threat.new { background-image: linear-gradient(100deg, transparent 40%, rgba(255, 140, 110, 0.55) 50%, transparent 60%); animation-duration: 1.6s; }
-@keyframes pgsweep { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0 0; } }
+/* A page you haven't seen: a band of light sweeps across its tile as it lands (the *On news*). */
+/* The band is a layer three tiles wide, slid across by a transform under the icon. */
+.pg-tile.new { position: relative; isolation: isolate; overflow: hidden; }
+.pg-tile.new::after { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 300%; pointer-events: none; background: linear-gradient(100deg, transparent 40%, rgba(255, 228, 165, 0.7) 50%, transparent 60%); animation: pgsweep 2.6s ease-in-out 2; }
+.pg-tile.threat.new::after { background: linear-gradient(100deg, transparent 40%, rgba(255, 140, 110, 0.55) 50%, transparent 60%); animation-duration: 1.6s; }
+@keyframes pgsweep { 0% { transform: translateX(-66.667%); } 45%, 100% { transform: none; } }
 /* A page arriving: one sweep across the whole tray (feel.mjs fx-pager). */
 .pager { position: relative; }
-.pager.fx-pager::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(100deg, transparent 40%, rgba(255, 228, 165, 0.45) 50%, transparent 60%) no-repeat; background-size: 300% 100%; animation: pgsweep 0.8s ease-out; }
-.no-motion .pg-tile.new, .no-motion .pager.fx-pager::after { animation: none; background-image: none; }
+.pager.fx-pager::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(100deg, transparent 40%, rgba(255, 228, 165, 0.45) 50%, transparent 60%) no-repeat; background-size: 300% 100%; animation: pgsweep-tray 0.8s ease-out; }
+@keyframes pgsweep-tray { 0% { background-position: 100% 0; } 45%, 100% { background-position: 0 0; } } /* once, 0.8 s */
+.no-motion .pg-tile.new::after { animation: none; background: none; }
+.no-motion .pager.fx-pager::after { animation: none; background-image: none; }
 .pg-tile.threat { color: var(--hot); border-color: rgba(255, 91, 61, 0.6); background: var(--hot-soft); }
 .pg-tile.threat.new { border-color: var(--hot); box-shadow: 0 0 6px rgba(255, 91, 61, 0.45); }
 .pg-more { padding: 0 3px; font: 600 11px var(--mono); color: var(--muted); background: none; border: 0; cursor: pointer; }

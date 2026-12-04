@@ -391,3 +391,12 @@ test('the clue: numbers in the chatter pin Nine Days Deaf on a server of yours (
   SC.scannerOf(old);
   assert.equal(SC.postFound(old), true, 'keyed on the field: a save from the top-bar radio');
 });
+
+test('Tune from the keyboard: a direction catches the symbol at that position; out of air, the station just signs off', async () => {
+  const { SYM_KEYS } = await import('./dist/scanner-view.mjs');
+  for (const set of [['KeyW', 'KeyE', 'KeyD', 'KeyC', 'KeyX', 'KeyZ', 'KeyA', 'KeyQ'], ['Numpad8', 'Numpad9', 'Numpad6', 'Numpad3', 'Numpad2', 'Numpad1', 'Numpad4', 'Numpad7']]) assert.deepEqual(set.map((k) => SYM_KEYS[k]), [0, 1, 2, 3, 4, 5, 6, 7], 'clockwise from the top, as slotXY');
+  assert.deepEqual(['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].map((k) => SYM_KEYS[k]), [0, 2, 4, 6]);
+  const src = (await import('node:fs')).readFileSync('./dist/scanner-view.mjs', 'utf8');
+  assert.doesNotMatch(src, /INTEGRITY LOST/, 'nothing of yours was at risk');
+  assert.match(src, /'SIGNED OFF'/);
+});

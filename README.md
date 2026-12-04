@@ -103,7 +103,7 @@ comment saying what it does.
 
 | File | What it does |
 |---|---|
-| `dist/combat.mjs` | The engine: pure and deterministic, commands in, events out. Fights, XP and levels, the save and its migrations. |
+| `dist/combat.mjs` | The engine: pure and deterministic, commands in, events out. Fights, XP and levels, the save and its migrations. Every drop goes through `addItem`: the stash, else the overflow (`drainOverflow`, `makeRoom`; Connect off while it holds any). |
 | `dist/data.mjs` | Every tunable number: abilities, classes, families, strains, guards, bosses, floors, and `createVirus`; the level curve (`power` compounding for enemies, your slow `own` line, the 4% `line`, the `lift` between, gear's `gearFill`, smooth depth (`CONFIG.floorStep`: `mobPower`'s step), the coefficients' `damageRef`, `tickRef` and `dotRef`); fight length (`CONFIG.length`: Integrity up and hits down by level, a solo boss's own `long` size and enrage); boss rounds (`ROUNDS`: combat.mjs `roundOf`); the level gap above you (`CONFIG.gap`, misses, `resist`: combat.mjs `gapDealt`, `gapTaken`, `resistChance`). |
 | `dist/classes/` | Each class's subclasses: `<class>.data.mjs` their skills and talent tiers, `<class>.mjs` what they do in a fight (talents on the shared events: the `event` hook); `kit.mjs` talent helpers. |
 | `dist/talents.mjs` | The talent tiers' save migration (old ranks and picks to tiers) and the bots' picks (`botTiers`). |
@@ -117,14 +117,14 @@ comment saying what it does.
 | `dist/interrupt.mjs` | The interrupt: crossing a part's 50% or 25% tick on its due cycle cancels its move. |
 | `dist/order.mjs` | The order levers: parts whose right moment to break depends on the board. |
 | `dist/acts.mjs` | Boss acts: a boss's three acts as act bars (each a fresh board from act 1's board, rules and tells), their pacing (`ACT_BARS`: Integrity, hits, rounds and enrage an act), and its beat (the Backlash, a Mimic, a Decoy; the Resident's act 3, its family's, rides the Backlash: `LASH_VERBS`). |
-| `dist/actbreak.mjs` | Presentation only: the act break as a boss starts its next act (the strip, the emote, the board's parts coming back). |
+| `dist/actbreak.mjs` | Presentation only: the act break as a boss starts its next act (the strip, the emote typed over the HUD, the board's parts coming back with it; *Act goes dark*, `ACT_END`: the boss's figure held at 0 through the breath, `figureAt`, and the done segment's flare). |
 | `dist/floorbosses.mjs` | The floor 1 to 5 bosses' rules (PAGE NINE's Premium Paid, CENTRIFUGE's Bidding, SHAKEDOWN's Ransom Clock, SHOULDER SURFER's Replay, RECURSION's Call, NIGHT DESK's No Timeout, BYZANTINE's Vote, CAMSWARM's Telnet Sweep, GRACE PERIOD's Grace, EXIT NODE's Rollback), their phase verbs, and their uniques' hooks. |
 | `dist/nativeacts.mjs` | Floor 2's lair bosses' act rules (DEADBOLT's Tumblers, BACK ORIFICE's Round robin, PATCH TUESDAY's Out of band and Hotfix, SLEEPWALKER's REM and Night Terror, MIRRORSHADE's Shatter), their board numbers, and each act 2's own cast (`ruleCast`: a tell on its own rhythm that never waits for a slot; the planner keeps SIGINT for it). |
 | `dist/mechanics.mjs` | The mechanics list: twenty third parts built lean, each rule's hooks in one place. Eleven strains and the eleven mutated ones are built from them (`STRAINS`). |
 | `dist/situations.mjs` | The moment on the board each situational skill is built for; the tray lights it. |
 | `dist/raid.mjs` | Crew bosses: phases and mechanics for KESSLER-FARM-00's three. |
 | `dist/planner.mjs` | The scripted fight player for every class, used by the simulations and bot crewmates. |
-| `dist/research.mjs` | Part research: what you know of a part grows with what you do to it. |
+| `dist/research.mjs` | Part research: what you know of a part grows with what you do to it; a won fight's rows (`researchRows`). |
 | `dist/finish.mjs` | The finish card after a big finish: what finished, what it paid, the next goal. |
 | `dist/goals.mjs` | The map's Goals: pins, then the earned pieces and achievements nearest done (the demo's own only: achievements.mjs `inBuild`); picked at calm moments, folded or pinned from the tracker. |
 | `dist/progression.mjs` | What each level brings on every track, what opens when (`OPENS`: a new character's event triggers; `opens.test.mjs`), the play clock, and old saves' progression migrations. |
@@ -139,7 +139,7 @@ comment saying what it does.
 | `dist/earned.mjs`, `dist/content/earned.mjs` | Earned pieces (a floor feat's unique): their counts in one table, each from its band, the piece once it fills, and the map's pins. |
 | `dist/faction-gear.mjs` | Faction gear: implicit lines on a faction's items, and the five faction uniques assembled from parts (feuds, receipts). |
 | `dist/salvage.mjs` | Components, one currency every broken part drops. |
-| `dist/store.mjs` | Every hub's Shop, one shape: tools, the shelf (rerolls every 30 minutes of play), the chase line, codebases; `buy`. |
+| `dist/store.mjs` | Every hub's Shop, one shape: tools, the shelf (rerolls every 30 minutes of play), the chase line, codebases; `buy`; selling a protocol (`sellAt`, a hub's Sell window). |
 | `dist/chase.mjs` | The other hubs' chase protocols' rules (Failover to Crescendo), on the class hooks. |
 | `dist/daemons.mjs` | Daemons: programs that fight beside you, dropped only by invasions. |
 | `dist/daemons-view.mjs`, `dist/daemons.css` | The Loadout's Daemons tab: the party with each one's 12-cycle bar. |
@@ -154,7 +154,7 @@ comment saying what it does.
 | File | What it does |
 |---|---|
 | `dist/run.mjs` | Runs: connecting, the pack, banking at jack out, the run commands on rooms. |
-| `dist/visit.mjs` | A visit's Warm cache (all a disconnect loses) and the migration that drops an old run's snap. |
+| `dist/visit.mjs` | A visit's Warm cache (all a disconnect loses), its ladder's markup, and the migration that drops an old run's snap. |
 | `dist/floorplan.mjs` | A server as a graph of rooms: moving, fights, caches, the hunter, the vault and the Core; the server kinds, a Router's one-way links among them; the reboot (a traced server's fight rooms come back together once all have fallen; a Mapped one goes offline for it: offlineLeft). |
 | `dist/objectives.mjs` | A room fight's objective (`e.objective`): Priority, Uptime, Backup, Clean run and the Exfil's upload, their roll, rules, board text and bonus. |
 | `dist/netrooms.mjs` | Every server on the real save as a room graph, kept on its location; takeover and Root rooms. |
@@ -169,7 +169,7 @@ comment saying what it does.
 | `dist/specials.mjs` | Server specials: each traced server's rule (an upside and a cost) from its seed, its pull on invasions, and its leaning's id (`leaningOf`). |
 | `dist/leanings.mjs` | Leanings: a server's one positive rule (Venting, Wind-up, Brownout), its multipliers in the fight and what it has paid. |
 | `dist/rivals.mjs` | Rivals: runners from the cast who race you to a server's vault and fight you two or three in a row; lineup by faction, counter-picks by temperament; `huntsYou` (runners.mjs) marks one red. |
-| `dist/runcards.mjs` | Run cards: the director's Surge room, Escort and Hunter pack inside a run. |
+| `dist/runcards.mjs` | Run cards: the director's Surge room, Escort, Hunter pack and Open vault inside a run. |
 | `dist/sites.mjs`, `dist/sites-view.mjs` | Quest sites the director mounts on your floor, in turn: the Settlement run (a crew's rig: its lock, pay and the lock landing) the Rack pull (Kestrel's rack: its cage's components and receipts) and a runner's trade (a runner you've met: their Resident, a tier, a codebase, a lead, their stamp); their map nodes, cards and threat-rail rows. |
 | `dist/puzzles.mjs`, `dist/puzzle-view.mjs` | Puzzle rooms: eight boards that aren't fights (deeper chase and Cascade boards from floor 3), and the cryptogram's key (`s.cipher`). |
 | `dist/forensics.mjs`, `dist/logsweep.mjs` | Log sweep: a short detective puzzle in an incident file (logsweep.mjs builds the logs: a thread's process log, the Terminal room). |
@@ -183,7 +183,7 @@ comment saying what it does.
 
 | File | What it does |
 |---|---|
-| `dist/invasion.mjs` | Invasions: servers on your network send kinds of invader home while you play, none while you're logged off; their chip stops at 1. Rested banks on time away, and the line back says what it banked. |
+| `dist/invasion.mjs` | Invasions: servers on your network send kinds of invader home while you play, none while you're logged off; their chip stops at 1 (`chipped`, the Back card's red row). Rested banks on time away, and the line back says what it banked (and the invader at HOME). |
 | `dist/firewall.mjs` | The firewall is gone: an old save's refunds (tiers, filters), and `developer integrity`. |
 | `dist/events.mjs`, `dist/event-cards.mjs` | The event director's deck, chains, blips and history; each card's panel, the blips' sparks and the history list. |
 | `dist/factions.mjs` | Factions: hubs, rep (1 to 100, four tiers), friends and enemies, and your commission. |
@@ -205,7 +205,7 @@ comment saying what it does.
 | `dist/content/story.mjs`, `dist/content/contracts.mjs` | The story beats and contract templates (a letter set per giver), written in the editor. |
 | `dist/arcs.mjs`, `dist/arcs-view.mjs` | Floor jobs: each floor's fixed chain of contracts (its Boss step, its built boss in a road server's Core, and extra letters), its page in Mail, and the Path (`pathOf`: the story's next step, drawn over the map's Contracts by view.mjs `pathTracker`). |
 | `dist/threads.mjs`, `dist/threads-view.mjs`, `dist/content/threads.mjs` | Threads: quests found in rooms, their marks and dialogue, and their data. |
-| `dist/scanner.mjs`, `dist/scanner-view.mjs`, `dist/scanner.css` | The scanner: the Listening Post (its map node, card and hub terminal), the stations, Tune's pad (search, lock, symbols; pure rules in scanner.mjs, the SVG pad and its sound in scanner-view.mjs), the tape and what each pays. |
+| `dist/scanner.mjs`, `dist/scanner-view.mjs`, `dist/scanner.css` | The scanner: the Listening Post (its map node, card and hub terminal), the stations, Tune's pad (search, lock, symbols; pure rules in scanner.mjs, the SVG pad, patched in place each frame, and its sound on the game's audio in scanner-view.mjs), the tape and what each pays. |
 | `dist/quest-view.mjs`, `dist/quest.css` | The quest window: a thread as an intercepted transmission. |
 | `dist/portraits.mjs` | Backlit ASCII busts: the quest window's speaker (the cast's own or one from their name) and a runner's on their card (from the handle alone). |
 | `dist/ainote.mjs` | First launch: the AI note before the power-up, once per browser (`bb-ai-note`); in the demo, its early-demo line. |
@@ -226,22 +226,24 @@ comment saying what it does.
 | `dist/fightread.mjs` | Reading a fight: what a tell does, live gear rules, decoded parts. |
 | `dist/ruletext.mjs` | Picks out a rule's key facts (numbers, ◆, statuses) for highlighting. |
 | `dist/skills-view.mjs` | Loadout → Skills and talents (the class page, where you choose your subclass) and the Toolkit (key T). |
-| `dist/routines.mjs` | Routines: a program per virus that plays your moves when you don't; its RAM, benchmark and cues. |
-| `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program tab, its drag and drop, and the program's marks on the board. |
+| `dist/routines.mjs` | Routines: a program per virus that plays your moves when you don't; its lines played each cycle, RAM, exceptions and their lapse, the rails (the forecast jack-out, the attention fights' wait), the sample fight, Test's practice fight, the sliced benchmark and cues. |
+| `dist/routine-lang.mjs` | A routine's sentences: the phrases, parsing, RAM, locks, dead lines, the did-you-mean, old handlers said as lines, and what the page suggests. |
+| `dist/routines-view.mjs`, `dist/routines-ui.mjs`, `dist/routines.css` | The Program page (round 24's terminal: the editor, its suggestions and Find with redacted and decoding phrases, the dry run, compile's read, the status line), Test's card, and the program in a fight (who plays, the next move and the pips, YOURS, its press on your key), Test's sim frame. |
 | `dist/levelup-view.mjs`, `dist/levelup-ui.mjs`, `dist/levelup.css` | The level-up: a firmware update under the top bar. |
 | `dist/codex.mjs`, `dist/codex-view.mjs`, `dist/codex.css` | The Codex: every virus you can meet, and what you know of it. |
 | `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger; a Hall of Fame's or head start's odds, `tierOdds`). |
 | `dist/journals.mjs`, `dist/journals-view.mjs`, `dist/content/journals.mjs` | Journals: the 51 entries, the vault's find and its save, the Ledger's Journals entry and the first find's card. |
+| `dist/routine-finds.mjs` | Routines you find: runners' routines in vaults (moth's `cryptjack.rt`), their find and save; the card and the file under yours are in `routines-view.mjs`. |
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). What the demo can pay (`inBuild`, `pieceInBuild`, `demoReach`). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
 | `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel; who's online and your friends. |
 | `dist/broadcasts.mjs` | Broadcasts: a faction's line on the Log and #net on a story beat (LANTERN over *Carrier*, GLASSJAW when CENTRIFUGE falls). |
-| `dist/runners.mjs`, `dist/runners-view.mjs` | Runners: the cast from the network seed, their loop on logged-on time; jobs picked from the market (`chooseJob`); SPRAWL-00's stray fights (`sprawlSpot`); meeting, standing and hiring; dead runner rooms (`deadOf`, `pulledOut`); the map's diamonds, counts and lists (only where you've revealed: `revealed`, `inSight`; clear of nodes and names: `clearSpot`, `roadSpot`), the Rail (a phone's sheet), the runner and crew cards. |
+| `dist/runners.mjs`, `dist/runners-view.mjs` | Runners: the cast from the network seed (the demo rolls only `LIVE_TRAITS`), their loop on logged-on time; jobs picked from the market (`chooseJob`); SPRAWL-00's stray fights (`sprawlSpot`); meeting, standing and hiring; dead runner rooms (`deadOf`, `pulledOut`); the map's diamonds, counts and lists (only where you've revealed: `revealed`, `inSight`; clear of nodes and names: `clearSpot`, `roadSpot`), the Rail (a phone's sheet), the runner and crew cards. |
 | `dist/comms.mjs`, `dist/pager.mjs`, `dist/pings.mjs`, `dist/pings.css`, `dist/pager-view.mjs`, `dist/pager.css` | The pager: world events as entries, which ones ask something of you; the ping log (desktop: the map's left column, over a server's rooms map, above the prompt elsewhere); a phone's lamp and Comms. |
 | `dist/casing.mjs`, `dist/casing-view.mjs`, `dist/casing.css` | Casing cosmetics: the monitor color and plate, stickers anywhere on its plastic, props on the desk or on top. Rig → Casing is a rail of sections beside the open one's pane. |
 | `dist/terminal.mjs`, `dist/terminal-view.mjs`, `dist/terminal.css`, `dist/boots.mjs` | Terminal cosmetics on Rig → **Terminal**: boot looks (POST, Corrupted…), prompts, cursors. |
 | `dist/house.mjs`, `dist/house-view.mjs`, `dist/house.css`, `dist/content/furniture.mjs` | Your house on Rig → **House**: floors opened by achievement points, furniture from achievements, placed by click. |
-| `dist/recap.mjs` | The No carrier card's struck Warm cache and the death recap folded under it. |
+| `dist/recap.mjs` | The No carrier card's struck Warm cache, its reconnect clock's tooltip, and the death recap folded under it. |
 | `dist/uiscale.mjs` | UI scale: the whole screen drawn larger or smaller. |
 | `dist/form.mjs`, `dist/phone-shell.mjs`, `dist/sheet.mjs`, `dist/phone.css` | The phone: the one "is this a phone" answer (`<html data-form>`), its tab bar and More, the one bottom sheet (every pop-up on a phone: app.js `phPops` lifts each into it), every phone rule, the fight on one screen, the maps full bleed (docs/phone-plan.md). |
 
@@ -260,38 +262,57 @@ comment saying what it does.
 | File | What it does |
 |---|---|
 | `dist/index.html`, `dist/app.js` | The page and its shell: modules, command line, clock, save, rendering, URL parameters. |
+| `dist/prompt.mjs`, `dist/prompt-view.mjs`, `dist/pages.css` | The command line off a fight: completions (the *Ghost and column*), the reply over the prompt and ls's room tags (the *Callouts*), Enter's *Exec*, help's *Key card*. pages.css carries build 6's looks. |
 | `dist/style.css` | Tokens and every shared component (docs/ui.md). Each page has its own stylesheet beside its view. |
 | `dist/shell.mjs`, `dist/poweron.mjs` | The CRT shell, boot lines and status line; the power-up. Its grain (`settings.grain`, off by default on a phone) is style.css `#crt::after`. |
 | `dist/warm.mjs` | The loading screen's warm-ups (docs/performance-plan.md batch 6), run under the power-up's Trace: the samples (`sound.mjs` warmBank), the hall, noises and fight music's reverb (warmTextures), the chip effects' defs. |
-| `dist/screenfx.mjs`, `dist/screenfx.css` | Screen effects: light on the glass around the game, never on it. |
+| `dist/screenfx.mjs`, `dist/screenfx.css` | Screen effects: light on the glass around the game, never on it; the casing's lamps (`lampsOf`, PRG among them). |
 | `dist/graphics.mjs` | The Graphics settings: presets (Auto by device), the rows that cost looks, `settings.graphics` and its migration. |
 | `dist/bootfx.mjs`, `dist/bootfx.css` | A new fight: the screen boots into it, the virus first; leaving a won one, a channel cut; connecting to a server, the carrier; jacking out, the carrier backwards; a disconnect, your server rebooting on the map. |
-| `dist/window.mjs`, `dist/districts.mjs` | The slum outside the window behind the monitor, and its weather (loaded only on a desktop); its districts as data. |
+| `dist/worldfx.mjs` | The map between fights, moving: the floor lift's ride. |
+| `dist/textspace.mjs` | BLACKBOX reading text into space: a new trace's readout, a relay's ping and the Core unsealing printed beside the map, then folded into it; a floor's and a hub's name on their first arrival; on the rooms map a first entry's Unfold, half cleared, a hidden room's Dotfile and Mapped's Listing. |
+| `dist/window.mjs`, `dist/districts.mjs` | The slum outside the window behind the monitor, and its weather (loaded only on a desktop), drawn off the page and copied on only where it shows; its sounds play only then; its districts as data. |
 | `dist/abilityfx.mjs`, `dist/abilityfx-table.mjs`, `dist/abilityfx-playtest.mjs` | Ability effects on the board, the table of every ability's effect, and its playtest. |
+| `dist/away.mjs` | While you look away (round 13): the Door where a walk stopped before danger (`rooms.stop`), and the tally of the fights your program played since your last order, which leads the auto jack-out's card (*While you were away*; the fight it took you from counts, marked left). |
+| `dist/calm.mjs` | Calm at speed (round 14's *Fit the cycle*): the fight's effects budget, the program's quieter moves, and at Fast the board's motion fitted to the cycle (a heavy lash queued behind the one in flight); asked at each effect's call site. |
 | `dist/brews.mjs`, `dist/brews.css` | Brews: what an armed skill plays on its key until you fire it, one an ability (Spike by its class's word), in eight batches; classes bw-*, animations named by batch. |
 | `dist/abilitylight.mjs` | What an ability effect does where it lands, drawn in light: flashes, shock rings, cracks, sparks, flames, the comet, a status cashing in. |
-| `dist/hitfx.mjs`, `dist/dissolvefx.mjs`, `dist/dmgfx.mjs`, `dist/lash.mjs` | Hits landing on a part (a MISS or RESISTED stamped on it; a broken one's row and name breaking into 1s and 0s, drawn on one canvas over the part while it lasts), damage numbers one per source, a virus lashing at the screen (and its shake). |
+| `dist/hitfx.mjs`, `dist/dissolvefx.mjs`, `dist/dmgfx.mjs`, `dist/lash.mjs` | Hits landing on a part (a MISS or RESISTED stamped on it; a broken one's row and name breaking into 1s and 0s, drawn on one canvas over the part while it lasts), damage numbers one per source, a virus lashing at the screen (and its shake, on the picture's frame only, along the strike's line: the board, the HUD and the tray stay still; `hurtPower`, a blow's size by its share of your bar; a soak stops short). |
 | `dist/chipfx.mjs` | Themed timeline chips: a part's theme (docs/chip-themes.md) played faint inside its chips at +1 and in Now, and its strike into your bar when it goes off (STRIKE_PLAN: when a strike does what, for its sound). |
-| `dist/virus-art.mjs` | Each virus as animated 3D ASCII art: each body's core and limbs attack their own ways out of its window (`STRIKE_OF`, `STRIKES`), a broken part dissolves into 1s and 0s. |
+| `dist/virus-art.mjs` | Each virus as animated 3D ASCII art: each body's core and limbs attack their own ways out of its window (`STRIKE_OF`, `STRIKES`), a broken part dissolves into 1s and 0s; your hit's Recoil (`recoilPx`) and hit-stop on contact, the aimed part's Flinch (`FLINCH`), a told charge's Draw back (`windAt`, `drawBack`). |
 | `dist/stage.mjs` | The floor's place in the render window behind the virus: its scene, light, camera, a new virus's entrance, a broken part's physics, its reflection. |
 | `dist/boardfx.mjs` | The board's floor motion: a new chip's name typed in or flipped in, a moving chip flapping once; the spoils card arriving the floor's way. |
-| `dist/ground.mjs` | The floor's material under the rooms map: a texture in the map's SVG, clear of rooms and links. |
+| `dist/ground.mjs` | The floor's material under the rooms map: a texture in the map's SVG, clear of rooms and links; the floor's light pooled round your room (`poolSvg`). |
 | `dist/boss-art.mjs` | Each boss's own body for it (`BOSS_SHAPE`, the Resident's by family): its parts are the model's regions, the ones that join mid-fight modelled from the start. A boss faces you (`BOSS_SWING`) and is fitted to the window. |
 | `dist/nocarrier.mjs`, `dist/nocarrier.css` | Losing a fight: static and NO CARRIER, then the reboot and the No carrier card. |
+| `dist/legible.css` | Round 8's legibility: the XP ledger, the Warm cache's held XP and Spark, the fight's stake, rep rows and ripples, the Level chip's card, a kill's worth (`legible.test.mjs`). |
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |
-| `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion and sound, its look put up in one batch a frame. |
+| `dist/app.js` `snapOut` | Jacking out mid-fight: the *Snap* (`SNAP`), then the Jacked out card (`jackedOutCard`). |
+| `dist/paid.mjs`, `dist/paid.css` | Pay between fights: the *Plate* (`payOf`: a pay's plate and Log line; `createPaid`: the queue at calm moments), the credits meter's *Count up*, the contract card's *Flight*, a sale's lot into In transfer. |
+| `dist/view.mjs` `freshOn`, `seeOne`; `dist/app.js` `markFresh` | One mark for what's new, the *Dot*: what's new on a tab (`NEW_TABS`: protocols, daemons, skills, Codex entries; the Rig's rewards by tile, achievements.mjs `getsOf` `sel` and `rigFresh`), its dot on each thing, cleared on pointing (paid.css). |
+| `dist/app.js` `stampFx`, `vaultUnique`, `showSpoils` | A receipt stamped (the *Then the part*), a vault's unique (the *Gold last*, roomfx.mjs `VAULT.uq`), the first win's contract row (the *On the card*, `spoilsHold`). |
+| `dist/app.js` `gearFx`, `meltFx`; `dist/view.mjs` `setRead`, `seatChips` | Handling gear: the *Rack* (and a unique's first time on), the set's *Read* and *Count*, the scrap's *Melt*; their voices in cues.mjs (`seat`, `seat-unique`, `set-click`, `melt`). |
+| `dist/view.mjs` `pillarOrder` | Drops by rarity, the *Pillar*: the spoils card's best drop last after its beat (`PILLAR`), its pillar and wash (style.css). |
+| `dist/app.js` `partTrail` | A part's bar, hit: the *Trail* (`trailOf`), its lost chunk draining into the bar's new end. |
+| `dist/keysfx.mjs` | The keys' answer in a fight: a press, the order's kick and its teal outline, the program's softer press with its line's tag (`GHOST`), a nope, the cooldown's drain and a key's pop back (`drainOf`), where the playhead runs in a Now cell (`bandAt`). |
+| `dist/feel.mjs` | The feedback language: each kind of event's one signature in motion, sound and buzz (one vibration at a time, by rank: `buzzer`), its look put up in one batch a frame (a turn's render, the frame after). Voices on one moment take turns a `BEAT` apart: `wait` on an effect, `hold(ms)` (a boss's Toll first), `space(ms)` (Mapped: each voice its own slot). |
+| `dist/daemonfx.mjs` | Daemons in violet on the board: a face on each chip and number, a badge by your bar, a streak to what one hits. |
+| `dist/callouts.mjs` | A research tier on the row (the breaking part's name holds and its tag punches in), and a fight's opening read (the playhead's sweep). |
+| `dist/cues.mjs`, `dist/voicekit.mjs` | The picked voices (docs/sound-map.md): one sound per meaning, drops by rarity, the payout, an achievement, the tell's heartbeat, the floor lift and the step, Enter, the Horizon, First light (the class commit, the flight to the Level chip, its seat, SPRAWL-00's ping), the loss's static, Reboot and card, the program's Chime, the threat outside fights (THREAT_OUT: an invasion's beat and knock, steps by distance, the pack, the Open vault, the radio). `BEAT` (250 ms): how long the later of two voices on one moment waits. `sound.mjs` plays them through the chain on B13's buses at their fitted trims. |
+| `dist/windowsound.mjs` | The window's sound: each district's bed over the street, the train, the lighthouse's horn and a ship's, the wind, the fog. `soundtrack.mjs` runs it while the window shows. |
 | `dist/restart.mjs` | Restarts a one-shot animation class with a style pass only (no layout), and none when the class isn't on. |
-| `dist/sound.mjs`, `dist/sfx/` | Sound effects from recorded CC0 samples (CREDITS.md). A fight won, a boss down and a level gained are whole clips (`sfx/wins`, rendered by `tools/sound-preview/clips4.js`). The audio context runs at the output's own rate up to 48 kHz (`openContext`): over that the game renders at 48 kHz and the browser resamples. A one-shot sent while the context is paused (before the first click or key, or with the tab hidden) is dropped (`canPlay`), so nothing piles up into a burst on the first click. |
+| `dist/sound.mjs`, `dist/sfx/` | Sound effects from recorded CC0 samples (CREDITS.md). A fight won, a boss down and a level gained are whole clips (`sfx/wins`, rendered by `tools/sound-preview/clips4.js`). The audio context runs at the output's own rate up to 48 kHz (`openContext`): over that the game renders at 48 kHz and the browser resamples. A one-shot sent while the context is paused (before the first click or key, or with the tab hidden) is dropped (`canPlay`), so nothing piles up into a burst on the first click. A test keeps a log of what plays when by setting `globalThis.__cues = []`. |
 | `dist/abilitysound.mjs` | Ability sounds timed to their effects (docs/ability-sounds-plan.md): the kit, the style round and each class's key 1. `app.js` strikes() plays the picked style in a fight (abilitySound, abilityVoices); `?playtest=fx` plays any. |
 | `dist/abilitysound-all.mjs` | Every other ability's sound in the picked style, built from its row in the effects table, with the mastery tiers' layers and the winning break's flourishes; `abilitysound-levels.mjs` holds their measured levels. |
 | `dist/virussound.mjs` | Virus attack sounds (docs/ability-sounds-plan.md, "Virus attacks"): the list of attacks (ATTACKS), the style round's four in three styles (Corrupt picked, Latch for its Encrypt), timed to their chips' strikes. A fight plays the pick (`virusvoice.mjs`); `?playtest=fx` plays any. |
 | `dist/virussound-all.mjs` | Every other attack's sound in the picked style: each other chip theme's strike, the lash, Scramble, Replicate, Patch, a cast and a seal, and the layers over a hit for a charge and a boss's beat; `virussound-levels.mjs` holds their measured levels. |
 | `dist/virusvoice.mjs` | Virus attack sounds in a fight: which of a batch's events play which attack's sound (one an attack a batch, the biggest hit leading), and how long the numbers wait for a strike's impact. `app.js` attackVoices() plays them and holds each chip's strike for its number. |
-| `dist/soundtrack.mjs`, `dist/music/` | Music and radio chatter (CC0 tracks, CREDITS.md). |
+| `dist/soundtrack.mjs`, `dist/music/` | Music and radio chatter (CC0 tracks, CREDITS.md). A track's elements are kept to resume; `SEAM` crossfades a file's loop; a run's track plays through its floor's room (`ROOMS`); Carry takes the track under a theme and back (`CARRY_TRACK`), a loss cuts it (`LOSS_HOLD`). The radio follows where you are (`RADIO_AT`, from app.js radioPlace); Halcyon's first transmission (`halcyonCarrier`). |
 | `dist/mixout.mjs` | The one way out to the speakers: every bus meets there, and a limiter keeps their sum from clipping. |
-| `dist/fightmusic.mjs` | Each virus family's fight theme, synthesized live; heat brings its layers in; on Coldline and Bedrock it plays through the floor's old hardware (`ERAS`). |
-| `dist/places.mjs` | A sound bed for each floor, and the virus you're fighting. |
+| `dist/fightmusic.mjs` | Each virus family's fight theme and floors 1–4's bosses' (`BOSS_THEMES`), synthesized live; heat brings its layers in; on Coldline and Bedrock it plays through the floor's old hardware (`ERAS`). The router sorts every voice into a layer; `createForm` lays a theme's 32-bar form bar by bar; `playTheme` boots it (`CARRY`), holds it through a boss's act break, hangs its chord on the win, cuts it on a loss and thins it (`THIN`). |
+| `dist/hubmusic.mjs` | Each faction hub's own piece (`HUB_PIECES`), synthesized live on the fight music's voices, a seeded hall; `playHub` plays it while its hub shows (soundtrack.mjs). |
+| `dist/places.mjs` | A sound bed for each floor and hub, and the virus you're fighting, each played as shuffled grains (`grains`, on a bed's beat from `PULSES`). |
 | `dist/ui/` | Icons, textures and the favicon. Some of the set is unused. |
 
 ### Developer tools
@@ -301,8 +322,8 @@ comment saying what it does.
 | `dist/legends.mjs` | The 27 legends (docs/legends.md), bench only: none drops, and none changes a fight until `registerLegends` runs (only the legends simulation calls it). |
 | `dist/bench.mjs`, `dist/bench-key.mjs` | The test bench and the Dev drawer (loaded only on a bench or with `?dev`); `build()` is shared with the simulations. The save keys. |
 | `dist/arena.mjs` | The Arena: every fightable thing from the data tables, and `developer fight`. |
-| `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps and the designer's links. |
-| `dist/backup.mjs` | Export and import of the save, and the feedback report. |
+| `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps, the designer's links, the play-data tooltip (`PLAY_DATA_TIP`) and when the end card may open (`endReady`). |
+| `dist/backup.mjs` | Export and import of the save, the feedback report, and a save at risk: a broken one kept aside (`keepBroken`), the warning line. |
 | `dist/timeline.mjs` | The report's play timeline (`s.timeline`): minutes of play to each level, first boss kill, floor, chain step and the end card; disconnects; the last thing done. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |
 | `dist/demo-view.mjs` | The demo's cards: the telemetry question and the end card (with journals found, wick's sticky note and CENTRIFUGE's drop, `endDrops`; what the full game holds, `aheadOf`). |
@@ -379,6 +400,7 @@ and `style.test.mjs` the tooltip grammar.
 | [`docs/runners.md`](docs/runners.md) | Runners: the people on the net, solo-first multiplayer, the picked looks (decided, not built). |
 | [`docs/pays.md`](docs/pays.md) | What pays what: gear general, each activity's own thing on top, and what each currency is spent on (designed). |
 | [`docs/market.md`](docs/market.md) | The market: the ticker's cards and what each activity pays (the rest shelved; proposed). |
+| [`docs/sound-map.md`](docs/sound-map.md) | Every moment and its picked voice, with its level. |
 | [`docs/ticker.md`](docs/ticker.md) | The ticker: market cards that move hub prices, in their owners' voices (built; looks B and C mocked up). |
 | [`docs/exchange.md`](docs/exchange.md) | The exchange: one central market in place of the hubs', moved by the ticker and by what you do (tabled). |
 | [`docs/outposts.md`](docs/outposts.md) | Outposts: faction markets on every floor, their qualities, events and five balances (tabled). |

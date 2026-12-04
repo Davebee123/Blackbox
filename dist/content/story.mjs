@@ -32,7 +32,7 @@ export default {
       "from": "claims",
       "subject": "Sample request",
       "body": [
-        "LOWLIGHT says you are reliable. Our actuaries need live worm code to price next quarter’s policies.",
+        "LOWLIGHT says you are reliable. Our actuaries need live worm code to price next quarter's policies.",
         "Send two units. Your retainer is paid every thirty minutes for as long as your standing holds."
       ],
       "job": {
@@ -52,7 +52,7 @@ export default {
       "from": "wick",
       "subject": "a name on the list",
       "body": [
-        "halcyon flagged one process by name: {name}. it hops from the sprawl into their clients’ mail servers.",
+        "halcyon flagged one process by name: {name}. it hops from the sprawl into their clients' mail servers.",
         "it's sitting in {room}, and it's tougher than the strays. take it out."
       ],
       "job": {
@@ -78,7 +78,7 @@ export default {
       "from": "claims",
       "subject": "Turf reassignment",
       "body": [
-        "The crews you have been tracing run servers on our clients’ networks. We would like one of them to change hands.",
+        "The crews you have been tracing run servers on our clients' networks. We would like one of them to change hands.",
         "Pick any server you have traced, open its vault, and beat the Resident in its Core. How you get the key is your business.",
         "We will send you a relay when it is done. Put it on the server you take."
       ],
@@ -99,8 +99,8 @@ export default {
       "from": "wick",
       "subject": "the ledger",
       "body": [
-        "somebody lifted halcyon’s claims ledger, {file}. its signal was last seen close to a server you control.",
-        "put your relay up on it and listen. when the relay flags the signal, hunt the server down. kill what it sends, and read the relay’s logs.",
+        "somebody lifted halcyon's claims ledger, {file}. its signal was last seen close to a server you control.",
+        "put your relay up on it and listen. when the relay flags the signal, hunt the server down. kill what it sends, and read the relay's logs.",
         "then pull the ledger out of its vault, bank it, and send it back through mail. don't read it. (read it.)"
       ],
       "job": {
@@ -108,9 +108,9 @@ export default {
         "near": "took",
         "family": "ghostroot",
         "file": "claims.db",
-        "label": "Halcyon’s claims ledger",
+        "label": "Halcyon's claims ledger",
         "text": [
-          "binary: Halcyon Mutual’s claims ledger. Premiums collected this month on 4,112 accounts. 3,960 of the holders are dead.",
+          "binary: Halcyon Mutual's claims ledger. Premiums collected this month on 4,112 accounts. 3,960 of the holders are dead.",
           "pull it and bank it, then deliver it from Mail."
         ]
       },
@@ -126,9 +126,9 @@ export default {
       "subject": "Contractor status",
       "body": [
         "Your probation is over. LOWLIGHT stays your crew, but we will send work to you directly from now on.",
-        "Our board carries up to five offers at a time. Take up to three, and drop any you like. Nothing is held against you.",
+        "Our board carries up to ten offers at a time. Take up to six, and drop any you like.",
         "Contracts pay credits. Spend them at our store, where you will find relays, and our own protocols for those we trust.",
-        "Your retainer grows with your standing. A breach on your own server costs standing, and so does working for our competitors."
+        "Your retainer grows with your standing. Working for our competitors costs you some of it."
       ],
       "opensBoard": true
     },
@@ -142,7 +142,7 @@ export default {
       "body": [
         "you have been carrying LOWLIGHT's name around for a while. time you wore it.",
         "take one more server for the crew. any one you have traced: vault, core, the usual.",
-        "do that and the badge is yours. the old toolkit’s coming back too. rebuilt. don’t try to scrap it. you can’t."
+        "do that and the badge is yours. the old toolkit's coming back too. rebuilt. don't try to scrap it. you can't."
       ],
       "job": {
         "type": "takeover",

@@ -42,7 +42,8 @@ test('a bench saves under its own key: never the real save\'s, whatever the name
   assert.match(app, /const \{ key: KEY, bench: BENCH \} = BK\.pageSave\(location\.search, DEMO\);/); // the demo's own save (demo.test.mjs)
   assert.ok(!app.includes("'blackbox-v6'"), 'the real key is named only in bench.mjs');
   const saves = app.match(/localStorage\.(getItem|setItem|removeItem)\(([^,)]+)/g).filter((x) => !/'bb-/.test(x));
-  assert.ok(saves.length >= 4);
+  assert.ok(saves.length >= 3); // the load, the write (store) and the import
+  assert.match(app, /BU\.keepBroken\(localStorage, KEY,/, 'a broken save is kept aside beside its own key');
   for (const x of saves) assert.match(x, /\(KEY$/, x);
 });
 

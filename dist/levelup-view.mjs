@@ -15,7 +15,7 @@ const archOf = (e) => (ARCHETYPES[e.arch] ? e.arch : Object.keys(ARCHETYPES).fin
 // The kinds of unlock. Counted kinds add up when several levels come at once.
 export const KINDS = {
   skill: {}, sigint: {}, subclass: {}, edge: {}, talent: { count: true }, capstone: {}, slot: { count: true },
-  bases: { count: true }, floor: {}, kit: {}, daemon: { count: true }, memory: { count: true }, power: {}, integrity: {},
+  bases: { count: true }, floor: {}, kit: {}, program: {}, daemon: { count: true }, memory: { count: true }, power: {}, integrity: {},
 };
 const skillRule = (arch, id) => ARCHETYPES[arch]?.skills.find((x) => x.id === id)?.rule || String(ABILITIES[id]?.help || '').replace(/^[^—]*— /, '') || '';
 const skillId = (arch, name, ids) => [...ids, ...Object.keys(ABILITIES)].find((id) => (ARCHETYPES[arch]?.skills.find((x) => x.id === id)?.name || ABILITIES[id]?.name || CANTRIPS.find((c) => c.id === id)?.name) === name);
@@ -37,6 +37,8 @@ export function gainItem(g, e, keys = []) {
   if ((m = g.match(/^(.+) \(floor (\d+)\)$/))) { const f = FLOORS[Number(m[2]) - 1]; return { kind: 'floor', label: m[1], value: `floor ${m[2]}`, tip: `${m[1]}: Floor ${m[2]}. Its viruses are level ${f?.band[0]} to ${f?.band[1]}.` }; }
   if ((m = g.match(/^(.+) in your kit$/))) return { kind: 'kit', label: m[1], value: 'kit talent', tip: `${m[1]}: ${specRule(kitTalent(arch))} Part of your kit.` };
   if (g === 'a daemon slot') return { kind: 'daemon', label: 'Daemon slot', value: '+1', n: 1, tip: 'Daemon slot: One more daemon runs on your server.' };
+  if (g === 'your program') return { kind: 'program', label: 'Program', value: 'on', tip: 'Program: When the timer runs out and you typed nothing, your program moves instead of repeating your last hit. Set it up under Loadout, Program.' };
+  if (g === 'Wait in your program') return { kind: 'program', label: 'Wait', value: 'program action', tip: 'Wait: An action for your program that fires nothing that cycle, to sit out a replay.' };
   if (/^server memory \+1$/.test(g)) return { kind: 'memory', label: 'Server memory', value: '+1', n: 1, tip: 'Server memory: One more server fits on your network.' };
   const id = skillId(arch, g, e.unlocked || []), key = keys.find(([, x]) => x === id)?.[0] || (id === 'sigint' ? '-' : null);
   // SIGINT says what it is: an interrupt, on its row and its tooltip's kind line (WoW's grammar).
@@ -60,7 +62,7 @@ export function levelUpSummary(events, keys = []) {
   if (pct > 0) items.push({ kind: 'power', label: 'Damage', value: `+${pct}%`, tip: `Damage: Your skills deal ${pct}% more damage, and your Integrity grows with them.` }); // power isn't a stat you see: it's named for what it does
   if (srv && (srv !== was || !items.length)) items.push({ kind: 'integrity', label: 'Integrity', value: String(srv), tip: `Integrity: Your max Integrity is now ${srv}.` }); // shown when it grows, or when the level brings nothing else
   const nx = last.next, nItems = nx ? nx.gains.map((g) => gainItem(g, { ...last, level: nx.level })) : [];
-  const short = (it) => (['skill', 'sigint', 'floor', 'kit', 'edge'].includes(it.kind) ? it.label : `${it.label} ${it.value}`);
+  const short = (it) => (['skill', 'sigint', 'floor', 'kit', 'edge', 'program'].includes(it.kind) ? it.label : `${it.label} ${it.value}`);
   return {
     level: last.level, from: evs[0].level - 1, cls: ARCHETYPES[arch]?.name || '', arch, items,
     next: nx ? { level: nx.level, items: nItems, text: nItems.map(short).join(' · '), tip: `Level ${nx.level}: ${nItems.map((it) => `${short(it)}.`).join(' ')}` } : null,
@@ -89,7 +91,7 @@ export function firmwareMarkup(sum) {
     + `<ul class="lu-b-list" aria-label="${esc(ariaOf(sum))}">${sum.items.map((it, i) => row(it, i, `<span class="lu-ok">[ OK ]</span><span class="lu-k">${esc(it.label)}</span>${valueOf(it)}`)).join('')}</ul>`
     // Next: behind a line, NEXT and the level in the same big digits, grey; each thing on a row saying what it is.
     + (sum.next ? `<div class="lu-b-next" title="${esc(sum.next.tip)}" style="--i:${sum.items.length}"><span class="lu-nx-k">Next</span><pre class="lu-b-big lu-nx-big" aria-hidden="true">${bigDigits(sum.next.level)}</pre><ul class="lu-nx-list">${sum.next.items.map((it) => `<li title="${esc(it.tip)}"><span class="lu-nx-at">[ .. ]</span><span>${esc(it.label)}</span><b>${esc(it.subs ? 'pick one' : it.value)}</b></li>`).join('')}</ul></div>` : '')
-    + `<div class="lu-b-acts">${sum.items.some((it) => it.kind === 'subclass') ? '<button type="button" class="btn small" data-module="loadout">Pick subclass</button>' : ''}<button type="button" class="btn small primary lu-go" data-lu-close>Continue <kbd>Enter</kbd></button></div>`;
+    + `<div class="lu-b-acts">${sum.items.some((it) => it.kind === 'subclass') ? '<button type="button" class="btn small" data-module="loadout">Pick subclass</button>' : ''}${sum.items.some((it) => it.kind === 'program' && it.label === 'Program') ? '<button type="button" class="btn small" data-command="loadout program">Program</button>' : ''}<button type="button" class="btn small primary lu-go" data-lu-close>Continue <kbd>Enter</kbd></button></div>`;
 }
 
 // When the level-up may come up: never during a fight, and not over a card that waits for you (the spoils of a won

@@ -17,7 +17,7 @@
 import { noteFinish, tracked } from './finish.mjs';
 import { openUp } from './progression.mjs';
 import { emit, warn, hooks, defender, classOf, UNIQUES } from './combat.mjs';
-import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS, levelMinutes } from './data.mjs';
+import { ARCHETYPES, BOSSES, SUBS, DAEMONS, FLOORS, DAEMON_BANDS, levelMinutes, CONFIG, SERVER, unlockLevel } from './data.mjs';
 import { FLOOR } from './floors.mjs';
 import { floorCap, levelCap, DEMO } from './demo.mjs';
 import { FACTIONS, FACTION_IDS, REP_TIERS, hubFound, hubsOpen } from './factions.mjs';
@@ -27,7 +27,7 @@ import EARN from './content/earned.mjs';
 // An earned set (earned.mjs): its count is its goal already, so it gets no find-every-piece achievement of its own.
 const earnedSet = (x) => (x.pieces || []).every((p) => EARN[p]);
 import { titleById, myProfile } from './profile.mjs';
-import { masteredN, keyOnesN, kitBest } from './mastery.mjs';
+import { masteredN, keyOnesN, kitBest, kitOf } from './mastery.mjs';
 import { FURNITURE, furnitureFrom } from './content/furniture.mjs';
 
 const clock = () => hooks.now?.() ?? Date.now();
@@ -109,7 +109,7 @@ const listed = () => (LIST ||= [ // the list as written; achievements() (below, 
   // ---------- Combat ----------
   A('c-win-100', 'combat', 'Process Killer', 'Win 100 fights.', 10, { progress: (s) => of(wins(s), 100), reward: { casing: 'beige' } }),
   A('c-patient', 'combat', 'Long Uptime', 'Win a fight that ran 20 cycles or more.', 10, { has: (s) => titleHas(s, 'patient') || flag('c-patient')(s), reward: { title: 'patient' } }),
-  A('c-elites', 'combat', 'Big Game', 'Beat 25 ◆ CREW elites.', 10, { progress: (s) => of(count('elites')(s), 25) }),
+  A('c-elites', 'combat', 'Big Game', 'Beat 25 elites.', 10, { progress: (s) => of(count('elites')(s), 25) }),
   A('c-relayking', 'combat', 'Uncrowned', 'Beat RELAY-KING.', 10, { has: (s) => titleHas(s, 'uncrowner'), reward: { title: 'uncrowner' } }),
   A('c-repoman', 'combat', 'Repossessed', 'Beat REPO MAN.', 10, { has: (s) => titleHas(s, 'repossessor'), reward: { title: 'repossessor' } }),
   A('c-heatsink', 'combat', 'Heat Death', 'Beat HEATSINK.', 10, { has: (s) => won(s, 'heatsink') }),
@@ -160,7 +160,7 @@ const listed = () => (LIST ||= [ // the list as written; achievements() (below, 
   A('cl-mastery-kit', 'class', 'Full Repertoire', 'Reach Mastery 3 with key 1, the core and every skill of one subclass.', 50, { group: 'Mastery', progress: (s) => kitBest(s), reward: { sticker: 'a-kit' } }),
   ...Object.values(SETS).filter((x) => x.tier).map((x) => A('cl-set-' + x.id, 'class', x.name, `Find every piece of ${x.name}.`, 25, { group: 'Tier sets', progress: (s) => of(piecesOf(x.id).filter((p) => s.collection?.[p]).length, piecesOf(x.id).length), has: (s) => setDone(s, x.id), reward: { sticker: 'set-' + x.id } })),
   // ---------- Daemons ----------
-  A('d-ten', 'daemon', 'Process Table', 'Find 10 daemons.', 10, { progress: (s) => of(daemonsN(s), 10) }),
+  A('d-ten', 'daemon', 'Daemon Farm', 'Find 10 daemons.', 10, { progress: (s) => of(daemonsN(s), 10) }),
   A('d-all', 'daemon', 'Pandemonium', 'Find every daemon.', 50, { progress: (s) => of(daemonsN(s), Object.keys(DAEMONS).length), reward: { banner: 'hydra' } }),
   A('d-slots', 'daemon', 'Full House', 'Slot 4 daemons at once.', 10, { has: (s) => (s.daemons || []).filter((id) => (s.daemonLv?.[id] || 0) > 0).length >= 4 }),
   A('d-acts', 'daemon', 'Background Process', 'Your daemons act 500 times.', 10, { progress: (s) => of(count('daemon')(s), 500) }),
@@ -177,9 +177,9 @@ const listed = () => (LIST ||= [ // the list as written; achievements() (below, 
   A('t-read', 'feat', 'Open Book', 'Read every tell in a fight in which 4 or more were said.', 25, { has: flag('t-read') }),
   A('t-chain', 'feat', 'Chain Reaction', 'Break every part of a virus of 3 parts or more in one cycle.', 25, { hidden: true, hint: 'Some things are better all at once.', has: flag('t-chain'), reward: { sticker: 'a-chain' } }),
   A('t-program', 'feat', 'Zero Exceptions', 'Win a fight with a routine you made that never threw an exception.', 25, { has: flag('t-program'), reward: { sticker: 'a-noexc' } }),
-  A('t-solo', 'feat', 'Lone Wolf', 'Beat a ◆ CREW elite with no crew beside you.', 25, { has: flag('t-solo'), reward: { sticker: 'a-solo' } }),
+  A('t-solo', 'feat', 'Lone Wolf', 'Beat an elite with no crew beside you.', 25, { has: flag('t-solo'), reward: { sticker: 'a-solo' } }),
   A('t-norest', 'feat', 'No Rest', 'Map a server on a visit in which you never rest.', 25, { has: (s) => (s.locations || []).some((l) => l.floorplan?.mapped && l.floorplan.mappedRest === false) }),
-  A('t-thread', 'feat', 'By a Thread', 'Win a fight with under 5% of your health left.', 10, { hidden: true, hint: 'Closer than it looked.', has: flag('t-thread'), reward: { sticker: 'a-thread' } }),
+  A('t-thread', 'feat', 'By a Thread', 'Win a fight with under 5% of your Integrity left.', 10, { hidden: true, hint: 'Closer than it looked.', has: flag('t-thread'), reward: { sticker: 'a-thread' } }),
   A('t-onesignal', 'feat', 'Hang In There', 'Win a fight with 1 Integrity left.', 25, { hidden: true, hint: 'Closer than a thread.', has: flag('t-onesignal') }),
 ].map((a) => ({ ...a, has: a.has || ((s) => { const [n, N] = a.progress(s); return n >= N; }) })));
 export const achById = (id) => achievements().find((a) => a.id === id) || null;
@@ -202,6 +202,26 @@ export function rewardText(a) {
   if (piece) out.push(`${FURNITURE[piece].name.replace(/^(?!The )/, 'the ').replace(/^The /, 'the ')} for your house`);
   return out.length ? `Rewards ${out.length > 1 ? `${out.slice(0, -1).join(', ')} and ${out.at(-1)}` : out[0]}.` : '';
 }
+// What an achievement brings, as chips for its ping and the Rig's New counts (the picked *Delivered*): a label and the
+// Rig tab it lands on. A title goes to your card, so it counts nowhere.
+export function getsOf(a) {
+  const r = a?.reward || {}, out = [];
+  if (r.sticker) out.push({ tab: 'casing', sec: 'stickers', sel: `[data-run="casing sticker ${r.sticker}"]`, icon: 'medal', label: DEED_STICKERS[r.sticker]?.label || (/^floor-(\d)/.test(r.sticker) ? `F${r.sticker.slice(6)}` : 'Sticker') });
+  if (r.banner) out.push({ tab: 'casing', icon: 'medal', label: 'Banner' });
+  if (r.casing) out.push({ tab: 'casing', sec: 'color', sel: `[data-run="casing color ${r.casing}"]`, icon: 'medal', label: 'Monitor' });
+  if (r.district) out.push({ tab: 'casing', sec: 'window', sel: `[data-run="district ${r.district}"]`, icon: 'eye', label: DISTRICT_NAMES[r.district] || r.district });
+  if (r.prop) out.push({ tab: 'casing', sec: 'props', sel: `[data-run="casing prop ${r.prop}"]`, icon: 'medal', label: PROP_NAMES[r.prop] || r.prop });
+  for (const w of terminalRewardWords(a.id)) out.push({ tab: 'terminal', icon: 'medal', label: w.replace(/^(a|the) /, '') });
+  const piece = furnitureFrom(a.id);
+  if (piece) out.push({ tab: 'house', sel: `[data-hs-pick="${piece}"]`, icon: 'medal', label: FURNITURE[piece].name });
+  return out;
+}
+// New on the Rig since you last looked (S.unseen; the *Dot*): one with its tile (sel) stays until you point at the tile,
+// the rest until you open their tab. A save without it starts seen.
+export const rigNew = (s, tab = null) => (s?.achievements?.unseen || []).filter((x) => !tab || x.tab === tab).length;
+export function sawRig(s, tab) { const S = s?.achievements; if (S?.unseen?.length) S.unseen = S.unseen.filter((x) => x.tab !== tab || x.sel); }
+export function sawRigOne(s, sel) { const S = s?.achievements; if (S?.unseen?.length) S.unseen = S.unseen.filter((x) => x.sel !== sel); }
+export const rigFresh = (s) => (s?.achievements?.unseen || []).filter((x) => x.sel);
 // The deed stickers you've earned (profile.mjs stickersOf adds them to the rest).
 export const deedStickers = (s) => achievements().filter((a) => a.reward?.sticker && DEED_STICKERS[a.reward.sticker] && earned(s, a.id)).map((a) => ({ id: a.reward.sticker, kind: 'deed', ...DEED_STICKERS[a.reward.sticker] }));
 // Every sticker an earned achievement brought, by id (profile.mjs stickersOf keeps them for good; casing.mjs's decals).
@@ -250,8 +270,14 @@ export function needOf(a) {
   if (id.startsWith('k-set-') || id.startsWith('cl-set-')) return { level: top(piecesOf(id.replace(/^(k|cl)-set-/, ''))) };
   if (CLASS_ACH[id.slice(3)]) return { level: 50 };
   if (id === 'd-all') return { level: DAEMON_BANDS.at(-1)[0] };
+  if (id === 'd-slots') return { level: SERVER.daemonSlotsAt[4 - CONFIG.daemonSlots - 2] }; // 4 slots: an Operator's first extra
+  if (id === 'k-pieces') return { floor: Math.max(...Object.keys(PIECES).map((f) => FLOOR.hubs[f] || 1)) }; // each sold at its hub
+  if (id.startsWith('f-') && FLOOR.hubs[id.slice(2)]) return { floor: FLOOR.hubs[id.slice(2)] };
+  if (id === 'cl-mastery-kit') return { level: Math.min(...Object.entries(ARCHETYPES).flatMap(([c, a]) => Object.keys(a.subs).map((sub) => Math.max(1, ...kitOf(c, sub).map((k) => unlockLevel(c, k, sub) || 1))))) }; // a subclass's last skill
   return {};
 }
+// Never in a demo: co-op is a developer's (app.js coop).
+const NOT_DEMO = new Set(['o-dropin']);
 // What a demo run reaches by the end card: the median run at the demo's pace (data.mjs levelMinutes, about 8 hours to
 // 14). A count past it can't be finished inside the demo, so it's set aside like a deeper floor. Boards: the median
 // boards of a kind on the demo's floors (demo-reach.test.mjs measures them), each won once and again every refill (a
@@ -269,12 +295,13 @@ export function demoReach(d = DEMO) {
     contracts: Math.max(0, ...Object.entries(EARN).filter(([id, e]) => e.on?.some((x) => x.kind === 'contract') && (UNIQUES[id]?.level || 1) <= d.level).map(([, e]) => e.n)),
     uniques: Object.values(UNIQUES).filter((u) => (u.level || 1) <= d.level).length,
     traced: FLOORS.slice(0, d.floor).reduce((n, f) => n + f.servers, 0),
+    tens: Math.floor(hoursTo(1, d.level) / hoursTo(1, 10)), // classes taken to 10, one after another
   };
 }
 // The counted achievements and what each counts against the reach: [kind, its target].
-export const REACH_OF = { 'x-hours': ['hours', 100], 'f-contracts': ['contracts', 25], 'k-collector': ['uniques', 25], 'k-curator': ['uniques', 100], 'x-cascade': ['cascade', 25], 'x-quarantine': ['quarantine', 25], 'x-traced': ['traced', 100] };
+export const REACH_OF = { 'x-hours': ['hours', 100], 'f-contracts': ['contracts', 25], 'k-collector': ['uniques', 25], 'k-curator': ['uniques', 100], 'x-cascade': ['cascade', 25], 'x-quarantine': ['quarantine', 25], 'x-traced': ['traced', 100], 'cl-ten': ['tens', 4] };
 const reachable = (kind, n) => { const r = demoReach(); return !r || r[kind] == null || n <= r[kind]; };
-export const inBuild = (a) => { const n = needOf(a); return (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1) && (!REACH_OF[a.id] || reachable(...REACH_OF[a.id])); };
+export const inBuild = (a) => { const n = needOf(a); return !(DEMO && NOT_DEMO.has(a.id)) && (n.floor || 1) <= floorCap(n.floor || 1) && (n.level || 1) <= levelCap(n.level || 1) && (!REACH_OF[a.id] || reachable(...REACH_OF[a.id])); };
 // An earned piece this build pays: its floor in the build, its level at or under the cap, and its count within the
 // reach (contracts, chase boards).
 const PIECE_KIND = (e) => (e.on?.some((x) => x.kind === 'contract') ? 'contracts' : e.on?.some((x) => x.kind === 'puzzle' && BOARDS[x.id]) ? e.on.find((x) => x.kind === 'puzzle').id : null);
@@ -316,8 +343,9 @@ export function tickAchievements(s, now = clock()) {
   grant(s, fresh, now);
   const goal = fresh.find((a) => tracked(s, `a:${a.id}`));
   if (goal) noteFinish(s, 'goal', goal.name); // a goal on your tracker: the finish card (finish.mjs)
-  const names = fresh.map((a) => a.name), titles = fresh.map((a) => a.reward?.title).filter(Boolean);
-  S.seen = emit(s, 'achievement', `Achievement${fresh.length > 1 ? 's' : ''}: ${names.join(', ')}.`, { achievements: fresh.map((a) => a.id), titles }).id;
+  const names = fresh.map((a) => a.name), titles = fresh.map((a) => a.reward?.title).filter(Boolean), gets = fresh.flatMap(getsOf);
+  if (gets.length) S.unseen = [...(S.unseen || []), ...gets.map((g) => ({ tab: g.tab, label: g.label, ...(g.sel ? { sec: g.sec, sel: g.sel } : {}) }))];
+  S.seen = emit(s, 'achievement', `Achievement${fresh.length > 1 ? 's' : ''}: ${names.join(', ')}.`, { achievements: fresh.map((a) => a.id), titles, gets }).id;
   return fresh;
 }
 // The engine's hand-off when a fight ends (combat.mjs finish): its counts, and the feats one fight can do. It only

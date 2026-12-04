@@ -137,8 +137,8 @@ make a dearer fee. No drawbacks for now.
 | **Haggler** | A smaller cut (Trader, Financial Leader) |
 | **Known face** | A smaller fee, and standing rises faster (Famous) |
 | **Moonlighter** | Brings credits to each run in place of a cut (Megawealth) |
-| **Gift** | Brings a codebase, script or blueprint the first time you hire them (a leader's tech) |
-| **Wildcard** | Traits rolled from the seed (Brainiac, Mystic X) |
+| **Gift** | Brings a codebase the first time you hire them (a leader's tech) |
+| **Wildcard** | Its traits change each time you meet (Brainiac, Mystic X) |
 
 ## Friends
 

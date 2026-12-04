@@ -71,7 +71,8 @@ function abilityTip(p, x, { at, own, cantrip }) {
   const text = cantrip ? cantripsOf(p.id).find((c) => c.id === x).rule : skillText(p.s, x, p.id);
   const ml = own && masterable(x, p.id) ? masteryLine(p.s, p.id, x) : '';
   const state = [own && key && ['you', `On key ${key}.`], !own && at > p.lvl && ['muted', `Unlocks at level ${at}.`]];
-  return tip(cantrip ? cantripsOf(p.id).find((c) => c.id === x).name : skillName(x), `${text}${ml ? '\n' + ml : ''}`, kindOf(p, x), state);
+  const [does, answer = ''] = text.split(/(?=\n▸ )/); // a library text's answer line (lore.mjs, a class skill's desc) stays last
+  return tip(cantrip ? cantripsOf(p.id).find((c) => c.id === x).name : skillName(x), `${does}${ml ? '\n' + ml : ''}${answer}`, kindOf(p, x), state);
 }
 // A tile on the page: the icon, the name, the key it's on (teal), the level it opens at while locked.
 // The class pick's border effect (style.css .pk-fx), played on an ability or root you have while it's hovered.
@@ -82,8 +83,14 @@ function tile(p, x, sub, mineLine) {
   const badge = k ? `<span class="cls-k">${k}</span>` : '';
   const lv = !own && at > p.lvl ? `<span class="cls-at">${at}</span>` : '';
   const inner = `<span class="cls-fr"${own ? ` data-pick-class="${p.id}"` : ''}>${skIco(x)}${lv}${own ? FX : ''}</span>${badge}<b>${esc(skillName(x))}</b>`;
-  return own ? `<button type="button" class="cls-ab ${cls}" data-toolkit="${p.id}"${abilityTip(p, x, { at, own })}>${inner}</button>`
+  return own ? `<button type="button" class="cls-ab ${cls}" data-toolkit="${p.id}" data-mark="${p.id}:${x}"${abilityTip(p, x, { at, own })}>${inner}</button>`
     : `<span class="cls-ab ${cls}" tabindex="0"${abilityTip(p, x, { at, own })}>${inner}</span>`;
+}
+
+// A subclass's tiles, those past the level XP stops at (the demo's, LOADOUT.maxLevel) behind a Full game mark.
+function tilesOf(p, ids, sub, mine) {
+  const past = ids.filter((x) => unlockLevel(p.id, x, sub) > LOADOUT.maxLevel), mark = past.length ? `<small class="ach-later cls-later" title="Full game: these unlock past level ${LOADOUT.maxLevel}, where the demo stops.">Full game</small>` : '';
+  return ids.filter((x) => !past.includes(x)).map((x) => tile(p, x, sub, mine)).join('') + mark + past.map((x) => tile(p, x, sub, mine)).join('');
 }
 
 // ---------- the tree ----------
@@ -101,7 +108,8 @@ function nodeState(p, n, row, j) {
 // A node's tooltip: its name, its kind and what it does. A capstone adds its second rank and what holds it.
 function nodeTip(p, n, row, st, alt, live) {
   if (row.kind === 'tier') return tip(n.name, n.rule, `Tier ${row.tier + 1} talent`);
-  const body = `${n.rules[0]}\nAt rank ${n.max} (level ${LOADOUT.capstoneAt[n.max - 1]}): ${n.rules[n.max - 1]}`;
+  const at = `At rank ${n.max} (level ${LOADOUT.capstoneAt[n.max - 1]})`;
+  const body = `${n.rules[0]}\n${n.more ? `${at}, ${n.more}` : `${at}: ${n.rules[n.max - 1]}`}`;
   const or = alt ? `\n${st?.on ? 'Instead of' : 'Or'} ${alt.name}.` : '';
   const kind = `Capstone · Level ${LOADOUT.capstoneAt[0]}`;
   if (!live) return tip(n.name, body + or, kind);
@@ -139,7 +147,7 @@ function subCol(p, k) {
   return `<section class="cls-col cls-sub${p.early ? ' off' : ''}${mine ? ' mine' : ''}" data-sub="${k.id}">
     <div class="cls-ch"><span class="cls-mk">${subIco(k.id)}</span><div><h2>${esc(k.name)}</h2>${roles(k)}</div>${act}</div>
     ${edgeHtml(k)}
-    <div class="cls-abil">${lineOf(k).map((x) => tile(p, x.id, k.id, mine)).join('')}</div>
+    <div class="cls-abil">${tilesOf(p, lineOf(k).map((x) => x.id), k.id, mine)}</div>
     ${treeHtml(p, k, mine)}</section>`;
 }
 // The other subclass once you've picked: a greyed strip with Switch.
@@ -166,8 +174,8 @@ export function skillsTabMarkup(s, view) {
   const next = xpToNext(lvl), pct = lvl < LOADOUT.maxLevel ? Math.max(0, Math.min(100, (hk.xp / next) * 100)) : 100;
   const free = kit ? freeTiers(s, id) : LOADOUT.tiers.filter((l) => lvl >= l).length, spent = kit ? tiersOf(s, id).some(picked) || picked(capPickOf(s, id)) : false;
   const pts = free && !p.early ? `<span class="cls-pts" title="${esc(`Talent tiers: A tier opens at each of levels ${LOADOUT.tiers.slice(0, -1).join(', ')} and ${LOADOUT.tiers.at(-1)}. Pick one of its three talents.`)}"><b>${free}</b> ${free === 1 ? 'tier to pick' : 'tiers to pick'}</span>` : '';
-  const reset = spent && !p.busy ? `<button type="button" class="btn small" data-command="talent reset ${id}" title="Reset: takes back every pick. Free at home.">Reset</button>` : '';
-  const top = `<header class="cls-top"><div class="cls-lv"><b>Lv ${lvl}</b>${lvl < LOADOUT.maxLevel ? `<span class="cls-xp" title="${fmt(hk.xp)} / ${fmt(next)} XP"><i style="width:${pct.toFixed(1)}%"></i></span>` : `<small${DEMO ? ` title="The demo ends at level ${DEMO.level}."` : ''}>max level</small>`}</div><span class="cls-sp"></span>${pts}${reset}<button type="button" class="btn cls-toolkit" data-toolkit="${id}" title="Toolkit: Your abilities and your bar. Drag an ability onto a key.">${ico('command')}Toolkit<kbd>T</kbd></button></header>`;
+  const reset = spent && !p.busy ? `<button type="button" class="btn small" data-command="talent reset ${id}" title="Reset: Takes back every pick. Free at home.">Reset</button>` : '';
+  const top = `<header class="cls-top"><div class="cls-lv"><b>Lv ${lvl}</b>${lvl < LOADOUT.maxLevel ? `<span class="cls-xp" title="${fmt(hk.xp)} / ${fmt(next)} XP"><i style="width:${pct.toFixed(1)}%"></i></span>` : `<small${DEMO ? ` title="XP stops at ${DEMO.level} in the demo."` : ''}>max level</small>`}</div><span class="cls-sp"></span>${pts}${reset}<button type="button" class="btn cls-toolkit" data-toolkit="${id}" title="Toolkit: Your abilities and your bar. Drag an ability onto a key.">${ico('command')}Toolkit<kbd>T</kbd></button></header>`;
   const ban = p.early ? `<p class="cls-ban dim">Subclass at level ${SUBCLASS.from}</p>` : p.waiting ? '<p class="cls-ban">Choose a subclass</p>' : '';
   const yours = kit, other = kit ? (kit.id === A.id ? B : A) : null;
   const cols = yours ? `${subCol(p, yours)}${midCol(p)}${foldCol(p, other)}` : `${subCol(p, A)}${midCol(p)}${subCol(p, B)}`;
@@ -190,7 +198,9 @@ export function toolkitMarkup(s, view, ui = {}) {
     const m = own && masterable(x, id) ? progressOf(s, id, x) : null;
     const tiers = m && m.tier > 1 ? `<span class="tk-mt" role="group" aria-label="Its effect plays at">${[1, 2, 3].map((t) => { const open = t <= m.tier, on = t === m.pick; return `<button type="button" class="tk-tier${on ? ' on' : open ? '' : ' locked'}" ${open && !on ? `data-command="mastery ${id} ${x} ${t}"` : 'disabled'} aria-pressed="${on}" title="${esc(!open ? `Tier ${t}: at ${m.at[t]} uses.` : on ? `Tier ${t}: its effect plays at this tier.` : `Tier ${t}: play its effect at this tier.`)}">${t}</button>`; }).join('')}</span>` : '';
     const sub2 = own ? kindOf(p, x) : `Level ${at}`;
-    const body = `<span class="tk-fr">${skIco(x)}${key ? `<span class="cls-k">${key}</span>` : ''}</span><b>${esc(name)}</b><small>${esc(sub2)}</small>`;
+    // The Tier bar (the picked *On the card*): its tier, and a bar to the next (none at the top).
+    const tb = m ? `<span class="tk-tb${m.next ? '' : ' top'}"><em>${['', 'I', 'II', 'III'][m.tier]}</em>${m.next ? `<span><i style="--p:${Math.min(1, m.uses / m.next).toFixed(3)}"></i></span>` : ''}</span>` : '';
+    const body = `<span class="tk-fr">${skIco(x)}${key ? `<span class="cls-k">${key}</span>` : ''}</span><b>${esc(name)}</b><small>${esc(sub2)}</small>${tb}`;
     const t = abilityTip(p, x, { at, own, cantrip });
     return `<div class="tk-i${own ? '' : ' lock'}${pick?.id === x ? ' picked' : ''}">${moves ? `<button type="button" class="tk-b" data-tk-skill="${x}" draggable="true"${t}>${body}</button>` : `<span class="tk-b" tabindex="0"${t}>${body}</span>`}${tiers}</div>`;
   };
@@ -209,7 +219,7 @@ export function toolkitMarkup(s, view, ui = {}) {
   let presets = '';
   if (id === p.equippedArch && kit) {
     const all = presetsOf(s, id), on = followOf(s, id);
-    presets = `<div class="tk-presets">${Object.keys(all).map((n) => `<button type="button" class="tk-chip${n === on ? ' on' : ''}" ${frozen || n === on ? 'disabled' : `data-command="loadout use ${esc(n)}"`} aria-pressed="${n === on}" title="${esc(`${n}: ${(presetKeys(s, id, n) || []).map((x) => `${keyIn(placeBar(s, id, presetKeys(s, id, n)), x)} ${skillName(x)}`).join(' · ')}`)}">${esc(n)}</button>`).join('')}<button type="button" class="tk-chip" data-prefill="loadout save " ${frozen ? 'disabled' : ''} title="Save: keeps this bar under a name.">+ save</button></div>`;
+    presets = `<div class="tk-presets">${Object.keys(all).map((n) => `<button type="button" class="tk-chip${n === on ? ' on' : ''}" ${frozen || n === on ? 'disabled' : `data-command="loadout use ${esc(n)}"`} aria-pressed="${n === on}" title="${esc(`${n}: ${(presetKeys(s, id, n) || []).map((x) => `${keyIn(placeBar(s, id, presetKeys(s, id, n)), x)} ${skillName(x)}`).join(' · ')}`)}">${esc(n)}</button>`).join('')}<button type="button" class="tk-chip" data-prefill="loadout save " ${frozen ? 'disabled' : ''} title="Save: Saves this bar under a name.">+ save</button></div>`;
   }
   const foot = frozen ? '<span class="tk-busy">Between fights</span>' : presets;
   return `<div class="tk-scrim" data-tk-close></div><section class="tk" role="dialog" aria-modal="true" aria-label="Toolkit">

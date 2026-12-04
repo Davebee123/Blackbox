@@ -21,7 +21,7 @@
 // Sockets (R2, sockets.mjs): a traced server's socket rooms (by size, +1 Backbone, +1 Root 4, +1 in a Grid consortium);
 // a server you hold has its Core as its core socket. A Resident's first fall pays a protocol, and Mapped credits. A run on rooms: s.run.rooms, Integrity is the
 // run's, the pack the run's files (run.mjs bank). The save migration (v39) builds every found server's rooms.
-import { hooks, emit, warn, active, hackerLevel, maxSignal, disconnect, gainXp, xpFor, deedXpFor, addItem, findLocation, roomKill, classOf, gainCode, rollDrop, uniqueFrom, rand, setDrop, fxPct, guardedUnique, materialsOf } from './combat.mjs';
+import { hooks, emit, warn, active, hackerLevel, maxSignal, disconnect, gainXp, xpFor, deedXpFor, addItem, findLocation, roomKill, classOf, gainCode, rollDrop, uniqueFrom, rand, setDrop, fxPct, guardedUnique, materialsOf, takeItem } from './combat.mjs';
 import { setCredits } from './sets.mjs';
 import { PUZZLES } from './puzzles.mjs';
 import { CONFIG, BOSSES, FAMILIES, GUARDS, ROOM_FAMILIES, QUIRKS, layerOf } from './data.mjs';
@@ -40,6 +40,7 @@ import { consortiumSockets } from './consortium.mjs';
 import { owned, rootOf, ROOT, ROOT_PERKS } from './root.mjs';
 import { earnEvent } from './earned.mjs';
 import { journalFor, findJournal } from './journals.mjs';
+import { routineFor, findRoutine } from './routine-finds.mjs';
 import { contractTakeover, contractBounty, contractRooms, contractMapped, contractConnect, contractInstall, contractStood, contractExfil, payloadFor, roomMarks, jobsOn } from './mail.mjs';
 import { arcChallenge, jobBossAt } from './arcs.mjs';
 import { TABLE, moveTable, clearOddsMult } from './table.mjs';
@@ -531,7 +532,7 @@ WORLD_hook('cache', (s, room, { credits }) => { // credits only: a cache's code 
 WORLD_hook('cacheMult', (s) => { const loc = locOf(s); return (loc?.quirk === 'hoard' ? NET.hoard : 1) * setCredits(s, 'cache') * (1 + fxPct(s, 'cache%') / 100); }); // setCredits: Lantern Route, the Logbook (sets.mjs); cache%: Golden Image
 WORLD_hook('packItem', (s, it) => {
   // An item already added to your stash (floorplan.mjs): it goes back out and into the pack, banked when you jack out.
-  s.stash = s.stash.filter((x) => x.id !== it.id);
+  takeItem(s, it.id); // from the stash, or the overflow when the stash was full
   packFile(s, { path: `vault/#item-${it.id}`, name: 'protocol.bin', kind: 'gear', size: '32k', item: it });
 });
 WORLD_hook('stash', (s, room) => {
@@ -550,7 +551,10 @@ function takeVault(s, loc) {
     const full = `${dir}/${name}`, info = fileInfo(loc, dir, name);
     if (!info || ['text', 'trap', 'sweep'].includes(info.kind) || loc.state?.taken?.[full] || s.run.pack.some((f) => f.path === full)) continue;
     if (info.kind === 'gear' && !info.item?.unique && /^kit2?\.bin$/.test(name) && clearOddsMult(s) > 1) info.item = vaultItem(loc, name === 'kit2.bin' ? 2 : 1, clearOddsMult(s)); // INIT's table, Clear: blues and yellows ×1.4 at its end
-    got.push(packFile(s, { path: full, name, ...info, ...(info.amount ? { amount: Math.round(info.amount * vaultMult(s, loc, info.kind)) } : {}), loc: loc.id }));
+    const file = { path: full, name, ...info, ...(info.amount ? { amount: Math.round(info.amount * vaultMult(s, loc, info.kind)) } : {}), loc: loc.id };
+    got.push(packFile(s, file));
+    // An Open vault (runcards.mjs): twice its files, each a second copy (a kit rolled again).
+    if ((s.rooms?.visit?.fileMult || 1) > 1) got.push(packFile(s, { ...file, path: `${full}#open`, ...(info.kind === 'gear' && /^kit2?\.bin$/.test(name) ? { item: vaultItem(loc, name === 'kit2.bin' ? 4 : 3) } : {}) }));
   }
   // Guarded (specials.mjs): one of its floor's uniques, once.
   if (hasSpecial(loc, 'guarded') && !loc.state?.taken?.['vault/#guarded'] && !s.run.pack.some((f) => f.path === 'vault/#guarded')) {
@@ -575,6 +579,9 @@ WORLD_hook('vault', (s, room) => {
   setDrop(s, { kind: 'vault', floor: loc.depth || 1 }, levelOf(loc), `${loc.name}'s vault`, { pack: true, path: `vault/#set-${s.serial}` }); // Cold Storage's and Deep Archive's pieces (sets.mjs)
   if (loc.member) { R.cleared[R.graph.core] ||= now(); }
   if (loc.site) siteVault(s, loc); // a rack's cage: its own, after the usual files (sites.mjs)
+  // A runner's routine (routine-finds.mjs): read at once, kept under yours on the Program page; never in the pack.
+  const taken = ((loc.state ||= {}).taken ||= {});
+  if (!taken['vault/#routine']) { const f = routineFor(s, loc); taken['vault/#routine'] = true; if (f) findRoutine(s, f.id, `${room.path || 'Vault'}, ${loc.name}`, now()); }
   return true;
 });
 WORLD_hook('pull', (s, room) => {
@@ -622,6 +629,7 @@ FP.WORLD.view = {
   fightNote: (s, room) => { const sp = room.wild ? spawnOf(s, room) : null, line = arcChallenge(s, locOf(s), room); return line ? line : sp?.bounty ? 'A named target: a contract wants it.' : sp?.boss && BOSSES[sp.boss]?.raid ? 'A crew boss, sized for your crew.' : room.kind === 'core' && s.rooms.type === 'server' ? 'Beat it and the server is yours.' : ''; },
   vaultLeft: (s, room) => { const loc = locOf(s); if (!loc || room.id !== s.rooms.graph.vaults[0]) return 0; return vaultFiles(loc).filter(({ dir, name }) => { const info = fileInfo(loc, dir, name); return info && !['text', 'trap', 'sweep'].includes(info.kind) && !loc.state?.taken?.[`${dir}/${name}`] && !s.run?.pack.some((f) => f.path === `${dir}/${name}`); }).length; },
   entryFiles: (s) => entryFiles(s, locOf(s)).length,
+  mappedCredits: (s) => (s.rooms.type === 'server' ? NET.mapped(levelOf(locOf(s))) : 0), // what Mapped pays besides its XP (the strip's Rooms tooltip)
   downNote: (s, room) => { if (!room.wild) return undefined; const at = FP.backAt(s, room); return at ? `Back in ${FP.fmtLeft(at - now())}.` : undefined; },
   offNote: (s, room) => (room.extra === 'grid' ? 'A Grid consortium\'s socket: offline outside one.' : undefined),
   // Contracts on this server (mail.mjs): the item you carry for this room, the rooms a job marks, each job's progress.
@@ -652,7 +660,7 @@ WORLD_hook('people', (s, room) => { const loc = locOf(s); return loc && room.pat
 
 // ---------- progress ----------
 WORLD_hook('cleared', (s, room) => { const loc = locOf(s); if (loc) contractRooms(s, loc, room); });
-WORLD_hook('mapped', (s) => {
+WORLD_hook('mapped', (s, got = {}) => {
   const loc = locOf(s);
   if (!loc) return;
   contractMapped(s, loc);
@@ -661,7 +669,7 @@ WORLD_hook('mapped', (s) => {
   if (!s.rooms.mappedRest) earnEvent(s, { kind: 'map-norest', floor: loc.depth || 1 }); // No Rest's count (earned.mjs)
   // Mapped: one ? linked to it is traced the rest of the way (floors.mjs), so a floor opens outward one server at a time.
   if (!loc.zone && !loc.member && HIDDEN.opens) openNext(s, loc, 'Mapped: ');
-  if (s.rooms.type === 'server') { const n = NET.mapped(levelOf(loc)); s.server.credits += n; emit(s, 'info', `Mapped: +${n} credits.`, { credits: n }); noteFinish(s, 'mapped', loc.name, [['credits', n]]); } // the finish card (finish.mjs)
+  if (s.rooms.type === 'server') { const n = NET.mapped(levelOf(loc)); s.server.credits += n; emit(s, 'info', `Mapped: +${n} credits.`, { credits: n }); noteFinish(s, 'mapped', loc.name, [['credits', n], ['xp', got.xp || 0], ...(got.item ? [['item', 1, itemLabel(got.item)]] : [])]); } // the finish card (finish.mjs)
 });
 
 // ---------- reading a server (the network map's card) ----------

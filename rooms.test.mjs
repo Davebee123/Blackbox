@@ -722,7 +722,7 @@ test('the page is the map and a pop-up: it opens on a decision and on a click, c
   assert.equal(popOf(s, ui), c.id);
   html = pop(roomsMarkup(s, ui))[0];
   assert.match(html, /data-rooms="pull"[^>]*>Take it[\s\S]*data-fp-pop-close>Leave it</, 'standing in it: take it or leave it');
-  assert.match(html, FP.isBait(s, c) ? /Bait\. Taking it costs \d+ Integrity\./ : /Clean: credits and code\./, 'and you see what it is, nothing to read first');
+  assert.match(html, FP.isBait(s, c) ? /Bait\. Taking it costs \d+ Integrity\./ : /Clean: credits\./, 'and you see what it is, nothing to read first');
   assert.doesNotMatch(html, /data-rooms="cat"/);
   const rest = roomOfKind(s, 'rest');
   place(s, rest.id); R.visit.moves++; R.signal = R.max;
@@ -845,6 +845,8 @@ test('XP for exploring: a first clear pays nothing on its own; Mapped pays 5 kil
   const want = deedXpFor(s, R.level, FP.mappedShare(FP.roomList(s)));
   const got = xp(/Mapped/) - s.logs.filter((x) => x.type === 'fresh').reduce((n, x) => n + x.amount, 0);
   assert.ok(Math.abs(got - want) <= 1, `Mapped: ${got} XP, ${want} wanted`);
+  const line = s.logs.find((x) => /^MAPPED\./.test(x.message || ''));
+  assert.equal(Number(line.message.match(/\+(\d+) XP/)[1]), xp(/Mapped/), 'its line says what it paid, bonuses in');
 });
 
 // ---------- the floors' signature kinds (floors 2–4) ----------

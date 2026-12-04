@@ -170,12 +170,24 @@ test('the casing\'s lamps show real state', () => {
   assert.deepEqual([L.gate.cls, L.gate.blink], ['on', 'fast']);
   assert.match(L.gate.title, /^GATE: CRYPTJACK waiting/);
   L = lampsOf(s, { now, until: {} });
-  assert.deepEqual([L.wall.cls, L.wall.blink], ['hot', 'fast']);
+  assert.deepEqual([L.home.cls, L.home.blink], ['hot', 'fast']);
   assert.deepEqual([L.inst.cls, L.inst.blink], ['on', 'busy']);
   assert.equal(L.net.cls, 'on', 'an event up');
   assert.equal(L.dmn.cls, 'low dmn', 'slotted, not firing');
   assert.equal(lampsOf(s, { now, until: { dmn: now + 1 } }).dmn.blink, 'once');
   for (const [id, l] of Object.entries(L)) assert.ok(l.title.startsWith(id.toUpperCase() + ':'), `${id}'s tooltip names it`);
+});
+
+test('PRG: off, dim while the program is on, lit while it plays, a flick each cycle, amber while a part is yours', () => {
+  const s = fresh(), now = 1000, prg = (cls, blink) => (o, until = {}) => { const L = lampsOf(s, { now, prg: o, until }).prg; assert.deepEqual([L.cls, L.blink], [cls, blink], JSON.stringify(o)); };
+  prg('', '')({ on: false });
+  prg('', '')({ on: false, yours: true }, { prg: now + 5 });
+  prg('you dim', '')({ on: true });
+  prg('you', '')({ on: true, plays: true });
+  prg('you', 'flick')({ on: true, plays: true }, { prg: now + 5 });
+  prg('on', 'fast')({ on: true, plays: true, yours: true }, { prg: now + 5 });
+  assert.match(lampsOf(s, { now }).prg.title, /^PRG: Your program\. Dim while it's on, lit while it plays your fights\. Amber when a part is yours to play\.$/);
+  assert.equal(SFX.flickMs, 450);
 });
 
 // WCAG contrast.
@@ -245,7 +257,7 @@ test('nothing on the interface moves: no screen shake, no nudge, no jolt that sh
   assert.doesNotMatch(style, /fx-nudge|fx-quake|fx-split|crt-glitch/, 'the screen shakes are gone');
   assert.doesNotMatch(app, /juice\.(nudge|quake)|nudge\(|quake\(/, 'and nothing calls them');
   // The flashes on the interface keep their light and lose their movement.
-  for (const name of ['fx-hurt', 'fx-nope', 'fx-strike', 'fx-lashed', 'fx-jolt', 'fx-jolt-crit', 'fx-jolt-miss', 'pagerbuzz']) {
+  for (const name of ['fx-hurt', 'fx-twice', 'fx-strike', 'fx-lashed', 'fx-jolt', 'fx-jolt-crit', 'fx-jolt-miss', 'pagerbuzz']) {
     const kf = style.match(new RegExp(`@keyframes ${name} \\{.*\\}`))?.[0];
     assert.ok(kf, name);
     assert.doesNotMatch(kf, /transform|translate|rotate/, `${name} doesn't move anything`);

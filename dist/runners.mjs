@@ -24,6 +24,7 @@ import { marketRead } from './market.mjs'; // called at play, never at load (mar
 import { FACTIONS, FACTION_IDS, hubsOf } from './factions.mjs';
 import { graphOf, locAt, floorsOf, exitOpen } from './floors.mjs';
 import { isOpen, openUp } from './progression.mjs';
+import { DEMO } from './demo.mjs';
 
 export const RUNNERS = {
   cast: 8, // runners on a network at once (few enough that a floor's map stays quiet)
@@ -73,11 +74,13 @@ const between = (x, [lo, hi]) => lo + Math.floor(x * (hi - lo + 1));
 // traits, their loop) comes from the seed and their handle alone, so a runner is the same person each time they're on.
 export const runnerSeed = (s) => (s.netSeed >>> 0) || 0;
 const PEOPLE = new Map(), QUEUES = new Map();
+// The traits in play (docs/runners.md Traits); the demo rolls only these.
+export const LIVE_TRAITS = ['haggler', 'knownface'];
 // A runner on this network, by handle: the same seed and handle, the same person.
 function personOf(seed, h) {
-  const key = `${seed}:${h}`;
+  const key = `${seed}:${h}:${DEMO ? 1 : 0}`;
   if (PEOPLE.has(key)) return PEOPLE.get(key);
-  const classes = Object.keys(ARCHETYPES), traitIds = Object.keys(TRAITS);
+  const classes = Object.keys(ARCHETYPES), traitIds = DEMO ? LIVE_TRAITS : Object.keys(TRAITS);
   const r = (n) => hash(h, seed ^ (n * 2654435761));
   const cls = classes[Math.floor(r(1) * classes.length)], subs = Object.keys(ARCHETYPES[cls].subs);
   const n = 1 + Math.floor(r(6) ** 2 * 4); // one to four traits, most have one or two
@@ -117,6 +120,19 @@ export function leavesAt(s, h, t = clockOf(s)) {
   const seed = runnerSeed(s);
   if (!seed || hired(s, h)) return null;
   for (const q of queuesOf(seed)) { const x = turnAt(q, t); if (x.h === h) return x.until; }
+  return null;
+}
+// A runner on the net now: { left, stay, back } in logged-on ms: when they move on, how long their slot's stay is, and
+// when their turn comes round again (the runner card's Leaves row). null for a hire or one not on the net.
+export function stayOf(s, h, t = clockOf(s)) {
+  const seed = runnerSeed(s);
+  if (!seed || hired(s, h)) return null;
+  for (const q of queuesOf(seed)) {
+    const j = q.handles.indexOf(h); if (j < 0) continue;
+    const k = Math.floor((t + q.at) / q.stay), n = q.handles.length;
+    if (k % n !== j) return null;
+    return { left: (k + 1) * q.stay - q.at - t, stay: q.stay, back: (k + n) * q.stay - q.at - t };
+  }
   return null;
 }
 export const runnerOf = (s, h) => castOf(s).find((x) => x.handle === h) || null;
@@ -330,7 +346,7 @@ const strayUp = (s, folder) => { const sp = s.zone?.spawns?.[folder]; return !sp
 // The rooms beside the entry (netrooms.mjs SPRAWL_ARMS, ring 1): no runner fights there until the rooms tour is done, so
 // the tour's first room has an Engage and its first win teaches jack out (docs/demo-plan.md Phase 2).
 export const SPRAWL_RING1 = ['/net', '/var', '/home', '/dev'];
-const toured = (s) => !!s.tour?.['tour-jackout'] || s.settings?.tips === false;
+export const toured = (s) => !!s.tour?.['tour-jackout'] || s.settings?.tips === false;
 export function sprawlSpot(s, r, st = stateOf(s, r)) {
   const rooms = zoneRooms().filter((p) => p !== SPRAWL_CORE && (toured(s) || !SPRAWL_RING1.includes(p))), folder = rooms[Math.floor(hash(r.handle, st.k * 7 + 9) * rooms.length)];
   const fighting = st.stage === 'hub' && st.base === st.g.entry && !hired(s, r.handle) && entryOf(s, r.handle)?.helped !== st.k && strayUp(s, folder);

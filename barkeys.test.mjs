@@ -2,7 +2,7 @@
 // Spike and SIGINT move but stay on; at most 7 skills (8 at 22, 9 at 30) beside them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, command, barKeys, placeBar, equippedSkills, knownSkills } from './dist/combat.mjs';
+import { fresh, command, barKeys, placeBar, equippedSkills, knownSkills, spikeWord, wordAbility } from './dist/combat.mjs';
 import { isRunSkill } from './dist/data.mjs';
 import { defaultSub } from './dist/data.mjs';
 import { toolkitMarkup } from './dist/skills-view.mjs';
@@ -73,4 +73,14 @@ test('the Toolkit\'s bar: 11 open keys, Spike and SIGINT among them, the skills 
   assert.doesNotMatch(html, /tk-slot closed/);
   assert.match(html, /data-tk-key="1" data-tk-skill="spike" draggable="true"/, 'Bash drags');
   assert.match(html, /Bar <b>\d\/7<\/b>/);
+});
+
+test("key 1's class word names the spike, so a second tap on it fires (app.js's tray, phPicked)", () => {
+  const s = fresh();
+  for (const cls of ['breaker', 'bastion', 'infiltrator', 'operator']) {
+    s.loadout.archetype = cls;
+    assert.equal(wordAbility(s, spikeWord(s)), 'spike', cls);
+  }
+  assert.equal(wordAbility(s, 'spike'), 'spike');
+  assert.equal(wordAbility(s, 'firewall'), 'firewall');
 });

@@ -27,6 +27,8 @@ export function pingsOf(s, now = Date.now(), { only } = {}) {
   return [...stay, ...plain.slice(0, PINGS.max - stay.length)].sort((a, b) => a.t - b.t || a.id - b.id);
 }
 
+// An invasion on its road: its time left on its line, changing in place (the *On news*).
+const leftOf = (s, c) => { const inv = s.invasion; if (!c.inv || inv?.id !== c.inv || inv.state !== 'travel') return ''; const ms = inv.left; return ` <span class="pi-left">${ms >= 60000 ? `${Math.ceil(ms / 60000)} min` : `${Math.max(1, Math.ceil(ms / 1000))}s`}</span>`; };
 // Names in a line: a server (VANTA-SINK-36), a runner in capitals (REPO MAN, HOLLOW CHOIR), a handle (cinder-2704), each
 // with its version (v2).
 const NAME = /\b[A-Z][A-Z0-9]+(?:[- ][A-Z0-9]+)*(?: v\d+)?\b|\b[a-z]+-\d{3,}(?: v\d+)?\b/g;
@@ -40,9 +42,13 @@ const sentence = (t) => { const x = t.trim(); return x ? x[0].toUpperCase() + x.
 export function lineOf(s, c) {
   const b = (t) => `<b>${esc(t)}</b>`;
   if (c.kind === 'mail' && c.label === 'Mail') return `Letter from ${b(String(c.from).split(' · ')[0])}.`;
+  const ul = c.label === 'Achievement' && c.gets?.length ? ` <span class="ul-gets">${c.gets.map((g) => `<span class="ul-get">${glyph(g.icon)}${esc(g.label)}</span>`).join('')}</span>` : '';
+  if (c.pay?.html) return `${c.pay.html}${c.pay.chips ? ` <span class="pchips">${c.pay.chips}</span>` : ''}${ul}`; // a pay's line (paid.mjs payLine: the *Count up*): a short sentence, the Plate's chips at its end
+  if (c.label === 'Achievement' && c.gets?.length) return `${esc(c.text)} <span class="ul-gets">${c.gets.map((g) => `<span class="ul-get">${glyph(g.icon)}${esc(g.label)}</span>`).join('')}</span>`; // what it brought (the picked *Delivered*: they fly to Rig, app.js)
+  if (c.label === 'Orphans' && c.from === 'Process table') return esc(c.text).replace(/(−[\d.]+)$/, '<b>$1</b>'); // the *Tag*'s tally (app.js orphanTally)
   if (c.kind === 'ready') return `Contract ready: ${b(shortOf(s, c))}.`;
   if (c.kind === 'offer') return `Offer on the board: ${b(shortOf(s, c))}.`;
-  if (c.label === 'Invasion' && c.from === 'HOME' && /^Invasion: /.test(c.text)) return marks(esc(first(c.text.replace(/ \(level \d+\)/, ''))));
+  if (c.label === 'Invasion' && c.from === 'HOME' && /^Invasion: /.test(c.text)) return marks(esc(first(c.text.replace(/ \(level \d+\)/, '')))) + leftOf(s, c);
   // A director's event: its runner and where, from the event itself (its message is a paragraph).
   const ev = c.card && (s.events || []).find((e) => e.id === c.event);
   const at = ev && (s.locations?.find((l) => l.id === ev.loc)?.name || SERVER.exec(c.text.replace(ev.name || '', ''))?.[0]);
@@ -69,7 +75,7 @@ export function pingsMarkup(s, now = Date.now(), opts = {}) {
   const n = list.length;
   const row = (c, i) => {
     const stay = sticks(c), t = threat(c), act = actOf(s, c) || (c.go ? { go: c.go } : null), step = PINGS.steps[Math.min(n - 1 - i, PINGS.steps.length - 1)], at = whereOf(s, c);
-    return `<li class="ping${t ? ' threat' : ''}${stay ? ' stays' : ''}${c.seen ? '' : ' unseen'}" style="--o:${step}" data-at="${c.t}"${stay ? '' : ` data-t="${c.t}"`}><button type="button" class="pi-in" data-ping="${c.id}" title="${esc(tipOf(s, c))}" data-tt-kind="${esc(kindOf(c))}"${act ? '' : ' aria-disabled="true"'}><span class="pi-ico">${glyphOf(c)}</span><span class="pi-t">${lineOf(s, c)}</span></button>${at ? `<button type="button" class="pi-eye" data-go="${esc(at)}" title="Show on map" aria-label="Show on map">${glyph('eye')}</button>` : ''}</li>`;
+    return `<li class="ping${t ? ' threat' : ''}${stay ? ' stays' : ''}${c.seen ? '' : ' unseen'}" style="--o:${step}" data-at="${c.t}"${stay ? '' : ` data-t="${c.t}"`}><button type="button" class="pi-in" data-ping="${c.id}" title="${esc(tipOf(s, c))}" data-tt-kind="${esc(kindOf(c))}"${act ? '' : ' aria-disabled="true"'}><span class="pi-ico">${c.label === 'Orphans' && c.from === 'Process table' ? '<span class="pi-o">◌</span>' : c.pay?.icon ? glyph(c.pay.icon) : glyphOf(c)}</span><span class="pi-t">${lineOf(s, c)}</span></button>${at ? `<button type="button" class="pi-eye" data-go="${esc(at)}" title="Show on map" aria-label="Show on map">${glyph('eye')}</button>` : ''}</li>`;
   };
   return `<ol class="pings" aria-label="Pings">${list.map(row).join('')}${upd}</ol>`;
 }

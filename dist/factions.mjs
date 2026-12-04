@@ -31,7 +31,7 @@ export const FACTIONS = {
     hub: { name: 'GLASSJAW-ANNEX-07', level: 8 },
   },
   kestrel: {
-    name: 'Kestrel Underwriting', short: 'Kestrel', kind: 'corp', color: '#8fd46b', start: 10,
+    name: 'Kestrel Underwriting', short: 'Kestrel', kind: 'corp', color: '#7fa05a', start: 10,
     about: 'Runs the data centres everyone rents. Neutral, cautious, everywhere.',
     tiers: ['Prospect', 'Client', 'Account', 'Key account'],
     allies: ['halcyon'], rivals: ['nullchoir'],
@@ -45,7 +45,7 @@ export const FACTIONS = {
     hub: { name: 'LANTERN-RELAY-88', level: 6 },
   },
   nullchoir: {
-    name: 'NULL CHOIR', short: 'NULL CHOIR', kind: 'crew', color: '#ff6f91', start: 10,
+    name: 'NULL CHOIR', short: 'NULL CHOIR', kind: 'crew', color: '#b56b8f', start: 10,
     about: 'An anarchist crew. Breaks corporate servers for fun, and trades fair with anyone who does the same.',
     tiers: ['Outsider', 'Fellow', 'Choir', 'Cantor'],
     allies: ['lantern'], rivals: ['halcyon', 'kestrel'],
@@ -73,7 +73,8 @@ export function changeRep(s, f, delta, why, { ripple = true, quiet = false } = {
   delta = s.standing[f] - was; // what actually changed: a capped or floored change ripples only as far as it went
   if (!delta) return;
   const after = repTier(s, f);
-  if (!quiet) emit(s, delta < 0 ? 'rep-down' : 'rep-up', `${why}: ${FACTIONS[f].short} ${delta > 0 ? '+' : ''}${delta} (${rep(s, f)}, ${after.name}).${after.name !== before ? ` ${delta > 0 ? 'Up' : 'Down'} to ${after.name}.` : ''}`, { faction: f, rep: rep(s, f) });
+  if (!quiet) emit(s, delta < 0 ? 'rep-down' : 'rep-up', `${why}: ${FACTIONS[f].short} ${delta > 0 ? '+' : ''}${delta} (${rep(s, f)}, ${after.name}).${after.name !== before ? ` ${delta > 0 ? 'Up' : 'Down'} to ${after.name}.` : ''}`, { faction: f, rep: rep(s, f), from: was, tier: after.i, wasTier: Math.max(0, REP_TIERS.findLastIndex((m) => was >= m)), ripple: !ripple });
+  if (delta > 0 && after.name !== before) (s.tierNew ||= {})[f] = after.i; // what it opened waits at the hub, marked New until you close its Shop (view.mjs shopMarkup)
   if (ripple) rippleRep(s, f, delta);
 }
 

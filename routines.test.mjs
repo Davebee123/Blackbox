@@ -15,11 +15,13 @@ import * as FP from './dist/floorplan.mjs';
 import { play } from './dist/run.mjs';
 import { planner } from './dist/planner.mjs';
 import * as R from './dist/routines.mjs';
-import { programMarkup } from './dist/routines-view.mjs';
+import { programMarkup, programPage, popHtml } from './dist/routines-view.mjs';
 import { boardMarkup, hudMarkup, loadoutMarkup, logMarkup } from './dist/view.mjs';
 import { codexPageMarkup } from './dist/codex-view.mjs';
 import { TIPS } from './dist/tips.mjs';
 import { TIER } from './dist/research.mjs';
+import * as L from './dist/routine-lang.mjs';
+const { fromHandlers } = L;
 
 CONFIG.enemyCrit = 0; CONFIG.misses = false; CONFIG.baseCrit = 0;
 let clock = Date.UTC(2026, 0, 1);
@@ -39,6 +41,14 @@ function fight({ cls = 'breaker', level = 14, family = 'ransomware', seed = 7, r
   return s;
 }
 const since = (s, n) => s.logs.filter((e) => e.id > n);
+// A handler said as a line (routine-lang.mjs fromHandlers), added by command or pushed onto the routine as written.
+const said = (when, d = 'rotation', target = 'soonest') => fromHandlers([{ when, do: d, target }])[0];
+const addH = (s, body, when, d, target) => command(s, `program ${body} add ${said(when, d, target)}`);
+const pushH = (s, body, h) => R.routineOf(s, body).lines.push(fromHandlers([h])[0]);
+const rows = (s, body) => R.scriptOf(s, body).lines;
+const setH = (s, body, hs) => { R.routineOf(s, body).lines = fromHandlers(hs); };
+const page = (s, body = R.focusBody(s), ui = {}) => programPage(s, { body, lines: R.routineOf(s, body).lines, seed: 0, cur: 1, ...ui });
+const said2 = (s) => s.logs.filter((e) => e.type === 'info').at(-1)?.message || '';
 const cycle = (s) => { const n = s.serial; resolveCycle(s); return since(s, n); };
 const mine = (ev) => ev.filter((e) => e.type === 'resolved' && !e.who);
 const warning = (ev) => ev.find((e) => e.type === 'warning')?.message || null;
@@ -59,8 +69,8 @@ test('routines open at class level 5: below it the tab is locked, commands refus
   assert.equal(R.ROUTINES.unlockLevel, 5);
   const s = fight({ level: 4, research: 0 });
   assert.equal(R.unlocked(s), false);
-  for (const c of ['program', 'program add always spike soonest', 'program jackout 30', 'program worm preset lowest', 'program on']) assert.equal(warning(command(s, c)), 'Routines unlock at level 5.', c);
-  assert.equal(R.routineOf(s, 'ransomware').handlers.length, 0);
+  for (const c of ['program', 'program add Spike the next to attack every cycle', 'program jackout 30', 'program worm preset lowest', 'program on']) assert.equal(warning(command(s, c)), 'Routines unlock at level 5.', c);
+  assert.equal(R.routineOf(s, 'ransomware').lines.length, 0);
   R.routineOf(s, 'ransomware').confirmed = true; // even a confirmed routine: nothing throws below 5
   assert.deepEqual(R.exceptionsOf(s), [], 'no exceptions');
   assert.equal(R.decide(s), null);
@@ -72,15 +82,15 @@ test('routines open at class level 5: below it the tab is locked, commands refus
   const tab = loadoutMarkup(s, null, 'program');
   assert.match(tab, /data-ltab="program"[^>]*aria-disabled="true"[^>]*title="Routines unlock at level 5\."/, 'the tab, greyed, with its tooltip');
   assert.match(programMarkup(s), /rt-locked[\s\S]*Routines unlock at level 5\./, 'a short locked state');
-  assert.doesNotMatch(programMarkup(s), /rt-stack|rt-presets/);
+  assert.doesNotMatch(programMarkup(s), /pg-host|pg-head/);
   s.research['ransomware:encryptor'] = TIER.decoded;
   s.met = { ransomware: true };
-  assert.doesNotMatch(codexPageMarkup(s, 'family:ransomware'), /cx-handler/, 'no + handler in the Codex');
+  assert.doesNotMatch(codexPageMarkup(s, 'family:ransomware'), /cx-handler/, 'no + line in the Codex');
   // Level 5: it opens.
   FP.outfit(s, { cls: 'breaker', level: 5 });
   assert.equal(R.unlocked(s), true);
-  assert.equal(warning(command(s, 'program add always spike soonest')), null);
-  assert.match(codexPageMarkup(s, 'family:ransomware'), /cx-handler[^>]*data-rt-goto="program ransomware add ransomware:encryptor:present"/, 'the Codex\'s + handler opens the part\'s virus');
+  assert.equal(warning(command(s, 'program add Spike the next to attack every cycle')), null);
+  assert.match(codexPageMarkup(s, 'family:ransomware'), /cx-handler[^>]*data-rt-goto="program ransomware add My moves on the Encryptor when it is on the board"[^>]*>.*\+ line/, 'the Codex\'s + line opens the part\'s virus');
 });
 
 test('a routine a virus: the fight\'s virus picks it, one with none plays the rotation; each has its own RAM', () => {
@@ -89,63 +99,67 @@ test('a routine a virus: the fight\'s virus picks it, one with none plays the ro
   const base = R.ramOf(6);
   assert.equal(R.ramFor(s, 'ransomware'), base + R.ramMastery(s, 'ransomware'), 'the class level\'s RAM, and its mastery\'s');
   assert.equal(R.ramFor(s, 'cryptominer'), base, 'every virus starts from the class level\'s RAM');
-  assert.equal(warning(command(s, 'program worm add always spike soonest')), null);
+  assert.equal(warning(addH(s, 'worm', 'always', 'spike', 'soonest')), null);
   assert.equal(R.programsOf(s).focus, 'worm', 'naming a virus picks it');
   assert.equal(R.decide(s).handler, -1, 'a worm routine never plays a Ransomware fight: the rotation does');
   const full = R.ramFor(s, 'ransomware');
-  for (let i = 0; i < full; i++) assert.equal(warning(command(s, 'program ransomware add always spike lowest')), null);
+  for (let i = 0; i < full; i++) assert.equal(warning(addH(s, 'ransomware', 'ransomware:encryptor:present', 'spike', 'lowest')), null);
   assert.equal(R.ramUsed(s, 'ransomware'), full);
-  assert.match(warning(command(s, 'program ransomware add always spike lowest')), /needs \d+ RAM\. Ransomware has \d+/, 'Ransomware is full');
+  addH(s, 'ransomware', 'ransomware:encryptor:present', 'spike', 'lowest');
+  assert.match(said2(s), /Out of RAM: it never runs\.$/, 'Ransomware is full: the line goes in, and never runs');
+  R.routineOf(s, 'ransomware').lines.shift();
   assert.equal(R.ramUsed(s, 'worm'), 1, 'and Worm\'s RAM is its own');
-  assert.equal(warning(command(s, 'program worm add always spike lowest')), null, 'Worm still has room');
+  assert.equal(warning(addH(s, 'worm', 'always', 'spike', 'lowest')), null, 'Worm still has room');
   assert.equal(R.decide(s).handler, 0, 'the Ransomware fight plays the Ransomware routine');
   assert.match(R.decide(s).text, /^spike /);
   // A stack past its RAM (an old one): the rest sit out.
-  R.routineOf(s, 'ransomware').handlers.push({ when: 'always', do: 'spike', target: 'lowest' });
-  assert.equal(R.handlerRows(s, 'ransomware').at(-1).fits, false, 'the last sits out');
+  pushH(s, 'ransomware', { when: 'ransomware:encryptor:present', do: 'spike', target: 'lowest' });
+  assert.equal(rows(s, 'ransomware').at(-1).state, 'ram', 'the last sits out');
   assert.equal(R.ramUsed(s, 'ransomware'), full);
 });
 
 test('WHEN chips open by research: decoded its name and health, rule its timer and tell, mastered its prediction', () => {
   const s = fight({ research: 0 });
   const ref = 'ransomware:encryptor';
-  const add = (when) => warning(command(s, `program ransomware add ${when} crack that`));
-  assert.match(add(`${ref}:present`), /research it first/);
+  // A line's phrases open with research: one that isn't open yet goes in locked, saying what opens it, and never runs.
+  const add = (when) => { command(s, 'program ransomware clear'); assert.equal(warning(addH(s, 'ransomware', `${when}`, 'crack', 'that')), null); return rows(s, 'ransomware').at(-1); };
+  assert.equal(add(`${ref}:present`).lock, 'the Encryptor is decoded · research 3');
   s.research[ref] = TIER.decoded;
-  assert.equal(add(`${ref}:present`), null);
-  assert.equal(add(`${ref}:low`), null);
-  assert.match(add(`${ref}:due`), /research it first/);
+  assert.equal(add(`${ref}:present`).state, 'ok');
+  assert.equal(add(`${ref}:low`).state, 'ok');
+  assert.equal(add(`${ref}:due`).lock, 'the Encryptor\'s rule is read · research 15');
   s.research[ref] = TIER.rule;
-  assert.equal(add(`${ref}:due`), null);
-  assert.match(add(`${ref}:pretell`), /research it first/);
+  assert.equal(add(`${ref}:due`).state, 'ok');
+  assert.equal(add(`${ref}:pretell`).lock, 'the Encryptor is mastered · research 60');
   s.research[ref] = TIER.mastered;
   assert.equal(R.whenOpen(s, `${ref}:pretell`), true);
   // A handler whose chip isn't open (written for research you no longer match) never fires.
   const t = fight({ level: 5 });
   t.research['ransomware:encryptor'] = TIER.decoded;
-  R.routineOf(t, 'ransomware').handlers.push({ when: 'ransomware:encryptor:due', do: 'crack', target: 'that' });
-  assert.equal(R.handlerRows(t, 'ransomware')[0].runs, false);
+  pushH(t, 'ransomware', { when: 'ransomware:encryptor:due', do: 'spike', target: 'that' });
+  assert.equal(rows(t, 'ransomware')[0].state, 'lock');
   part(t, 'encryptor').attack.due = t.encounter.cycle;
   assert.equal(R.decide(t).handler, -1, 'the rotation plays instead');
-  // The palette lists only the picked virus's parts you've met, and shows a locked chip as locked.
-  t.research['worm:replicator'] = TIER.decoded;
+  // The page shows the locked line's lock in its gutter and what opens it beside it.
   command(t, 'program ransomware');
-  const html = programMarkup(t);
-  assert.match(html, /Encryptor/);
-  assert.match(html, /rt-chip rt-when locked/);
-  assert.doesNotMatch(html.slice(html.indexOf('rt-palette')), /Replicator/, 'another virus\'s parts stay on its own routine');
+  const html = page(t);
+  assert.match(html, /pg-l cur lock" data-n="1"><span class="pg-g"[^>]*><span class="pg-n">1<\/span><span class="pg-mk lock">/);
+  assert.match(html, /locked: the Encryptor(&#39;|')s rule is read · research 15/);
+  // Suggestions offer only this virus's parts you've decoded.
+  t.research['worm:replicator'] = TIER.decoded;
+  const items = L.complete(t, 'ransomware', 'Spike ', 6, new Set(['ransomware:encryptor', 'worm:replicator'])).items.map((x) => x.label);
+  assert.ok(items.includes('the Encryptor') && !items.some((x) => /Replicator/.test(x)), items.join(', '));
 });
 
 test('a handler fires on what the board shows: the first that fits, top to bottom, at its target; a veiled timer never counts', () => {
   const s = fight();
   const pulse = part(s, 'pulse');
   for (const p of attackers(s)) p.attack.due = 999;
-  command(s, 'program ransomware armor off'); // the handlers as written (Break ◆ first has its own tests)
-  command(s, 'program ransomware add ransomware:pulse:due overload that');
-  command(s, 'program ransomware add ransomware:encryptor:present crack that');
-  assert.deepEqual(R.decide(s), { text: 'crack encryptor', handler: 1 }, 'the first handler waits, the second fits');
+  addH(s, 'ransomware', 'ransomware:pulse:due', 'overload', 'that');
+  addH(s, 'ransomware', 'ransomware:encryptor:present', 'crack', 'that');
+  assert.deepEqual(R.decide(s), { text: 'crack encryptor', handler: 1, line: 2 }, 'the first line waits, the second fits');
   pulse.attack.due = s.encounter.cycle;
-  assert.deepEqual(R.decide(s), { text: 'overload pulse', handler: 0 }, 'its attack lands now: the first fits');
+  assert.deepEqual(R.decide(s), { text: 'overload pulse', handler: 0, line: 1 }, 'its attack lands now: the first fits');
   pulse.veiled = true; pulse.armor = Math.max(1, pulse.armor);
   assert.equal(R.decide(s).handler, 1, 'a hidden timer is not on the board');
   pulse.veiled = false;
@@ -154,6 +168,11 @@ test('a handler fires on what the board shows: the first that fits, top to botto
   assert.match(r.message, /^⟳ /, 'its move carries ⟳ in the log');
   assert.equal(r.auto, 'program');
   assert.match(logMarkup(s), /⟳ Overload pulse|⟳ overload pulse/i);
+  assert.equal(r.line, 1, 'its event names the line that pressed it (the key\'s Line tag, round 25)');
+  for (const p of livingParts(s)) if (p.attack) p.attack.due = 999;
+  R.routineOf(s, 'ransomware').lines = [];
+  const rot = mine(cycle(s))[0];
+  assert.equal(rot.auto, 'program'); assert.equal(rot.line, 0, 'my moves: line 0 (⟳ on the key)');
 });
 
 test('the program never takes the Sync Window: its move fires when the timer runs out, unsynced', () => {
@@ -166,22 +185,17 @@ test('the program never takes the Sync Window: its move fires when the timer run
   assert.ok(!ev.some((e) => e.type === 'sync' || /SYNC/.test(e.message)), 'no sync bonus');
 });
 
-test('a long cooldown stays yours: the rotation never fires one (the planner would), a handler that names it does', () => {
-  const used = { planner: new Set(), program: new Set() };
-  for (const mode of ['planner', 'program']) for (let seed = 1; seed <= 9; seed++) {
+test('the rotation fires a long cooldown when it\'s ready, never SIGINT or a once-a-fight skill; a handler that names one does', () => {
+  const used = new Set();
+  for (let seed = 1; seed <= 9; seed++) {
     const s = fight({ seed, family: FAMS[seed % 3], opts: { classic: false } });
-    R.programsOf(s).on = mode === 'program';
-    for (let i = 0; i < 40 && active(s); i++) {
-      if (mode === 'planner') command(s, planner(s));
-      for (const e of mine(cycle(s))) used[mode].add(e.ability);
-    }
+    for (let i = 0; i < 40 && active(s); i++) for (const e of mine(cycle(s))) used.add(e.ability);
   }
-  const long = [...used.planner].filter((id) => R.isLong(fight(), id));
-  assert.ok(long.length, `the planner fires a long cooldown (${[...used.planner].join(', ')})`);
-  for (const id of long) assert.ok(!used.program.has(id), `the rotation never fires ${id}`);
+  assert.ok([...used].some((id) => R.isLong(fight(), id)), `a long cooldown fired (${[...used].join(', ')})`);
+  assert.ok(!used.has('sigint'), 'never SIGINT');
+  assert.ok(R.unrotated('sigint'));
   const s = fight();
-  command(s, 'program ransomware armor off'); // Flood itself, not a Crack first (Break ◆ first)
-  command(s, 'program ransomware add always flood soonest');
+  addH(s, 'ransomware', 'always', 'flood', 'soonest');
   assert.equal(mine(cycle(s))[0].ability, 'flood');
 });
 
@@ -192,21 +206,21 @@ test('a virus whose routine you never made or confirmed never throws, even with 
   const ev = cycle(s);
   assert.ok(!ev.some((e) => e.type === 'exception'));
   assert.match(mine(ev)[0].message, /^⟳ /, 'the rotation plays it all');
-  assert.doesNotMatch(boardMarkup(s), /m-exc|EXCEPTION/);
+  assert.doesNotMatch(boardMarkup(s), /m-exc|pg-yours/);
   // Confirmed (as it stands: no handlers), it throws.
   command(s, 'program ransomware confirm');
   assert.equal(R.confirmed(s, 'ransomware'), true);
   assert.ok(R.exceptionsOf(s).length, 'now its unresearched parts are yours');
   // Each way of making a routine yours confirms it: a preset, an added, an edited, a removed handler.
-  for (const c of ['preset lowest', 'add always spike soonest']) {
+  for (const c of ['preset lowest', 'add Spike the next to attack every cycle']) {
     const t = fight({ level: 6, research: 0 });
     command(t, `program ransomware ${c}`);
     assert.equal(R.confirmed(t, 'ransomware'), true, c);
   }
   const u = fight({ level: 6 });
-  R.routineOf(u, 'ransomware').handlers.push({ when: 'always', do: 'spike', target: 'soonest' });
+  pushH(u, 'ransomware', { when: 'always', do: 'spike', target: 'soonest' });
   assert.equal(R.confirmed(u, 'ransomware'), false);
-  command(u, 'program ransomware set 1 target lowest');
+  command(u, 'program ransomware set 1 Spike the weakest part every cycle');
   assert.equal(R.confirmed(u, 'ransomware'), true, 'an edit');
 });
 
@@ -215,32 +229,36 @@ test('an exception hands over only its part: the program plays the rest and neve
   s.research['ransomware:encryptor'] = 0; // the Encryptor: never researched, the rest mastered
   command(s, 'program ransomware confirm');
   // A lever (the Lockbox, to break first) needs a handler that names it, mastered or not: the routine names it.
-  for (const p of livingParts(s).filter(R.leverOf)) command(s, `program ransomware add ${codexKey(s.encounter.virus, p)}:present spike that`);
+  for (const p of livingParts(s).filter(R.leverOf)) addH(s, 'ransomware', `${codexKey(s.encounter.virus, p)}:present`, 'spike', 'that');
   assert.deepEqual(R.exceptionsOf(s).map((x) => x.part), ['encryptor']);
   const html = boardMarkup(s);
   assert.match(html, /m-exc[^>]*data-target="encryptor"/, 'its row is marked');
-  assert.match(html, /rt-exc-tag" title="Your program has no handler for this part yet\. Play it yourself, or research it in the Codex\."><strong>EXCEPTION<\/strong><span> · no available handler<\/span>/, 'the full label on its tag line, with the tooltip');
-  assert.match(html, /intent prog exc-mark" title="EXCEPTION · no available handler\. Your program has no handler for this part yet\.[^"]*"><strong>EXCEPTION<\/strong><\/div>/, 'only the word in its Now cell');
+  // Hand back (r13-fight-yours B): YOURS │ 1 hit ⟳ on its tag line, its tooltip in WoW's grammar with the lapse.
+  assert.match(html, /rt-exc-tag pg-yours" title="Yours: Your program has no line for the Encryptor, so it leaves it to you\. Left for 2 cycles, my moves play it\.\n▸ Hit it once and your program takes it back\."[^>]*>◆<strong>Yours<\/strong><i class="pg-ret"><span class="pg-1h">1 hit<\/span><b>⟳<\/b><\/i>/, 'YOURS │ 1 hit ⟳ on its tag line, with the tooltip');
+  assert.match(html, /intent prog exc-mark" title="Yours: [^"]*"><strong>Yours<\/strong><\/div>/, 'only the word in its Now cell');
   assert.doesNotMatch(html, /program resume|rt-back/, 'no hand-back button');
   assert.match(html, /intent mine prog ghost[^>]*data-at="(?!encryptor)[a-z]+"/, 'the Now cell: its move on another part');
   const ev = cycle(s);
   const x = ev.filter((e) => e.type === 'exception');
   assert.equal(x.length, 1);
-  assert.match(x[0].message, /^EXCEPTION · no available handler: the Encryptor\.$/);
+  assert.match(x[0].message, /^YOURS · no line: the Encryptor\.$/);
   assert.equal(x[0].cue, true, 'the cue');
-  assert.match(logMarkup(s), /class="exc">EXCEPTION · no available handler/, 'its log line in the exception colour');
+  assert.match(logMarkup(s), /class="exc">YOURS · no line/, 'its log line in the exception colour');
   assert.notEqual(mine(ev)[0].target, 'encryptor', 'the program plays the others');
-  const others = () => livingParts(s).filter((p) => p.id !== 'encryptor' && p.kind !== 'fragment');
-  for (let i = 0; i < 40 && active(s) && others().length; i++) {
-    const ev2 = cycle(s);
-    assert.ok(!ev2.some((e) => e.type === 'exception'), 'said once');
-    for (const m of mine(ev2)) assert.notEqual(m.target, 'encryptor', 'never at the Encryptor');
-  }
-  assert.equal(others().length, 0, 'the others are down');
-  // Only the Encryptor is left: the program holds, and the Now cell says it's yours.
-  assert.equal(R.decide(s).hold, true);
-  assert.match(boardMarkup(s), /intent prog mine exc"[^>]*title="EXCEPTION · no available handler\.[^"]*Nothing fires[^"]*"><strong>EXCEPTION<\/strong>/);
-  const held = cycle(s);
+  // Nobody answers it for ROUTINES.lapse cycles: still marked, but the rotation plays it now (looking away is never fatal).
+  for (let i = 1; i < R.ROUTINES.lapse && active(s); i++) for (const m of mine(cycle(s))) assert.notEqual(m.target, 'encryptor', 'never at the Encryptor while it waits');
+  const x0 = R.exceptionsOf(s).find((y) => y.part === 'encryptor');
+  assert.ok(x0 && R.lapsed(s, x0), 'lapsed, still an exception');
+  assert.match(boardMarkup(s), /exc-mark" title="[^"]*the rotation plays it now/, 'its mark says so');
+  assert.equal(R.decide(s).hold, undefined, 'the program no longer holds for it');
+  // Only a fresh exception left: the program holds, the Now cell says it's yours, and the cue comes again every few holds.
+  const u = fight({ level: 6 });
+  u.research['ransomware:encryptor'] = 0;
+  command(u, 'program ransomware confirm');
+  for (const p of livingParts(u).filter((p) => p.id !== 'encryptor')) p.integrity = 0;
+  assert.equal(R.decide(u).hold, true);
+  assert.match(boardMarkup(u), /intent prog mine exc"[^>]*title="Yours: [^"]*nothing fires[^"]*"><strong>Yours<\/strong>/);
+  const held = cycle(u);
   assert.equal(mine(held).length, 0, 'nothing fires');
   assert.ok(held.some((e) => e.type === 'hold' && e.auto === 'program'));
   // You act on it: it's no longer yours alone, the program takes it from here. No key needed.
@@ -264,7 +282,7 @@ test('an exception hands over only its part: the program plays the rest and neve
   // A rule part decoded but not at its rule is yours; a handler that names it covers it.
   t.research[ref] = TIER.decoded;
   assert.deepEqual(R.exceptionsOf(t).map((x) => x.part), [box.id]);
-  command(t, `program ransomware add ${ref}:present spike that`);
+  addH(t, 'ransomware', `${ref}:present`, 'spike', 'that');
   assert.equal(R.exceptionsOf(t).length, 0, 'named by a handler: covered');
 });
 
@@ -274,12 +292,11 @@ test('a broad TARGET does what it says; a lever\'s preset leaves a Hotspot for l
   assert.ok(hot, 'a Hotspot in the fight');
   assert.equal(R.leverOf(hot), 'last');
   for (const p of livingParts(s)) if (p !== hot) p.integrity = Math.max(hot.integrity + 1, p.integrity);
-  command(s, 'program ransomware armor off'); // the TARGET alone (Break ◆ first would crack it)
-  command(s, 'program ransomware add always spike lowest');
+  addH(s, 'ransomware', 'always', 'spike', 'lowest');
   assert.deepEqual(R.exceptionsOf(s).map((x) => [x.part, x.kind]), [[hot.id, 'lever']], 'a lever no handler names is yours');
-  R.routineOf(s, 'ransomware').handlers.push({ when: `ransomware:${hot.id}:low`, do: 'spike', target: 'that' });
+  R.routineOf(s, 'ransomware').lines.unshift(said(`ransomware:${hot.id}:low`, 'spike', 'that')); // a line that names it, above the one that always plays
   assert.equal(R.decide(s).text, `spike ${hot.id}`, 'named, the lowest is the lowest: the chip knows your kit, not the virus');
-  R.routineOf(s, 'ransomware').handlers.pop();
+  R.routineOf(s, 'ransomware').lines.shift();
   const pre = R.presetsFor(s, 'ransomware').find((p) => p.id === `last:${hot.id}`);
   assert.ok(pre, 'its preset, once its rule is researched');
   assert.equal(pre.name, 'Hotspot last');
@@ -295,7 +312,7 @@ test('a broad TARGET does what it says; a lever\'s preset leaves a Hotspot for l
 test('a mutation is the program\'s; a rule part needs its rule; a lever needs a handler; a charge needs mastery; a boss is wholly yours', () => {
   const s = fight({ level: 14, opts: { mutation: 'hasty' } });
   command(s, 'program ransomware confirm');
-  for (const p of livingParts(s).filter(R.leverOf)) command(s, `program ransomware add ${codexKey(s.encounter.virus, p)}:present spike that`);
+  for (const p of livingParts(s).filter(R.leverOf)) addH(s, 'ransomware', `${codexKey(s.encounter.virus, p)}:present`, 'spike', 'that');
   assert.ok(!R.exceptionsOf(s).length, 'an undecoded mutation hands nothing over');
   const t = fight({ research: TIER.decoded, opts: { genes: ['mutexlock'] } });
   command(t, 'program ransomware confirm');
@@ -303,7 +320,7 @@ test('a mutation is the program\'s; a rule part needs its rule; a lever needs a 
   assert.ok(R.exceptionsOf(t).some((x) => x.part === mutex.id), 'its rule is not researched');
   t.research[ref] = TIER.mastered;
   assert.deepEqual(R.exceptionsOf(t).filter((x) => x.part === mutex.id).map((x) => x.kind), ['lever'], 'a lever: research alone never covers it');
-  command(t, `program ransomware add ${ref}:present spike that`);
+  addH(t, 'ransomware', `${ref}:present`, 'spike', 'that');
   assert.ok(!R.exceptionsOf(t).some((x) => x.part === mutex.id), 'a handler that names it does');
   // A boss: the whole fight is yours, one mark on its header; nothing fires.
   const b = fresh();
@@ -313,7 +330,7 @@ test('a mutation is the program\'s; a rule part needs its rule; a lever needs a 
   command(b, 'engage');
   assert.deepEqual(R.exceptionsOf(b).map((x) => x.kind), ['fight'], 'the Resident: the whole fight');
   assert.equal(R.decide(b).whole, true);
-  assert.match(hudMarkup(b), /rt-exc-tag[^>]*><strong>EXCEPTION<\/strong><span> · no available handler/, 'the header mark');
+  assert.match(hudMarkup(b), /rt-exc-tag pg-yours[^>]*><strong>Yours<\/strong><\/span>/, 'the header mark');
   assert.doesNotMatch(boardMarkup(b), /exc-mark/, 'no mark on its parts');
   const ev = cycle(b);
   assert.equal(mine(ev).length, 0, 'nothing fires');
@@ -335,30 +352,65 @@ test('presets: ready-made routines from the virus\'s parts, each fitting its RAM
         const w = R.parseWhen(h.when);
         if (w.kind === 'part') assert.equal(R.refBody(w.ref), body, 'its own parts');
       }
+      assert.ok(R.scriptOf(s, body, p.lines).lines.every((x) => x.state === 'ok'), `${p.name}: its lines all run (${p.lines.join(' / ')})`);
       assert.match(p.name.replace(/^SIGINT\b/, 'Sigint'), /^[A-Z][^A-Z]*( [A-Z][a-z]+)?[^A-Z]*$/, `sentence case: ${p.name}`);
     }
     if (research >= TIER.decoded) assert.ok(ps.some((p) => p.id === 'signature'), `${body}: its signature part first`);
   }
   // Picking one replaces the stack and is marked; an edited stack comes back with undo.
   const s = fight({ level: 14 });
-  command(s, 'program ransomware add always spike soonest');
+  addH(s, 'ransomware', 'always', 'spike', 'soonest');
   command(s, 'program ransomware preset signature');
   assert.equal(R.presetNow(s, 'ransomware'), 'signature');
-  assert.match(programMarkup(s), /rt-pre on[^>]*preset signature/, 'the current one marked');
-  assert.match(programMarkup(s), /program ransomware undo/, 'Undo, for the stack it replaced');
+  assert.match(page(s, 'ransomware', { presets: true }), /pg-card on"[^>]*preset signature/, 'the current one marked');
+  assert.match(page(s, 'ransomware', { presets: true }), /program ransomware undo/, 'Undo, for the lines it replaced');
   command(s, 'program ransomware undo');
-  assert.deepEqual(R.routineOf(s, 'ransomware').handlers, [{ when: 'always', do: 'spike', target: 'soonest' }]);
+  assert.deepEqual(R.routineOf(s, 'ransomware').lines, ['Spike the next to attack every cycle']);
   command(s, 'program ransomware preset lowest');
   command(s, 'program ransomware preset signature');
-  assert.deepEqual(R.routineOf(s, 'ransomware').undo, [{ when: 'always', do: 'spike', target: 'soonest' }], 'a preset over a preset keeps your own stack one undo away');
+  assert.deepEqual(R.routineOf(s, 'ransomware').undo, ['Spike the next to attack every cycle'], 'a preset over a preset keeps your own lines one undo away');
+});
+
+test('in a fight: ⟳ Program while it plays, the pips with each line\'s reason, YOURS │ 1 hit ⟳ then ⟳ Back (round 13)', () => {
+  const s = fight();
+  for (const p of attackers(s)) p.attack.due = 999;
+  command(s, 'program ransomware add Overload the Encryptor when it is on the board');
+  command(s, 'program ransomware add Crack the Encryptor when it is under half');
+  assert.match(boardMarkup(s), /<span class="ps-you">[^<]*<\/span>[^]*<span class="you-top"><b>You<\/b>/, 'You before it has played');
+  R.cuesOf(s, cycle(s)); // it plays a cycle: who played the last one flips the mark
+  assert.equal(R.programsOf(s).away, true);
+  const html = boardMarkup(s), st = R.stackNow(s);
+  assert.match(html, /ps-you pg-auto"[^>]*>⟳ Program<\/span>/, 'the strip');
+  assert.match(html, /you-top pg-who" title="Autoplay: It plays each cycle you leave the timer to run out\.\n▸ Type an order to take over\. Leave the timer and it plays again\." data-tt-kind="Your program"><b>⟳ Program<\/b>/, 'the You row');
+  assert.deepEqual(st.rows.map((r) => r.why), ['cooling', 'when'], 'Overload cooling, the Encryptor not under half');
+  assert.equal(st.line, 0, 'my moves play it');
+  assert.match(html, new RegExp(`pg-pip w-cooling" title="Line 1: “Overload the Encryptor when it is on the board” Cooling: ready in ${st.rows[0].left} cycles?\\."[^>]*><b>1</b><u><svg[^]*?</svg>${st.rows[0].left}</u>`), 'a clock and the cycles left');
+  assert.match(html, /pg-pip w-when"[^>]*><b>2<\/b><u>◌<\/u><\/i><i class="pg-pip rot w-fired"/, 'not now; my moves lit');
+  assert.match(html, /prog ghost[^>]*title="[^"]*No line fits: my moves play it\. Skipped: 1 ready in \d, 2 not now\.[^"]*"[^]*?<small class="pg-hn rot">⟳<\/small>/, 'the ghost: why the lines sat out, ⟳ on its corner');
+  assert.match(hudMarkup(s), /<\/strong><i class="pg-hud"[^>]*>⟳<svg[^]*?<small class="pg-hn rot">⟳<\/small><\/i><span>/, 'the phone\'s HUD line: an <i> before the number\'s span');
+  command(s, 'spike pulse');
+  assert.doesNotMatch(boardMarkup(s), /pg-auto|pg-who|pg-pips/, 'you typed: You, no pips');
+  // A part that's yours: YOURS │ 1 hit ⟳; your hit hands it back, ⟳ Back for the cycle after.
+  const u = fight({ level: 6 });
+  u.research['ransomware:encryptor'] = 0;
+  command(u, 'program ransomware confirm');
+  for (const p of livingParts(u).filter(R.leverOf)) addH(u, 'ransomware', `${codexKey(u.encounter.virus, p)}:present`, 'spike', 'that');
+  assert.match(boardMarkup(u), /pg-yours"[^>]*>◆<strong>Yours<\/strong><i class="pg-ret">/);
+  command(u, 'spike encryptor');
+  cycle(u);
+  assert.match(boardMarkup(u), /<span class="tag pg-back" title="Back: You hit it: your program plays it from here\."[^>]*>⟳ Back<\/span>/, '⟳ Back');
+  cycle(u);
+  assert.doesNotMatch(boardMarkup(u), /pg-back|pg-yours/, 'for that cycle');
 });
 
 test('anything you type overrides the program for that cycle; the board shows its next move ghosted on its target', () => {
   const s = fight();
   for (const p of attackers(s)) p.attack.due = 999;
-  command(s, 'program ransomware add ransomware:encryptor:present crack that');
+  addH(s, 'ransomware', 'ransomware:encryptor:present', 'crack', 'that');
   const html = boardMarkup(s);
-  assert.match(html, /intent mine prog ghost[^>]*data-at="encryptor"[^>]*>⟳ crack encryptor/, 'your row: the ghost');
+  // The ghost (r13-fight-move B): the key's icon and the skill on one chip, its line a corner tag; the pips under You.
+  assert.match(html, /intent mine prog ghost[^>]*data-at="encryptor"[^>]*title="Crack → Encryptor: Line 1 fires: “Crack the Encryptor when it is on the board”\.[^"]*"[^>]*><span class="pg-gi"><svg[^]*?<\/span><b>Crack<\/b><small class="pg-hn">1<\/small>/, 'your row: the ghost');
+  assert.match(html, /<span class="pg-pips"><i class="pg-pip w-fired"[^>]*><b>1<\/b><\/i><i class="pg-pip rot w-below"/, 'the pips: line 1 lit, my moves not reached');
   assert.match(html, /ghost-on[^>]*>⟳ Crack/, 'the part it will hit');
   command(s, 'spike pulse');
   assert.doesNotMatch(boardMarkup(s), /prog ghost/, 'a typed command replaces the ghost');
@@ -420,7 +472,8 @@ test('the rails: auto jack-out at your line, with your pack, in a fight or out o
   play(t, 'connect sprawl');
   R.railCheck(t);
   t.run.integrity = 1;
-  assert.equal(R.railCheck(t), false, 'off by default');
+  assert.equal(R.rails(t).jackOut, 30, 'on at 30% by default');
+  assert.equal(R.railCheck(t), true, 'so a crossing jacks you out');
   // Stop before danger: a walk of more than one room waits before an elite.
   const u = fresh();
   u.rng = 7 * 7777;
@@ -445,22 +498,28 @@ test('the rails: auto jack-out at your line, with your pack, in a fight or out o
 
 test('programs are per class and per subclass on the save; an old save loads with the defaults', () => {
   const s = fight({ level: 5 });
-  command(s, 'program ransomware add always spike soonest');
+  addH(s, 'ransomware', 'always', 'spike', 'soonest');
   assert.equal(R.programKey(s), 'breaker');
   FP.outfit(s, { cls: 'breaker', level: 14 });
   assert.equal(R.programKey(s), 'demolitionist');
-  assert.equal(R.routineOf(s, 'ransomware').handlers.length, 1, 'a subclass starts from its class\'s program');
-  command(s, 'program ransomware add always crack soonest');
-  assert.equal(R.routineOf(s, 'ransomware', 'breaker').handlers.length, 1, 'each keeps its own');
+  assert.equal(R.routineOf(s, 'ransomware').lines.length, 1, 'a subclass starts from its class\'s program');
+  addH(s, 'ransomware', 'always', 'crack', 'soonest');
+  assert.equal(R.routineOf(s, 'ransomware', 'breaker').lines.length, 1, 'each keeps its own');
   const back = restore(JSON.parse(JSON.stringify(s)));
-  assert.equal(R.routineOf(back, 'ransomware', 'demolitionist').handlers.length, 2, 'saved');
+  assert.equal(R.routineOf(back, 'ransomware', 'demolitionist').lines.length, 2, 'saved');
   assert.equal(R.confirmed(back, 'ransomware'), true);
   const old = JSON.parse(JSON.stringify(fresh()));
   delete old.programs;
   const o = restore(old);
-  assert.deepEqual(R.programsOf(o).rails, { jackOut: 0, danger: true, cues: true });
+  assert.deepEqual(R.programsOf(o).rails, { jackOut: 30, defaults: 2, danger: true, cues: true }, 'auto jack-out at 30% by default');
+  const off = JSON.parse(JSON.stringify(fresh()));
+  off.programs = { on: true, rails: { jackOut: 0, danger: true, cues: true }, by: {} };
+  assert.equal(R.programsOf(restore(off)).rails.jackOut, 30, 'a save from before (off, the old default) gets it on');
+  const chose = restore(JSON.parse(JSON.stringify(o)));
+  R.programsOf(chose).rails.jackOut = 0; // program jackout off
+  assert.equal(R.programsOf(restore(JSON.parse(JSON.stringify(chose)))).rails.jackOut, 0, 'turned off stays off');
   assert.equal(R.programsOf(o).on, true);
-  assert.deepEqual(R.routineOf(o, 'ransomware').handlers, []);
+  assert.deepEqual(R.routineOf(o, 'ransomware').lines, []);
 });
 
 test('an R1 save\'s single stack moves into its viruses\' routines, which count as yours', () => {
@@ -477,9 +536,11 @@ test('an R1 save\'s single stack moves into its viruses\' routines, which count 
   const o = restore(save);
   assert.equal(R.programsOf(o).rails.jackOut, 20, 'the rails as they were');
   assert.equal(R.programOf(o, 'breaker').handlers, undefined, 'the old stack is gone');
-  assert.deepEqual(R.routineOf(o, 'ransomware', 'breaker').handlers.map((h) => h.when), ['ransomware:encryptor:present', 'always', 'hurt']);
-  assert.deepEqual(R.routineOf(o, 'worm', 'breaker').handlers.map((h) => h.when), ['always', 'worm:replicator:low', 'hurt'], 'a handler naming no part: every met virus with room');
-  assert.equal(R.routineOf(o, 'ghostroot', 'breaker').handlers.length, 0, 'not met: nothing');
+  const old = save.programs.by.breaker.handlers, H = (...k) => fromHandlers(k.map((i) => old[i]));
+  assert.deepEqual(R.routineOf(o, 'ransomware', 'breaker').lines, H(0, 1, 3), 'each said as a line');
+  assert.deepEqual(R.routineOf(o, 'worm', 'breaker').lines, H(1, 2, 3), 'a handler naming no part: every met virus with room');
+  assert.deepEqual(R.routineOf(o, 'ransomware', 'breaker').lines, ['Crack the Encryptor when it is on the board', 'Spike the weakest part every cycle', "Spike the next to attack when I'm under half"]);
+  assert.equal(R.routineOf(o, 'ghostroot', 'breaker').lines.length, 0, 'not met: nothing');
   assert.equal(R.confirmed(o, 'ransomware'), true);
   assert.equal(R.confirmed(o, 'worm'), true);
   assert.equal(R.confirmed(o, 'ghostroot'), false);
@@ -489,26 +550,33 @@ test('an R1 save\'s single stack moves into its viruses\' routines, which count 
   const save2 = JSON.parse(JSON.stringify(t));
   save2.programs = { by: { breaker: { handlers: [1, 2, 3, 4, 5].map(() => ({ when: 'always', do: 'spike', target: 'soonest' })) } } };
   const o2 = restore(save2);
-  assert.equal(R.routineOf(o2, 'ransomware', 'breaker').handlers.length, R.ramFor(o2, 'ransomware'), 'what fits');
+  assert.equal(R.routineOf(o2, 'ransomware', 'breaker').lines.length, R.ramFor(o2, 'ransomware'), 'what fits');
 });
 
-test('the Program tab: viruses down the left, the picked one\'s presets, stack, chips and the rails; a tip for it', () => {
+test('the Program page: a host on the Loadout, the routine\'s file as an editor under its head; the menu, the drawer, the console', () => {
   const s = fight({ level: 14 });
   s.met = { ransomware: true, worm: true, ghostroot: true };
-  s.research['ghostroot:pulse'] = 0; s.research['ghostroot:scrambler'] = 0;
   for (const p of FAMILIES.ghostroot.parts) s.research[`ghostroot:${p.id}`] = 0;
-  command(s, 'program ransomware add ransomware:encryptor:due crack that');
-  const html = loadoutMarkup(s, null, 'program');
-  for (const k of ['rt-viruses', 'rt-stack', 'rt-ram', 'rt-presets', 'data-rt-body="ransomware"', 'data-rt-drop="when:0"', 'data-rt-set="1 when"', 'data-rt-drag="do:', 'data-rt-drag="target:', 'program jackout 30', 'program danger off', 'rotation', 'program ransomware remove 1']) assert.ok(html.includes(k), k);
-  assert.match(html, /class="rt-v on set"[^>]*data-command="program ransomware"[\s\S]*?Ransomware[\s\S]*?1 handler/, 'the picked virus, its state');
-  assert.match(html, /class="rt-v dim"[^>]*data-command="program ghostroot"[\s\S]*?no routine/, 'met but undecoded: greyed');
-  assert.doesNotMatch(html, /data-command="program trojan"/, 'not met: hidden');
-  assert.match(html, /<h1>Ransomware<\/h1>/);
-  assert.match(html, /data-ltab="program"/);
+  addH(s, 'ransomware', 'ransomware:encryptor:due', 'crack', 'that');
+  assert.match(loadoutMarkup(s, null, 'program'), /<div class="pg-host" data-pg-host="ransomware"><\/div>/, 'the page lives in a host the redraws leave alone');
+  assert.match(loadoutMarkup(s, null, 'program'), /data-ltab="program"/);
+  const html = page(s, 'ransomware', { menu: true, drawer: true });
+  for (const k of ['PROGRAM', 'pg-on on', 'data-command="program off"', '<b>Ransomware</b><span aria-hidden="true">▾</span>', 'pg-ram', 'data-pg-seed="2"', 'data-pg-test', 'data-pg-drawer', 'program jackout 30', 'program danger off', 'program ransomware confirm off', 'class="pg-ta"', 'pg-status', 'data-pg-find', 'pg-ghost', 'program ransomware bench']) assert.ok(html.includes(k), k);
+  assert.match(html, /data-pg-file="ransomware" aria-current="true">[\s\S]*?Ransomware<i class="pg-excm"[\s\S]*?1 line<\/small>/, 'the menu: each virus met, its lines, its exceptions mark');
+  assert.match(html, /data-pg-file="ghostroot" aria-current="false">[\s\S]*?0 lines/);
+  assert.doesNotMatch(html, /data-pg-file="trojan"/, 'not met: not listed');
+  assert.match(html, /data-pg-presets/, 'presets from the menu\'s foot');
+  assert.match(html, /<span class="k-skill">Crack<\/span> <span class="k-part">the Encryptor<\/span> <span class="k-kw">when<\/span> <span class="k-me">it<\/span> attacks this cycle/, 'the words coloured by kind');
+  assert.match(html, /title="RAM: 2 of \d+ in use[^"]*\nLevel 14 · \d+[^"]*\nMastered \d+\/\d+ · \d+[^"]*\nGear · up to 3 · 0"/, 'RAM cells, their ledger in the tooltip');
+  // The sample fight: what each line did, and the log.
+  const tr = R.sampleFight(s, 'ransomware', 0);
+  const run = page(s, 'ransomware', { tr });
+  assert.match(run, /pg-res"><b class="won">won in \d+<\/b>|pg-res"><b class="lost">lost/, 'the build\'s result in the head');
+  assert.doesNotMatch(run, /pg-con|pg-log/, 'no log under the editor: the room goes to the lines');
   command(s, 'program worm');
-  assert.match(loadoutMarkup(s, null, 'program'), /<h1>Worm<\/h1>[\s\S]*program worm confirm/, 'picking a virus opens its routine, with its Confirm');
+  assert.equal(R.focusBody(s), 'worm', 'picking a virus opens its routine');
   const tip = TIPS.find((t) => t.id === 'program-editor');
-  assert.ok(tip && tip.text.length <= 200);
+  assert.ok(tip && tip.text.length <= 200 && tip.at === '.pg-ed' && tip.joins.length === 5, 'wick walks the page through once');
   void barKeys;
 });
 
@@ -524,174 +592,26 @@ function armored({ level = 14, seed = 7, family = 'ransomware' } = {}) {
 }
 const absorbedHits = (ev) => ev.filter((e) => e.type === 'armor' && e.absorbed);
 
-test('Break ◆ first, on by default: a big hit a ◆ would take becomes Crack when it\'s ready, then the hit lands', () => {
+test('a line fires as written: a big hit a ◆ would take still fires (Break ◆ first was cut); the signature preset breaks its ◆ first', () => {
   const { s, p } = armored();
-  assert.equal(R.armorFirst(s, 'ransomware'), true, 'on for a new routine');
-  command(s, 'program ransomware add always overload lowest');
+  addH(s, 'ransomware', 'always', 'overload', 'lowest');
   assert.ok(armorTakesHit(s, 'overload', p) > 0, 'Overload would be absorbed');
-  assert.deepEqual(R.decide(s), { text: `crack ${p.id}`, handler: 0, armor: 'break' });
-  assert.match(boardMarkup(s), /title="Your program(&#39;|')s next move \(handler 1, breaking ◆ first\)\.[^"]*">⟳ crack /, 'the ghost says so in its tooltip');
-  const ev = cycle(s);
-  assert.equal(mine(ev)[0].ability, 'crack');
-  assert.equal(mine(ev)[0].target, p.id);
-  assert.equal(absorbedHits(ev).length, 0, 'nothing absorbed');
-  assert.equal(p.armor, 0);
-  const next = mine(cycle(s))[0];
-  assert.equal(next.ability, 'overload', 'the hit itself, now that it lands');
-  assert.equal(next.target, p.id);
-  // The breaker is the best one ready, from the ability data: the most of its ◆, then the shortest cooldown.
-  const { s: t, p: q } = armored();
-  q.armor = 5;
-  assert.equal(R.breakerFor(t, q), `shaped-charge ${q.id}`, '5 ◆: Shaped Charge breaks them all');
-  q.armor = 2;
-  assert.equal(R.breakerFor(t, q), `crack ${q.id}`, '2 ◆: Crack, the shorter cooldown');
-  t.encounter.readyAt.crack = t.encounter.cycle + 2;
-  assert.equal(R.breakerFor(t, q), 'fork-bomb', 'Crack cooling: Fork Bomb (cooldown 4) before Shaped Charge (5); it takes no target');
-  for (const [id, a] of Object.entries(ABILITIES)) {
-    const want = a.pierce ? 0 : Math.max(a.strip || 0, a.chits > 1 ? a.chits : 0);
-    assert.equal(R.breaks(id), want, id);
-  }
-  assert.ok(R.breaks('crack') && R.breaks('fork-bomb') && R.breaks('chain-reaction') && R.breaks('rate-limit'));
-  assert.ok(!R.breaks('overload') && !R.breaks('spike') && !R.breaks('backdoor') && !R.breaks('shatter'));
+  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0, line: 1 });
+  assert.match(warning(command(s, 'program ransomware armor off')) || '', /^program \[virus\]/, 'the switch is gone');
+  const sig = R.presetsFor(fight(), 'ransomware').find((x) => x.id === 'signature');
+  assert.equal(sig.handlers[0].when, 'ransomware:encryptor:bare', 'your hit once it\'s bare');
+  assert.equal(sig.handlers[1].when, 'ransomware:encryptor:present', 'before that, its ◆');
+  assert.ok(sig.handlers[1].do !== sig.handlers[0].do);
 });
 
-test('Break ◆ first on a sleeping Spare: its 3 ◆ would take the hit, so the program breaks them first', () => {
-  const s = fight({ family: 'worm', opts: { genes: ['spare'] } });
-  for (const p of attackers(s)) p.attack.due = 999;
-  const sp = part(s, 'spare');
-  for (const x of livingParts(s)) if (x !== sp) x.integrity = x.max = 500;
-  assert.equal(sp.armor, 3);
-  command(s, 'program worm add always overload lowest');
-  assert.ok(armorTakesHit(s, 'overload', sp) > 0, 'Overload would be absorbed');
-  assert.equal(R.decide(s).armor, 'break');
-  assert.match(R.decide(s).text, new RegExp(`^(crack|shaped-charge) ${sp.id}$|^fork-bomb$`));
-});
 test('Break ◆ first off: the old behaviour, the hit goes into the ◆', () => {
   const { s, p } = armored();
-  command(s, 'program ransomware add always overload lowest');
-  command(s, 'program ransomware armor off');
-  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0 });
+  addH(s, 'ransomware', 'always', 'overload', 'lowest');
+  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0, line: 1 });
   const ev = cycle(s);
   assert.equal(mine(ev)[0].ability, 'overload');
   assert.equal(absorbedHits(ev).length, 1, 'absorbed');
   assert.equal(p.armor, 1, 'a heavy hit breaks 2');
-});
-
-test('Break ◆ first with no breaker ready: soonest and lowest go at a part with no ◆, that part fires anyway', () => {
-  const { s, p } = armored();
-  const e = s.encounter;
-  for (const { id } of R.barSkills(s)) if (R.breaks(id)) e.readyAt[id] = e.cycle + 3;
-  const bare = livingParts(s).find((x) => x !== p);
-  bare.armor = 0;
-  command(s, 'program ransomware add always overload lowest');
-  assert.equal(R.breakerFor(s, p), null, 'nothing ready');
-  assert.deepEqual(R.decide(s), { text: `overload ${bare.id}`, handler: 0, armor: 'retarget' }, 'lowest: the lowest with no ◆');
-  R.routineOf(s, 'ransomware').handlers[0].target = 'soonest';
-  assert.equal(R.decide(s).text, `overload ${bare.id}`, 'soonest: the same');
-  // That part names the part: the hit goes in anyway.
-  R.routineOf(s, 'ransomware').handlers = [{ when: `${codexKey(e.virus, p)}:present`, do: 'overload', target: 'that' }];
-  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0 });
-  // Every part armored: a broad TARGET has nowhere else to go, so it fires anyway.
-  for (const x of livingParts(s)) x.armor = Math.max(2, x.armor);
-  R.routineOf(s, 'ransomware').handlers = [{ when: 'always', do: 'overload', target: 'lowest' }];
-  assert.deepEqual(R.decide(s), { text: `overload ${p.id}`, handler: 0 });
-  assert.equal(absorbedHits(cycle(s)).length, 1);
-});
-
-test('Break ◆ first is free: it costs no RAM, so a routine keeps all its handlers; a cost, if the designer sets one, shows and counts', () => {
-  const { s } = armored({ level: 6 });
-  assert.equal(R.ROUTINES.armorRam, 0);
-  const budget = R.ramFor(s, 'ransomware');
-  for (let i = 0; i < budget; i++) command(s, 'program ransomware add always spike lowest');
-  assert.equal(R.ramUsed(s, 'ransomware'), budget, 'a full routine, the option on');
-  assert.ok(R.handlerRows(s, 'ransomware').every((r) => r.fits), 'every handler runs');
-  command(s, 'program ransomware armor off');
-  assert.equal(R.ramUsed(s, 'ransomware'), budget, 'off: the same RAM');
-  command(s, 'program ransomware armor on');
-  assert.doesNotMatch(programMarkup(s).match(/<button[^>]*rt-armor[\s\S]*?<\/button>/)[0], /rt-rc/, 'no cost circle');
-  // At 1 RAM it would count against the routine (the last handler sits out) and show as 1R.
-  R.ROUTINES.armorRam = 1;
-  try {
-    assert.equal(R.ramUsed(s, 'ransomware'), budget);
-    assert.equal(R.handlerRows(s, 'ransomware').at(-1).fits, false, 'the last handler sits out');
-    assert.match(programMarkup(s), /rt-armor on"[^>]*><span class="rt-rc" title="1 RAM"[^>]*>1R<\/span>/);
-    command(s, 'program ransomware armor off');
-    assert.match(warning(command(s, 'program ransomware armor on')), /needs \d+ RAM/, 'no room: refused');
-    for (const p of R.presetsFor(s, 'ransomware')) assert.ok(p.handlers.reduce((n, h) => n + R.handlerRam(s, h), 0) + 1 <= budget, `${p.name} fits with it`);
-  } finally { R.ROUTINES.armorRam = 0; }
-});
-
-test('the ready-made routines no longer waste hits on ◆: Focus the lowest and Before it hits in seeded fights', () => {
-  const count = (preset, armor) => {
-    const out = { hits: 0, absorbed: 0 };
-    for (const family of FAMS) for (let seed = 1; seed <= 12; seed++) {
-      const s = fight({ seed, family, opts: { classic: false } });
-      for (const p of s.encounter.virus.parts) s.research[codexKey(s.encounter.virus, p)] = TIER.mastered;
-      command(s, `program ${family} preset ${preset}`);
-      if (R.presetNow(s, family) !== preset) continue;
-      if (!armor) command(s, `program ${family} armor off`);
-      for (let i = 0; i < 60 && active(s); i++) {
-        const d = R.preview(s), ev = cycle(s);
-        if (!(d?.handler >= 0)) continue; // the preset's own handlers (the rotation plays your kit, blind to the virus)
-        out.hits += ev.filter((e) => e.type === 'resolved' && e.auto === 'program' && e.ability === 'overload').length;
-        out.absorbed += ev.filter((e) => e.type === 'armor' && e.absorbed && e.ability === 'overload').length;
-      }
-    }
-    return out;
-  };
-  for (const preset of ['lowest', 'hits']) {
-    const off = count(preset, false), on = count(preset, true);
-    assert.ok(on.hits > 0 && off.hits > 0, `${preset}: Overloads fired`);
-    assert.ok(off.absorbed > 0, `${preset} off: some absorbed (${off.absorbed} of ${off.hits})`);
-    assert.ok(on.absorbed * 4 <= off.absorbed, `${preset} on: ${on.absorbed} of ${on.hits} absorbed, against ${off.absorbed} of ${off.hits}`);
-  }
-  // Their own handlers don't fight it: the signature first is just your best hit at it, the option breaks its ◆ (a
-  // Crack handler at "on board" would spend Crack on it once it's bare).
-  const s = fight();
-  const sig = R.presetsFor(s, 'ransomware').find((p) => p.id === 'signature');
-  assert.deepEqual(sig.handlers, [{ when: 'ransomware:encryptor:present', do: 'overload', target: 'that' }]);
-  assert.match(sig.tip, /Overload it, its ◆ broken first\./);
-});
-
-test('the toggle: a switch by the RAM meter, its command, saved per routine; it never makes a routine yours', () => {
-  const s = fight({ level: 14 });
-  const html = programMarkup(s);
-  const btn = html.match(/<button[^>]*class="rt-armor on"[\s\S]*?<\/button>/)?.[0];
-  assert.ok(btn, 'on, by default');
-  assert.ok(html.indexOf('rt-armor') > html.indexOf('rt-ram') && html.indexOf('rt-armor') < html.indexOf('rt-presets'), 'beside the RAM meter, above the stack');
-  assert.match(btn, /role="switch" aria-checked="true"/);
-  assert.match(btn, /data-command="program ransomware armor off"/);
-  assert.match(btn, /title="Break ◆ first: before a big hit would be absorbed by armor, your program cracks the armor first\."/);
-  assert.match(btn, /Break <span class="rt-dia">◆<\/span> first/);
-  const ev = command(s, 'program ransomware armor off');
-  assert.equal(ev.find((e) => e.type === 'info').message, 'Ransomware: break ◆ first off.');
-  assert.equal(R.armorFirst(s, 'ransomware'), false);
-  assert.equal(R.routineOf(s, 'ransomware').armor, false);
-  assert.equal(R.armorFirst(s, 'worm'), true, 'each routine its own');
-  assert.equal(R.confirmed(s, 'ransomware'), false, 'a setting, not a handler: nothing is left to you for it');
-  assert.match(programMarkup(s), /class="rt-armor"[^>]*aria-checked="false"[^>]*data-command="program ransomware armor on"/);
-  assert.match(command(s, 'program').find((e) => e.type === 'info').message, /break ◆ first off/);
-  assert.match(warning(command(s, 'program ransomware armor maybe')), /armor on or off/);
-  // Saved, and carried to a subclass's first program.
-  const back = restore(JSON.parse(JSON.stringify(s)));
-  assert.equal(R.armorFirst(back, 'ransomware'), false);
-  command(s, 'program armor on'); // no virus named: the one picked last
-  assert.equal(R.armorFirst(s, 'ransomware'), true);
-  command(s, 'program ransomware armor off');
-  const t = fight({ level: 5 });
-  command(t, 'program ransomware add always spike soonest');
-  command(t, 'program ransomware armor off');
-  FP.outfit(t, { cls: 'breaker', level: 14 });
-  assert.equal(R.armorFirst(t, 'ransomware'), false, 'a subclass starts from its class\'s routine');
-  // A ready-made routine comes with it on.
-  command(s, 'program ransomware preset lowest');
-  assert.equal(R.armorFirst(s, 'ransomware'), true);
-  // An older save's routines keep their handlers, with it on.
-  const old = JSON.parse(JSON.stringify(fight({ level: 14 })));
-  old.programs = { on: true, rails: { jackOut: 0, danger: true }, by: { demolitionist: { routines: { ransomware: { handlers: [{ when: 'always', do: 'overload', target: 'lowest' }], confirmed: true } } } } };
-  const o = restore(old);
-  assert.deepEqual(R.routineOf(o, 'ransomware').handlers, [{ when: 'always', do: 'overload', target: 'lowest' }]);
-  assert.equal(R.armorFirst(o, 'ransomware'), true);
 });
 
 test('a part whose own id ends in a number keeps it (the C2 Node); only a second copy answers as the first', () => {
@@ -703,36 +623,45 @@ test('a part whose own id ends in a number keeps it (the C2 Node); only a second
 const beatNow = (s) => intents(s, 4).some((i) => i.tell === 'mimic' && i.col === 0);
 const toBeat = (s) => { for (let i = 0; i < 12 && active(s) && !beatNow(s); i++) cycle(s); assert.ok(beatNow(s), 'the Mimic\'s beat is this cycle'); };
 
-test('Hold opens at level 8 and Rotation is always there: DO chips with no skill and no RAM of their own', () => {
+test('Wait opens at level 8 and My moves is always there: actions with no skill and no RAM of their own', () => {
   const low = fight({ level: 6 });
   assert.ok(!R.doSkills(low).some((x) => x.id === 'hold'));
-  assert.match(warning(command(low, 'program ransomware add always hold')), /^Hold opens at level 8\.$/);
+  command(low, 'program ransomware add wait every cycle');
+  assert.match(said2(low), /Wait every cycle Locked: Wait opens at level 8\.$/, 'it goes in locked');
+  assert.equal(rows(low, 'ransomware')[0].state, 'lock');
+  assert.ok(!L.complete(low, 'ransomware', '', 0).items.some((x) => x.label === 'Wait'), 'not suggested yet');
   const s = fight({ level: 14 });
   assert.deepEqual(R.doSkills(s).filter((x) => !x.key).map((x) => x.id), ['rotation', 'hold']);
-  command(s, 'program ransomware add always hold');
-  assert.equal(R.handlerRam(s, R.routineOf(s, 'ransomware').handlers[0]), 1, 'only its WHEN chip');
-  assert.deepEqual(R.decide(s), { text: 'hold', handler: 0 });
+  command(s, 'program ransomware add wait every cycle');
+  assert.equal(rows(s, 'ransomware')[0].ram, 1, 'every cycle\'s 1');
+  assert.deepEqual(R.decide(s), { text: 'hold', handler: 0, line: 1 });
   const ev = cycle(s);
   assert.equal(mine(ev).length, 0, 'nothing fired');
   assert.ok(ev.some((e) => e.type === 'hold' && /No command fired/.test(e.message)));
-  // Rotation: your rotation's move, aimed at that part.
-  R.routineOf(s, 'ransomware').handlers = [{ when: 'ransomware:encryptor:present', do: 'rotation', target: 'that' }];
-  assert.equal(R.handlerRam(s, R.routineOf(s, 'ransomware').handlers[0]), 1);
+  // My moves: your rotation's move, aimed at the part.
+  setH(s, 'ransomware', [{ when: 'ransomware:encryptor:present', do: 'rotation', target: 'that' }]);
+  assert.deepEqual(R.routineOf(s, 'ransomware').lines, ['My moves on the Encryptor when it is on the board']);
+  assert.equal(rows(s, 'ransomware')[0].ram, 1);
   const d = R.preview(s);
   assert.equal(d.handler, 0);
   assert.equal(d.target, 'encryptor');
-  assert.match(programMarkup(s), /rt-do verb-rotation[^>]*title="Rotation: Your rotation&#39;s move, at that part\."/, 'its chip in the palette');
+  const mm = L.complete(s, 'ransomware', 'My', 2).items[0];
+  assert.deepEqual([mm.label, mm.doc[2]], ['My moves', 'Your rotation\'s next move: your kit played well, the timers read.'], 'suggested, with what it does');
 });
 
-test('a handler that names its part but can\'t fire aims the rotation there; other parts keeps the named part out of its sight', () => {
+// The one change the sentences make on purpose: a line whose conditions hold but can't act (its skill cooling) passes
+// to the next line. A handler used to aim the rotation at its part instead.
+test('a line that can\'t act passes to the next line; any other part keeps the named part out of its sight', () => {
   const s = fight({ level: 14 });
-  command(s, 'program ransomware armor off');
-  R.routineOf(s, 'ransomware').handlers = [{ when: 'ransomware:encryptor:present', do: 'overload', target: 'that' }];
+  setH(s, 'ransomware', [{ when: 'ransomware:encryptor:present', do: 'overload', target: 'that' }, { when: 'always', do: 'spike', target: 'lowest' }]);
   s.encounter.readyAt.overload = s.encounter.cycle + 3;
-  const d = R.decide(s);
-  assert.equal(d.handler, -1, 'the rotation plays');
-  assert.equal(d.aim, 'encryptor', 'at the part the handler named');
-  R.routineOf(s, 'ransomware').handlers = [{ when: 'ransomware:encryptor:present', do: 'rotation', target: 'others' }];
+  const d = R.decide(s, true);
+  assert.equal(d.line, 2, 'line 2 plays');
+  assert.deepEqual(d.st[1], { st: 'blocked', why: 'Overload cooling' }, 'line 1 holds, and says why it passed');
+  assert.equal(d.aim, undefined, 'no aiming the rotation at its part');
+  R.routineOf(s, 'ransomware').lines.pop();
+  assert.equal(R.decide(s).line, 0, 'no line under it: my moves');
+  setH(s, 'ransomware', [{ when: 'ransomware:encryptor:present', do: 'rotation', target: 'others' }]);
   for (let i = 0; i < 6 && active(s); i++) {
     const p = R.preview(s);
     if (livingParts(s).some((x) => x.id === 'encryptor') && livingParts(s).length > 1) assert.notEqual(p.target, 'encryptor', 'never the Encryptor while another stands');
@@ -768,7 +697,7 @@ test('the rotation reads nothing of the virus: it fires into a beat; Hold on a d
   assert.ok(!beatNow(s));
   assert.equal(R.decide(s).handler, -1);
   // beat in 2 holds the cycle before too; no beat never picks the Mimic while its beat is on the board.
-  R.routineOf(s, 'ghostroot').handlers = [{ when: 'beat2', do: 'spike', target: 'nobeat' }, { when: `${ref}:present`, do: 'spike', target: 'that' }];
+  setH(s, 'ghostroot', [{ when: 'beat2', do: 'spike', target: 'nobeat' }, { when: `${ref}:present`, do: 'spike', target: 'that' }]);
   for (let i = 0; i < 8 && active(s) && livingParts(s).length > 1; i++) {
     const cols = intents(s, 4).filter((x) => x.tell === 'mimic').map((x) => x.col), m = R.decide(s);
     if (cols.some((c) => c <= 1)) { assert.equal(m.handler, 0, 'beat in 2 holds'); assert.notEqual(m.text.split(' ')[1], mimic.id); }
@@ -779,7 +708,7 @@ test('the rotation reads nothing of the virus: it fires into a beat; Hold on a d
 test('a seal or a cast needs a handler (the rotation reads no tell); a charge is covered once mastered', () => {
   const s = fight({ level: 18 });
   command(s, 'program ransomware confirm');
-  for (const p of livingParts(s).filter(R.leverOf)) command(s, `program ransomware add ${codexKey(s.encounter.virus, p)}:present rotation others`);
+  for (const p of livingParts(s).filter(R.leverOf)) addH(s, 'ransomware', `${codexKey(s.encounter.virus, p)}:present`, 'rotation', 'others');
   const kinds = new Set();
   for (let i = 0; i < 14 && active(s); i++) {
     for (const t of intents(s, 4).filter((x) => x.tell && x.open)) {
@@ -793,7 +722,7 @@ test('a seal or a cast needs a handler (the rotation reads no tell); a charge is
   assert.ok(kinds.has('cast') || kinds.has('seal'), `a cast or a seal came (${[...kinds]})`);
   const t = fight({ level: 18 });
   command(t, 'program ransomware preset tells');
-  assert.deepEqual(R.routineOf(t, 'ransomware').handlers, [{ when: 'anytell', do: 'rotation', target: 'that' }]);
+  assert.deepEqual(R.routineOf(t, 'ransomware').lines, ['My moves on that part when a warning goes up']);
   for (let i = 0; i < 14 && active(t); i++) { assert.ok(!R.exceptionsOf(t).some((y) => y.kind === 'tell'), 'any tell live covers them'); cycle(t); }
   assert.ok(R.presetsFor(t, 'ransomware').some((p) => p.id === 'sigint' && p.name === 'SIGINT the dearer' && p.handlers[0].when === 'dearer'), 'SIGINT has its own preset, on the dearer tell');
 });
@@ -823,9 +752,8 @@ test('RAM grows with Codex mastery of that virus (+1 for every 3 parts mastered,
   assert.deepEqual(R.ramParts(s, 'worm'), { level: base, mastery: 0, gear: 3 });
   // The Program tab shows each source as its own tag.
   command(s, 'program ransomware');
-  const html = programMarkup(s);
-  assert.match(html, /rt-src[^>]*title="Codex mastery: 7 RAM/);
-  assert.match(html, /rt-src[^>]*title="Gear: 3 RAM/);
+  const html = page(s, 'ransomware');
+  assert.match(html, /class="pg-ram"[^>]*title="[^"]*\nMastered \d+\/\d+ · 7\nGear · up to 3 · 3"/, 'the RAM cells\' ledger: each source its own row');
 });
 
 test('the RAM stat is paid for like Scavenge: 6% of the primaries a point, within the same 15%', async () => {
@@ -863,10 +791,10 @@ test('the benchmark runs your routine alone against the virus\'s builds at your 
   assert.ok(ev.some((e) => e.type === 'bench'));
   assert.equal(R.benchOf(s, 'worm').n, R.ROUTINES.bench);
   assert.equal(R.benchOf(s, 'worm').stale, false);
-  assert.match(programMarkup(s), /rt-bench"[\s\S]*rt-bs win/);
-  command(s, 'program worm add always spike soonest');
+  assert.match(page(s, 'worm', { drawer: true }), /Bench<\/button><table class="pg-ledger"><thead>[\s\S]*<th>This<\/th><td[^>]*>\d+\/50<\/td>/, 'the drawer\'s Bench and its ledger');
+  addH(s, 'worm', 'always', 'spike', 'soonest');
   assert.equal(R.benchOf(s, 'worm').stale, true);
-  assert.match(programMarkup(s), /rt-bench stale/);
+  assert.match(page(s, 'worm', { drawer: true }), /pg-ledger stale/);
 });
 
 test('cues: while your program plays, a tell landing, Integrity crossing under 30% and a rare drop each sound once; typing silences them', () => {
@@ -894,5 +822,274 @@ test('cues: while your program plays, a tell landing, Integrity crossing under 3
   command(s, 'program cues off');
   s.encounter.metrics.tells.x.landed = 3;
   assert.deepEqual(R.cuesOf(s, [prog]), []);
-  assert.match(programMarkup(s), /data-command="program cues on"/);
+  assert.match(page(s, R.focusBody(s), { drawer: true }), /data-command="program cues on" aria-pressed="false"/);
+});
+
+test('a Recycle Bin under a confirmed Wiper routine is a ruled part, never a crash; a lone part to break last is the rotation\'s', () => {
+  const s = fight({ level: 30, family: 'wiper', research: 15, opts: { genes: ['recyclebin'] } });
+  for (const ref of R.bodyRefs('wiper')) s.research[ref] = 15;
+  assert.ok(livingParts(s).some((p) => p.bin), 'a Recycle Bin');
+  command(s, 'program wiper confirm');
+  assert.equal(R.leverOf(livingParts(s).find((p) => p.bin)), null, 'it asks no order of kills');
+  assert.doesNotThrow(() => { for (let i = 0; i < 3 && active(s); i++) resolveCycle(s); });
+  // A Tripwire with nothing else standing: breaking it now is the answer.
+  const t = fight({ level: 20, research: 15, opts: { genes: ['tripwire'] } });
+  command(t, 'program ransomware confirm');
+  const wire = livingParts(t).find((p) => R.leverOf(p) === 'last');
+  assert.ok(wire && R.exceptionsOf(t).some((x) => x.part === wire.id), 'left to you while others stand');
+  for (const p of livingParts(t)) if (p !== wire) p.integrity = 0;
+  assert.ok(!R.exceptionsOf(t).some((x) => x.part === wire.id), 'alone, the rotation finishes it');
+  assert.equal(R.decide(t).hold, undefined);
+});
+
+test('a Botnet\'s Zombies are one part to research and to name; an old save\'s per-number research folds into it', () => {
+  const s = fight({ level: 20, family: 'botnet', research: 15 });
+  const z = livingParts(s).filter((p) => p.zombie);
+  assert.ok(z.length >= 3);
+  assert.deepEqual([...new Set(z.map((p) => codexKey(s.encounter.virus, p)))], ['botnet:zombie']);
+  assert.ok(R.bodyRefs('botnet').includes('botnet:zombie'), 'a handler can name it');
+  const old = JSON.parse(JSON.stringify(fresh()));
+  old.research = { 'botnet:zombie1': 4, 'botnet:zombie7': 9, 'botnet:cnc': 2 };
+  old.researchScale = 3;
+  const o = restore(old);
+  assert.deepEqual(o.research, { 'botnet:zombie': 9, 'botnet:cnc': 2 });
+});
+
+test('an exception waits for you ROUTINES.lapse cycles, then the rotation plays it; a held fight cues again every few holds', () => {
+  const s = fight({ level: 6, opts: { genes: ['ward'] } });
+  const box = livingParts(s).find((p) => p.ward), ref = codexKey(s.encounter.virus, box);
+  s.research[ref] = 0;
+  command(s, 'program ransomware confirm');
+  const x = () => R.exceptionsOf(s).find((y) => y.part === box.id);
+  assert.match(boardMarkup(s), /Your program has no line for the [A-Za-z ]+(&#39;|')s rule, so it leaves this part to you\./, 'a lever: its rule has no line');
+  s.research[ref] = 0;
+  cycle(s);
+  assert.ok(x() && !R.lapsed(s, x()));
+  for (let i = 1; i < R.ROUTINES.lapse; i++) cycle(s);
+  assert.ok(R.lapsed(s, x()), 'lapsed');
+  // A boss: wholly yours, it holds; the cue again every ROUTINES.recue held cycles.
+  const b = fight({ level: 14 });
+  b.encounter.virus.boss = 'x';
+  const cues = [];
+  for (let i = 0; i < R.ROUTINES.recue * 2; i++) cues.push(...cycle(b).filter((e) => e.type === 'exception' && e.again));
+  assert.equal(cues.length, 2);
+  assert.ok(cues.every((e) => e.cue));
+});
+
+test('a strain with no routine of its own plays its lineage\'s; a handler naming a lineage part names the strain\'s', () => {
+  const s = fight({ level: 20, research: 15, opts: { strain: 'bloodhound', family: undefined } });
+  assert.equal(R.fightBody(s), 'bloodhound');
+  for (const ref of R.bodyRefs('bloodhound')) s.research[ref] = 60;
+  assert.equal(R.playBody(s), 'bloodhound', 'nothing set up: its own (the rotation)');
+  addH(s, 'ransomware', 'ransomware:encryptor:present', 'spike', 'that');
+  addH(s, 'ransomware', 'anytell', 'rotation', 'that'); // its tell (a seal or a cast) needs a handler too
+  assert.equal(R.playBody(s), 'ransomware');
+  assert.deepEqual(R.exceptionsOf(s), [], 'the lineage\'s routine covers the strain\'s parts');
+  const d = R.decide(s);
+  assert.equal(d.handler, 0, 'its handler names the strain\'s Encryptor');
+  assert.match(d.text, /encryptor/);
+  command(s, 'program bloodhound confirm');
+  assert.equal(R.playBody(s), 'bloodhound', 'once it has its own, its own');
+});
+
+test('the rails: on at 30%; in a fight a hit the board shows trips it early; an elite waits for your first move', () => {
+  const s = fresh();
+  FP.outfit(s, { cls: 'breaker', level: 5 });
+  play(s, 'connect sprawl');
+  play(s, 'cd /'); play(s, 'cd tmp'); play(s, 'attack');
+  assert.ok(active(s));
+  const max = s.run.max;
+  s.run.integrity = Math.round(max * 0.4);
+  R.railCheck(s);
+  assert.ok(!s.encounter.leaving);
+  const hit = livingParts(s).find((p) => p.attack);
+  hit.attack.due = s.encounter.cycle; hit.attack.amount = Math.round(max * 0.2);
+  assert.ok(R.forecast(s) >= Math.round(max * 0.2));
+  R.railCheck(s);
+  assert.ok(s.encounter.leaving, 'the forecast hit would cross 30%: it jacks out now');
+  // An elite (or the hunter, a feud, a bounty) waits at its start for you; any order starts it.
+  const e = fight({ level: 14, opts: { elite: true } });
+  assert.ok(e.encounter.virus.elite);
+  assert.equal(e.encounter.paused, true);
+  assert.equal(R.attentionOf(e), 'an elite');
+  command(e, 'spike pulse');
+  assert.equal(e.encounter.paused, false);
+  const n = fight({ level: 14 });
+  assert.equal(!!n.encounter.paused, false, 'an ordinary fight starts');
+});
+
+test('a line under one that always plays is dead: marked, and it never runs', () => {
+  const s = fight({ level: 14 });
+  command(s, 'program ransomware add my moves on the next to attack every cycle');
+  command(s, 'program ransomware add my moves on the encryptor when it is on the board');
+  assert.deepEqual(R.routineOf(s, 'ransomware').lines, ['My moves on the next to attack every cycle', 'My moves on the Encryptor when it is on the board'], 'said back in its own words');
+  assert.deepEqual(rows(s, 'ransomware').map((r) => r.state), ['ok', 'dead']);
+  assert.equal(rows(s, 'ransomware')[1].deadBy, 1);
+  assert.equal(R.elseReached(s, 'ransomware'), false, 'my moves under it: never reached either');
+  assert.match(page(s), /pg-l dead" data-n="2">[\s\S]*?never reached: line 1 plays every cycle/);
+  command(s, 'program ransomware move 2 1');
+  assert.deepEqual(rows(s, 'ransomware').map((r) => r.state), ['ok', 'ok']);
+  // Otherwise plays when no line above did; nothing goes after it, and a line added goes above it.
+  command(s, 'program ransomware clear');
+  command(s, 'program ransomware add otherwise, my moves');
+  command(s, 'program ransomware add crack the encryptor when it has armor');
+  assert.deepEqual(R.routineOf(s, 'ransomware').lines, ['Crack the Encryptor when it has armor', 'Otherwise, my moves']);
+  assert.match(warning(command(s, 'program ransomware add otherwise, my moves when it is on the board')), /Otherwise takes no condition/);
+});
+
+test('the suggestions: a name, a kind, what it does, the answer; a locked row says what opens it; Test waits for the fight to end', () => {
+  const s = fight({ level: 14, research: 3 });
+  s.research['ransomware:encryptor'] = 5;
+  const c = L.complete(s, 'ransomware', 'Crack the Encryptor when ', 25);
+  const under = c.items.find((x) => x.label === 'it is under half'), due = c.items.find((x) => x.label === 'it attacks this cycle');
+  assert.deepEqual(under.doc, ['it is under half', 'Condition · the Encryptor', 'The Encryptor\'s Integrity is under half its max.', '1 RAM']);
+  assert.equal(due.lock, 'The Encryptor\'s rule is read · research 15');
+  assert.ok(c.items.indexOf(due) > c.items.indexOf(under), 'locked rows last');
+  const html = popHtml({ items: [due] }, { popIx: 0 });
+  assert.match(html, /pg-it on locked[\s\S]*pg-lockp">[\s\S]*The Encryptor&#39;s rule is read · research 15/);
+  assert.match(page(s), /data-pg-test disabled title="Test: Finish the current fight first/, 'in a fight: no test');
+  s.encounter = null;
+  assert.doesNotMatch(page(s), /data-pg-test disabled/, 'out of a fight it runs');
+});
+
+test('the level-up names Programs at 5 (with a way to the tab) and Wait at 8', async () => {
+  const { levelGains, PROGRAMS } = await import('./dist/progression.mjs');
+  const { gainItem } = await import('./dist/levelup-view.mjs');
+  assert.equal(PROGRAMS.from, R.ROUTINES.unlockLevel);
+  assert.equal(PROGRAMS.hold, R.ROUTINES.holdFrom);
+  assert.ok(levelGains('breaker', 5).includes('your program'));
+  assert.ok(levelGains('breaker', 8).includes('Wait in your program'));
+  assert.equal(gainItem('your program', { arch: 'breaker', level: 5 }).kind, 'program');
+});
+
+test('a part only the Sync Window hurts (the Logger) is yours, routine or none: the program holds on it, never lapsing', () => {
+  const s = fight({ level: 30, research: 60, opts: { strain: 'keylogger', family: undefined } });
+  const log = livingParts(s).find((p) => p.syncOnly);
+  assert.ok(log, 'a Logger');
+  const x = () => R.exceptionsOf(s).find((y) => y.part === log.id);
+  assert.ok(x()?.sync, 'with no routine of yours, still yours');
+  for (const p of livingParts(s)) if (p !== log) p.integrity = 0;
+  for (let i = 0; i < R.ROUTINES.lapse + 1; i++) cycle(s);
+  assert.ok(!R.lapsed(s, x()), 'never lapses');
+  assert.equal(R.decide(s).hold, true, 'the program holds');
+  assert.match(boardMarkup(s), /Only a command fired in the Sync Window hurts this part/);
+  assert.match(boardMarkup(s), /pg-yours"[^>]*>◆<strong>Yours<\/strong><\/span>/, 'YOURS with no 1 hit ⟳: a hit never hands it back');
+  command(s, `spike ${log.id}`);
+  cycle(s);
+  assert.ok(x(), 'still yours after your hit');
+});
+
+test('a tell chip\'s Rotation answers the tell (SIGINT on a cast included); the plain rotation never fires SIGINT', () => {
+  let answered = 0, plain = 0;
+  const won = hooks.runWon; hooks.runWon = null; // a bare sim run: no folders to list after a win
+  for (const family of FAMS) for (let seed = 1; seed <= 6 && !answered; seed++) {
+    const s = fresh();
+    FP.outfit(s, { cls: 'bastion', level: 30, sub: 'sysop' });
+    study(s, 15);
+    s.run = { loc: 'sim', cwd: '/', integrity: 5000, max: 5000, pack: [], visited: ['/'] };
+    selectEncounter(s, 'random', seed, { mode: 'run', room: '/sim', level: 30, zone: true, family, floor: 5, quiet: true });
+    s.encounter.soft = 1; // past SPRAWL's starter mercy: tells on
+    command(s, 'engage');
+    addH(s, `${family}`, 'anytell', 'rotation', 'that');
+    for (let i = 0; i < 60 && active(s); i++) {
+      const d = R.decide(s);
+      if (d?.handler === 0 && /^sigint/.test(d.text)) answered++;
+      if (d?.handler === -1 && /^sigint/.test(d.text)) plain++;
+      resolveCycle(s);
+    }
+  }
+  hooks.runWon = won;
+  assert.ok(answered > 0, 'the handler fired SIGINT on a tell');
+  assert.equal(plain, 0, 'the rotation alone never does');
+});
+
+test('the Program page you can see (round 25): redacted words, a fresh phrase decodes once, the dry run, the status line and its rev', async () => {
+  const V = await import('./dist/routines-view.mjs');
+  const { gainResearch } = await import('./dist/research.mjs');
+  // Redacted: still static from a seed on the text, the part's name and the spaces kept.
+  const r = V.redact('the Encryptor is about to seal', ['Encryptor', 'Mutex']);
+  assert.equal(r, V.redact('the Encryptor is about to seal', ['Encryptor', 'Mutex']), 'the same every time');
+  assert.ok(r.startsWith('the Encryptor '), r);
+  assert.deepEqual([...r].map((c) => c === ' '), [...'the Encryptor is about to seal'].map((c) => c === ' '), 'spaces kept');
+  assert.ok([...r.slice(14)].every((c) => c === ' ' || V.STATIC.includes(c)), r);
+  const s = fight({ research: 4 });
+  const c = L.complete(s, 'ransomware', 'Overload the Encryptor when it ', 'Overload the Encryptor when it '.length);
+  const due = c.items.find((x) => x.label === 'it attacks this cycle'), seen = c.items.find((x) => !x.lock && x.opens);
+  assert.ok(due?.lock && due.opens === 'ransomware:encryptor@15', JSON.stringify(due));
+  const html = V.popHtml({ items: [due] }, { popIx: 0 }, { names: ['Encryptor'] });
+  assert.doesNotMatch(html.split('pg-lockp')[0], /about to attack/, 'its words are static, in the row and the note');
+  assert.match(html, /pg-lockp">[\s\S]*The Encryptor&#39;s rule is read/, 'what opens it stays readable');
+  // A tier crossed in a fight goes on the save's short list; the page decodes it once (a practice fight opens nothing).
+  const v = s.encounter.virus, p = v.parts.find((x) => x.id === 'encryptor');
+  s.research['ransomware:encryptor'] = 14; delete s.opened;
+  gainResearch(s, v, p, 'break');
+  assert.deepEqual(s.opened, ['ransomware:encryptor@15']);
+  assert.match(V.popHtml({ items: [{ ...due, lock: null }] }, { popIx: 0 }, { dec: { 'ransomware:encryptor@15': 0 } }), /pg-dec">.*--d:0ms.*<b>i<\/b>/, 'decoding: a letter at a time');
+  assert.doesNotMatch(V.popHtml({ items: [{ ...due, lock: null }] }, { popIx: 0 }), /pg-dec|pg-red/, 'then plain');
+  s.encounter.test = { body: 'ransomware' }; delete s.opened; s.research['ransomware:encryptor'] = 59;
+  gainResearch(s, v, p, 'break');
+  assert.equal(s.opened, undefined, 'a practice fight researches nothing');
+  assert.ok(seen, 'an open part phrase knows its tier');
+  // The rev: 1 until the routine's first saved change, one more each.
+  const t = fight();
+  const R0 = R.routineOf(t, 'ransomware');
+  assert.equal(R.revOf(R0), 1);
+  command(t, 'program ransomware add Overload the Encryptor when it is on the board');
+  assert.equal(R.revOf(R0), 2);
+  assert.equal(R.writeLines(t, 'ransomware', [...R0.lines]), false); assert.equal(R.revOf(R0), 2, 'no change, no rev');
+  R.writeLines(t, 'ransomware', [...R0.lines, 'Spike the Mutex when it is on the board']); assert.equal(R.revOf(R0), 3);
+  t.encounter = null;
+  const ui = { body: 'ransomware', lines: R0.lines, seed: 0, cur: 1, rev: 3, trRev: 2 };
+  const pg = programPage(t, { ...ui, tr: R.sampleFight(t, 'ransomware', 0) });
+  assert.match(pg, /<span class="pg-stl"><b>ransomware\.rt<\/b><span>rev 3<\/span><span>\d+\/\d+ RAM<\/span><span class="ok">saved<\/span><\/span>/);
+  assert.match(pg, /data-pg-dry title="Dry run: Replays build 1&#39;s sample fight down your lines: what each cycle read, and which line fired\."[^>]*>▸ Dry run<\/button><button[^>]*data-pg-test/, 'Dry run before Test');
+  assert.match(pg, /class="pg-rev" title="Build 1 ran on rev 2: your file has changed since\.">rev 2</);
+  // The dry run's words: the line and its move, my moves, or nothing.
+  const tr = R.sampleFight(t, 'ransomware', 0);
+  assert.equal(V.dryText(t, { line: 2, text: 'overload encryptor' }, tr), 'line 2 fires · Overload → Encryptor');
+  assert.match(V.dryText(t, { line: 0, text: 'spike mutex' }, tr), /^my moves · \w+ → Mutex$/);
+  assert.equal(V.dryText(t, { line: null, text: 'hold' }, tr), 'nothing fires');
+  assert.ok(tr.cyc.some((x) => Object.values(x.st).some((y) => y.st === 'fired')), 'each cycle says which lines held and which fired');
+});
+
+test('routines you find (round 25): moth\'s cryptjack.rt in a vault on The Sink, its card, then under yours with ‹ on each line that runs', async () => {
+  const F = await import('./dist/routine-finds.mjs');
+  const V = await import('./dist/routines-view.mjs');
+  const s = fight({ level: 15, research: 4 });
+  s.research['ransomware:cipherblock'] = 20; s.research['ransomware:encryptor'] = 60;
+  const f = F.FOUND_BY['moth-cryptjack'];
+  assert.equal(f.file, 'cryptjack.rt'); assert.equal(f.author, 'moth'); assert.equal(f.body, 'ransomware'); assert.equal(f.floor, 7);
+  const C = L.compile(s, f.body, f.lines);
+  assert.ok(C.lines.every((x) => x.kind === 'blank' || !x.errs.some((e) => !e.lock)), 'every line is valid in the language');
+  // Placed: the first unfound of its floor, in any vault there; found once.
+  assert.equal(F.routineFor(s, { depth: 6 }), null);
+  assert.equal(F.routineFor(s, { depth: 7 })?.id, f.id);
+  assert.equal(F.findRoutine(s, f.id, 'Vault 2, VANTA-SINK-36', 5), true);
+  assert.deepEqual(s.foundRt[f.id], { at: 5, where: 'Vault 2, VANTA-SINK-36' });
+  assert.equal(s.foundCard, f.id);
+  assert.equal(F.findRoutine(s, f.id, 'elsewhere'), false, 'once');
+  assert.equal(F.routineFor(s, { depth: 7 }), null);
+  // The card: the journal card's grammar, the file in the editor's colours, a line that can't run struck with what opens it.
+  const card = V.foundCardMarkup(s);
+  assert.match(card, /<p class="pz-kick">Found · routine<\/p><h1>cryptjack\.rt<\/h1><p class="jr-by"><span><i>moth<\/i> · Runner · LOWLIGHT<\/span><span>C\+28 · Vault 2, VANTA-SINK-36<\/span>/);
+  assert.match(card, /rf-fl locked"[^>]*title="Locked: [^"]+"/);
+  assert.match(card, /\d+\/\d+ RAM for you<\/span><span>Ransomware<\/span>/);
+  assert.match(card, /data-rf-done>Continue <kbd>Enter<\/kbd><\/button><button type="button" class="btn" data-rf-open>Programs ›<\/button>/);
+  // Under yours: a ribbon, ‹ on each line that runs (none on a comment or a locked line); × folds it, the menu brings it back.
+  s.encounter = null;
+  const pane = V.foundPaneHtml(s, 'ransomware'), runs = C.lines.filter((x) => x.kind !== 'blank' && x.state === 'ok').length;
+  assert.equal((pane.match(/data-rf-take=/g) || []).length, runs);
+  assert.match(pane, /<div class="rf-rib"><b>cryptjack\.rt<\/b><span><i>moth<\/i> · C\+28 · Vault 2, VANTA-SINK-36<\/span><span class="rf-rr">\d+\/\d+ RAM<\/span><button[^>]*data-rf-test="moth-cryptjack"[^>]*>Test it<\/button><button[^>]*data-rf-shut="moth-cryptjack"/);
+  assert.equal(V.foundPaneHtml(s, 'worm'), '', 'only under its own virus');
+  F.shut(s, f.id);
+  assert.equal(V.foundPaneHtml(s, 'ransomware'), '');
+  assert.match(page(s, 'ransomware', { menu: true }), /data-rf-unshut="moth-cryptjack"/);
+  F.shut(s, f.id, false);
+  assert.match(page(s, 'ransomware'), /class="pg-found"><section class="rf-pane"/);
+  // Test it plays her lines in the practice fight, on a copy: yours stay as they were.
+  const mine = [...R.routineOf(s, 'ransomware').lines];
+  const c = R.startTest(s, 'ransomware', 0, f.lines);
+  assert.deepEqual(R.routineOf(c, 'ransomware').lines, f.lines);
+  assert.deepEqual(c.encounter.test.lines, f.lines);
+  assert.deepEqual(R.routineOf(s, 'ransomware').lines, mine);
 });

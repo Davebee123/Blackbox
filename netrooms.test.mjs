@@ -290,16 +290,18 @@ test('Warm cache: each room won on a visit adds +10% XP and +5 Scavenge to what 
   const html = roomsMarkup(s);
   assert.match(html, /<span class="lbl">Warm<\/span>/);
   assert.equal((html.match(/<i class="on"/g) || []).length, 6, 'six bars of ten lit');
-  assert.match(html, /\+60%(<small class="fp-held">[^<]*<\/small>)?<\/b>/); assert.match(html, /\+30<\/b>/);
+  assert.match(html, /\+<span class="w-pn">60<\/span>%<\/b>/); assert.match(html, /\+<span class="w-sn">30<\/span><\/b>/); // in spans the Spark counts up (app.js warmSpark)
   assert.match(html, /6 rooms: \+60% XP, \+30 Scavenge\./, 'the tooltip\'s answer');
   assert.doesNotMatch(html, /class="pbar"/, 'Rooms: no bar');
   const btnB = html.match(/data-fp-pack[^>]*>(?:<svg[\s\S]*?<\/svg>)<b>(\d+)<\/b>/);
   assert.equal(Number(btnB?.[1]), 2, 'the Pack: credits summed into one row, the code into another');
   const held = s.rooms.visit.held, xpOut = hackerOf(s).xp, lvOut = hackerOf(s).level;
   assert.ok(held > 0);
-  assert.match(html, /XP held\./);
+  assert.match(html, /XP held\./); assert.match(html, new RegExp(`class="w-hn">${held}</span><small class="w-unit">XP</small>`), 'the held number reads as XP (the picked *Spark*)');
+  const cr0 = s.server.credits, gear = scavengeOf(s) - WARM.scavenge * 6;
   play(s, 'jack out');
   assert.ok(hackerOf(s).level > lvOut || hackerOf(s).xp === xpOut + held, 'the jack out pays what it held');
+  assert.equal(s.server.credits - cr0, Math.round(52 * (1 + (gear + 30) / 100)), 'the Warm cache\'s +30 Scavenge reaches the credits banked');
   loc.lockUntil = 0; loc.floorplan.reconnectAt = 0; s.server.integrity = s.server.max;
   play(s, 'connect ' + loc.id);
   assert.equal(warmOf(s), 0, 'a new visit starts cold');
@@ -394,6 +396,20 @@ const loseFight = (s) => {
   for (const p of s.encounter.virus.parts) if (p.attack) p.attack.due = s.encounter.cycle;
   for (let i = 0; i < 5 && active(s); i++) { command(s, 'hold'); resolveCycle(s); }
 };
+test('a disconnect banks the pack without the Warm cache\'s Scavenge, as the No carrier card strikes it through', async () => {
+  const { WARM } = await import('./dist/visit.mjs'), { scavengeOf } = await import('./dist/combat.mjs'), { warmLostMarkup } = await import('./dist/recap.mjs');
+  const { s, loc } = traced();
+  play(s, 'connect ' + loc.id);
+  s.rooms.visit.warm = 6;
+  const gear = scavengeOf(s) - WARM.scavenge * 6;
+  s.run.pack.length = 0;
+  s.run.pack.push({ path: 'a', kind: 'credits', amount: 200 });
+  const cr0 = s.server.credits;
+  loseFight(s);
+  assert.equal(s.run, null, 'disconnected');
+  assert.equal(s.server.credits - cr0, Math.round(200 * (1 + gear / 100)), 'no Warm Scavenge on the bank');
+  assert.match(warmLostMarkup(s.logs.findLast((x) => x.type === 'disconnected')), /<s>[^]*\+30<\/s>/, 'the card strikes +30 Scavenge through');
+});
 test('jack out: your Integrity carries home and rests back (or you top it up); the server takes you back 30 s later', async () => {
   const { maxSignal, idleRegen, topUpPrice } = await import('./dist/combat.mjs'), { signalNow } = await import('./dist/run.mjs'), { relockLeft } = await import('./dist/rogue.mjs');
   const { s, loc } = traced();
@@ -487,4 +503,48 @@ test('each disconnect on a run adds 15 s, up to 2 minutes; a clean jack out clea
   assert.equal(relockLeft(loc), 30);
   assert.equal(loc.deaths, undefined);
   assert.equal(die(), 45, 'counting from one again');
+});
+
+test('a server mapped: the finish card lists its credits, its XP and the item two levels up', async () => {
+  const { finishOf } = await import('./dist/finish.mjs'), { finishMarkup } = await import('./dist/view.mjs');
+  const { s, loc } = traced();
+  play(s, 'connect ' + loc.id);
+  play(s, 'jack out');
+  const R = loc.floorplan;
+  for (const r of Object.values(R.graph.rooms).filter(FP.counted)) R.cleared[r.id] = 1;
+  loc.lockUntil = 0; R.reconnectAt = 0; s.server.integrity = s.server.max;
+  play(s, 'connect ' + loc.id);
+  assert.ok(R.mapped, 'mapped');
+  const pays = Object.fromEntries(finishOf(s).pays.map(([g, n]) => [g, n]));
+  assert.ok(pays.credits > 0 && pays.xp > 0 && pays.item === 1, JSON.stringify(finishOf(s).pays));
+  const it = finishOf(s).pays.find(([g]) => g === 'item')[2];
+  assert.ok(finishMarkup(s).includes(`title="${it}"`), 'the item named in its tooltip');
+});
+
+test('the fight\'s Jack out key says it keeps the Warm cache, its held XP as an icon', async () => {
+  const { fleeKey } = await import('./dist/view.mjs');
+  const { s, loc } = traced();
+  play(s, 'connect ' + loc.id);
+  const first = FP.roomList(s).find((r) => FP.isUp(s, r) && r.kind === 'process');
+  enterRoom(s, first.id); play(s, 'engage');
+  s.rooms.visit.held = 40;
+  const key = fleeKey(s);
+  assert.match(key, /You keep your pack and the Warm cache, with its held XP and its Scavenge on banked credits\./);
+  assert.match(key, /<template class="tt-more"><span class="rw" title="Warm cache XP held">[^]*<b>40<\/b>/);
+});
+
+test('an invader at HOME drains the run: a quiet HOME mark on the run\'s strip, its rule in the tooltip', async () => {
+  const { tickNetwork } = await import('./dist/invasion.mjs');
+  const { s, loc } = traced();
+  play(s, 'connect ' + loc.id);
+  assert.doesNotMatch(roomsMarkup(s), /fp-drain/, 'no invader, no mark');
+  play(s, 'developer invade raider');
+  if (s.invasion.state === 'travel') { s.invasion.left = 0; tickNetwork(s, clock); }
+  assert.notEqual(s.invasion.state, 'travel', 'at HOME');
+  const html = roomsMarkup(s);
+  assert.match(html, /class="fp-stat fp-drain" title="[^"]*: Invader at HOME\.\nWhile it sits at HOME it chips this run(?:'|&#39;|&#x27;)s Integrity, 1% of your max a minute, never below 1\.[^"]*\n▸ It leaves in [^"]+\."/);
+  const i0 = s.run.integrity;
+  tickNetwork(s, clock);
+  for (let i = 0; i < 60; i++) { clock += 5000; tickNetwork(s, clock); } // online ticks: five minutes
+  assert.ok(s.run.integrity < i0, `the run's bar drains (${i0} → ${s.run.integrity})`);
 });

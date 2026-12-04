@@ -12,14 +12,18 @@ black box stands on it, its outline draws itself round while the game loads its 
 leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). A key
 while it's coming on lands the picture at once; the prompt waits for the outline, never more than 6 s. A new game first plays the cold open (about
 55 s; any key or tap skips it; it plays with Motion off too): KESSLER's clearing house over fifty years, its process table
-filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. Then a bare terminal:
+filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. It is someone else's machine, so
+it plays off the monitor: on a desktop the room goes dark over the bezel first and comes back up before the login. Then a bare terminal:
 `blackbox login:` asks for a handle (2–16 letters, numbers, dots, dashes or underscores); the password, Halcyon's,
 types itself. An encrypted transmission from Halcyon Mutual's Office of Loss Prevention says the terminal
 was set up for you and that wick of LOWLIGHT will write. Then you pick a class (Classes and loadout): its drawer lists
 what level 1 starts with (the basic hit and the first core skill), and on a phone Start stays at the screen's foot. With
 `?practice` a **Practice** offer follows, skippable: a training virus on its own state (tutorial.mjs, four lessons: type
 the command, or pick a key and click a part; Continue after each), never the save. It is off until the designer keeps it
-(`PRACTICE.offer`). Then wick's first transmission comes in over the map (Transmissions).
+(`PRACTICE.offer`). Start lands in your class's own rhythm over a boom (the Breaker cuts dead, the Bastion rings on, the
+Infiltrator's spreads out late, the Operator's comes in three beats); on a desktop its square flies into the top bar and
+becomes the Level chip, the map comes up under it and SPRAWL-00 rings. Then wick's first transmission comes in over the
+map (Transmissions).
 
 ### The loop
 
@@ -74,7 +78,7 @@ factor (`length.drawn`). Adds (fragments, Packages, Droppers), breaches and crew
 | Patch | A part with no chits left patches one back 5 cycles later (`CONFIG.patchDelay`), unless it breaks first. The timeline shows the patch (◆ patch). |
 | Veiled | Ghostroot and the Sentinel hide a part's timers while it still has armor. Strip it, or Tag it, to see them. |
 | Stakes | Damage is the only threat: your Integrity (0 on a run: a disconnect, home at 1 with the Warm cache and its held XP lost; at home it stops at 1: Home). Nothing takes your credits or files. Ransomware encrypts (a stack that hits you every cycle until the Encryptor breaks), Worm spawns fragments that gnaw every cycle, Ghostroot's Scrambler hits and scrambles you. |
-| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter is dropped, and the prompt and its key give a short shake. Rules count cycles, so speed never changes balance. No attack lands on cycle 1. |
+| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter waits (its key lit teal, queued), the last one kept, and goes in the moment it has. A fight's rules count cycles, so it plays the same at any speed; the world's clocks (invasions, sites, the market, the retainer) run in real time. No attack lands on cycle 1. |
 | Order | Your command (or your routine's) → your daemons → burns → helpers → heals over time → encryption → attacks due → patches. |
 | Crits | Any hit you land that does damage can crit for +50% (5% base, plus Crit and Crit Damage). Enemy damage attacks crit 10% of the time from enemy level 3. Timeline numbers show the normal hit, after your Block. |
 | Misses | Your damaging skills miss 5% of the time against a same-level enemy, +1% a level it's above you, −1% a level below, less your Accuracy; the HUD shows *you miss N%*. A miss spends the cooldown. Enemy attacks miss you the same way, plus your Evasion (up to 20%). Burns, helpers and utility skills never miss. |
@@ -93,6 +97,10 @@ factor (`length.drawn`). Adds (fragments, Packages, Droppers), breaches and crew
 and your program hold. A teal **↑ out** chip on your row marks the cycle you leave. `jack out` again, or **Stay**, calls
 it off. You leave with your pack, the virus stays, and the reconnect wait counts it as a disconnect. The auto jack-out
 rail starts the same count. Not on a breach, or while a hunter has your trace.
+When the count runs out the fight is torn up and off toward you as the map lurches up into place, HOME ringing teal
+(the *Snap*: a relay over a whoosh, a plate as the map lands, the Latch). Then the **Jacked out** card: the Warm cache's
+XP bar, what banked as amber chips, a red row for the virus that holds the room, and Reconnect with its clock. wick
+waits until it closes. Motion or Screen effects off: the sound and the card at once.
 Leaving the fight screen pauses a live fight.
 
 ### The interrupt
@@ -207,15 +215,22 @@ Operator). An Operator runs at most 6 helpers at once.
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an
 empty line goes back. **Fast kills:** each class keeps your usual pace (cycles per 100 Integrity); from your sixth kill
-with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). Loadout carries a teal count of what's
-arrived since you last opened its tab (protocols on the Protocols tab), and that tab turns teal with **N new**.
+with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). What's new carries **one mark**, an amber
+dot (the *Dot*): on the top bar's tab (a phone's tab, or More), on the page's own tab and on each new thing (a skill's
+tile, a daemon's row, a Codex entry met or with a part newly decoded). Pointing at the thing clears it, and the tabs clear
+with the last one under them. New protocols clear when you open Protocols. An achievement's cosmetic reward is marked down to its section (Casing's
+rail) and its tile, cleared when you point at the tile; a reward with no tile clears when you open its tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
-it held are lost (Visits). The screen holds on the hit for 0.8 s, drops to static with **NO CARRIER** and the server's name, then clears
+it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
+lets you back), drops to static with **NO CARRIER** and the server's name, then clears
 onto the map: your signal runs home, HOME's outline draws itself round, and HOME lights with its bar at your Integrity
 (bootfx.mjs `playReboot`; a key skips each). Then the **No carrier** card: the Warm cache's stacks and held XP struck
-through (none, nothing struck); **Reconnection possible in** counts down live, rounded up; short of what a connect
+through (none, nothing struck), the banked pack as one line of chips under them (lost above, kept below); **Reconnect in** counts down live, rounded up, the longer of the server's wait and your Integrity
+resting to a connect's need (its tooltip names which holds you); short of what a connect
 needs, a **Restore** button with its credits fills your Integrity there (`restore`, as the top bar's **+**).
+When the server's wait ends, NET blinks amber, a ping line says so (*MOTHWELL-SPUR-43 stopped tracing you.*), the
+server's Connect sweeps and New plays.
 What took you out is one red row with what you took; open it for the **death recap** of the last 6 cycles (recap.mjs):
 your Integrity as a bar a cycle, the hits that did it (biggest first, at most 4, the last hit tagged **Last**), and
 **Taken**, **Healed** and **Shielded**; hover any of it for the sentence. A loss at home leaves you at 1 (Home).
@@ -556,11 +571,46 @@ meet often is decoded in about two fights, gives up its rule in about eight and 
 | 15 | Its rule, what answers it (a muted ▸ line) and the tells it can ride |
 | 60 (mastered) | Its loot; it drops components 25% more often, and every hit of yours on it deals 3% more. A small amber star by its name |
 
-Each tier says so once, in the log and as a float on the part. **Tethers** (`partLinks`): every rule that reaches from
+Each tier says so once, in the log and on the part's row (`callouts.mjs`): its name holds a beat where it stood (a breaking
+row keeps its place, dark, until the name goes) and a tag punches in on it: *DECODED* as its ? drops, *RULE*, which flies
+to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned; BROKEN rises off the part's name.
+A word in a fight rises off the thing it names (`feel.mjs` home): CRACKED and ◆ ABSORBED off the part's ◆, a mark off its
+tag, a tell's name and CALLED OFF off its chip, SYNCED off the Sync Window, OFFLINE off its key, EVADED off your bar; gear
+that fires lights its chip in place of a word. A fight's opening read waits for the boot: then the playhead sweeps the board once from
+Now to its last column, each virus chip ringing as it passes (a tick), a tell red with a lock-on and its name off its chip
+(past a phone's last column, at the board's edge with ›); what the fight puts on you rises off the Status column after. In the virus picture a broken part leaves its **husk**, its bits settled dim where it
+stood; the break that wins takes the whole virus at once, husks and body too, pushed out from the hit in the slow
+motion (virus-art.mjs `HUSK`, `FINAL`). **Tethers** (`partLinks`): every rule that reaches from
 one part to another (a lock, a ward, a twin, a re-arm, a redeploy, a fallback, the Cooler, a C2 Node) draws a steel
 tether in the board's gutter, glowing while it holds, grey while it's down, with a clock and the cycles left when it counts down;
 a Mutex's lock also sits on its partner's bar as an absorb segment, a Lockbox's ward as a cap line. Before the
 protector is decoded its node shows **?**.
+
+**Weight** (`feel10.test.mjs`). Your hit knocks the virus picture away from the board by its share of the part (5 to
+25 px, a crit 1.35 times, a phone's thumbnail 2 to 6 px) and it springs back; it holds its contact frame through the
+hit-stop and tears more rows for a bigger share (the *Recoil*). A damage number pops by the part's share: 45% or more
+drops onto the part and bounces before it rises, the hit that breaks a part prints at least 2.1, and a ◆ breaking or
+patched jellies the chits (the *Slam*). A blow on you reads by its share up to half your bar: its tear, its shake along
+the strike's line and its contact sound go up with its number, and 35% or more prints 2.3, shakes 1.5 times as far and
+holds 1.5 s (the *Heavy*). A part's bar, hit, holds the chunk it lost white and drains it into its new end, longer and
+brighter for a bigger share (the *Trail*); the bar's value moves at once. A shield's soak stops the lash short at a teal ring on your bar. On a phone your hit flashes the
+part's name line 0.14 to 0.56 bright for 260 to 680 ms by its share, the whole row from a third of the part, and a big
+number pops up to 2.1 and holds at its peak 70 to 160 ms (the *Weighted*).
+
+**Keys** (`keysfx.mjs`). A key sinks as your finger or number key goes down (an 8 ms buzz); its order leaving kicks it
+past its size and back (a heavy order bounces twice) with a teal outline rising off it, and a 12 ms buzz; a cooling key
+says nope, buzzes and shakes 4 px (the *Recoil*). A cooling key's shade drains with the playhead; a key back from its
+cooldown flashes and pops after the turn's last number, with the Glint 3 dB down (the *Charge*). The part you aim at
+pulls back in the picture and its camera steps 2 px toward the board as the order leaves (the *Flinch*); a phone's
+picked key is teal. The Sync Window stands down the board as two gold edges under the window's own in the Now
+header's bar, and inside them the playhead turns gold and 3 px wide (the *Gate*); the playhead runs where the bar runs.
+
+**Rhythm.** A told charge draws back into the picture a step each turn from IN 3 to NOW, further the bigger its price;
+on its NOW turn the tell's race (the Carrier) runs 1.5 s from a second after the turn, with the prewarn, and your next
+order cuts it (the *Draw back*). Under a quarter of your bar it breathes; near the kill (a third of the virus left, or
+its last part) the Now band's playhead steps brighter and wider (the *Pulse*). Bars slide a touch past their new value
+and settle back, numbers pop in past their size, and the chips and the spoils rows settle the same way (the *Back*);
+a bar's figure is always its value.
 
 ### The Codex tab
 
@@ -675,11 +725,23 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
   cycle.
 - **The ♛** carries the boss's signature and its own rule. Its ticks are a part's (50% and 25%), like every other
   part's: it interrupts, and crossing it starts no act. No order is forced, and no order is punished.
-- **The act break** (actbreak.mjs). The board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4
-  seconds, and the boss's emote (its phase's `emote`) types out under its bar. Then the parts come back, top to
-  bottom, each fading in from a blur as its bar fills. The fight's clock holds for all of it. Its sound is the
+- **The act break** (actbreak.mjs). The act's last break quakes the picture 28 px in slow motion and the act's
+  segment thumps and flashes as it goes dark; the boss's figure and bar hold at 0 through the breath (*Act goes dark*).
+  Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds, and the boss's emote (its
+  phase's `emote`) types out over the HUD under its bar, taking no room (a phone's across its one line); the parts come back with it, top to bottom, each fading in from a blur as its
+  bar fills, the boss's bar and figure filling with them. The fight's clock holds for all of it. Its sound is the
   *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
+- **The entrance** (the *Act 1*). A boss comes in on the boot with the *Toll* in the channel's place (the boot's cut, the
+  picture decoding to the hit's pieces, and as it lands a slam, low brass, a long boom and the boss's chord; −12.5
+  LUFS), then act 1 gets the strip with the Tritone drone as the board comes up: *ACT 1 / 3 · TELNET SWEEP* (its act's
+  name, else its `act1`, else its signature's: DEADBOLT's *Mutex*, ECHOLALIA's *Echo*), held 2.6 s.
+- **The fall** (the *Blackout*). The winning break plays *Resolve* in the break's and the blackout clip's place (the
+  hit taken apart in the slow motion, the chord's tritone resolving to the fifth, then four breakers; −12.5 LUFS). Each
+  breaker takes one of the boss's things dark in held steps: its parts, its picture, its bar, then the fight's clock;
+  your side stays lit, and the spoils come up in the dark picture after the last. What it held back (a set piece, its
+  uniques) is a row on that card with the next kill's odds, the bar filling from the old odds to the new (*Pity fill*),
+  no toast.
 - **The bar** is the *Segments*: the boss's bar in one segment an act, the acts done dark, the act now draining, the
   acts to come full and dim.
 - **A tell an act.** Act 1 deals the boss's first tell (its charge), act 2 its cast as well, act 3 its third.
@@ -863,7 +925,7 @@ Every `connect` plays a server as a graph of rooms (`netrooms.mjs` on the rooms 
 server for good: what you've cleared, seen, opened and taken stays across visits and saves. The **Run** tab shows the
 strip (the server, its kind, level and rule, your Integrity, **Rooms n/N**, your keys, the hunter, your pack, **Wait** and
 **Jack out**), the room map, and each room's pop-up card. On a desktop the map's view fits the rooms you've found
-(the *Fit*, a phone's too: it starts close and widens as you walk). `?playtest=rooms` builds a throwaway server to try (README).
+(the *Fit*, a phone's too: it starts close and widens as you walk; once half cleared, it takes in the whole map). `?playtest=rooms` builds a throwaway server to try (README).
 
 ### Rooms
 
@@ -936,7 +998,10 @@ when you walk into a room next to it (a discovered one wears **WAKES**); it foll
 walks home. Either moves a room for every two of your moves (a Lab's awake Tracker every move), only when you walk or
 wait. It shows its next room with a red dashed arrow and never enters the entry or the rest room. You see it in your
 room, next to you (an Infiltrator two off) or in a discovered room; within two rooms but out of sight, the room at the
-fog's edge pulses red. Meet it and you fight it (two levels over the server); beat it and it is down
+fog's edge wears a dashed red ring that swells once with each step it takes. Three red bars on the strip light as it
+nears (one far off, two at two rooms, three next door). You hear it (the *Carrier*): its waking, each step by how far
+it is (a lone low beat far off, lub-dub close, a stuck slice in sight) and losing you. A rival's steps and a hunter
+pack's (three bodies) are heard the same way, a rival taking the vault as a far knock. Meet it and you fight it (two levels over the server); beat it and it is down
 for the visit. An Infiltrator can `slip` past it (one of their two slips).
 
 ### Rivals (rivals.mjs)
@@ -986,8 +1051,15 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card waits for the last part to finish dissolving. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
+  alone, in gold; the Pulled card waits for Enter with it on top.
+- **The first win** of the game (the *On the card*): its spoils card carries the contract the kill counts toward, its
+  bar filling after the XP bar's, and holds Continue until it has.
+- **Drops by rarity** (the *Pillar*): the spoils card's best drop, yellow or better, lands last of its drops after a
+  beat (0.38 s for a yellow, 0.56 s for a unique or a set piece), and a pillar of its colour rises behind its row and
+  fades, short for a yellow and tall for a unique or a set piece. A set piece shows set green; a unique glows gold.
 - **Progress** counts rooms cleared at least once and never goes down: **Rooms n/N** on the strip and the map card. At
   all of them the server is **Mapped**: an item two levels over it and one lump of XP (5 kills plus half of each fight
   room's kill, an elite's three times and the Core's four, times the deed scale: about 40 kills of your level on a
@@ -1001,25 +1073,33 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
 
 - **Integrity** (Home) walks in as it is, spent by moves, fights, forcing a vault and bait; an invasion's chip takes it
   too, never below 1. A fight never leaves you with more than you walked into it with. You need a quarter to connect.
-- **Jack out** (`jack out`, or the strip's button): from any room it banks your **pack** (cache credits and code, the
-  vault's files, kill drops; a **Banked** card) and sends you home. Beside Jack out the strip shows the **stake**, the
+- **Jack out** (`jack out`, or the strip's button): from any room it banks your **pack** (cache credits, the
+  vault's files, kill drops; a **Banked** card, led by the Warm cache's XP filling the XP bar over its ladder, and a
+  runner's cut under Credits) and sends you home. Beside Jack out the strip shows the **stake**, the
   Warm cache, then the amber **Pack** button, which counts its rows (credits summed, each code summed, each item its
   own) and opens the list.
 - **Warm cache** (`visit.mjs` `WARM`): each room you win on a visit adds a stack, up to 10. Each gives **+10% XP** and
-  **+5 Scavenge** to everything after it on that visit (room fights, kills, deeds). The Scavenge pays as you go; the
-  extra XP is **held** and paid when you jack out (the box shows it after its %). Every connect starts cold; a
-  disconnect loses the stacks and the held XP. The strip's dashed **Warm** box beside Jack out: a ladder of ten bars, lit as
-  rooms are won, then the XP and Scavenge it adds.
+  **+5 Scavenge** to everything after it on that visit (room fights, kills, deeds). The Scavenge pays as you go and on
+  the credits a jack out banks; the extra XP is **held** and paid when you jack out.
+  Every connect starts cold; a disconnect loses the stacks, the held XP and the Scavenge on what it banks. The strip's dashed **Warm** box beside Jack out: a ladder of ten bars, lit as
+  rooms are won, the XP and Scavenge it adds, then the held XP. A won room's stack flies from the spoils card into the
+  ladder on Continue (the *Spark*). The spoils card ends on a **Warm cache** row, its stacks before → after the room (×5→6), with what this fight held (dashed);
+  a fight on a visit shows the held XP and the Pack beside **Your Integrity**. A Warm cache Deadman's Switch kept shows
+  as its ladder under the server's node and on its Connect.
+- **Before you act:** Mapped's XP sits beside **Rooms n/N** (its item and credits in the tooltip); a shut vault's card
+  shows its files. A room's card shows the kill's XP (struck at 0, the cut for each level under you beside it) and,
+  once your pace is known, the cycle a Fast kill must beat.
 - **A disconnect** (Integrity 0 on a run, combat.mjs `disconnect`): home at 1 Integrity with everything the visit paid,
   the pack banked as a jack out banks it (an Install job's item back in your stash). XP, items, credits, code, contract
-  steps, rooms cleared and rep all stay. The Warm cache and the XP it held are the one thing lost; the **No carrier**
-  card strikes them through.
+  steps, rooms cleared and rep all stay. The Warm cache is the one thing lost (its held XP, and its Scavenge on the
+  pack's credits); the **No carrier** card strikes them through.
 - **Reconnect wait.** A server you leave takes you back after 30 s (`CONFIG.relockMs`), +15 s for each disconnect on
   its run, 2 min at most (`CONFIG.deathWait`). A jack out mid-fight waits like a disconnect; any other jack out resets
   the count. Connect counts it down, with ☠ and the count. **Deadman's Switch** (a unique, every 90 minutes) turns a
   disconnect into a clean jack out: home at 1, no longer wait, and the Warm cache kept for your next
-  visit to that server.
-- **Home while out:** an invasion that wants you waits until you're back.
+  visit to that server. Its stash tile and datasheet show a ring and the minutes until it rearms, or *armed*.
+- **Home while out:** an invader at HOME chips your run's Integrity (never below 1); you can't intercept it from a
+  run. The run's strip shows a red **HOME** mark with its rate, the rule and its leave clock in the tooltip.
 - **Contracts ready:** a yellow ✓ by Mail on the top bar.
 
 ### Server kinds, specials and quirks
@@ -1112,6 +1192,10 @@ farm have none.
 
 - Walking in opens its board over the map (**Play** on its card brings it back). A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
+- **Its end** (the *Bar*): the result bar under the board says it (CONTAINED, DECODED…) and the spoils land in it as icon
+  chips, each its line on hover; no card over the board. A win plays on the board (Quarantine's saved nodes light
+  outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's answer lines light) with
+  Bonus. On a phone the bar sticks to the bottom. A right Cryptogram letter drops into its slots.
 - **One rule for all:** played to its end, won or lost, the room is done until it refills (two hours, then a new
   board). It pays once, at its end: a win counts for a Solve contract and pays a kill's XP (Intel, not scaled), half one
   on Packet routing, Deadlock and Cryptogram. On The Sink and Bedrock a win on the first four and the Terminal also rolls
@@ -1125,7 +1209,7 @@ farm have none.
 | Ping sweep, *Find the cache* | A 7×7 dark room with a buried cache. **Ping** reads the steps to it and lights that ring; **Dig** digs. A budget of 5. | A cache's credits (its code as credits), a quarter more for each unspent action. | Two caches (budget 8), or four noisy cells that read one off |
 | Packet routing, *Get it through* | 7×5 wire tiles (straight, elbow, tee, empty). Click turns one clockwise, right-click back (a phone's tap: clockwise). Join the source to the sink within the fewest turns (9–14, by search) + 2; lit wire glows. Out of turns shows the fewest route. | Half a cache's code. | — |
 | Deadlock, *Let them all finish* | Six processes round a pool of free locks (A–D), each needing 2–3 and holding some. Give one a free lock it needs; one holding all it needs finishes and returns its locks. **Deadlocked** when none can finish from the pool. One can finish at the start, never more than two at once. | 3 components, as Cascade. | — |
-| Cryptogram, *Read wick's note* | A note of wick's in your own substitution key. Pick a cipher letter, then type or tap its letter: right fills every one, wrong is a strike (three lose). Solved letters stay in your key for every later note, won or lost; once no note has three left, wick changes the key. | The note. | — |
+| Cryptogram, *Read wick's note* | A note of wick's in your own substitution key (cipher letters at 13 px). Pick a cipher letter, then type or tap its letter: right fills every one, wrong is a strike (three lose). Solved letters stay in your key for every later note, won or lost; once no note has three left, wick changes the key. | The note. | — |
 | Terminal, *Name it* | The log sweep: an incident file (a breach log, a transfer log or a process list), its question and three suspects. Click a line to light every line sharing its value; filter the noise; name a suspect. A second wrong answer loses. | A cache's credits, half after a wrong answer; counts for a Sweep contract. | The trick: obvious on floor 2, a decoy on 3, the note at the log's top from 4 |
 
 ### Rogue servers
@@ -1140,7 +1224,7 @@ as you walk in, 1 code one time in five). No vault, nothing to take over, no puz
 | Kind | Rule |
 |---|---|
 | Nest | One family only, and strains twice as often |
-| Pit | Mixed families, 2 levels above the server, a second roll for drops. A third of its rooms hold a **◆ CREW elite** (Co-op); one that beats you, or that you run from, moves on and the room fills again in 30 minutes |
+| Pit | Mixed families, 2 levels above the server, a second roll for drops. A third of its rooms hold an **elite** (Co-op); one that beats you, or that you run from, moves on and the room fills again in 30 minutes |
 | Gauntlet | Mixed families; clear every fight room in one visit for a bonus cache (60 + 12×level credits and 4 + level/5 code's worth as credits, XP) |
 
 On floor 2 a Pit's last room (its deepest fight room) is SHAKEDOWN's throne, on floor 3 a Gauntlet's is RECURSION's, and
@@ -1240,7 +1324,15 @@ from your network's seed, with its own level band, shape and size.
 - **The map** shows one floor at a time, home drawn above it with a line to its entry. A server is its kind's glyph
   (its rule on hover), a bar under it filling as you clear it, a ring round one you haven't been into; its name with
   its level and its specials' glyphs beside it, shown on hover (**Aa** shows them always). **The floor panel** runs down
-  the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`).
+  the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`). Changing floors is a ride: the
+  map leaves the way you go, the lit row rides the shaft to the floor you picked, and the Plumb answers from it.
+- **A server traced** prints its route beside its ? (the hop before it, its name, its kind, level and the ?s past it),
+  then folds into the map: the name and level into its label, the kind into its glyph, each new ? out down its link.
+  The first one traced while you're away from the map waits for it: a count on the Map tab, the readout when you open
+  it. A server on a floor reached for the first time plays no readout: the floor lays its name low on its ground as it
+  answers the lift's line.
+- **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it; the hub's
+  menu opens once it has played (a click or a key ends it at once).
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
 
@@ -1268,7 +1360,8 @@ haven't cracked.
 
 **Relays** (Halcyon sells them; the storyline gives you one) go on a server you've taken over (`relay <server>`, or its
 card). While you have none, one Halcyon takeover or recovery job at a time pays a relay too. A relay pings the ?
-servers linked to its server (their family shows) and flags the one carrying a contract's signal. Each kill of a
+servers linked to its server (their family shows: on the map it prints beside each ? and folds under it as its label)
+and flags the one carrying a contract's signal. Each kill of a
 pinged server's family traces it 12% (at home or in SPRAWL-00), and the relay leaves a route file for each on its own
 server (`ping-….trc`), worth 50% banked. Each relay also cuts hub transfer times 10% (up to 40%).
 
@@ -1384,18 +1477,28 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   Mapped), **Intel** (decodes, boards, sweeps), **Building** (Root levels, a held server's respawned rooms) and
   **Trading**. The first XP of a kind other than fighting that you haven't earned in 20 minutes of play pays half again,
   at most a kill times the deed scale (*FRESH*). Gains under half a kill never count. Contracts count as the activity
-  behind them. The spoils show it as its kind's bonus (*Intel bonus +40 XP*).
+  behind them. The Level chip's hover card shows this level's XP by kind and an amber +50% on each kind whose Fresh is
+  ready.
+- **The ledger:** a card's XP row is the total; under it, what it's made of: the kill (or the deed), then each bonus
+  by name (Read, an objective, Orphan, Fast kill, Hot strain, Rested, a set's, Fresh, Clear table, a decode), a loot
+  roll it added in amber, and a crew's split. A won fight's card also gets a row per part researched, its bar filling
+  toward its next tier.
+- **A crew splits a kill's XP** (`PARTY_XP`): each gets the kill over the party's size, plus a tenth for each extra
+  member (55% each for a pair). The hire card shows it as a third Pay chip.
 - **Rested** (WoW's rule) comes only from time logged off: 5% of a level every 8 hours, up to 1.5 levels
   (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row). The Level chip's XP hairline shows it
-  as a dim teal band past the fill with a tick where it ends (capped at the level's end); the chip's tooltip gives the
-  rule and what's banked. Back after half an hour or more, one line says what it banked, the retainer's pay joined
-  to it (`invasion.mjs rest`, *Back after 14 h: Rested +412 XP, Halcyon retainer +160 credits.*).
-- **Hot strain:** every 4 hours one strain open at your level runs hot: +50% XP from it, on the pager.
+  as a dim teal band past the fill with a tick where it ends (capped at the level's end). The first kill it pays lights
+  its ledger line teal and wick names it. Back after half an hour or more, a **Back** card at load says what the time
+  away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them), each transfer that
+  landed, and a red last row for an invader at HOME with what it has chipped so far; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
+- **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level runs hot: +50% XP from it, on
+  the pager with the time left in its window, and as an amber timer row over the map's threat rail and over a server's
+  Contracts (a phone: a chip).
 
 ### The level-up
 
 It lists what the level brings: skills (*new ability*; the key each went on is in its tooltip), your subclass, SIGINT, a talent or capstone point,
-a protocol slot, new protocol bases, a floor's band, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
+a protocol slot, new protocol bases, a floor's band, your **Program** at level 5 (a button to the tab) and its Wait action at 8, and a daemon slot when your server rises; then the damage line (*Damage +6%*, to
 level 6), your max Integrity (when it grows, or when nothing else comes) and the next level that brings something. The Subclass row names both subclasses; SIGINT's says *interrupt*, its tooltip's kind line its cooldown and key. Several levels at once are one level-up. It is a **firmware update**: a compact
 panel under the top bar, an amber *Firmware update · <class>.rom* strip, the level in big teal dot-font digits beside
 *v9 → v10*, then `[ OK ]` per unlock as the flash finishes. It powers on to its sound, the lift: the strip flickers on
@@ -1411,7 +1514,8 @@ You choose your first class after you log in, from four squares (emblem, name, r
 the arrows) opens a drawer from it: its passive and sync, its first two skills, its two subclasses, each rule in a
 tooltip; the others narrow to strips, and Esc or a second click closes it. Start is the command `> start --as <class>`
 (Enter or a double-click). Change class on the Loadout page (`archetype <id>`). **Trying classes is
-free:** until any class reaches level 5, switching to a class you haven't played takes your level with it.
+free:** until any class reaches level 5, switching to a class you haven't played takes your level with it (the one
+you leave goes back to 1); its Loadout tab shows the level Use brings, the rule in the tooltip.
 
 | Class | Role | Passive | Core skills (levels 1, 3, 5, 7) |
 |---|---|---|---|
@@ -1491,8 +1595,8 @@ docs/subclasses/ has every skill.
 | Operator | Hijacker | **Man in the Middle**: Jammed parts take 20% more from everyone, and a part with your helper on it 20% more from you |
 
 **The Overclocker in a crew**: its Turbo Boost (from level 18, cooldown 15) runs every crewmate hot for 3 cycles: they
-deal 30% more damage and take 20% more, crew-boss mechanics included (**Turbo** on their bar), and their cooldowns tick 1
-cycle.
+deal 30% more damage and take 20% more, crew-boss mechanics included (**Turbo** on their bar), and their cooldowns drop by
+1 cycle at once.
 
 **The Sysop** is the healer, built for a crew (Multicast heals everyone; Checksum heals the lowest). Alone its hits and
 burns deal 75% (`SUBS.sysop.alone`), though its heals still come from the full hit: it fights slowly and ends most fights
@@ -1543,6 +1647,8 @@ crewmate's never does.
   class's iconic skills a flourish of its own: Ban's crack, Bash's quake, Poke's three needles, Ping's echo).
 - The tray key's tooltip ends with *Mastery 2 · 340/1000*; the Skills page shows three pips a skill and **Effect 1 2 3**
   to pick the tier it plays at (default your highest). `mastery <skill> <1|2|3>`.
+- **A tier arrives** quietly: a line in the log, and the won fight's card ends on its row (its icon, its bar filling,
+  the tier in amber; New). The Toolkit's tiles show its tier and a bar to the next (the *Tier bar*).
 
 ### Routines
 
@@ -1550,45 +1656,112 @@ From class level 5, when the timer runs out and you typed nothing, your **progra
 (`routines.mjs`; docs/routines.md). Below 5 the timer repeats your last hit. Each class keeps a program, each subclass
 its own from 10; Loadout → **Program** edits it.
 
-- **A routine a virus:** one for each virus you've met (a family, strain, guard or the Exfil). A virus with none plays
-  the **rotation**: your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading
-  no tell and no part's rule. Answering those is what handlers are for.
-- **Handlers:** an ordered stack checked top to bottom each cycle; the first that fits fires. A handler is three chips:
-  **WHEN** (a condition), **DO** (a skill on your bar, **Rotation**, or from level 8 **Hold**) and **TARGET** (that
-  part, the soonest attacker, the lowest, a part with no ◆, the soonest with no beat, the **other parts**, or **the
-  twins**). A handler naming a part whose skill is cooling still aims the rotation there.
-- **WHEN chips come from research:** decoded (3) a part's name and health (*on the board*, *under half*, *no ◆*), rule
-  (15) its timer and tell (*hits now*, *hits in 2*, *tell live*, *seal dear*), mastered (60) prediction (*the cycle
-  before its tell*, *Open*). Fight chips: *every cycle*, *you under half*, *2+ fragments*, *encrypted 3+*, *any tell
-  live*, *dearer* (the tell SIGINT would stop costs most), *beat in 1/2*, *dear copy*, *bent onto a lever*, and each
-  order lever's own (*loud wins*, *blast pays*, *cash in*).
-- **Presets** on each routine: *Rotation*, one for each lever whose rule you've researched (*Hold on a dear copy*,
+- **A routine a virus:** one for each virus you've met (a family, strain, guard or the Exfil). A strain with none of its
+  own plays its lineage's (a line naming a lineage part names the strain's). A virus with none plays **my moves** (the
+  rotation): your kit played well (combos, cooldowns, ◆ before the hit, the part that attacks soonest), reading no tell
+  and no part's rule. Answering those is what lines are for.
+- **A routine is sentences** (`routine-lang.mjs`), one a line, checked top to bottom each cycle: `[Otherwise,] <action>
+  [on] [<target>]`, then `when` and conditions joined by `and` or `or` (and binds first), or `every cycle`. No `not`, no
+  brackets. *Overload the Encryptor when it is on the board*; *SIGINT when a warning goes up and I'm under half*.
+  - **Action:** a skill on your bar, **My moves** (under a warning condition it answers the warning, SIGINT included;
+    under a replay it goes quiet on it), or from level 8 **Wait**.
+  - **Target:** *the next to attack*, *the weakest part*, *the weakest unarmored part*, *any other part* (not the ones the
+    conditions point at), *that part* (the one they point at), *the fuller twin*, or *the <Part>*. **it** in a condition
+    is the target.
+  - **Otherwise, …** plays when no line above did; with none, my moves play.
+  - **The first line whose conditions hold and whose move can act plays it.** A line that can't act (its skill cooling,
+    nothing to hit) passes to the next. (A handler used to aim the rotation at its part instead.)
+- **Conditions** open with research, as the chips did. A part's: decoded (3) *is on the board*, *is broken*, *is under
+  half*, *is under/over N%*, *has armor*, *has no armor left*, *has N+ armor*, *is exposed*; rule (15) *attacks this
+  cycle*, *attacks within N cycles*, *shows a warning* and the levers (*is worth breaking first*, *would blast usefully*,
+  *would break its partner*, *would seal while armored*); mastered (60) *is about to warn*, *has been read*. Yours: *I'm
+  under half*, *I'm under/over N%*, *I have a shield / no shield*, *I have (N+) Momentum*, *I carry N+ encryption*. The
+  fight's: *a warning goes up*, *N+ fragments are out*, *a replay lands now / within 2 cycles*, *the copy would cost a
+  lot*, *the Decoy would bend my hit*, *the costliest cast can be cut*, *it's cycle N or later*, *it's before cycle N*,
+  *one part is left*. *<Skill> is ready / cooling* (on your bar); *<effect> is unspent / spent* (a worn once-a-fight rule).
+- **Locks:** a line whose phrase isn't open shows its lock and what opens it (*the Mutex's rule is read · research 15*)
+  and never runs. An error stays on its line (a did-you-mean for a typo) and never runs.
+- **RAM:** each routine has its own: class level (4 at level 1 to 10 at 50), Codex mastery of that virus (+1 for
+  every 3 of its parts mastered, at most 6, +1 more with all of them), and gear's RAM stat (at most 3). A line costs
+  its different conditions' RAM (1 plain, 2 a rule's, 3 a mastered fact, 1 more for a number you set: *under 30%*; at least 1); *every cycle* and *Otherwise* 1; a
+  long-cooldown skill 1 more. Lines past the RAM never run; a line under one that always plays (*every cycle* or
+  *Otherwise* with an action that never waits) is dead.
+- **The Program page** (Loadout → Program): the routine's file is the editor. Its head: ON, the file (each virus met,
+  its lines and RAM), the RAM cells (their sources in the tooltip), builds 1 2 3 with the sample fight's result, Test, and
+  a drawer (the rails, the YOURS lamp, Bench and its ledger). Tab suggests the next words, the best
+  one dim after the caret; clicking a word (an action, a target, a condition) offers what can take its place; Ctrl K
+  finds any phrase by a word. Beside each line: its RAM and what it did in the **sample fight** (your routine alone
+  against build 1, 2 or 3 of the virus at your level, 30 cycles at most, on a copy of your save, on the real engine).
+  Under the editor, **Research**: each part in the build with three pips (decoded, rule, mastered), its tooltip what each
+  tier lets you say of it, a click its Codex card. An empty routine shows a dim example line built from the virus's
+  parts (Tab writes it); presets open from the file's menu. The first visit, wick walks the page through.
+- **Writing it:** a phrase your research hasn't opened shows as still static, the part's name readable (its lock says
+  what opens it); one a fight just opened decodes, left to right, the first time the list shows it. When you stop
+  typing, the line you changed gets a teal read as it compiles and its RAM cells click in the head; hovering a line
+  outlines its cells. The status bar reads like an editor's (*ransomware.rt · rev 7 · 5/6 RAM · saved*); the rev goes
+  up with each saved change, and the build's result carries the rev it ran on. **▸ Dry run** (before Test) replays
+  build 1's sample fight down your lines, a cycle each third of a second: the lines whose condition held light dim, the
+  one that fires bright, the status bar naming the cycle and the move; any edit stops it.
+- **Routines you find** (`routine-finds.mjs`): a runner's own routine for a virus, a file in a vault on the floor it
+  names (one so far: moth's *cryptjack.rt*, the Ransomware, The Sink). Opening that floor's first vault reads it: a
+  document card (*Found · routine*, its author, date and place, the file with each line's RAM, a line you can't run struck
+  with what opens it, its RAM for you), **Continue** (Enter) or **Programs ›**. From then it sits under your routine on
+  that virus's Program page: **‹** on a line takes it into yours, **Test it** plays hers in a practice fight, **×** folds it
+  away (the file menu brings it back). No pack, no credits, no stats.
+- **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
-  *SIGINT the dearer*, *Guard when low*).
-- **RAM:** each routine has its own: class level (4 at level 1 to 10 at 50), Codex mastery of that virus (+1 for
-  every 3 of its parts mastered, at most 6, +1 more with all of them), and gear's RAM stat (at most 3). A tag for each
-  sits by the meter. A handler costs its WHEN chip's RAM (1 plain, 2 a rule chip, 3 a mastered chip; +1 for a
-  long-cooldown skill). Handlers past the RAM sit out.
-- **Benchmark** (`program <virus> bench`; not the Exfil): the routine alone against 50 builds of its virus at your
-  level, on a copy of your save, no rails: win rate, cycles a win takes, Integrity lost (a loss: all of it; past 80
-  cycles: a loss; a part left to you stays unplayed). The result stays on the routine, dimmed once you change it.
-- **Break ◆ first** (on by default, `program <virus> armor off`): before a hit armor would take, the program fires your
-  best ready armor-breaker at that part instead, or aims at a part with no ◆ if the target allows.
-- **What it can't do:** fire a skill with a cooldown of 6 or more (or once a fight) unless a handler names it; sync;
-  read a tell.
-- **Exceptions:** only for a virus whose routine you've made yours. A part you haven't decoded, a charge you haven't
-  mastered, or a lever no handler covers is yours to play: its row is edged amber, *EXCEPTION · no available handler*,
-  and a cue sounds once a fight. The program plays the rest. A boss, a lair boss, a Resident or a crew boss is wholly
-  yours.
-- **On the board** its next move sits ghosted in *You*'s Now cell (*⟳ crack encryptor*); anything you type overrides it.
-  A program's fight pays what yours does.
-- **Rails:** **auto jack-out** (off, or at 10–50% Integrity; `program jackout 30`) and **Stop before danger** (on: a walk
-  of more than one room stops next door to an elite, a boss, the Resident or a vault guard).
+  *SIGINT the dearer*, *Guard when low*). Each is a card of lines; picking one replaces the routine (`undo` brings yours
+  back). A new routine starts empty.
+- **Test** (`program <virus> test [1–3]`; not in a fight): a practice fight against a mob of the virus at your level,
+  the build picked, on the real fight screen, your routine playing every cycle (type to take one yourself). It runs on
+  a copy of your save: nothing it gives or takes is kept (XP, drops, research, Integrity, kills, achievements), and a
+  loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, whose lines then
+  say what they did in it. It reads as a sim: the panes' titles say *proc/sim*, *sim* and
+  *var/log/sim*, their frames dashed, a SIM plate on the picture.
+- **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
+  virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
+  then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
+  Integrity lost, the better cell teal. It runs in slices with a bar, and dims once you change the routine.
+- **As written:** a line fires the skill it names, armor or not; a ◆ that takes the hit wastes it (Test shows it). *My
+  moves* strips ◆ first on its own. A signature part's preset breaks its ◆ first with a line of its own.
+- **What it can't do:** fire SIGINT or a once-a-fight skill unless a line names it (a long cooldown it fires when
+  it's ready; a line that names one picks the moment); sync (syncing is yours); read a tell.
+- **Exceptions:** only for a virus whose routine you've made yours (Confirm opens once one of its parts is at the rule
+  tier; the drawer's YOURS lamp turns them off). A part you haven't decoded, a charge you haven't mastered, or a lever no line covers is yours to play: its
+  row is edged amber, its tag *YOURS │ 1 hit ⟳* (the log says *YOURS · no line*), and a cue sounds once
+  a fight. The program plays the rest. Hit it once and the program takes it back (*⟳ BACK* for that cycle).
+  Unanswered for **2 cycles**, it **lapses**: still marked, the rotation plays it. A part to break last with nothing else
+  standing is the rotation's. A Recycle Bin is a ruled part (it asks no order of kills). A part only the Sync Window hurts (the Logger) is always yours, routine or none, your hit included, and never lapses: the program can't sync. A boss, a lair boss, a Resident
+  or a crew boss is wholly yours: the program holds, and the cue sounds again every 5 held cycles.
+- **Attention fights:** with the program on, an elite, the hunter, a feud or a bounty waits at its start for your first
+  move (any order starts it; a cue). From then the program plays any cycle you leave.
+- **Away from the fight:** another page or a hidden tab doesn't pause a fight the program plays (a hidden tab runs it about
+  once a second); a fight that's wholly yours pauses, as before.
+- **On the board:** while it plays (it played the last cycle), the *You* row and the strip read *⟳ Program*; they read
+  *You* again once you type. Its next move is a chip in *You*'s Now cell, the key's icon and the skill, its line number
+  on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
+  lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
+  pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
+- **Its press:** when the timer runs out and it plays, its key goes down by itself, softer than yours, with a dashed teal
+  edge and the line that pressed it on the key's corner (⟳ for my moves).
+- **PRG** (the casing's seventh lamp): off while the program is off, dim teal while it's on and you play, lit while it
+  plays your fights, a flick each cycle it acts; amber and blinking fast while a part is yours to play.
+- **The Door:** a walk you click that stops before danger holds the stop: the room ringed red, a bar across its door, a
+  card at the door naming what holds it, with Walk in and Jack out. It stays until you act.
+- **While you were away:** when the auto jack-out takes you out after fights your program played (since your last
+  order), its card leads with them: fights won (the fight the jack-out took you from counts, its row marked *left*),
+  Integrity lost with a bar from where it was, XP, what went into your pack, and a red row for the jack-out.
+- **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
+  with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
+  time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a
+  vault guard).
 - **Cues** (on: `program cues off`): while your program plays (the last move was its), a tell landing on you, your
-  Integrity crossing under 30% and a drop of yellow rarity or better each play their own sound. The elite ahead and a
+  Integrity crossing under 30% and a drop of yellow rarity or better each ring the *Chime*, one bell: struck twice for a
+  tell, falling for Low, climbing for a drop. The elite ahead and a
   run's end have theirs already (the rails, the loss).
-- `program on|off`; `program <virus> add|set|move|remove|clear|preset|undo|confirm|bench`.
+- `program on|off`; `program <virus> add <sentence>`, `set <n> <sentence>`, `move <n> <to>`, `remove <n>`, `clear`,
+  `undo`, `preset <id>`, `confirm [off]`, `test [1–3]`, `bench`.
 
 ## Items
 
@@ -1611,10 +1784,20 @@ stat the fill, its rarity the colour; uniques flicker now and then; `protocol-gl
 15). `load <id>` puts an item in its slot (a full slot swaps), `unload <id|slot#>`; loadouts change at home only. Each
 class loads its own. One of each unique and each Zero-day a loadout. **An item loads from 3 levels under its own**
 (`CONFIG.gearReq`, `reqLevel`): below that its datasheet says *Requires Level N* in red and Load is off. One already
-loaded stays on. The stash holds 40; a drop into a full stash pushes out your oldest white that no class runs
-(deconstructed), or is deconstructed itself when there's none. The stash's header has **Scrap all whites** (every
+loaded stays on. The stash holds 40. The stash's header has **Scrap all whites** (every
 white no class runs) and **Scrap all not ▲** (sparing uniques, Zero-days, what a class runs and anything above your
 level), each an icon and a count with a two-click confirm (`deconstruct <id> <id>…`).
+
+**The overflow** (`combat.mjs addItem`, `OVERFLOW_CAP`): no drop is ever scrapped on the way in. A drop that finds the
+stash full (or others already waiting) waits in the **overflow**, oldest first: a tray of 10 over the stash; past 10 it
+stays in your pack. Every source goes through it: kills, bosses, set pieces, the pack a jack out banks, vault files,
+contracts and streaks, events, earned pieces, market transfers, the darknet, Residents, the archive. While it holds
+anything, **Connect is off** for every server, SPRAWL-00 too (the run you're on, jacking out and home stay open). Each
+freed stash slot (a scrap, a sale) pulls the oldest waiting drop in. **Make room** (`makeroom`, the tray's two-click button) scraps the
+oldest whites no class runs, as many as wait. Its marks: the tray, an amber tray meter on the top bar, Connect held
+with the count (lit again with the Ack when it empties), an OVERFLOW tag on a spoils row whose drop waits or will when
+the pack banks, and an **Overflow n/10** row ending the Banked card. Buying and faction assembly still refuse on a
+full stash.
 
 ### An item: a base, affixes and a rule
 
@@ -1861,7 +2044,8 @@ Targets from kills, at about 150 an hour (`LOOT.killsPerHour`): a blue about eve
   time, so a faster or slower player sees the same drops a kill.
 - A good drop shows as a notice; whites drop quietly. **Deconstruct** (`deconstruct <id>`, `scrap`): white 1–2
   components, blue 2–3 + 1 code, yellow 5 + 2 code + 1 Exploit, gold 10 + 4 code + 3 Exploits (an Indemnified one gives
-  no Exploits); +1 component per 10 item levels; the code is the family it dropped from. A card lists what you got.
+  no Exploits); +1 component per 10 item levels; the code is the family it dropped from. No card: the row comes apart into rising 1s and 0s and its components fly
+  into Materials with a +N (the *Melt*).
 
 ### Sets
 
@@ -1961,10 +2145,16 @@ five slot kinds, so a general set's 2-piece can go beside it.
   Fine Print, Contiguous and Crypter from floor 5's, Domain Admin, Hidden Process and Watertight from floor 6's,
   Catchment and Smash and Grab from floor 7's, Bedrock and the tier sets from floor 8's. Their own source rows (SET_LOOT) wait on the
   planner's clock (docs/floor-items.md).
-- **The LOWLIGHT Badge** comes with wick's last letter at level 22 (Mail), with wick's Old Toolkit rebuilt at your level. The Toolkit can't be deconstructed, and a full stash still takes it.
+- **The LOWLIGHT Badge** comes with wick's last letter at level 22 (Mail), with wick's Old Toolkit rebuilt at your level. The Toolkit can't be deconstructed; a full stash keeps it waiting in the overflow.
 - **The tooltip** reads in WoW's grammar under the piece's effect: its green line (set green once on, grey until then),
   the set's name and count (*Kestrel Clearance (2/3)*), its pieces (??? until found) and each bonus as *(2) Set: …*;
   what the set is for stays off the card (the *For* column above).
+  **Loading a protocol** (the *Rack*): the old piece slides out, the new one slides in from the rig's side and clicks
+  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen);
+  Integrity it raised counts up on the top bar with **+N** rising off it.
+  A unique's first time on draws its gold Rule down the slot under a sweep. A set piece's stash row reads **▲ n/4** in
+  set green when loading it turns a bonus on, and its datasheet names the bonus (*▲ (2) Set: …*); loading it ticks each
+  worn piece's count up in turn and slides the bonus into Set bonuses (the *Count*).
   The Loadout lists **Set bonuses**. **Set green** (`--r-set`) sits beside the rarity colours; a piece shows in set green too (its name, card, tile and glyph), whatever its rarity, and its kind line and drop line name its set where a unique's say Zero-day (*Catchment · Exploit · Lv 37*).
 
 ### Earned pieces
@@ -2047,7 +2237,7 @@ level**; every 3 more parts **re-tune** it to your level. The parts are yours wh
 ### Collection log
 
 A new unique, strain trophy, set piece or faction piece adds a *New in collection* row to the reward card, and counts
-even if a full stash breaks it down.
+the moment it drops, in the overflow too.
 
 The **collection log** is the Codex's second tab, **Collection n/N** (`collection.mjs` keeps it, `collection-log.mjs`
 builds it, `collection-view.mjs` draws it: the *Ledger*). Its index: Families, Strains, Guards & ICE, Bosses, Floors and
@@ -2091,6 +2281,16 @@ You start with 0. About 300 credits an hour come in to level 10 and 500–900 an
 contracts): run caches a bit over half, contracts about a third, the Halcyon retainer the rest. No credits come from
 kills. `node econ.mjs` measures it.
 
+- **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
+  come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
+  calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
+  the components to Materials; the rest are chips: each faction moved in its colour, an achievement's title and
+  rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
+  a pay still to fly in is held off it, so it never jumps ahead. The Contract delivered card's credits row counts up
+  from +0 as its coins fly into the meter (the *Flight*). A pay's Log line wears its glyph (credits, the cage's crate,
+  the medal, the house), a short sentence and the Plate's chips. Selling on a market folds the ticket and the lot
+  drops into **In transfer**, in view (Ack).
+
 - **Health is the everyday sink.** Integrity rests back 20% of max a minute at home (half that while an invasion is
   contested or breaching), offline too. Or pay now: a full bar costs 8 + 1.5 × your level; less missing costs less. Click
   the meter's **+**, or `restore [n]` (`repair` and `top up` are the same). Short of credits, you get what they buy. On a run a Shop's
@@ -2124,6 +2324,10 @@ Every hub's **Shop** has one shape (store.mjs), Halcyon's included. It opens wit
 contracts). `buy <faction> <what>`; plain `buy <what>` is Halcyon's. Halcyon hands things over at once; another hub's
 come by file transfer (Markets). Each rep tier above the first takes 5% off everything. Code, Exploits and components are
 the markets' wares, never a Shop's.
+
+- **Selling** (`sell <faction> <id>`, a hub's **Sell** line): any hub you've found buys any protocol no class runs,
+  uniques and set pieces too (a kept one, wick's, never), at once, for a quarter of what its shelf would ask for that
+  rarity at that level, 5% more a rep tier. Its window shows your stash as the Shop's tiles, each with its price.
 
 - **The shelf:** four protocols at your level with the hub's implicit, each for a different open slot: two blues, a
   yellow at the second tier and one at the third. It rerolls every **30 minutes of play** (`s.pace.ms`; nothing turns
@@ -2296,6 +2500,10 @@ pays third-party crews to fight a turf war against them, and never asks how. You
 **LOWLIGHT** (your handler is `wick`). The rival crews are named for the viruses they run: **TOLLGATE** (ransomware),
 **SWARMLINE** (worms) and **PALEMASK** (ghostroot). **GLASSJAW** is a broker that works against Halcyon.
 
+**The inbox.** The retainer is two chips (its credits and the time to the next), the words in their tooltips; wick's
+face marks his rows, and LOWLIGHT shows once. **wick's letters** open as a Transmission (the quest window's): dated,
+his bust beside his lines on an amber rule, signed with his key. A letter's arrival plays News.
+
 ### Transmissions
 
 A **transmission** is a conversation over the map with a contact (`scenes.mjs`; its words in `content/scenes.mjs`), in
@@ -2390,7 +2598,7 @@ large; `SIZE`), times the **level curve** at the level it was posted (`MAIL.xp`:
 | Kill | N kills of a family anywhere (or anything in SPRAWL-00), no more than 4 levels under the level it was posted at; a protocol it pays rolls at the kills' average level | — |
 | Grind | Many kills of one family (12, +2 every 5 levels) | 3 |
 | Bounty | Kill the virus in one room on a traced server within 3 levels of yours: an elite room, or a room holding a ★ rare spawn (one comes first when standing; 60 + 9L credits, +7 rep and an item). Nothing is spawned for it: the room is marked on the map, and a taken bounty waits through a reboot. A rare one's offer goes if the rare does. The story's (claimjack, *Page nine*) are a named process in SPRAWL-00 | — |
-| Strain | N kills of one strain at your level. Every fifth strain contract in a row pays double and rolls for its trophy; dropping one resets the streak (RuneScape's Slayer) | 7 |
+| Strain | N kills of one strain at your level. Every fifth strain contract in a row pays double and rolls for its trophy; dropping one resets the streak (RuneScape's Slayer); its card shows the streak as five pips, Drop the reset | 7 |
 | Materials | You have the code in stock (it's handed over) | — |
 | Rooms | Clear N rooms you haven't cleared before on a server | — |
 | Map | Map a traced server | — |
@@ -2417,7 +2625,7 @@ minutes after you take it.
 
 A contract that points at a room marks it on that server's map (its address amber, the contract's mark), and so does any
 job a room's live virus would count for. The strip shows **Contract** and its progress (its tip has each one, a row each with
-its progress; the map's tracker keeps a row to one line, the rest in its tooltip), the map's card each contract on that server. While you're on a server the tracker sits in its map's top-left corner
+its progress; the map's tracker keeps a row to one line, the rest in its tooltip, and its head counts the slots in use, *3/6*, as Mail does), the map's card each contract on that server. While you're on a server the tracker sits in its map's top-left corner
 (this server's contracts lit; a done one turns in at a click, the rest stay put).
 
 **Goals** (`goals.mjs`) sit under the tracker: three rows, your pins first (an earned piece's, or an achievement's),
@@ -2526,7 +2734,10 @@ first.
   (*Events*), and never moves on its own. Everyone starts at 10
   (GLASSJAW 5).
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
-  the same way, never under 1. A feud has no ripple: it never costs rep with anyone.
+  the same way, never under 1. A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
+  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
+  faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
+  dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing
   with your rep, and its menu as tokens). Each choice opens a window beside it: **Market**, **Shop** (Shops), **Work**, **Commission**, **Receipts** (at your commission's hub, while you keep one), **Their
   servers**.
@@ -2538,6 +2749,8 @@ first.
   card shows it, with what the money was for (*a month's rent*), and five stamps: File (Halcyon), Seal (Kestrel), Sell (GLASSJAW), Settle (LANTERN),
   Roll back (NULL CHOIR). A stamp pays +10 rep with its faction (the ripples too) and one receipt toward its piece; 3 make
   a part. No credits. **Later** keeps it in your files, to hand in at your commission's hub (`receipt <id> <faction>`).
+  A stamp's ink lands on the receipt in its faction's colour and its next pip fills before the card closes; a full
+  tally's part lifts off the stamp and flies to Loadout, its rep rising (the *Then the part*).
 
 ## Events (events.mjs)
 
@@ -2564,7 +2777,8 @@ on your floor at your level + 2 or under (the floor's lowest when none is), at t
 wall takes that lowest level. Off your floor's list, any traced server. Lairs keep their slot's level.
 
 Your network's two favoured cards come up 2.5 times as often, and couriers', bounties' and outbreaks' families follow
-its lean. A server with an event wears an antenna on the map, and its card shows the event as a small panel: a strip
+its lean. A server with an event wears an amber antenna on the map, drawn in once as it lands while the server throws
+two amber rings, with a squelch and two pips (the *Ring*); and its card shows the event as a small panel: a strip
 with its icon, name and a ring of time left, then its picture with the action built in (the card's sentence is the
 strip's tooltip). An event you're fighting waits for you; losing leaves it up. `developer event [courier|bounty|choir|
 outbreak|leak|darknet|feud|hunt|spotter|call]`. The Market shock is retired (the ticker took its place): an old save's
@@ -2603,13 +2817,15 @@ nothing. `developer blip [cache|flicker|rumour|sighting]`.
 When you connect to a traced server (not SPRAWL-00, a rogue server, a lair, the farm or a temporary server), the director
 deals a **run card** into the run one time in four, from level 3 (a new character: from the first such run), never the same kind twice running and never beside a
 rival, on dice of its own (docs/director.md 4, `runcards.mjs`). Its rooms show through the fog; the strip shows how it's
-going. Jack out and it ends; missing one costs nothing. `developer runcard [surge|escort|pack]`.
+going. Jack out and it ends; missing one costs nothing. A rival's race and a hunter pack's way count as found for the
+map's Fit, so the view eases out once to hold them (the *Widen*). `developer runcard [surge|escort|pack|vault]`.
 
 | Card | On the map | What it is | What you get |
 |---|---|---|---|
 | **Surge room** | a fight room ringed violet, SURGE, a bar | Walk in and waves of the room's family hold it, one fight after another. After 3 kills a guardian (an elite) holds it; beat it and the surge ends. Step back between fights | Each wave: its kill's pay and (40 + 12L) / 3 credits' worth of components; the guardian an elite's |
 | **Escort** | a courier at the entry, a violet dotted route, DROP on the farthest room | It walks a room each time you move or wait, never into a room something holds. In a fight in its room or the one it waits to walk into, it's a Backup (*Objectives*) with Integrity 60% of your max Integrity, carried fight to fight. At 0 it's lost | At the drop: a Custom protocol |
 | **Hunter pack** | a room ringed red, PACK ×3, a red dashed way to you | An elite of the server's family and 2 runners, starting 3 rooms or more from you (somewhere it can reach you), a room toward you for each of your moves; never into the Core, the entry or a rest room. On you, the fight starts | An elite's kill |
+| **Open vault** | the vault through the fog, two hatched red doors closing over it an eighth a move; OPEN VAULT 8 on the strip | Only on a server whose vault is shut. The vault opens with no key for 8 of your moves (walking or waiting), then locks as usual | Twice its files: a second copy of each (a kit rolled again) |
 
 The history (below) lists each, ending *won*, *taken* (a surge you fought in, left), *gone* (the courier lost) or *missed*.
 
@@ -2620,7 +2836,7 @@ logged-on time after level 5 (a new character: each kind once its trigger has ha
 network: no invasions, no tracing, no takeover. Gear drops on it as anywhere. Built: the Settlement run, the Rack pull
 and a runner's trade, in turn. A runner's trade has no clock and stands beside the others, one at a time.
 
-- **The Settlement run.** A crew (TOLLGATE, SWARMLINE or PALEMASK; the floor's holder when it's one) bolts a rig
+- **The Settlement run.** (The first one gets a wick tip at its card: the lock, the prize, the cost.) A crew (TOLLGATE, SWARMLINE or PALEMASK; the floor's holder when it's one) bolts a rig
   (`TOLLGATE-RIG-31`) beside a server you've located on your floor, at your level + 2 or under and among the three
   nearest your level, at that server's level. It's locking a living institution's settlement run as it passes that
   server: the Tenements Board on floor 1 (Halcyon's), Harrow Street Credit Union on 2 (LANTERN's), Corvid Exchange on 3
@@ -2644,8 +2860,8 @@ and a runner's trade, in turn. A runner's trade has no clock and stands beside t
   this cycle. Its contents are unclaimed.* on #net once you've found its hub. `developer site rack`.
 - **A runner's trade.** A runner you've met (helped in a room, beaten as a rival, pulled out of a crash) traces the
   server their frozen trade sits on (`HARROW-LEDGER-22`, named for its payer), beside one of yours on your floor, at
-  that server's level. Its card shows the trade as a receipt and the stamp they'll put on it, their faction's. No
-  clock: it stays while they're on the net and comes back with them.
+  that server's level. Its card shows the trade as a receipt, an empty slot where their faction's stamp goes; the stamp
+  lands once you've won it. No clock: it stays while they're on the net and comes back with them.
 - **Its Resident** is open from the start, and they fight beside you in every fight there, as a runner you help
   (standing comes with the trade, not each room). Beat it: their standing up a tier, a codebase of their faction's you
   don't know, and a lead (a **?** beside the server it's mounted by, traced the rest of the way). Then they stamp it,
@@ -2676,7 +2892,7 @@ Each band grows from its edge to its end:
 | XP | Orphan kills +25% | Break-ins and Intel +25% |
 | Gear | Trash rolls a white or blue up to 1.5× as often | Blue and yellow odds up to ×1.4 on elites, ★ rare spawns and vaults |
 
-The header shows it as *Process table N%*; its tooltip draws the bar from 70% to 95% with the count's tick, the band's effects as rows, and what fills and empties it.
+The header shows it as *Process table N%*, the whole number rolling when it changes, and a tag after the count while it's in a band (FULL red, CLEAR amber, the band's effects in its tooltip; a phone's label says *Clear band*), sliding out with News on the crossing; one Log line keeps a running tally of the orphans you've broken this session (*3 orphans broken · table −0.24*), replaced in place; its tooltip draws the bar from 70% to 95% with the count's tick, the band's effects as rows, and what fills and empties it.
 
 ## The scanner
 
@@ -2704,7 +2920,8 @@ pad in a window beside it), **[2] recordings** (the tape), **[3] log**, **[0] di
   2. **Lock.** Keep your dot's hold ring (30 px) in the cloud: the lock fills in 5 s and drains at 1/8 a second
      outside, at half speed on the wrong decoder (and the stream stays garbled). A faded distress call pauses it.
   3. **Symbols.** The cloud syncs into 8 positions; symbols light there, each with its own time (its ring tightens
-     and brightens as it runs out). Click or tap to catch one; too many misses lose the frame.
+     and brightens as it runs out). Click or tap to catch one, or press its direction (an arrow, Q W E A D Z X C, or
+     the number pad), held for a long one; too many misses lose the frame.
   4. **Logged** when every symbol is caught (below).
   5. **Lost** when the air window runs out before sync, or the frame is lost: the station signs off, onto the tape.
      **Play back** sits on the pad. A loss costs nothing.
@@ -2733,7 +2950,8 @@ pad in a window beside it), **[2] recordings** (the tape), **[3] log**, **[0] di
 - **Sound** follows Sound and the Effects volume, and plays only while Tune is open: static that thins as your light
   nears, the station under it, a two-tone when found, a lock tone that climbs with the lock, a note per symbol
   position, a thud for a miss, a chord when logged, a falling burst when lost, a tick in the last 10 s. The
-  broadcast's ping plays anywhere but a fight.
+  broadcast's ping plays anywhere but a fight. It runs on the game's audio, through the shared limiter; while Tune is
+  open the radio chatter holds and the music dips about 10 dB.
 
 ## Home
 
@@ -2758,8 +2976,13 @@ it is and what it pays (`invasions` in the terminal).
   one half. A virus of that server's family **at its level** (Volatile and an Amplifier +2, a Lockdown −2) and floor
   grade, maybe a strain, maybe mutated (from level 4). The very first is a plain raider.
 - **Travel:** 2 minutes from a floor-1 server, a minute more a floor down, times its kind's; half that from Backbone.
-- **At HOME** it chips 1% of your max Integrity a minute, never below 1. Left alone 15 minutes it leaves, its bounty
-  unpaid (your streak stands), and the next one is scheduled. The card's At HOME bar drains toward that.
+- **On the map** (the *Wire*): its road draws itself red from its server to HOME as it sets out, with one far beat; it
+  rides the road with its time left over it, toward a red notch on HOME's halo. It docks with one knock, HOME flashing
+  red once; then silence.
+- **At HOME** it chips 1% of your max Integrity a minute (a run's own bar while you're out), never below 1, each chip a
+  red bite off HOME's bar on the map. Left alone 15 minutes it leaves, its bounty
+  unpaid, your streak ended, and the next one is scheduled. The card's At HOME bar drains toward that, and the
+  map's threat rail counts it down (its bounty in the row's tooltip).
 - **Quirks:** a raider, pack or champion carries its server's quirk three times in ten: from a **Hoard** it's Armored
   and pays half again; from a **Nest** it brings a brood (one more virus, two levels under; +1 bounty).
 
@@ -2780,7 +3003,8 @@ it is and what it pays (`invasions` in the terminal).
   nothing chips while you fight.
 - **Daemons** drop only from invasions, one roll per invasion stopped (`DAEMON_DROP`): **35%** your kill at HOME,
   **50%** on its road, a **capture** always; each stop without one adds 5%.
-- **Streak:** invasions stopped in a row pay 10% more each, up to +50%.
+- **Streak:** invasions stopped in a row pay 10% more each, up to +50%. One that leaves HOME unpaid ends it. The
+  invasion's card shows it as a row under Bounty: a pip a stop and its share.
 - **Captures** (a champion you kill): a sure daemon, and 10% (+5% a capture without one) at one of the
   **invasion-only uniques** (Tripwire, Honeynet, Sinkhole), one you lack first; a Listening Post works on them.
 
@@ -2802,6 +3026,11 @@ scraps for a unit of its family's code.
 - **How they act:** on top of your order. A cooldown daemon acts in a fight's first cycle, then every so many cycles; a
   triggered one when its moment comes. Shields and heals land at once; a hit when its step is over. **Daemons never set
   off daemons**, and none jacks you in or out.
+- **On the board** each daemon wears its Roster face (still: the Roster's blink stays there): on its chip, on its
+  numbers, and on a badge by your bar when it shields you (its name beside it) or acts with no chip on show. As one acts
+  on a part a violet streak runs from its chip to it, and the DMN lamp blinks. A catch leads the fight card: its face,
+  its level, ▲ its number over yours. A triggered daemon's Roster row says its trigger short (*below half · once*), the
+  sentence on hover.
 
 *n* at its band's first and last level:
 
@@ -2847,7 +3076,7 @@ no attaching, detaching or memory pips.
   over, and they come back later as the same person, standing kept (`castOf`, `leavesAt`). A hire stays while they're
   with you. Known runners who are away drop off the Rail until they're back. Each has a handle, a class
   (and subclass from 10), a level 4 below to 4 above yours, a faction, a temperament (Careful, Steady, Bold), one to
-  four traits (shown on their cards; only Known face and Haggler in play yet) and a trade: a payment frozen on a floor
+  four traits (shown on their cards; only Known face and Haggler in play yet, and the demo rolls only those) and a trade: a payment frozen on a floor
   one to three below where they work. Rivals, and the runners feuds, defence calls and counter-raids send, are runners
   by handle (R3); one hunting you is the one red (see Rivals).
 - **Their loop**, on logged-on time only (nothing moves while you're away): a 6–14 minute cycle on the floor of their
@@ -2873,11 +3102,14 @@ no attaching, detaching or memory pips.
   standing +25, as for Help. The room fights and pays as it would.
 - **Standing**: 0–100 in four tiers: Stranger, Known (25), Friend (50), Close (75), each a smaller fee. Drawn as the
   Tier bar, its number and how you met in the tooltip. Known face: half again a raise, and three quarters of the fee.
+  On a room won beside them, the bar climbs from where it was: it fills, a crossed tier's name rolls over, and it fills
+  again from empty.
 - **The runner card**: a lone diamond on the map, a row of a counted one's list or a Rail row opens it beside them
   (where it last was when the map doesn't draw them). Its head (the *Badge*): their ASCII bust (from the handle), faction,
   handle, class and level, and the Tier bar; hovering a diamond shows the Badge alone. Then Traits (temperament first), Now (→ a server and its time, or
-  Busy with when they're free), After (their trade); their latest #net line; **Hire**, off with the reason (or the
-  clock) until you can.
+  Busy with when they're free), After (their trade), **Leaves** (a ring of their stay draining, the minutes left and
+  about when they're back: runners take turns on the net, on logged-on time); their latest #net line; **Hire**, off with the reason (or the
+  clock) until you can, the fee on it (a bar along its foot filling to what you have while you're short).
 - **Hiring** (`hire <runner> [preset]`, anyone on your net, three at most; a new character once a runner you helped has offered, an older save from level 5): the crew card shows Pay as two
   icons, a fee once (20 credits a level, a quarter more a trait and a ★; a Stranger ×2, Known ×1.5, Friend ×1, Close
   ×0.75) and a cut of the credits each run banks (10%; Haggler
@@ -2885,10 +3117,11 @@ no attaching, detaching or memory pips.
   level with you, and come on every run; `crew kick <name>` lets them go, and hiring again costs no fee.
 - **A hire's Integrity** carries from fight to fight and run to run (a share of their max, refilling over 10 minutes of
   logged-on time). At 0 they disconnect (*Integrity's going. I'm out.*) and are Busy until full. If you drop to 0 you both
-  jack out, the hire at whatever Integrity they had.
+  jack out, the hire at whatever Integrity they had. On a server's rooms map a hire is a paper-white tab beside YOU,
+  their Integrity under it, and a **With you** row on the card of the room you're in.
 - **On the map**: a place you've revealed on the floor drawn has one small paper-white diamond under it while runners
   are there, and how many beside it from two up; a runner on the road between two is a hollow diamond of their own,
-  gliding along it (`mapmotion.mjs` `runRunners`, `runners-view.mjs` `roadLeft`). A mark never sits on a node or a
+  gliding along it (runners bunched on one road share one hollow diamond with their count, which opens the list) (`mapmotion.mjs` `runRunners`, `runners-view.mjs` `roadLeft`). A mark never sits on a node or a
   name: under its place if that's clear, else the nearest clear spot round it (`clearSpot`), and a road's stops short
   of the places at its ends (`roadSpot`); your crew isn't drawn. A lone diamond's tooltip says who and what they're
   doing, and a click opens their card. A counted one's names who's there, and a click opens the list beside it
@@ -2939,7 +3172,9 @@ props, boots, prompts, cursors and the house's furniture. None changes a number.
 
 - **Checked cheaply:** every second, only the ones not yet earned, each a look at state the game already keeps; what
   only a fight knows is noted as the fight ends. A loss counts for nothing. Nothing is time-limited or missable.
-- **Earning one** is a quiet pager line and a #net line naming it (and the title it brings). No new sound.
+- **Earning one** is a quiet pager line and a #net line naming it (and the title it brings), and a sound that grows
+  with its points. The line shows what it brought as chips, which fly to the Rig tab: Rig counts them **New**, and
+  each of its tabs its own, until you open that tab.
 - **The page:** Rig → **Achievements** (`achievements`): the categories down the left with their bars, *Summary*
   first; each achievement's points on a medal, its bar while under way, what it brings shown as itself, and once earned
   the date and **Pin** (up to three on your card; `achieve pin|unpin <name>`). Its rule shows under its name. Four are
@@ -2948,14 +3183,14 @@ props, boots, prompts, cursors and the house's furniture. None changes a number.
 
 | Category | Achievements (points): deed → reward |
 |---|---|
-| Combat (19) | Process Killer (10): win 100 fights → casing Beige box, Car on blocks. Long Uptime (10): win a fight of 20+ cycles → title *the Patient*, boot POST, desk prop Coffee mug. Big Game (10): beat 25 ◆ CREW elites. Uncrowned (10): beat RELAY-KING → *Uncrowner*, Relay throne. Repossessed (10): beat REPO MAN → *Repossessor*, Repossessed armchair. Heat Death (10): beat HEATSINK → Hashboard heater. Hot Wallet (10): beat COLDWALLET → Cold-safe planter. Dead Air (25, hidden): silence the HOLLOW CHOIR → *of the Last Note*. Every Crown (25): beat RELAY-KING, REPO MAN and the farm's three → banner Crown, window Tar Beach. **Lairs:** Lair-born (10): beat a lair boss → *Lair-born*; then 10 each for each of the nine lair bosses → its sticker |
+| Combat (19) | Process Killer (10): win 100 fights → casing Beige box, Car on blocks. Long Uptime (10): win a fight of 20+ cycles → title *the Patient*, boot POST, desk prop Coffee mug. Big Game (10): beat 25 elites. Uncrowned (10): beat RELAY-KING → *Uncrowner*, Relay throne. Repossessed (10): beat REPO MAN → *Repossessor*, Repossessed armchair. Heat Death (10): beat HEATSINK → Hashboard heater. Hot Wallet (10): beat COLDWALLET → Cold-safe planter. Dead Air (25, hidden): silence the HOLLOW CHOIR → *of the Last Note*. Every Crown (25): beat RELAY-KING, REPO MAN and the farm's three → banner Crown, window Tar Beach. **Lairs:** Lair-born (10): beat a lair boss → *Lair-born*; then 10 each for each of the nine lair bosses → its sticker |
 | Exploration (17) | Cartographer (5): Map a server → cursor Underline, Milk-crate desk. Bloodhound (25): trace 100 servers → Mystery toilet. Squatter's Rights (25): play for 100 hours → the cat. **Boards:** Rack Down (10), Contained (10): win Cascade / Quarantine 25 times → CRT aquarium / Quarantine lamp. Mapper (25): Map 20 → *Mapper*, window The Stacks. Change of Hands (10), Landlord (25): take over 1 / 10 servers → Mailbox / TO LET sign. Five Points (10): find every hub → desk prop Keycard. Loose Ends (10): finish 5 threads → Washing line. **Floors:** reach floors 2 to 8 → stickers F2–F8 (Down the Line also window Backhaul; Core Sample, floor 5, *Deepwalker*; Rock Bottom, floor 8, 50 points and casing Matte black) |
 | Collection (26) | Full Page (10): fill an entry in the collection log → *the Thorough*. Family Album (25): Ransomware's, Worm's or Ghostroot's → sticker. Floor Plan (25): a floor's → sticker. Gold Star (5): find a unique. Collector (25): find 25 → *Collector*, desk prop Floppy stack. Curator (50): find 100 → banner Vault door. Assembled (10): assemble a faction piece → *the Assembler*. Five of a Kind (50): all five. Matched (10): complete a set → *the Matched*, prompt Titled. **Sets:** complete each general set → its sticker (10; Mesh, Deep Archive and Bedrock 25) |
 | Factions (10) | Reach each faction's top tier (25 each) → *of Halcyon* (and so on), its sticker, its monitor color, its boot and the Root prompt (On the Integrity also window Coldline; Preferred Customer also Claims cabinet, Cantor Choir pew). Clocked In (5): finish a LOWLIGHT job → Crew couch. Courier's Bane (10): intercept 10 couriers → Courier's bike. Tracker (10): collect 5 bounty hunts. Feudbreaker (25): win 5 feuds. On Retainer (10): deliver 25 contracts |
 | Classes (14) | Specialist (5): pick a subclass → prompt Two-line. Polyglot (25): all four classes to 10. Each class to 50 (50 each) → *the Hammer*, *the Wall*, *the Quiet*, *the Conductor*. **Mastery:** Second Nature (10): an ability at Mastery 3 → sticker Mastery 3; Muscle Memory (25): five → *the Virtuoso*; First Principles (25): Bash, Ban, Poke and Ping → banner Key one; Full Repertoire (50): key 1, the core and a whole subclass line → sticker Repertoire. **Tier sets:** complete each (25) → its sticker |
-| Daemons (5) | Process Table (10): find 10 → cursor Beam. Pandemonium (50): find all → banner Pandemonium. Full House (10): slot 4 at once. Background Process (10): daemons act 500 times. Unattended (10): win a fight in which they act 10 times |
+| Daemons (5) | Daemon Farm (10): find 10 → cursor Beam. Pandemonium (50): find all → banner Pandemonium. Full House (10): slot 4 at once. Background Process (10): daemons act 500 times. Unattended (10): win a fight in which they act 10 times |
 | Co-op (5) | Party Line (5), Full Stack (10): win with a crewmate / a crew of 3 beside you (Party Line → Oil-drum grill). Drop-in (10): win a fight a consortium member dropped into. Farmhand (25): beat the farm's three → *Farmhand*. On the Grid (25): a consortium of 12 servers → banner The grid |
-| Feats (9) | Untouchable (10): win 8+ cycles without damage → casing Smoked, desk prop Cactus. Short Circuit (10): interrupt 3 moves in a fight → prompt Arrow. Open Book (25): read every tell in a fight of 4+. Chain Reaction (25, hidden): break every part of a 3+ part virus in one cycle → sticker Chain. Zero Exceptions (25): win with a routine of yours that never threw → sticker 0 exceptions, prompt Lambda, desk prop Rubber duck. Lone Wolf (25): beat a ◆ CREW elite solo → sticker Solo. No Rest (25): Map a server on a visit you never rest → boot Minimal. By a Thread (10, hidden): win under 5% health → sticker <5%, boot Corrupted, desk prop Lucky die. Hang In There (25, hidden): win on 1 Integrity → HANG IN THERE |
+| Feats (9) | Untouchable (10): win 8+ cycles without damage → casing Smoked, desk prop Cactus. Short Circuit (10): interrupt 3 moves in a fight → prompt Arrow. Open Book (25): read every tell in a fight of 4+. Chain Reaction (25, hidden): break every part of a 3+ part virus in one cycle → sticker Chain. Zero Exceptions (25): win with a routine of yours that never threw → sticker 0 exceptions, prompt Lambda, desk prop Rubber duck. Lone Wolf (25): beat an elite with no crew beside you → sticker Solo. No Rest (25): Map a server on a visit you never rest → boot Minimal. By a Thread (10, hidden): win under 5% Integrity → sticker <5%, boot Corrupted, desk prop Lucky die. Hang In There (25, hidden): win on 1 Integrity → HANG IN THERE |
 
 `developer achieve <id|all|reset>` (developer mode).
 
@@ -2966,11 +3201,11 @@ it. Cosmetic only (docs/house.md).
 
 - **Floors** open with achievement points: the street floor and the roof from the start, then the Loft (50), the
   Cellar (200), the Shack on the roof, its right part a terrace (450), the Bunker (800) and the Subnet (1,200). The next
-  floor is a dotted outline where it will go; its tooltip says the points. A floor opening is one quiet pager line.
+  floor is a dotted box where it will go, filling from the floor up as your points come, the count in its corner; its tooltip says the points. A floor opened since the House last showed draws itself in, a line at a time. A floor opening is one quiet pager line.
 - **The lot:** 32 columns of gravel west of the street floor, fenced, open from the start; east is the pavement, where
   nothing goes. Yard pieces stand only in the lot; a floor piece can go out too, a wall piece can't.
 - **Furniture:** 20 pieces (6 for the yard), each from an achievement (the bare mattress is yours from the start, already out). The
-  picker shows a tile a piece with the count; one not yet yours is solid blocks, *???* and what brings it.
+  picker shows a tile a piece with the count; one not yet yours is the real piece, faint, *???* and what brings it.
 - **Placing:** drag a tile or a placed piece onto a spot (onto the picker puts it away), or click it, then a spot: the piece stands on that floor under the pointer, a wall piece hangs on its back
   wall (never on the terrace). Nothing overlaps another piece, a window or the ladder. Click a placed piece to pick it
   up; Esc puts it back; its tile clicked again puts it away. `house place <piece> <floor> <x>`, `house store <piece>`.
@@ -3020,7 +3255,7 @@ Crews of up to three are hired runners (Social, above; `crew kick <name>`), or, 
 - **MMO, not ARPG:** a normal virus gets +50% Integrity a player (`CREW.hpPer`), a boss +80%, an elite +5%; its hits
   stay their solo size. **Kill XP is split**, plus 10% a player (`PARTY_XP`: a pair 55% each, a four 32.5%). Drops
   stay personal; rewards are yours.
-- **◆ CREW elites** (a third of a Pit's rooms, and the trunk server, and every elite room): ×1.65 Integrity, ×0.62
+- **Elites** (tagged ELITE in a fight; a third of a Pit's rooms, and the trunk server, and every elite room): ×1.65 Integrity, ×0.62
   damage, one more ◆ and a clash (`ELITE`; Fights), only +5% a player. A champion, a feud and the farm's packs size
   their own Integrity, keep ×1.3 damage and roll no clash. Three times the XP, three drop rolls, never less than a blue, 8% a
   unique. Never in the way of anything you need.
@@ -3063,15 +3298,17 @@ points at or the button it names (app.js `placeTip`: under or over its thing, be
 lists the buttons), nor a phone's tab bar; on a phone it drops wick's face, says tap for click, and swaps a line that names keys for its `touch` line (tips.mjs). A transmission there drops its key hints, and a tapped card on the board (a part, a tell) shuts on the next tap or when the spoils, a tip or the level-up come up. Your server's tip waits for the first intrusion, a ?'s for the first trace on one.
 
 **Pacing** (tips.mjs `paceOf`). A map, room or menu tip shows at most once a screen visit, and 2 minutes after the last
-one closed. A fight tip about what the fight opened with shows only while it's paused (a room fight opens paused until
+one closed, and none while a room's virus card is up. A tip only opens with no card up (a transmission, No carrier, a
+journal, the finish, an offer), and a transmission that arrives closes it. In a live fight only fight tips show. A fight tip about what the fight opened with shows only while it's paused (a room fight opens paused until
 your first order), one a fight; your first fight's is one tip you step through (the timeline, your skills, the
-interrupt's ticks, armor, the Sync Window if one is up). What lands mid-fight (the first Sync Window, a spent tick from
+interrupt's ticks, armor, the Sync Window if one is up); the steps you saw stay seen when the fight ends. It docks flat and wide in the board's empty floor under the parts (the *Dock*), clear of the keys, the picture and
+the log, so it can stay up as you fight. What lands mid-fight (the first Sync Window, a spent tick from
 your second fight on, a patch, a miss) pauses it. The level tip skips the pacing: it comes as your first level-up closes. A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
 The rooms tour skips the pacing. **Turn tips off** on any tip or the Settings page; **Replay tips** shows
 them again.
 
 Your first server's room map gets a short **rooms tour**, a step at a time (walk, engage or Help, jack out after the
-first win whatever came before; a cache, the hunter, the rest room and SCAN as you meet them). Until it's done no
+first win whatever came before, counted 1/3 to 3/3; a cache, the hunter and the rest room as you meet them, uncounted). Until it's done no
 runner fights in a room beside SPRAWL-00's entry (runners.mjs `SPRAWL_RING1`), so its first room has an Engage. Later tips meet the vault, the Core, an elite room, a thread, a
 rival, your Integrity running low, a boss's ♛, an elite's clash, a fight's lever (from level 6), an objective and your
 program (level 5).
@@ -3088,19 +3325,25 @@ A page stays while it's true, an hour at most; the same news again replaces the 
   the older fading in steps; names amber, red on a threat, yours teal. In the map's left column under Contracts; on a
   server's rooms map over its lower-left corner; on other pages above the prompt (in a fight, threats only). A plain line fades after 30 s; a threat, a contract to turn
   in, an unread letter and an invite stay until dealt with. Its tooltip: the name, the line, ▸ what a click does.
-  An unseen threat glows every 10 s until you hover it. **One click** does the page's thing (**Deliver**, **Read**, **Jack in**, **Show**…); mid-fight or on a run, anything that would start a
+  A threat sweeps once for each new fact (an invasion sets out, is halfway, lands; its time left on the line, changing
+  in place) and wears a red dot until you look; nothing nags on a clock. **One click** does the page's thing (**Deliver**, **Read**, **Jack in**, **Show**…); mid-fight or on a run, anything that would start a
   fight shows you where it is instead. A page that takes on a task (an offer, a world event's fight) shows its quest
   first, in the quest window's look, with **Take** (or **Intercept**, **Hunt**…) and **Cancel**.
   A page with a place on the map whose click does something else (an offer, a courier) has an **eye** after it: **Show on map**.
-- **On a phone, the lamp** (in the strip, with the count): dark with nothing to do, lit while pages wait, blinking while one is new, red for a threat; click it for
+- **On a phone, the lamp** (in the strip, with the count): dark with nothing to do, lit while pages wait, flashing once with each new fact, red for a threat; click it for
   **Comms** (the pages, then the news folded under **News**, then the director's **History**).
-- **Sound:** only a new page chirps; mid-fight only a breach. A breach also flashes the Integrity meter with BREACH.
+- **Sound:** a new page chirps (an invasion's are heard as its far beat and knock instead); a letter and a contract ready
+  play News (a contract ready even mid-fight), an offer News a step quieter. A breach marks the Integrity meter BREACH.
 
 ### Settings
 
-On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (four
-sliders: Music, Ambience, Places, Effects), **Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale;
-sound, music, radio, vibration on phones that have it, tips, #net) and **Graphics**. Nothing plays before your first
+On the **Settings** page, a slider for a setting with steps and a checkbox for one that is on or off: **Sound** (one
+card, a slider a bus: Master over a hairline, then Music, Radio, Ambience, Places, Effects, each with a mute key, a
+speaker struck through when off; Master's is Sound. Master moves everything at once; Radio carries the stray chatter,
+LANTERN's broadcasts and Tune's station), **Options** (speed: relaxed 12 s, normal 8 s, fast 5 s a cycle; UI scale;
+**Cues**, the ways a program's cue reaches you while it plays: Sound, Flash (the screen's edge glints once, red for a
+tell or low Integrity, amber for a drop), Buzz; the cues run while any key is on; vibration on touch screens that have it (one pattern at a time, the biggest moment's: an act break, a boss down, a win, a break, a crit, a hit; the cycle's tick only alone), tips,
+#net) and **Graphics**. Nothing plays before your first
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).
 
@@ -3113,11 +3356,39 @@ test, the wire, fight reports and the log (`logs` opens it).
   it starts as the chip goes off and lands with the strike and the number, which waits for it. A charge and a boss's
   beat add a layer; a blocked or evaded one glances or passes; Encrypt, Scramble, Replicate, Patch, a seal and a cast
   have theirs. One sound an attack a batch, the biggest hit loudest. Each chip strikes at its own hit, a step before
-  the board turns for all but the last. **Places:** each floor and hub has its own quiet loop, and each virus family a sound under
-  its fights, adding its attack and break sounds.
-- **Music:** a track on your server and another on a run. Each virus family's fights have their own theme (dark,
-  gritty industrial synthwave, synthesized live): it fades in as the fight starts, builds as the virus breaks, and fades
-  back to the track when the fight is over. It plays a little under the track, on the Music slider.
+  the board turns for all but the last. **Places:** each floor and hub has its own quiet bed, and each virus family a sound under
+  its fights, adding its attack and break sounds. A bed never repeats: it plays as 5 to 9 s crossfaded grains from
+  anywhere in its loop, cut on its own beat where it has one.
+- **A beat apart:** two voices on one moment take turns, the later a beat (250 ms, cues.mjs `BEAT`) behind: a threat's
+  step behind yours, the pager behind a world event's ring, a win or a payout's Coins, Pack behind a Banked jack out's
+  Hang-up; Mapped's voices a beat apart in their order; what a boss's entrance says after its Toll lands; YOURS after
+  the opening Sweep; a first launch's home track once the Trailer has rung out.
+- **One sound per meaning** (docs/sound-map.md): your change took, you learned something, it went into your pack, act
+  now, a little extra, you're whole again, something opened up, long work finished. A drop sounds by its rarity, a
+  payout as coins when the money lands, an achievement by its points. An announced tell beats as it locks on, quickens
+  to its cycle, and lands or lets go when you call it off; other warnings keep the beep. A floor change on the map
+  sounds its depth; a step into a room is the lift's line in small, in the floor's material. Enter catches a relay. What
+  BLACKBOX reads onto the map (a relay's ping, the Core unsealing, a server read in) is heard quietly, under the
+  fights. NO CARRIER has its static, the Reboot its own sound, the card one soft knock. A first launch's power-up is heard.
+- **Music:** a track on your server and another on a run; one that comes back picks up where it left off, and the
+  home track loops on a crossfade. On a run the track plays through its floor's room: a duct's echo on Backhaul, a
+  cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights
+  have their own theme (dark, gritty industrial synthwave, synthesized live), and floors 1 to 4's bosses theirs, built
+  on the boss's motif and developed act by act. The boot takes the track down as the theme swells in, its bar 1
+  landing with the board (a boss's after act 1's opening strip, which it holds through). A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
+  reordered, half time when hot, a break and a turn) with fills from its own drums, so it never comes back whole. A
+  boss's act break cuts the groove under the strip; each act starts on bar 1, a semitone higher. On the win the drums
+  stop, the last chord hangs over the spoils, and the track comes back under it from where it was. The losing hit
+  cuts the music; it stays silent through NO CARRIER's static. Under a quarter of your bar the theme thins (its top
+  closes, a little quieter) until you're back over. Themes play a little under the track, on the Music slider. A fight
+  with no theme (Exfil, Crawler, ICE) keeps the track that was playing. Each faction's hub plays its own piece in place
+  of the track, its bed under it: Halcyon's *Actuary*, GLASSJAW's *Sealed bid*, Kestrel's *Rent roll*, LANTERN's *Every
+  name*, NULL CHOIR's *Next floor*.
+- **Radio:** the band carries where you are: LANTERN's numbers at home, the server's handshakes on a run, a rival
+  crew's chatter and callsign while it races you (more often, and nearer, as it gains), a signal breaking up two rooms
+  from the boss, a jamming burst at its door, nothing through the boss fight, LANTERN counting again after it falls.
+  Other fights keep a transmission now and then. Halcyon's first transmission opens a line under the pager, a data
+  warble climbing with the decode bar, and locks on Halcyon's logo.
 - **Graphics** (graphics.mjs): a preset (`graphics auto|quality|balanced|performance`) over the rows that cost looks,
   and the screen's own (Motion, CRT effects, Casing, Window, Grain, the Screen effects' parts). **Auto** reads
   the device on every load: a desktop plays Quality, a phone Balanced. Changing a row by hand (`graphics virus
@@ -3133,8 +3404,11 @@ test, the wire, fight reports and the log (`logs` opens it).
   | Effects a cycle early | on | on | off (Now only) |
   | Tether glow pulses | on | off (steady) | off |
   | Brews (an armed key plays its skill's brew; off, it just lights) | on | off | off |
-- **UI scale** (Settings, `ui scale <auto|80–200>`, 100% by default) draws the whole screen larger or smaller;
-  it grows only while the screen stays 1700px wide in its own pixels. **Auto** sizes it to 1800px.
+- **UI scale** (Settings, `ui scale <auto|80–160>`, 100% by default) draws the whole screen larger or smaller. Past
+  where the screen stays 1700px wide in its own pixels (the slider's dashes) it takes a narrower layout to grow, as in
+  a smaller window: the top bar can run to two rows. **Auto** sizes it to 1800px, no further than fits.
+- **Flashing** (beside Motion): off, NO CARRIER fades in and holds its word steady, the window's lightning rises and
+  falls once, and a big hit's tear fades once. Motion is untouched.
 - **On a phone** (up to 600 px wide, or 500 px tall on a touch screen) the top bar is one strip (the pager's lamp and
   its count, Integrity, the process table, credits, Materials as a crate; under 360 px credits as a coin; none in a fight) and the pages are a tab bar at the bottom: Map (a fight, run
   or breach in its place while there is one, a red dot while you're away), Mail, Loadout, Server, **More** (your Net
@@ -3159,6 +3433,34 @@ test, the wire, fight reports and the log (`logs` opens it).
   (a tap opens the log), and the tray in two rows of four. The column at the row's end is the menu key (the pager's lamp on it): the pages,
   the pager and the command line. Past eight keys, **+n** under it opens the rest. In its half the virus's window steps
   out over the board where no chip sits, and goes home after. On its side the board takes the left with +3.
+
+### The command line
+
+Off a fight (prompt.mjs, prompt-view.mjs):
+- **Ghost and column.** The rest of the best completion sits dim after the caret; Tab or → takes it, a tap on it too.
+  `connect`, `relay`, `detach` and `attach` complete the servers on your map, `go` the rooms beside yours you know. With
+  more than one, they stand in a column at the caret, each with what it is (*lv 11 · Public mirror*); Tab and ↑ ↓ walk
+  it. A typo shows its nearest word (*mial → mail*) before Enter.
+- **Callouts.** Your line echoes in teal over the prompt and its answer types in under it, in mono; the exchange before
+  it dims, and the reply fades after 12 s. A typo's fix is a button (Tab takes it on an empty line). `ls` on a server
+  puts a tag under each room it names, saying only what the tile doesn't: *you*, who holds a fight room, when a downed
+  one is back, the step's cost (or *walked*), who else is in there.
+- **help** is a key card: what you can type here, each key's line in its tooltip, and the fight's four keys.
+
+Enter on `connect`, `mail` or an order runs a teal read along the line (the *Exec*) over the Latch. In a fight, ↑
+recalling a command whose key is cooling greys the line with its cooldown in cycles after it, and its key doesn't read
+armed. A swap that takes a worn set piece out shows the set's pips, the leaving one hollow, the count it drops to, and
+the bonus that goes struck through.
+
+### Calm at speed
+
+The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number);
+a burn's tick and a hit under 10% of its part show only their number; two numbers on one part within 0.65 s sum into
+one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
+charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
+punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
+Fast the board's own motion plays 1.36× quicker, ability effects (but big ones) play calm, shakes are a quarter smaller
+and shorter, and a strike's pieces, shards and ghosts fade once they land; numbers keep their full rise.
 
 ### Screen effects
 
@@ -3210,7 +3512,13 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
 - **Winning:** the place stays up behind the spoils card, which arrives the floor's way: flickering on (the Sprawl),
   flipping in (Backhaul), surfacing (Coldline) or typed in (Bedrock).
 - **The rooms map** has the floor's material under it, faint and clear of every room and link: window dots, sleepers,
-  racks, swell, grating, the plane's dots, sediment, stone grain.
+  racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
+  material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
+- **BLACKBOX reads a server onto the map.** The first time in, the Carrier's circle opens on the server as text: its
+  tree printed at your room (rooms you haven't seen as ?), each branch swinging out to its room. Half cleared, the
+  view eases out to take the whole map in and the new rooms swing out from the rooms they're found from. A hidden room
+  is typed as its dot-folder where it will stand, drops its dot and comes up. Mapped, the map's own listing reads back
+  beside it over a darkened screen, each room stamped as its line ticks, then folds into MAPPED.
 
 Motion off: the place stands still, no entrance, a steady light. Home and Floor colour off: the picture as before.
 
@@ -3240,7 +3548,7 @@ straight in and out.
 
 With the immersive shell on a desktop-sized window, the screen sits in a dark monitor (BLACKBOX · MODEL 7) whose bottom
 bezel has two knobs (sound, speed) and lamps that show real state: **PWR**, **GATE** (an invader
-at the gate), **WALL** (an invasion on its way, or at HOME), **NET** (teal on a run; amber while a world event is up), **INST** (a
+at the gate), **HOME** (an invasion on its way, dim; at HOME, red), **NET** (teal on a run; amber while a world event is up), **INST** (a
 market transfer on its way), **DMN** (a daemon slotted; bright when one fires). Settings → Casing turns it off;
 phones never show it.
 
@@ -3251,6 +3559,12 @@ it's set, it's off in the phone layout.
 and above the monitor look out through grimy glass onto the city, its sky following your clock and its weather turning
 every five minutes (`weather <…>` holds one). **Districts:** The Sprawl (always yours), Backhaul (*Down the Line*), The
 Stacks (*Mapper*), Coldline (*On the Integrity*) and Tar Beach (*Every Crown*), picked on Rig → **Casing** or with `district <name>`.
+Each is heard while it shows (windowsound.mjs): the street further off, the yard's couplings, the towers' cooling and
+steam, the water, the rooftop's fan and chaser bulbs; the train as it crosses, the lighthouse's horn and a ship's. Wind
+gusts by how hard it blows; fog hushes the street and a foghorn sounds far off. **Leaning back:** when you earn a
+district (4.5 s, on it), or sit a minute idle on HOME's map, the monitor eases back to 80% and the whole window shows,
+painted once and still, the district's name small and low under it; the monitor stays solid. Any key or click brings
+it forward.
 
 **Casing cosmetics** (Rig → **Casing**), each an achievement's reward, only ever the casing: a **monitor color** (Stock
 and eight more; `casing color <name>`), **stickers** and **props**. Every sticker you own can go on, anywhere on the plastic: the top, either
@@ -3280,17 +3594,21 @@ an achievement's reward; the stock look is the default and nothing changes how t
 Developer commands work only in tests, playtest pages, a test bench and with `?dev` in the address, never in the demo.
 
 - **The demo build** (`node scripts/build.mjs build --demo`, `demo.mjs`; docs/demo-plan.md): floors 1–2. XP stops at
-  level 14 (the bar stays full, its tooltip says the demo ends there) and level 13's floor line names the full game;
-  floor 2's exit card has **The full game** in place of Go down. Contracts, events, sites, runners and members' servers
-  are dealt on floor 2 at most (`dealFloor`). Goals and the Rig's *Nearly there* leave out what lies past floor 2 or
-  level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a set's top piece, level 50, the last daemon band),
-  or past what a run reaches by the end card (`demoReach`: the median run at the pace table's 7 hours to 14; boards
-  are the median boards a run has, won again every two-hour refill: 6 Hunter chases on floor 2, 12 Cascades, 16
-  Quarantines; 10 contracts, the most an earned piece at or under the cap asks; 99 uniques at or under 14; 22 servers
-  to trace). So *One Way*, *Turnout*, *Dray*, *Tailgate*, *On Retainer*, *Curator*, *Rack Down*, Quarantine's 25,
-  *Bloodhound* and *Squatter's Rights*
-  are out; an earned piece past its level is too (`pieceInBuild`). Their achievement rows and Ledger lines say *Full
-  game*, a pin on one is refused and an old pin sits out. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
+  level 14 (the bar stays full, its tooltip says *XP stops at 14 in the demo.*) and level 13's floor line names the
+  full game; 14's Firmware update has no Next. At 14 a kill burns no Rested and the Warm cache holds no XP. Loadout's
+  subclass skills past 14 sit behind a *Full game* mark, and the map's floor list shows floors 3–8 dark, the first
+  marked *Full game*. Floor 2's exit card has **The full game** in place of Go down. Contracts, events, sites, runners,
+  members' servers and home fights are dealt on floor 2 at most (`dealFloor`). Goals and the Rig's *Nearly there*
+  leave out what lies past floor 2 or level 14 (achievements.mjs `needOf`: a deeper floor, hub or lair, a faction's hub
+  for its top tier and the five faction pieces, a set's top piece, level 50, the last daemon band, 4 daemon slots (15),
+  a subclass's whole kit (38)), co-op's *Drop-in*, or past what a run reaches by the end card (`demoReach`: the median
+  run at the pace table's 7 hours to 14; boards are the median boards a run has, won again every two-hour refill: 6
+  Hunter chases on floor 2, 12 Cascades, 16 Quarantines; 10 contracts, the most an earned piece at or under the cap
+  asks; 99 uniques at or under 14; 22 servers to trace; 2 classes to 10). So *One Way*, *Turnout*, *Dray*, *Tailgate*,
+  *On Retainer*, *Curator*, *Rack Down*, Quarantine's 25, *Bloodhound*, *Squatter's Rights*, *Full House*, *Five of a
+  Kind*, *Cantor*, *Polyglot*, *Full Repertoire* and *Drop-in* are out; an earned piece past its level is too
+  (`pieceInBuild`). Their achievement rows and Ledger lines say *Full game*, a pin on one is refused and an old pin sits
+  out. Its own save (`blackbox-demo`); `?dev`, `?bench` and `?playtest` do
   nothing, and the bench, the Arena and the effects playtest stay out of its bundle. *demo 0.1* sits on Settings' Save card and in
   every report, *demo 0.1 · early build* in the power-up's corner, and the AI note adds *This is an early demo, so
   anything here may change before release.* Delivering floor 2's chain (*Carrier*), with CENTRIFUGE's transmissions heard, opens the **end card**
@@ -3298,7 +3616,10 @@ Developer commands work only in tests, playtest pages, a test bench and with `?d
   and 2's 14; wick's sticky note once moth's entry about it is found; CENTRIFUGE's drop as found items marked *→ full
   game* with their datasheets on hover; *In the full game*, spelled out with an icon each: floors 3–8, levels to 50,
   Implants from level 15, subclass skills to 38 (`demo-view.mjs aheadOf`); *Your save carries over.*; Follow on
-  itch.io filled amber first, then the Discord, Feedback and Export save), which ends play.
+  itch.io filled amber first, then the Discord, Feedback and Export save). It waits until the delivery's card, its
+  pick, the finish card and any transmission are done (`demo.mjs endReady`), then ends play: no keys, no sound, and
+  nothing runs behind it. wick's goodbye opens Mail on *Carrier* while it waits to be delivered. `?practice` does
+  nothing in the demo.
 - **Telemetry** (the demo only, `telemetry.mjs`; off while `LINKS.telemetry` is empty: no question, no toggle): asked once after your first jack out, off until yes, a toggle on
   Settings' Save card. A random install id, never the handle. Sessions (start, length, the last screen), levels
   reached, bosses fought (won or lost, cycles, Integrity left), disconnects (where, by what) and the demo finished go
@@ -3353,13 +3674,20 @@ Checked by `node balance.mjs` (docs/BALANCE.md, `balance.test.mjs`), `farmsim.mj
 
 ## Saves
 
-The save is `SAVE_VERSION` 67 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
+The save is `SAVE_VERSION` 69 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
 so it is safe to run twice; nothing a save held is lost.
 
+- **Settings → Save** is a strip across the top of Settings (its version, Export save, Import save, Feedback; Reset game
+  at its far end), so it shows on any screen.
 - **Backup** (Settings → Save, `backup.mjs`): **Export save** downloads `blackbox-<handle>-<date>.json`; **Import save**
   reads one through `restore`, asks (*Replace this game with …?*) and reloads onto it. A save from a newer
   `SAVE_VERSION` is refused. It is how a demo save reaches the full game. After the class pick the game asks the
-  browser once to keep its storage (`navigator.storage.persist()`).
+  browser once to keep its storage (`navigator.storage.persist()`). The game saves once the login is done; a reload
+  before Start resumes at the class pick (`s.picking`). A reloaded room or breach fight waits paused for an order.
+- **A save at risk** (`backup.mjs`): a save that won't load is copied aside as `<key>-broken-<date>` before anything
+  saves over it (`keepBroken`), and a line says so with *Export it*. A browser that refuses to store the save (itch's
+  frame with third-party storage blocked, a private window) gets one standing line: *This browser isn't keeping your
+  save. Export it, or allow site storage.*
 - **Feedback** (Settings → Save, the page-error card, the demo's end card) downloads a report (the build, the browser,
   the screen, your level and floor, the play timeline, the last 100 log lines and the save) and opens the Discord
   (`demo.mjs LINKS`). The timeline is minutes of logged-on play to each level, each boss's first kill, each floor, each
@@ -3374,6 +3702,7 @@ so it is safe to run twice; nothing a save held is lost.
   unique, or a Failover or Semaphore set piece, takes its new name (`sets.mjs renamedRestore`, keyed on the old name).
 - **v68** smooth depth: every protocol's filling stats and flat rule × the smooth fill over the tiers' one it was filled
   with, once (`curveRestore`, keyed on `s.curve` 4).
+- **v69** the overflow: an older save gets an empty `s.overflow` (`overflowRestore`, keyed on the field).
 - **v67** a disconnect keeps the visit: a run's connect snap (`s.run.snap`) goes (`visit.mjs snapRestore`, keyed on the
   field).
 - **v66** nothing invades while you're logged off: the away clock (`s.net.awayNext`) and an invader's away helper go;

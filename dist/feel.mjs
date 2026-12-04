@@ -1,9 +1,11 @@
 import { createSound } from './sound.mjs';
 import { PICKED } from './abilitysound.mjs';
 import { PICKED as THEIR_PICK } from './virussound.mjs';
-import { createSoundtrack } from './soundtrack.mjs';
+import { createSoundtrack, halcyonCarrier } from './soundtrack.mjs';
+import { outputOf } from './mixout.mjs';
 import { createPlaces } from './places.mjs';
 import { glyph } from './glyphs.mjs';
+import { BEAT } from './cues.mjs';
 
 // BLACKBOX feedback language. Every kind of event has ONE signature, made of
 // up to three layers that say the same thing:
@@ -114,10 +116,31 @@ export const SIGNS = {
   pzdig: { voice: 'dig', buzz: 14 },
   pzstep: { voice: 'step', buzz: 5 },
   pzfail: { voice: 'fizzle', buzz: [30, 40, 60] },
-  // Cues (routines.mjs CUES): while your program plays, when to look back. Sound and touch only.
-  cuetell: { voice: 'ping', buzz: [6, 30, 6] },
-  cuelow: { voice: 'zap', buzz: [20, 40, 20] },
-  cuedrop: { voice: 'unlock', buzz: 12 },
+  // A move that took (a tile turned, a lock given), a right letter or answer (a pip), a wrong one (the letter comes off).
+  pzturn: { voice: 'ack', buzz: 5 },
+  pzok: { voice: 'pip', buzz: 6 },
+  pzno: { voice: 'key-back', buzz: 14 },
+  // Cues (routines.mjs CUES): while your program plays, when to look back. Sound and touch only: the tell's heartbeat
+  // (one beat), Low's crossing, a yellow drop.
+  cuetell: { voice: 'chime-tell', buzz: [6, 30, 6] }, // Look back, C Chime (cues.mjs)
+  cuelow: { voice: 'chime-low', buzz: [20, 40, 20] },
+  cuedrop: { voice: 'chime-drop', buzz: 12 },
+  // One sound per meaning (cues.mjs, the palette), each with a good thing's look. detail carries a voice's options.
+  ack: { flash: 'fx-good', float: 'you', voice: 'ack', buzz: 12 }, // your change took
+  news: { flash: 'fx-good', float: 'you', voice: 'news', buzz: 12 }, // you learned something
+  offer: { voice: 'news-quiet', buzz: 12 }, // News a step quieter, for what comes often
+  pack: { flash: 'fx-good', float: 'you', voice: 'pack', buzz: 12 }, // it went into your pack
+  caught: { flash: 'fx-daemon', voice: 'pack-violet', buzz: 12 }, // a daemon into your pack, in its voice
+  opening: { flash: 'fx-good', float: 'you', voice: 'opening', buzz: 12 }, // in a fight, act now
+  bonus: { flash: 'fx-good', float: 'you', voice: 'bonus', buzz: 12 }, // a little extra for playing well
+  mend: { flash: 'fx-good', float: 'you', voice: 'mend', buzz: 12 }, // you're whole again
+  fresh: { flash: 'fx-good', float: 'you', voice: 'fresh', buzz: [12, 30, 20] }, // something opened up
+  earned: { flash: 'fx-good', float: 'you', voice: 'earned', buzz: [12, 30, 20] }, // long work finished
+  drop: { flash: 'fx-good', float: 'you', voice: 'drop', buzz: 12 }, // an item, by rarity (detail.rarity)
+  achievement: { voice: 'achievement', buzz: [12, 30, 20] }, // detail.points
+  coins: { flash: 'fx-good', float: 'you', voice: 'coins', buzz: [12, 30, 20] }, // you were paid: the card's payout
+  paid: { flash: 'fx-good', float: 'you', voice: 'coins-short', buzz: 12 }, // you were paid, with no card
+  cut: { flash: 'fx-good', float: 'you', voice: 'interrupt', buzz: 12 }, // you pushed an attack back
 };
 
 // Voices too faint to duck the place beds under (places.mjs) for.
@@ -125,9 +148,31 @@ const QUIET_VOICES = new Set(['cycle', 'channel']);
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function createFeel({ settings, reducedMotion, queued = () => {} }) {
+// A phone holds one vibration: each call replaces the last. So the signs that buzz together pick one: the highest
+// rank's pattern, and nothing lower replaces it while it plays. The cycle tick buzzes only when nothing else does.
+const BUZZ_RANK = { act: 7, bosswin: 6, lose: 6, win: 5, levelup: 5, break: 4, crit: 3, hurtcrit: 3, hurt: 2, hit: 1, cycle: -1 };
+const buzzLength = (p) => [].concat(p).reduce((a, b) => a + b, 0);
+// A touch screen (the pointer is a finger): the only place a buzz is felt.
+const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+export function buzzer(vibrate, clock = () => performance.now(), defer = queueMicrotask) {
+  let held = null, pending = null;
+  const commit = () => {
+    const p = pending; pending = null;
+    if (held && clock() < held.until && p.rank < held.rank) return;
+    vibrate(p.pattern);
+    held = { rank: p.rank, until: clock() + buzzLength(p.pattern) };
+  };
+  return (kind, pattern) => {
+    const rank = BUZZ_RANK[kind] ?? 0;
+    if (pending) { if (rank > pending.rank) pending = { rank, pattern }; return; }
+    pending = { rank, pattern };
+    defer(commit);
+  };
+}
+
+export function createFeel({ settings, reducedMotion, queued = () => {}, calm = null }) {
   let queue = [];
-  let muting = false;
+  let muting = false, wordless = false;
   let beatMs = 0;
   // Numbers rising off the same spot close together take turns: a lane each (motion), or a stacked list
   // (detail.stack: Effects minimal, Motion off), so separate hits never print over each other.
@@ -136,39 +181,96 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
   const sound = createSound();
   const track = createSoundtrack(() => sound.context());
   const places = createPlaces(() => sound.context(), { clip: (buf, gain) => sound.clip(buf, gain) });
+  // Voices that would land on one moment wait their turn (cues.mjs BEAT): detail.wait (ms) holds one back; hold(ms) holds
+  // every queued voice until a moment's own sound has landed (a boss's Toll); space(ms) gives each voice in a moment its
+  // own slot, a beat clear of the others, the earliest free at or after when it was meant (Mapped).
+  let holdUntil = 0, spaceUntil = 0, slots = [];
+  function slot(delayMs = 0) {
+    const now = performance.now();
+    let t = now + Math.max(0, delayMs);
+    if (t >= spaceUntil) return t - now;
+    slots = slots.filter((x) => x > now - BEAT);
+    for (let moved = true; moved;) { moved = false; for (const x of slots) if (Math.abs(x - t) < BEAT) { t = x + BEAT; moved = true; } }
+    slots.push(t);
+    return t - now;
+  }
   function voice(name, detail) {
     if (!settings().sound || !name) return;
-    sound.play(name, detail);
+    sound.play(name, detail, slot(Math.max(detail?.wait || 0, holdUntil - performance.now())) / 1000);
     if (!QUIET_VOICES.has(name)) places.duck(); // the place beds dip under every game sound but the faint ones
   }
 
-  function buzz(pattern) {
-    if (!settings().haptics || !pattern || !navigator.vibrate) return;
-    try { navigator.vibrate(pattern); } catch { /* not allowed yet */ }
+  const buzzOne = buzzer((pattern) => { try { navigator.vibrate(pattern); } catch { /* not allowed yet */ } });
+  function buzz(pattern, kind) {
+    if (!settings().haptics || !pattern || !navigator.vibrate || !coarse()) return; // a touch screen's: a desktop's browser logs the call as blocked
+    buzzOne(kind, pattern);
   }
 
   // src (dmgfx.mjs): { kind, icon, label }: the number gets its kind's icon and colour, and says its source.
   // r: el's box, read before play() writes anything (a read after a write lays the screen out again).
-  function float(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0 } = {}) {
+  // home (the Home callouts): the word rises off the thing it names, by kind: 'pips' (a part's ◆), 'chip' (a tell's or
+  // an attack's chip), 'key' (your key), 'sync' (the Sync Window), 'bar' (your bar), 'tag' (a mark's tag), 'status'
+  // (the Status column). Two words on one thing in one beat stack.
+  // pop (your hit on a part): the Slam by its share of the part (0-1): a small one pops 1.3 and goes, a big one (45% or
+  // more) drops onto the part and bounces before it rises; hold: a blow on you of 35% or more holds 1.5 s.
+  // calm (calm.mjs): the program's small hit pops small; two numbers on one part sum into one.
+  function float(r, text, color, size = 0, o = {}) {
+    const q = !o.home && calm?.float(color, size, o);
+    return floatNow(r, text, color, size, q ? { ...o, ...q } : o);
+  }
+  function floatNow(r, text, color, size = 0, { src = null, spot = '', stack = false, x = 0, home = '', pop = false, share = 0, hold = false, phone = false } = {}) {
     if (!r?.width || !text) return;
+    if (home) { floatHome(r, text, color, home, spot); return; }
     const f = document.createElement('div');
     const still = reducedMotion() || stack;
     f.className = `fx-float ${color}${src ? ` src k-${src.kind}` : ''}${still ? ' still' : ''}`;
     if (src) {
-      f.innerHTML = `${glyph(src.icon, 'fx-ico')}<span>${esc(text)}</span>`;
+      f.innerHTML = `${src.face ? `<span class="fx-nface">${src.face}</span>` : glyph(src.icon, 'fx-ico')}<span>${esc(text)}</span>`; // a daemon's number wears its face (daemonfx.mjs)
       f.title = src.label;
       f.setAttribute('role', 'img');
       f.setAttribute('aria-label', src.label);
     } else f.textContent = text;
     if (size) f.style.setProperty('--size', size.toFixed(2));
+    if (pop && !still && phone) { // a phone's Weighted hit: it pops 1.3 to 2.1 by its share (a crit a quarter more), a big one held at its peak
+      const k = Math.max(0, Math.min(1, share + (/crit/.test(color) ? 0.25 : 0)));
+      f.classList.add('pop', 'ph-pop', ...(k >= 0.35 ? [k >= 0.7 ? 'ph-hold2' : 'ph-hold1'] : []));
+      f.style.setProperty('--pop', (1.3 + 0.8 * k).toFixed(2));
+    } else if (pop && !still) { const k = Math.max(0, Math.min(1, share)); f.classList.add('pop', k >= 0.45 ? 'pop-big' : 'pop-small'); f.style.setProperty('--k', k.toFixed(2)); f.style.animationDuration = `${(0.72 + 0.7 * k).toFixed(2)}s`; }
+    if (hold && !still) f.classList.add('held');
     const now = performance.now(), was = spot && lanes.get(spot);
     const n = was && now - was.t < (stack ? 1000 : 700) ? was.n + 1 : 0;
-    if (spot) lanes.set(spot, { t: now, n });
+    const q = !stack && was && now - was.t < 150 ? (was.q || 0) + 1 : 0; // two in one beat: the second a line under the first (big numbers are wider than a lane)
+    if (spot) lanes.set(spot, { t: now, n, q });
     const lane = stack ? 0 : [0, 1, -1][n % 3];
     f.style.setProperty('--dx', stack ? '0px' : `${Math.round((Math.random() - 0.5) * 14 + lane * 12)}px`);
     const word = !/\d/.test(text); // a word (BROKEN) sits mid-bar, clear of the number at its right end
     f.style.left = `${r.left + r.width * (x || (word ? 0.45 : 0.72)) + lane * 58}px`;
-    f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : 0)}px`;
+    f.style.top = `${r.top + r.height * 0.3 + (stack ? Math.min(n, 6) * 19 : Math.min(q, 3) * Math.round(26 * (size || 1)))}px`;
+    document.body.appendChild(f);
+    calm?.floated(f, text, color, spot, '');
+    setTimeout(() => f.remove(), 1600);
+  }
+
+  function floatHome(r, text, color, home, spot) {
+    const f = document.createElement('div');
+    const small = /^(chip|key|sync|status)$/.test(home);
+    f.className = `fx-float home h-${home} ${color}${small ? ' small' : ''}${reducedMotion() ? ' still' : ''}`;
+    f.textContent = text;
+    const now = performance.now(), key = `home:${spot}`, was = lanes.get(key);
+    const m = was && now - was.t < 700 ? was.n + 1 : 0;
+    lanes.set(key, { t: now, n: m });
+    let left = r.left, top = r.top - 18 - m * 18;
+    if (home === 'bar') { left = r.left + r.width * 0.3; top = r.top - 26 - m * 18; }
+    else if (home === 'tag') { left = r.right + 6; top = r.top - m * 18; }
+    else if (home === 'sync') { left = r.right + 10; top = r.top - 12 - m * 17; }
+    else if (home === 'chip') { left = r.left + 4; top = r.top - 20 - m * 17; }
+    else if (home === 'key') { left = r.left + 8; top = r.top - 20 - m * 17; }
+    else if (home === 'status') { top = r.top - 2 + m * 17; }
+    else if (home === 'part') { top = r.top - 24 - m * 20; } // BROKEN off the part's name
+    // Near the right edge it hangs leftward off the same point, so it never leaves the screen (no read after the write).
+    if (left > innerWidth * 0.78) { f.style.right = `${Math.max(4, innerWidth - left - 40)}px`; f.style.left = 'auto'; }
+    else f.style.left = `${left}px`;
+    f.style.top = `${top}px`;
     document.body.appendChild(f);
     setTimeout(() => f.remove(), 1100);
   }
@@ -201,7 +303,9 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       // detail.softEdge: a fainter edge in place of the lash (a hit on you with Effects minimal, or Motion off).
       if ((sign.edge || detail?.softEdge) && !detail?.silent && !detail?.noEdge) { const el = document.getElementById('fx-edge'); if (el) flashes.push([el, 'on', !!detail?.softEdge]); }
       // detail.floatAt: where the number rises, if not off the flashing element (detail.x: how far across it, 0–1).
-      it.fl = label ? (detail?.floatAt ? document.querySelector(detail.floatAt) || els[0] : els[0]) : null;
+      // A list of places is tried in order (a home and where to fall back to).
+      it.fl = label ? (detail?.floatAt ? [].concat(detail.floatAt).reduce((el, sel) => el || document.querySelector(sel), null) || els[0] : els[0]) : null;
+      if (it.fl && detail?.home && detail.floatAt && !it.fl.matches([].concat(detail.floatAt)[0])) it.homeMissed = true; // its thing is gone: the row's own rise
     }
     for (const it of items) if (it.fl) it.box = it.fl.getBoundingClientRect(); // reads first, before any write
     let off = null;
@@ -212,7 +316,8 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
       el.classList.add(cls);
       setTimeout(() => el.classList.remove(cls), 900);
     }
-    for (const { sign, target, label, detail, box } of items) if (label) float(box, label, (sign.float || 'amber') + (detail?.quiet ? ' quiet' : ''), detail?.size, { src: detail?.src, spot: detail?.floatAt || (typeof target === 'string' ? target : ''), stack: detail?.stack, x: detail?.x });
+    for (const { sign, target, label, detail, box, homeMissed } of items) if (label) float(box, label, (sign.float || 'amber') + (detail?.quiet ? ' quiet' : ''), detail?.size, { src: detail?.src, spot: [].concat(detail?.floatAt || [])[0] || (typeof target === 'string' ? target : ''), stack: detail?.stack, x: detail?.x, home: homeMissed ? '' : detail?.home, pop: detail?.pop, share: detail?.share, hold: detail?.hold, phone: detail?.phone });
+    for (const it of items) if (it.detail?.onShow) try { it.detail.onShow(); } catch { /* what goes up with the number (a blow on you) */ }
   }
   // shown: where its look goes (the flush's own batch); none: the next frame's.
   function play({ kind, target, label, detail, mute }, shown) {
@@ -223,12 +328,15 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     if (shown) shown.push(it);
     else showSoon([it]);
     // mute: its ability's own sound plays in its voice's place (the flash and the buzz stay).
-    if (!detail?.silent) { if (!mute) voice(sign.voice, detail); buzz(sign.buzz); }
+    if (!detail?.silent) { if (!mute) voice(detail?.voice || sign.voice, detail || sign.opts); buzz(sign.buzz, kind); } // detail.voice: another voice under this look
   }
 
   return {
     // kind: a key of SIGNS; target: a CSS selector or element; label: floating text
-    add(kind, target, label, detail) { queue.push({ kind, target, label, detail, at: beatMs, mute: muting }); queued(); }, // queued: the page's tick wakes to flush it
+    add(kind, target, label, detail) { if (wordless && label && typeof kind === 'string' && kind !== 'break' && !/\d/.test(label)) return; queue.push({ kind, target, label, detail, at: beatMs, mute: muting }); queued(); }, // queued: the page's tick wakes to flush it
+    // The winning break's batch (Cut to spoils): its numbers and BROKEN only; its other words (CALLED OFF, SYNCED) stay
+    // off it (the log has them), until this turn of the event loop is over.
+    wordless(on) { wordless = !!on; if (on) queueMicrotask(() => { wordless = false; }); },
     pending: () => queue.length,
     // What is added next keeps its look and its buzz and loses its voice (its ability's own sound plays instead), until
     // this turn of the event loop is over.
@@ -240,7 +348,16 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     // flies; else contact and tail), starting in delayMs. False if Sound is off or it has none to play.
     attack(key, plan, hit, drawn = true, delayMs = 0) { if (!settings().sound || !sound.attack(THEIR_PICK, key, plan, hit, drawn, delayMs / 1000)) return false; places.duck(); return true; },
     abilityOn: () => !!settings().sound,
-    say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, delayMs / 1000); },
+    buzz(kind, pattern) { buzz(pattern, kind); }, // a buzz of its own (a key's press, keysfx.mjs)
+    say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, slot(Math.max(delayMs, holdUntil - performance.now())) / 1000); },
+    // The next ms: every voice waits till it's over (a boss's Toll lands first), then they take turns.
+    hold(ms) { const now = performance.now(); if (now >= spaceUntil) slots = []; holdUntil = Math.max(holdUntil, now + ms); spaceUntil = Math.max(spaceUntil, holdUntil + 1); }, // what it held lands a beat apart
+    // The next ms: each voice gets its own slot, a beat apart (Mapped's pay, its cache and its tone).
+    space(ms) { const now = performance.now(); if (now >= spaceUntil) slots = []; spaceUntil = Math.max(spaceUntil, now + ms); },
+    BEAT,
+    // A moment of the tell's heartbeat (cues.mjs TELL: opts.phase, opts.kind), in delayMs. The race returns a handle
+    // whose cut() stops it (called off); null with Sound off.
+    tell(opts, delayMs = 0) { if (!settings().sound) return null; places.duck(); return sound.play('tell', opts, delayMs / 1000) || null; },
     // When what is added next lands, in ms after the flush (0: at once). react() sets it per event.
     beat(ms) { beatMs = Math.max(0, Math.round(ms) || 0); },
     // Play one voice now (or `delay` s from now), whatever the Sound setting (the System page's sound test).
@@ -249,6 +366,8 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     abilityPreview(style, key, plan, hit) { return sound.ability(style, key, plan, hit); },
     // A virus attack's sound in a style, whatever the Sound setting (the same playtest; virussound.mjs).
     attackPreview(style, key, plan, hit, drawn) { return sound.attack(style, key, plan, hit, drawn); },
+    // The samples fetched and decoded ahead (under the AI note, so a first launch's Horizon is heard).
+    warmBank() { return sound.warmBank(); },
     // A key on the prompt or a button press (only with Sound on).
     key(kind) { if (settings().sound) sound.key(kind); },
     // A scene with its own mix (the cold open): { ctx, out } at the effects volume, or null with Sound off.
@@ -257,6 +376,10 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     ambience(on) { sound.ambience(on); },
     // Music and radio chatter: { on, music, radio, mood: 'home'|'run'|'fight' }.
     soundtrack(opts) { track.set(opts); },
+    fightOver(kind) { track.fightOver(kind); }, // a fight won or lost, as its event lands: the theme holds for its beat
+    fightEnd(kind) { track.fightEnd(kind); }, // on its beat: won (the chord hangs) or lost (the music cuts)
+    actBreak(ms, o) { track.actBreak(ms, o); }, // a boss's act break: the theme holds for the strip, then a semitone up
+    halcyon() { const c = settings().sound ? sound.context() : null; if (c?.state === 'running') halcyonCarrier(c, outputOf(c)); }, // Halcyon's first transmission (Carrier)
     // One radio transmission now (the System page's test).
     radioTest() { track.test(); },
     // LANTERN read out a dead drop (only with Sound on).
@@ -265,23 +388,30 @@ export function createFeel({ settings, reducedMotion, queued = () => {} }) {
     rain(level) { track.rain(settings().sound ? level : 0); },
     thunder(delay) { if (settings().sound) track.thunder(delay); },
     street(on) { track.street(on); },
+    // The window's district, its weather's fog and wind, and what moves outside (windowsound.mjs).
+    district(id) { track.district(id); },
+    weather(x) { track.weather(settings().sound ? x : {}); },
+    mover(kind, opts) { if (settings().sound) track.mover(kind, opts); },
     // Where you are (places.mjs placeOf): { on, bed, family }. The floor's or hub's bed, and a fight's family idle.
     places(opts) { places.set(opts); },
     // A virus family's one-shot ('attack' or 'break'), layered with the hurt or the break (only with Sound on).
     familyShot(family, kind) { if (settings().sound) places.shot(family, kind); },
     // What the place layer is playing, and the files it has asked for (the debug hook).
     placesNow() { return { ...places.playing(), loaded: places.loaded() }; },
-    // Volume sliders: { music, ambience, places, sfx }, each 0–1.
-    volumes(v) { sound.volumes({ sfx: v.sfx, ambience: v.ambience }); track.volumes({ music: v.music, ambience: v.ambience }); places.volumes({ places: v.places }); },
-    flush() {
+    // Volume sliders: { master, music, radio, ambience, places, sfx }, each 0–1 (0.8 the mixed level).
+    volumes(v) { sound.volumes({ sfx: v.sfx, ambience: v.ambience, master: v.master }); track.volumes({ music: v.music, ambience: v.ambience, radio: v.radio }); places.volumes({ places: v.places }); },
+    // nextFrame: the screen re-rendered this frame (a turn), so what lands at once shows a frame later, in a frame of its
+    // own (its sound and buzz go now).
+    flush(nextFrame = false) {
       const batch = queue, now = [];
       queue = [];
       for (const item of batch) {
         if (item.at > 0) setTimeout(() => play(item), item.at);
         else play(item, now);
       }
-      showSoon(now);
+      if (nextFrame && now.length && !document.hidden) requestAnimationFrame(() => showSoon(now));
+      else showSoon(now);
     },
-    canBuzz: () => typeof navigator !== 'undefined' && 'vibrate' in navigator,
+    canBuzz: () => typeof navigator !== 'undefined' && 'vibrate' in navigator && coarse(),
   };
 }

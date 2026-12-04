@@ -451,8 +451,8 @@ Side by side, the earlier phase lands first and the later one merges main before
   on a takeover, Kestrel's hub and Known; INIT's table (its header, orphans, Orphans contracts) on *Carrier*'s
   `sched.0412`; the Rig tab on the first achievement. The kit and enemy levels already matched D7. Eight approved
   transmissions wired, verbatim (runner helped, first jack out, turf, a server held, first vault, rival met, a
-  runner's trade, the schedule page), 10 minutes of play apart (`scenes.mjs GAP_MS`), a runner's and a rival's by
-  temperament. **Waiting on Phase 5** (its own wiring, no new trigger): Kestrel's and GLASSJAW's hub found (the Rack
+  runner's trade, the schedule page), each as soon as the one before it closes (`scenes.mjs` queues them; no gap), a
+  runner's and a rival's by temperament. **Waiting on Phase 5** (its own wiring, no new trigger): Kestrel's and GLASSJAW's hub found (the Rack
   pull and supply orders open meanwhile with no transmission), PAGE NINE falls, floor 2 reached, CENTRIFUGE falls.
   No new look (the *Transmission* as picked; the Rig and the table's count just appear). Waits on the designer playing
   a new character to level 7.
@@ -565,3 +565,14 @@ Side by side, the earlier phase lands first and the later one merges main before
   On Retainer, Curator (99 uniques at or under 14), Rack Down and Quarantine's 25 (12 and 16 wins), Bloodhound (22
   servers on floors 1–2), Squatter's Rights. Street Atlas, Dead End, Waybill and Regular stay in reach. Out of Goals,
   Nearly there and pins; their Ledger lines say *Full game*.
+- **Audit batch B, copy** (2 Dec): the contract letter's limits (ten offers, six held), wick's first-server lines on
+  the D9 disconnect, demo runners roll only live traits, a part's card names the class's hit, ELITE in place of ◆ CREW,
+  caches pay credits, the tooltip walls cut to name, kind, line and answer, LANTERN's call sign, subclass tips their
+  Edge rule, the end card's floors and Implant slots, Settings, the top bar, achievements and the back-from-away line.
+- **Audit batch A, tips and tour** (2 Dec): the tour no longer finishes itself (`settleTips` skips tour steps; 1/3 on a fresh save, engage and jack out show, no runner in SPRAWL-00's first ring); tips wait for cards and close for a transmission; no general tip in a live fight; the first-fight tip keeps its seen steps; the tip above the fight's words; wick's copy fixed (the ♛, six contracts, ticks, elites, caches, talents).
+- **Audit batch C** (2 Dec): the end card waits for *Carrier*'s delivery card, its pick and the finish card (the
+  finish card now waits for the pick), then stops the game; played in the demo build from a bot save at the Boss step:
+  delivered, picked, finish card, end card, still up after a reload. Full House, Five of a Kind, Cantor, Polyglot, Full
+  Repertoire and Drop-in are *Full game*; 14 has no Next, Loadout marks subclass skills past 14, the floor list marks
+  floors 3–8. A save that won't load is kept aside, a blocked one says so; the login is saved and a reload resumes at
+  the class pick. No Rested or Warm XP at the cap; home fights dealt on floor 2.

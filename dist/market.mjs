@@ -158,7 +158,7 @@ export function tickMarket(s, at = now()) {
   for (const t of m.transfers.filter((x) => at >= x.landsAt)) {
     m.transfers.splice(m.transfers.indexOf(t), 1);
     if (t.side === 'good') {
-      emit(s, 'transfer-in', `Transfer complete from ${FACTIONS[t.f].short}: ${t.name}.`, { faction: t.f });
+      emit(s, 'transfer-in', `Transfer complete from ${FACTIONS[t.f].short}: ${t.name}.`, { faction: t.f, row: { kind: 'item', label: FACTIONS[t.f].short, qty: '', sub: t.name, text: t.name } }); // row: the Back card's (app.js backCard)
       if (t.item) addItem(s, t.item, `${FACTIONS[t.f].short}: `); // a shelf or chase protocol (store.mjs buyAt)
       else if (t.good === 'tip') deal(s, 'courier'); // a broadcast schedule bought before LANTERN dropped it
       else if (t.good.startsWith('cb-')) learnCodebase(s, t.good.slice(3), 'Unsealed: ');
@@ -166,11 +166,11 @@ export function tickMarket(s, at = now()) {
       else deliverGoods(s, t.good, t.L, t.f);
       continue;
     }
-    if (t.side === 'sell') { s.server.credits += t.credits; emit(s, 'transfer-in', `Transfer complete to ${FACTIONS[t.f].short}: +${t.credits} credits for ${t.n} ${WARES[t.w].name}.`, { faction: t.f }); }
+    if (t.side === 'sell') { s.server.credits += t.credits; emit(s, 'transfer-in', `Transfer complete to ${FACTIONS[t.f].short}: +${t.credits} credits for ${t.n} ${WARES[t.w].name}.`, { faction: t.f, row: { kind: 'credits', label: FACTIONS[t.f].short, qty: `+${t.credits}`, sub: `${t.n} ${WARES[t.w].name} sold`, text: `${t.credits} credits` } }); }
     else {
       if (t.w === 'salvage') gainComponents(s, t.n);
       else materialsOf(s)[t.w] = (materialsOf(s)[t.w] || 0) + t.n;
-      emit(s, 'transfer-in', `Transfer complete from ${FACTIONS[t.f].short}: +${t.n} ${WARES[t.w].name}.`, { faction: t.f });
+      emit(s, 'transfer-in', `Transfer complete from ${FACTIONS[t.f].short}: +${t.n} ${WARES[t.w].name}.`, { faction: t.f, row: { kind: t.w === 'exploit' ? 'exploit' : 'code', label: FACTIONS[t.f].short, qty: `+${t.n}`, sub: `${WARES[t.w].name} bought`, text: `${t.n} ${WARES[t.w].name}` } });
     }
   }
 }
