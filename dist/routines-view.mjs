@@ -7,7 +7,8 @@ import { glyph } from './glyphs.mjs';
 import { ABILITIES } from './data.mjs';
 import { said, active, hackerLevel } from './combat.mjs';
 import { entries } from './codex.mjs';
-import { researchOf } from './routine-lang.mjs';
+import { researchOf, compile } from './routine-lang.mjs';
+import { FOUND_BY, foundRt, shownFor, shutFor } from './routine-finds.mjs';
 import { TIER } from './research.mjs';
 import { ROUTINES, LOCKED, EXCEPTION, BENCH_BUSY, TEST_BUSY, benching, lapsed, leverTip, confirmed, unlocked, programsOf, routineOf, focusBody, bodyName, isBody, ramFor, ramUsed, ramParts, masteredParts, bodyRefs, ramOf, presetsFor, presetNow, live, preview, stackNow, exceptionsOf, wholeFight, benchable, benchOf, CUES, SAMPLE, scriptOf, verdictOf, metBodies } from './routines.mjs';
 
@@ -61,7 +62,7 @@ export function headHtml(s, ui, P, tr) {
   const menu = ui.menu ? `<ul class="pg-menu" role="menu">${metBodies(s).filter(isBody).map((b) => {
     const C = scriptOf(s, b), n = C.rules.length, exc = confirmed(s, b);
     return `<li><button type="button" role="menuitem" data-pg-file="${esc(b)}" aria-current="${b === body}"><span class="pg-fg">${glyph(bodyIcon(s, b))}</span><span class="pg-fn">${esc(bodyName(b))}${exc ? `<i class="pg-excm" title="${esc('Exceptions on: a part this routine doesn\'t cover is yours to play.')}"></i>` : ''}</span><small>${n} line${n === 1 ? '' : 's'}</small>${ramCells(C.used, C.used > C.budget ? 'over' : '')}</button></li>`;
-  }).join('')}<li class="pg-mfoot"><button type="button" role="menuitem" data-pg-presets>${glyph('blueprint')}<span>Presets</span></button></li></ul>` : '';
+  }).join('')}${foundMenu(s, body)}<li class="pg-mfoot"><button type="button" role="menuitem" data-pg-presets>${glyph('blueprint')}<span>Presets</span></button></li></ul>` : '';
   const test = benchable(body) ? `<button type="button" class="btn small pg-test" data-pg-test${busy ? ` disabled${tipAttrs('Test', TEST_BUSY, 'Practice fight')}` : tipAttrs('Test', `A practice fight against a ${bodyName(body)} at your level, build ${ui.seed + 1}, your routine playing every cycle.`, 'Practice fight', 'Nothing it gives or takes is kept.')}>${glyph('run')}Test</button>` : '';
   return `<header class="pg-head"><span class="pg-title">PROGRAM</span>
     <button type="button" class="pg-on${on ? ' on' : ''}" data-command="program ${on ? 'off' : 'on'}" aria-pressed="${on}"${tipAttrs('Program', on ? 'On. When the timer runs out and you typed nothing, your routine plays the cycle.' : 'Off. When the timer runs out, you repeat your last hit.', 'Switch')}><i></i>${on ? 'ON' : 'OFF'}</button>
@@ -180,6 +181,41 @@ export function popHtml(c, ui, { find = null, names = [], dec = {} } = {}) {
   return `${find != null ? `<label class="pg-find">${glyph('eye')}<input data-pg-findq value="${esc(find)}" placeholder="find a word: health, armor, timer" aria-label="Find a word" autocomplete="off" spellcheck="false"><button type="button" class="pg-x" data-pg-close aria-label="Close">×</button></label>` : ''}<div class="pg-popb"><ul class="pg-list" role="listbox" aria-label="Suggestions">${items.map(row).join('')}</ul>${doc}</div><p class="pg-keys"><kbd>Tab</kbd> ${c.slot ? 'swaps it in' : 'takes it'} · <kbd>↑</kbd><kbd>↓</kbd> picks · <kbd>Esc</kbd> closes${find == null ? ' · <kbd>Ctrl</kbd><kbd>K</kbd> finds any word' : ''}</p>`;
 }
 
+// ---------- routines you find (round 25's *Under yours*) ----------
+// A found file in the editor's colours: each line its number, its words and its RAM; a line your research or bar can't
+// run struck through with what opens it. take: each line that runs gets ‹ to take it across.
+function foundFile(s, f, take = false) {
+  const C = compile(s, f.body, f.lines);
+  const ram = C.lines.filter((L) => L.state === 'ok').reduce((n, L) => n + L.ram, 0);
+  const rows = C.lines.map((L, i) => {
+    const lock = L.state === 'lock', blank = L.kind === 'blank', can = take && !blank && !lock && L.state !== 'error';
+    const act = take ? (can ? `<button type="button" class="rf-take" data-rf-take="${esc(f.id)}:${i}"${tipAttrs('Take', 'Adds this line to the end of your routine.', 'Line')}>‹</button>` : '<span class="rf-take0"></span>') : '';
+    return `<div class="rf-fl${lock ? ' locked' : ''}${blank ? ' cmt' : ''}"${lock ? ` title="${esc(`Locked: ${L.lock}.`)}"` : ''}>${act}<span class="rf-fn">${i + 1}</span><span class="rf-fx">${lineHtml(L) || '​'}</span>${lock ? `<span class="rf-why">${esc(L.lock)}</span>` : blank ? '<span></span>' : `<span class="rf-rc">${L.ram}R</span>`}</div>`;
+  }).join('');
+  return { rows, ram, budget: C.budget };
+}
+// The find: a document card in the journal card's grammar (app.js shows it over the map while s.foundCard is set).
+export function foundCardMarkup(s) {
+  const f = FOUND_BY[s.foundCard];
+  if (!f) return '';
+  const x = fileOf(s, f), at = foundRt(s)[f.id] || {};
+  return `<section class="pz-card jr-card rf-card" id="rf-card" role="dialog" aria-label="${esc(`Found: ${f.file}`)}">
+    <header class="pz-head"><p class="pz-kick">Found · routine</p><h1>${esc(f.file)}</h1><p class="jr-by"><span><i>${esc(f.author)}</i> · ${esc(f.role)}</span><span>${esc([f.date, at.where].filter(Boolean).join(' · '))}</span></p></header>
+    <div class="pg rf-file">${x.rows}<div class="rf-foot"><span>${x.ram}/${x.budget} RAM for you</span><span>${esc(bodyName(f.body))}</span></div></div>
+    <div class="jr-acts"><button type="button" class="btn primary" data-rf-done>Continue <kbd>Enter</kbd></button><button type="button" class="btn" data-rf-open>Programs ›</button></div></section>`;
+}
+const fileOf = (s, f, take = false) => foundFile(s, f, take);
+// On the Program page, under your routine: each found file for this virus, a ribbon (its name, author, date and place,
+// its RAM, Test it, ×) over its lines, each with ‹ to take it across.
+export function foundPaneHtml(s, body) {
+  return shownFor(s, body).map((f) => {
+    const x = fileOf(s, f, true), at = foundRt(s)[f.id] || {};
+    return `<section class="rf-pane" aria-label="${esc(f.file)}"><div class="rf-rib"><b>${esc(f.file)}</b><span><i>${esc(f.author)}</i> · ${esc([f.date, at.where].filter(Boolean).join(' · '))}</span><span class="rf-rr">${x.ram}/${x.budget} RAM</span>${benchable(body) ? `<button type="button" class="btn small" data-rf-test="${esc(f.id)}"${active(s) ? ` disabled${tipAttrs('Test it', TEST_BUSY, 'Practice fight')}` : tipAttrs('Test it', `A practice fight against a ${bodyName(body)} at your level, ${f.author}'s routine playing every cycle.`, 'Practice fight', 'Nothing it gives or takes is kept.')}>Test it</button>` : ''}<button type="button" class="btn small rf-x" data-rf-shut="${esc(f.id)}"${tipAttrs('Close', `Folds ${f.file} away. The file menu brings it back.`, 'Found routine')}>×</button></div>${x.rows}</section>`;
+  }).join('');
+}
+// The file menu's found files folded away for this virus: a click brings one back.
+const foundMenu = (s, body) => shutFor(s, body).map((f) => `<li><button type="button" role="menuitem" data-rf-unshut="${esc(f.id)}"><span class="pg-fg">${glyph('source')}</span><span class="pg-fn">${esc(f.file)} <i>${esc(f.author)}</i></span><small>found</small></button></li>`).join('');
+
 // ---------- presets (r13-page-presets B · Cards) ----------
 export function presetsHtml(s, body) {
   const now = presetNow(s, body), R = routineOf(s, body);
@@ -192,7 +228,7 @@ export function presetsHtml(s, body) {
 // The whole page as markup (a first paint, and the tests'); routines-ui.mjs mounts it once and repaints its pieces.
 export function programPage(s, ui) {
   const P = scriptOf(s, ui.body, ui.lines), tr = ui.tr ?? null;
-  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-ghost" aria-hidden="true" hidden></div><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-resw">${researchHtml(s, ui.body, tr ? new Set(tr.parts.map((p) => p.ref)) : null)}</div><div class="pg-status">${statusHtml(P, tr, ui)}</div></div>`;
+  return `<div class="pg" data-pg-body="${esc(ui.body)}">${headHtml(s, ui, P, tr)}${ui.presets ? presetsHtml(s, ui.body) : ''}<div class="pg-ed"><div class="pg-code"><div class="pg-pre" aria-hidden="true">${linesHtml(P, tr, ui)}</div><textarea class="pg-ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="${esc(bodyName(ui.body))}">${esc(ui.lines.join('\n'))}</textarea><div class="pg-ghost" aria-hidden="true" hidden></div><div class="pg-pop" hidden></div><div class="pg-mirror" aria-hidden="true"></div></div></div><div class="pg-found">${foundPaneHtml(s, ui.body)}</div><div class="pg-resw">${researchHtml(s, ui.body, tr ? new Set(tr.parts.map((p) => p.ref)) : null)}</div><div class="pg-status">${statusHtml(P, tr, ui)}</div></div>`;
 }
 // The Loadout's Program tab: a host the page lives in (routines-ui.mjs mounts it), so a redraw never takes the editor
 // out from under your typing. Below level 5, the lock.

@@ -233,6 +233,7 @@ comment saying what it does.
 | `dist/codex.mjs`, `dist/codex-view.mjs`, `dist/codex.css` | The Codex: every virus you can meet, and what you know of it. |
 | `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger; a Hall of Fame's or head start's odds, `tierOdds`). |
 | `dist/journals.mjs`, `dist/journals-view.mjs`, `dist/content/journals.mjs` | Journals: the 51 entries, the vault's find and its save, the Ledger's Journals entry and the first find's card. |
+| `dist/routine-finds.mjs` | Routines you find: runners' routines in vaults (moth's `cryptjack.rt`), their find and save; the card and the file under yours are in `routines-view.mjs`. |
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). What the demo can pay (`inBuild`, `pieceInBuild`, `demoReach`). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
 | `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel; who's online and your friends. |

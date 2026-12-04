@@ -1701,6 +1701,12 @@ its own from 10; Loadout → **Program** edits it.
   up with each saved change, and the build's result carries the rev it ran on. **▸ Dry run** (before Test) replays
   build 1's sample fight down your lines, a cycle each third of a second: the lines whose condition held light dim, the
   one that fires bright, the status bar naming the cycle and the move; any edit stops it.
+- **Routines you find** (`routine-finds.mjs`): a runner's own routine for a virus, a file in a vault on the floor it
+  names (one so far: moth's *cryptjack.rt*, the Ransomware, The Sink). Opening that floor's first vault reads it: a
+  document card (*Found · routine*, its author, date and place, the file with each line's RAM, a line you can't run struck
+  with what opens it, its RAM for you), **Continue** (Enter) or **Programs ›**. From then it sits under your routine on
+  that virus's Program page: **‹** on a line takes it into yours, **Test it** plays hers in a practice fight, **×** folds it
+  away (the file menu brings it back). No pack, no credits, no stats.
 - **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,

@@ -293,6 +293,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     name readable; one just opened decodes once, teal); the dry run *Lines light* (build 1's sample fight down your
     lines, the held lines dim, the firing one bright); the *Compile* (a teal read along the changed line, its RAM cells
     click) and the *Status line* (`ransomware.rt · rev 7 · 5/6 RAM · saved`); *Deploy* was not picked;
+  - found routines *Under yours* (round 25: a runner's routine from a vault, its card in the journal card's grammar, then
+    her file under yours on the Program page, ‹ on each line to take it across, Test it, ×);
   - the program in a fight (round 13): who plays *The row* (the You row and the strip read ⟳ Program while it plays, a
     phone's HUD line ⟳ and the move's icon); its next move *Pips* (the key's icon and the skill on one chip, its line a
     teal corner tag; the script as pips under You, each line's reason marked); an exception *Hand back* (YOURS │ 1 hit ⟳
