@@ -44,7 +44,7 @@ import { portraitMarkup } from './portraits.mjs';
 import { journalCardMarkup } from './journals-view.mjs';
 import { FOUND_BY } from './routine-finds.mjs';
 import { JOURNAL_BY } from './journals.mjs';
-import { powerOn } from './poweron.mjs';
+import { powerOn, poweringOn } from './poweron.mjs';
 import { aiNote, noteSeen } from './ainote.mjs';
 import { warmGame } from './warm.mjs';
 import { relockLeft } from './rogue.mjs';
@@ -731,6 +731,8 @@ function flash(text) {
 // Calm at speed (calm.mjs, r14-calm C): the effects' budget, the program's quieter moves, the board fitted at Fast.
 const calmFx = createCalm({ getState: () => campaign, cycleMs: () => cycleLength(campaign), normalMs: CONFIG.speeds.normal, part: (id) => part(campaign, id) });
 const feel = createFeel({ settings: () => campaign.settings, reducedMotion: () => !campaign.settings.motion || reducedMotion.matches, queued: () => wakeTick(), calm: calmFx });
+feel.holdWhile(() => poweringOn()); // the game is asleep behind the power-on screen: no sound till its key
+addEventListener('poweredon', () => markDirty()); // its key: the room tone, music and places come on
 flyHooks.land = calmFx.land;
 // The keys' answer (keysfx.mjs, the *Recoil* and the *Charge*): a press, the order leaving, a nope, the drain.
 const kfx = createKeysFx({ canMove: () => canMove(), effects: () => fxLevel() !== 'minimal', buzz: (kind, p) => feel.buzz(kind, p), say: (name) => feel.say(name), fighting: () => module === 'combat' && active(campaign) });
@@ -3352,7 +3354,7 @@ function renderMeters() {
   if (!getsFlying) rigCount(); // the Rig's New count (achievements.mjs rigNew), held while an achievement's rewards fly in
   { const up = V.upgradeCount(campaign) > 0; if ($('up-loadout').hidden === up) $('up-loadout').hidden = !up; } // an upgrade in the stash (view.mjs isUpgrade)
   $('sound').setAttribute('aria-pressed', String(campaign.settings.sound));
-  feel.ambience(!!campaign.settings.sound && !coldOn);
+  feel.ambience(!!campaign.settings.sound && !coldOn && !poweringOn()); // nothing plays on the power-on screen till its key
   const vols = V.heardVolumes(campaign); // a bus muted on its key plays at 0
   if (JSON.stringify(vols) !== lastVols) { lastVols = JSON.stringify(vols); feel.volumes(vols); }
   // A fight plays its family's theme (fightmusic.mjs), building as the virus breaks: heat is how much of it is gone.
@@ -3360,9 +3362,9 @@ function renderMeters() {
   // A floor boss plays its own theme; under a quarter of your bar it thins (Thin); a run's track plays through its floor (Room).
   const me = fighting ? campaign.run || campaign.server : null;
   const band = radioPlace(campaign, fighting);
-  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn && performance.now() >= trailerUntil, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, boss: fighting ? campaign.encounter.virus.boss || null : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0, low: !!me?.max && me.integrity < THIN.under * me.max, room: campaign.run ? runFloor(campaign) : null, radioAt: band.at, near: band.near, hub: hubShown() ? hubSel : null, entrance: fighting && !!campaign.encounter.virus?.boss && !!actInfo(campaign.encounter.virus) && canMove() });
+  feel.soundtrack({ on: !!campaign.settings.sound && !coldOn && !poweringOn() && performance.now() >= trailerUntil, music: campaign.settings.music !== false, radio: campaign.settings.radio !== false, duck: !!scanner?.isOpen(), mood: fighting ? 'fight' : campaign.run ? 'run' : 'home', family: fighting ? campaign.encounter.virus.family : null, boss: fighting ? campaign.encounter.virus.boss || null : null, floor: fighting ? stageFloor : null, heat: vi?.max ? Math.round((0.15 + 0.85 * (1 - vi.current / vi.max)) * 10) / 10 : 0, low: !!me?.max && me.integrity < THIN.under * me.max, room: campaign.run ? runFloor(campaign) : null, radioAt: band.at, near: band.near, hub: hubShown() ? hubSel : null, entrance: fighting && !!campaign.encounter.virus?.boss && !!actInfo(campaign.encounter.virus) && canMove() });
   // The place under the music (places.mjs): the hub whose session shows, the run's or fight's floor, the floor on the map.
-  feel.places({ on: !!campaign.settings.sound && !coldOn, ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
+  feel.places({ on: !!campaign.settings.sound && !coldOn && !poweringOn(), ...placeOf(campaign, { hub: hubShown() ? hubSel : null, map: module === 'map' && mapView === 'mine' ? V.mapFloorOf(campaign, mapSel, mapFloor) : null }) });
   $('speed-v').textContent = `${cycleLength(campaign) / 1000}s`;
   $('speed').title = `Speed: Seconds a cycle. A fight plays the same at any speed.\n▸ ${campaign.settings.speed || 'normal'}. Click for relaxed (12s), normal (8s) or fast (5s).`;
   casing();

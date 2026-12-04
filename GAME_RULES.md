@@ -9,7 +9,7 @@ Design plans live in `docs/`; the code map is README.md.
 
 A browser's first new game opens with a card on how the game was made (with Claude); **I understand** goes on, and it never shows again in that browser. Every session opens with the power-up (the Horizon): the monitor comes on, a line of light spreads across it, the
 black box stands on it, its outline draws itself round while the game loads its sounds (the *Trace*), then its light
-leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). A key
+leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). The game is silent behind it (no music, room tone or effects; a first launch hears only the Horizon's own sound) until that key. A key
 while it's coming on lands the picture at once; the prompt waits for the outline, never more than 6 s. A new game first plays the cold open (about
 55 s; any key or tap skips it; it plays with Motion off too): KESSLER's clearing house over fifty years, its process table
 filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. It is someone else's machine, so

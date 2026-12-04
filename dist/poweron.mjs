@@ -11,6 +11,10 @@
 // Horizon's own sound (cues.mjs horizon, the Trailer) on a first launch: tube, spread, land, each side's edge, the
 // leak and the key; without it the key plays the jack-in.
 
+// Up from power-on to the key that starts: the game holds its sound till then (sound.mjs holdWhile; app.js).
+let up = false;
+export const poweringOn = () => up;
+
 export const WAIT_MAX = 6000; // ms from power-on that the prompt can wait for the warm-ups
 const SETTLE = 2600; // ms the Horizon takes to come on
 const BOX_AT = 1100, GLOW_AT = 1500; // ms: the box shows (the outline draws from then), its light leaks out (no earlier)
@@ -19,6 +23,7 @@ const EDGE_MS = 160; // ms for the outline to draw one whole side
 
 // version: the build's number, small in the corner (the demo's, demo.mjs), or none.
 export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = null, version = '', heard = null } = {}) {
+  up = true;
   const still = reducedMotion();
   const tap = matchMedia('(pointer: coarse)').matches;
   const el = document.createElement('div');
@@ -82,6 +87,7 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
       if (!ready) { el.classList.add('skip'); clearTimeout(settle); settled = true; if (el.classList.contains('loaded')) lightUp(); return; } // the picture lands; the prompt waits for the outline
       removeEventListener('keydown', go, true);
       removeEventListener('pointerdown', go, true);
+      up = false; dispatchEvent(new Event('poweredon')); // the key starts the game: its sound with it (app.js draws again)
       if (heard) heard('key', {}, 0); else sound('jackin'); // the first key is also what lets the page play sound
       el.classList.add('out');
       setTimeout(() => { el.remove(); resolve(); }, still ? 0 : 520);
