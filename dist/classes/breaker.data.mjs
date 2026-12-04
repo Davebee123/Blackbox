@@ -18,25 +18,25 @@ export const abilities = {
     cls: 'breaker', sub: 'demolitionist', verb: 'debuff', name: 'Shaped Charge', target: 'part', damage: 0, strip: 99, bareHit: 30, provoke: 1, scales: ['bareHit'], cooldown: 5, icon: 'shell-shield',
     short: 'Breaks all ◆; provokes',
     help: 'shaped-charge <part> — Breaks all ◆ on the target. Provokes the target, so its next attack comes 1 cycle sooner. Against a target with no armor, deals 30 damage instead.',
-    desc: 'Blows the casing off the target, breaking all its ◆ at once. The target lashes out, and its next attack comes 1 cycle sooner, so use it while that attack is still far off. Against a target with no armor, deals 30 damage instead.',
+    desc: 'Breaks all the target\'s ◆ at once. Its next attack comes 1 cycle sooner. Against a target with no armor, deals 30 damage instead.\n▸ Use it while its next attack is still far off.',
   },
   'logic-bomb': {
     cls: 'breaker', sub: 'demolitionist', verb: 'hit', name: 'Logic Bomb', target: 'part', damage: 0, bomb: 50, blast: 20, scales: ['bomb', 'blast'], fuse: 2, cooldown: 5, icon: 'event-warning',
     short: 'Bomb: 50, and 20 to all',
     help: 'logic-bomb <part> — Plants a bomb on the target that detonates after 2 cycles, dealing 50 damage to the target and 20 damage to every other part. A part the blast breaks cannot reboot, and a Tripwire it breaks stays quiet.',
-    desc: 'Plants a logic bomb in the target. 2 cycles later it detonates, dealing 50 damage to the target and 20 damage to every other part. A part the blast breaks stays down. A twin cannot reboot it, and a Tripwire caught in it stays quiet. If the target breaks first, the bomb goes off on the next part.',
+    desc: 'Plants a logic bomb in the target. It detonates 2 cycles later, dealing 50 damage to the target and 20 damage to every other part. A part the blast breaks stays down. A twin cannot reboot it, and a Tripwire caught in it stays quiet. If the target breaks first, the bomb goes off on the next part.',
   },
   'chain-reaction': {
     cls: 'breaker', sub: 'demolitionist', verb: 'hit', name: 'Chain Reaction', target: 'part', damage: 40, chits: 2, cycles: 3, blast: 30, scales: ['blast'], cooldown: 5, icon: 'expand',
     short: '40 damage; explodes on break',
     help: 'chain-reaction <part> — Deals 40 damage to the target, or breaks 2 ◆ if it is armored, and wires it for 3 cycles. If the target breaks while wired, it explodes for 30 damage to every other part. Parts the explosion breaks explode as well.',
-    desc: 'Wires the target to blow, dealing 40 damage, or breaking 2 ◆ if it is armored. If the target breaks within 3 cycles, it explodes for 30 damage to every other part. A part the explosion breaks explodes as well, so a swarm of fragments goes up in one chain.',
+    desc: 'Wires the target to blow, dealing 40 damage, or breaking 2 ◆ if it is armored. If the target breaks within 3 cycles, it explodes for 30 damage to every other part. A part the explosion breaks explodes too.',
   },
   'bit-rot': {
     cls: 'breaker', sub: 'demolitionist', verb: 'debuff', name: 'Bit Rot', target: 'part', damage: 25, chits: 2, cycles: 4, strip: 1, more: 0.2, cooldown: 5, icon: 'mutation',
     short: '25 damage; rots, +20% taken',
     help: 'bit-rot <part> — Deals 25 damage to the target, or breaks 2 ◆ if it is armored, and rots it for 4 cycles. A rotting part takes 20% more damage from you, loses 1 ◆ after each of your turns and cannot patch its armor. A seal it lands while rotting fails.',
-    desc: 'Rots the target, dealing 25 damage, or breaking 2 ◆ if it is armored. For 4 cycles, it takes 20% more damage from you, loses 1 ◆ at the end of each of your turns and cannot patch its armor. A seal it lands while rotting fails and leaves it open.',
+    desc: 'Rots the target, dealing 25 damage, or breaking 2 ◆ if it is armored. For 4 cycles, it takes 20% more damage from you and cannot patch its armor. It also loses 1 ◆ at the end of each of your turns. A seal it lands during this fails and leaves it open.',
   },
   'debris-field': {
     cls: 'breaker', sub: 'demolitionist', verb: 'shield', name: 'Debris Field', target: 'none', damage: 0, cycles: 3, per: 5, most: 30, scales: ['per', 'most'], cooldown: 6, icon: 'shell-shield',
@@ -54,7 +54,7 @@ export const abilities = {
     cls: 'breaker', sub: 'demolitionist', verb: 'buff', name: 'rm -rf', target: 'none', damage: 0, cycles: 2, share: 0.5, cooldown: 10, icon: 'expand',
     short: 'Hits splash all, 2 cycles',
     help: 'rm-rf — For 2 cycles, each of your hits also deals half its damage to every other part.',
-    desc: 'Deletes recursively, and by force. For 2 cycles, each of your hits also deals half its damage to every other part. Line it up with Shatter and Flood on a part with no armor, and the whole virus comes down.',
+    desc: 'Deletes recursively, and by force. For 2 cycles, each of your hits also deals half its damage to every other part.\n▸ Use with Shatter and Flood on a part with no armor.',
   },
   // Overclocker: one big target, run hot.
   overvolt: {
@@ -97,7 +97,7 @@ export const abilities = {
     cls: 'breaker', sub: 'overclocker', verb: 'buff', name: 'Turbo Boost', target: 'none', damage: 0, cycles: 3, gain: 2, crewTick: 1, crewDealt: 1.3, crewTaken: 1.2, cost: 6, scales: ['cost'], cooldown: 15, icon: 'behavior',
     short: '+2 Momentum; crew +30% damage',
     help: 'turbo-boost — Grants 2 Momentum for 3 cycles. Costs 6 Integrity. Below half Integrity, costs nothing and grants 3. In a crew, for those 3 cycles every crewmate deals 30% more damage and takes 20% more, and their cooldowns tick 1 cycle.',
-    desc: 'Runs past the safe clock, granting 2 Momentum for 3 cycles. Costs 6 Integrity. Below half Integrity, costs nothing and grants 3. It runs your crew hot too: for those 3 cycles every crewmate deals 30% more damage and takes 20% more, and their cooldowns tick 1 cycle.',
+    desc: 'Runs past the safe clock, granting 2 Momentum for 3 cycles. Costs 6 Integrity. Below half Integrity, costs nothing and grants 3. In a crew, every crewmate deals 30% more damage and takes 20% more for those 3 cycles. Their cooldowns drop by 1 cycle at once.',
   },
 };
 

@@ -33,3 +33,16 @@ test('a short gap says nothing; logged-on time never banks Rested', () => {
   tickNetwork(s, s.net.wall + 1000);
   assert.equal(s.rested, r);
 });
+
+test('back with an invader at HOME: the event names it and what it has chipped so far, for the card\'s red last row', async () => {
+  const { backRows } = await import('./dist/view.mjs');
+  const s = mk();
+  s.invasion = { id: 'inv-t', name: 'GHOSTROOT v2', state: 'breach', chipped: 11.6, homeFor: 0, left: 0 };
+  const back = away(s, 3 * 3600000).find((e) => e.type === 'back');
+  assert.deepEqual(back.invader, { name: 'GHOSTROOT v2', chipped: 12 });
+  const rows = backRows(back);
+  assert.deepEqual([rows.at(-1).kind, rows.at(-1).label, rows.at(-1).qty], ['home', 'GHOSTROOT v2 at HOME', '−12'], 'red, last, with its chip');
+  const s2 = mk();
+  s2.invasion = { id: 'inv-u', name: 'GHOSTROOT v2', state: 'travel', left: 9e9 };
+  assert.equal(away(s2, 3 * 3600000).find((e) => e.type === 'back').invader, null, 'on its way: no row');
+});

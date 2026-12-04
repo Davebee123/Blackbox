@@ -8,19 +8,21 @@
 //   state()            the save
 //   saved()            app.js: save and redraw
 //   openProgram()      app.js: the Loadout page on its Program tab
-//   test(body, k)      app.js: a practice fight against build k (Test)
+//   test(body, k, lines) app.js: a practice fight against build k (Test; lines: a found routine's, Test it)
 //   bench(body)        app.js: the benchmark, in slices
-import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml, researchHtml } from './routines-view.mjs';
-import { scriptOf, sampleFight, routineOf, writeLines, SAMPLE, presetsFor } from './routines.mjs';
-import { complete, findItems, slotAt, exampleLine } from './routine-lang.mjs';
+import { programPage, headHtml, linesHtml, statusHtml, popHtml, presetsHtml, researchHtml, DECODE, dryText, foundPaneHtml } from './routines-view.mjs';
+import { FOUND_BY, shut } from './routine-finds.mjs';
+import { scriptOf, sampleFight, routineOf, writeLines, SAMPLE, presetsFor, revOf } from './routines.mjs';
+import { complete, findItems, slotAt, exampleLine, vocab } from './routine-lang.mjs';
 import { active } from './combat.mjs';
 
 const phone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 600px)').matches;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export function wireRoutines({ run, state, saved = () => {}, openProgram = () => {}, test = () => {}, bench = () => {} }) {
-  const ui = { body: null, lines: [], seed: 0, cur: 1, typing: false, pop: null, popIx: 0, menu: false, drawer: false, presets: false, logSel: null, ran: 'test', tr: null, fromTest: false, serial: -1 };
-  let root = null, runT = 0, errT = 0, dirty = false;
+  const ui = { body: null, lines: [], seed: 0, cur: 1, typing: false, pop: null, popIx: 0, menu: false, drawer: false, presets: false, logSel: null, ran: 'test', tr: null, fromTest: false, serial: -1, dec: {} };
+  let root = null, runT = 0, errT = 0, dirty = false, dryT = 0;
+  const DRY = { ms: 330, hold: 1500 }; // the dry run: a cycle each 330 ms, cleared 1.5 s after the last
   const $ = (sel) => root?.querySelector(sel);
   const ta = () => $('.pg-ta');
   const here = () => new Set((ui.tr?.parts || []).map((p) => p.ref));
@@ -34,12 +36,15 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     ui.lines = [...routineOf(s, body).lines];
     ui.cur = 1; ui.logSel = null; ui.menu = false; ui.typing = false; ui.fromTest = false; ui.slot = null;
     ui.presets = false; // an empty routine shows its example line; the presets wait in the file's menu
-    ui.tr = null;
+    ui.tr = null; ui.trRev = null; ui.changed = new Set();
   }
+  // The routine's rev (the status line) and the one the shown result ran on.
+  const syncRev = (fresh) => { ui.rev = revOf(routineOf(state(), ui.body)); ui.dirty = dirty; if (fresh) ui.trRev = ui.tr?.result ? ui.rev : null; };
   function build(host) {
     root = document.createElement('div');
     root.className = 'pg-root';
     ui.tr = trace();
+    syncRev(!ui.fromTest);
     ui.example = example();
     root.innerHTML = programPage(state(), ui);
     wire();
@@ -49,11 +54,11 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
   function paint({ run: rerun = true, head = rerun } = {}) {
     if (!root) return;
     const s = state(), P = prog();
-    if (rerun) { ui.tr = trace(); ui.fromTest = ui.fromTest && ui.trKey === trKey(); $('.pg-resw').innerHTML = researchHtml(s, ui.body, here()); }
+    if (rerun) { const was = ui.tr; ui.tr = trace(); ui.fromTest = ui.fromTest && ui.trKey === trKey(); $('.pg-resw').innerHTML = researchHtml(s, ui.body, here()); syncRev(ui.tr !== was || ui.trRev == null); } else syncRev(false);
     ui.example = example();
     $('.pg-pre').innerHTML = linesHtml(P, ui.tr, ui);
     $('.pg-status').innerHTML = statusHtml(P, ui.tr, ui);
-    if (head) paintHead();
+    if (head) { paintHead(); $('.pg-found').innerHTML = foundPaneHtml(s, ui.body); }
   }
   // An empty routine's example line (routine-lang.mjs exampleLine): Tab writes it.
   const example = () => (ui.lines.some((x) => x.trim()) ? null : exampleLine(state(), ui.body));
@@ -71,11 +76,13 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
   }
   // The words go to the save when typing stops; the sample fight reruns then.
   function edited() {
+    dryStop();
     const el = ta();
     ui.lines = el.value.split('\n');
     ui.cur = el.value.slice(0, el.selectionStart).split('\n').length;
     ui.logSel = null;
     dirty = true;
+    ui.changed.add(ui.cur);
     paint({ run: false });
     clearTimeout(runT);
     runT = setTimeout(commit, 400);
@@ -88,6 +95,85 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     dirty = false;
     if (writeLines(state(), ui.body, ui.lines)) saved();
     paint();
+    compiled();
+  }
+  // Compile (round 25's *Compile*): the lines you changed get a teal read along their words, and their RAM cells click
+  // in the head's meter. On the compile-on-pause, never a timer of its own.
+  function compiled() {
+    const ns = [...ui.changed];
+    ui.changed.clear();
+    const cells = [...(root?.querySelectorAll('.pg-ram .pg-rc.big i') || [])];
+    for (const n of ns) {
+      const c = $(`.pg-pre .pg-l[data-n="${n}"] .pg-c`);
+      if (!c || !ui.lines[n - 1]?.trim()) continue;
+      const sw = document.createElement('i');
+      sw.className = 'pg-sw'; sw.setAttribute('aria-hidden', 'true');
+      c.appendChild(sw);
+      setTimeout(() => sw.remove(), 900);
+      const r = cellsOf(n);
+      if (r) for (let i = r[0]; i < r[1]; i++) cells[i]?.classList.add('pg-click');
+    }
+  }
+  // A found line taken across: into your routine where program add puts one (above an Otherwise), compiled at once.
+  function takeLine(line) {
+    if (!line?.trim()) return;
+    const L = [...ui.lines];
+    while (L.length && !L.at(-1).trim()) L.pop();
+    const at = L.findIndex((y) => /^\s*otherwise\b/i.test(y)), i = at < 0 ? L.length : at;
+    L.splice(i, 0, line);
+    ui.lines = L; ta().value = L.join('\n');
+    ui.cur = i + 1; ui.changed.add(i + 1);
+    dirty = true;
+    commit();
+  }
+  // A line's cells in the head's meter: the running lines' RAM, in order.
+  function cellsOf(n) {
+    let at = 0;
+    for (const L of prog().lines) { if (L.state !== 'ok') continue; if (L.n === n) return [at, at + L.ram]; at += L.ram; }
+    return null;
+  }
+  // Hovering a line outlines its own cells.
+  let hov = 0;
+  function hover(n) {
+    if (n === hov) return;
+    hov = n;
+    const r = n ? cellsOf(n) : null;
+    (root?.querySelectorAll('.pg-ram .pg-rc.big i') || []).forEach((c, i) => c.classList.toggle('pg-lit', !!r && i >= r[0] && i < r[1]));
+  }
+
+  // ---------- the dry run (round 25's *Lines light*) ----------
+  // ▸ Dry run replays build 1's sample fight down your lines, a cycle each DRY.ms: the lines whose condition held light
+  // dim, the one that fires bright, the status bar names the cycle and the move. One timer while it plays, none after.
+  function dryStop() {
+    clearTimeout(dryT); dryT = 0;
+    if (!ui.dry) return;
+    ui.dry = null;
+    root?.querySelectorAll('.pg-held, .pg-fire').forEach((x) => x.classList.remove('pg-held', 'pg-fire'));
+    $('.pg-dry')?.classList.remove('on');
+    const st = $('.pg-status');
+    if (st) { st.classList.remove('dry'); st.innerHTML = statusHtml(prog(), ui.tr, ui); }
+  }
+  function dryRun() {
+    commit();
+    dryStop();
+    const s = state(), tr = sampleFight(s, ui.body, 0, ui.lines);
+    if (!tr?.cyc.length) return;
+    ui.dry = { tr, k: 0 };
+    $('.pg-dry')?.classList.add('on');
+    $('.pg-status')?.classList.add('dry');
+    const step = () => {
+      const d = ui.dry;
+      if (!d) return;
+      if (d.k >= d.tr.cyc.length) { dryT = setTimeout(dryStop, DRY.hold); return; }
+      const c = d.tr.cyc[d.k++];
+      root.querySelectorAll('.pg-held, .pg-fire').forEach((x) => x.classList.remove('pg-held', 'pg-fire'));
+      for (const [n, x] of Object.entries(c.st || {})) if (x.st !== 'false') $(`.pg-pre .pg-l[data-n="${n}"]`)?.classList.add(x.st === 'fired' ? 'pg-fire' : 'pg-held');
+      const pos = $('.pg-pos'), msg = $('.pg-msg');
+      if (pos) pos.textContent = `Cycle ${c.n}`;
+      if (msg) { msg.textContent = dryText(s, c, d.tr); msg.className = `pg-msg${c.line ? ' fired' : ''}`; }
+      dryT = setTimeout(step, DRY.ms);
+    };
+    step();
   }
 
   // ---------- the suggestions ----------
@@ -111,7 +197,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     if (ui.popIx >= ui.pop.items.length) ui.popIx = 0;
     const n = v.slice(0, pos).split('\n').length, mark = c?.slot ? { n, a: c.from, b: c.to } : null;
     if (JSON.stringify(mark) !== JSON.stringify(ui.slot || null)) { ui.slot = mark; $('.pg-pre').innerHTML = linesHtml(prog(), ui.tr, ui); }
-    pop.innerHTML = popHtml(ui.pop, ui, { find });
+    pop.innerHTML = popHtml(ui.pop, ui, { find, names: vocab(s, ui.body).parts.filter((p) => p.known).map((p) => p.name), dec: decoding(ui.pop.items) });
     pop.classList.toggle('slot', !!c?.slot);
     pop.hidden = false;
     const xy = caretXY(el);
@@ -129,6 +215,18 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     keepInView(pop);
     ghost(xy, line, pos - ls);
     if (find != null) { const f = pop.querySelector('[data-pg-findq]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+  }
+  // Phrases your research just opened (the save's opened, research.mjs): the first time the list shows one it decodes
+  // (round 25's *Decodes*), and leaves the list. A repaint mid-decode carries it on from where it was.
+  function decoding(items) {
+    const s = state(), now = performance.now(), dec = {};
+    for (const [k, t0] of Object.entries(ui.dec)) if (now - t0 < DECODE.ms + 200) dec[k] = now - t0; else delete ui.dec[k];
+    if (!s.opened?.length) return dec;
+    const fresh = new Set(s.opened);
+    for (const it of items) if (it.opens && !it.lock && fresh.has(it.opens) && dec[it.opens] == null) { ui.dec[it.opens] = now; dec[it.opens] = 0; }
+    s.opened = s.opened.filter((k) => dec[k] == null);
+    if (!s.opened.length) delete s.opened;
+    return dec;
   }
   // The ghost: the rest of the picked suggestion, dim after the caret (Tab takes it). Only at a line's end, and laid
   // over the text, so the lines under it never move.
@@ -177,6 +275,8 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
       if (e.key === 'Tab' || e.key === 'Enter') { e.preventDefault(); const more = accept(); edited(); if (more) openPop(); else closePop(); return; }
       if (e.key === 'Escape') { e.preventDefault(); closePop(); ui.typing = false; paint({ run: false }); }
     });
+    el.addEventListener('mousemove', (e) => { const l = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.classList?.contains('pg-l')); hover(l ? Number(l.dataset.n) : 0); });
+    el.addEventListener('mouseleave', () => hover(0));
     const caret = () => { const n = el.value.slice(0, el.selectionStart).split('\n').length; if (n !== ui.cur) { ui.cur = n; ui.typing = false; paint({ run: false }); } };
     // A click on a word opens what can take its place (its action, target or condition); elsewhere, what goes next.
     el.addEventListener('click', () => { closePop(); ui.typing = false; caret(); if (el.selectionStart !== el.selectionEnd) return; ui.popIx = 0; openPop(null, true); if (!ui.pop && phone()) openPop(); });
@@ -191,7 +291,15 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
       if (ui.menu && !t.closest('.pg-menu')) { ui.menu = false; paintHead(); }
       if (t.closest('[data-pg-presets]')) { ui.presets = !ui.presets; ui.menu = false; paintHead(); return; }
       if (t.closest('[data-pg-drawer]')) { ui.drawer = !ui.drawer; paintHead(); return; }
-      if (t.closest('[data-pg-test]')) { commit(); test(ui.body, ui.seed); return; }
+      if (t.closest('[data-pg-test]')) { commit(); dryStop(); ui.testRev = revOf(routineOf(state(), ui.body)); test(ui.body, ui.seed); return; }
+      if (t.closest('[data-pg-dry]')) { if (ui.dry) dryStop(); else dryRun(); return; }
+      // A found routine under yours (round 25's *Under yours*): ‹ takes a line across, Test it plays hers, × folds it away.
+      const tk = t.closest('[data-rf-take]');
+      if (tk) { const [id, i] = tk.dataset.rfTake.split(':'); takeLine(FOUND_BY[id]?.lines[Number(i)]); return; }
+      const rt = t.closest('[data-rf-test]');
+      if (rt) { const f = FOUND_BY[rt.dataset.rfTest]; if (f) { commit(); dryStop(); test(ui.body, ui.seed, f.lines); } return; }
+      const sh = t.closest('[data-rf-shut], [data-rf-unshut]');
+      if (sh) { ui.menu = false; if (shut(state(), sh.dataset.rfShut || sh.dataset.rfUnshut, !!sh.dataset.rfShut)) saved(); paint({ run: false, head: true }); return; }
       const sd = t.closest('[data-pg-seed]');
       if (sd) { ui.seed = Number(sd.dataset.pgSeed); ui.logSel = null; ui.ran = 'test'; ui.fromTest = false; paint(); return; }
       const pi = t.closest('[data-pg-pi]');
@@ -224,7 +332,7 @@ export function wireRoutines({ run, state, saved = () => {}, openProgram = () =>
     }
   }
   // A test fight ended: the page opens on its log and its lines' verdicts.
-  function tested(body, tr) { if (ui.body !== body) load(body); ui.tr = tr; ui.fromTest = true; ui.trKey = trKey(); if (root) paint({ run: false, head: true }); }
+  function tested(body, tr) { if (ui.body !== body) load(body); ui.tr = tr; ui.fromTest = true; ui.trKey = trKey(); ui.trRev = tr?.result ? ui.testRev ?? revOf(routineOf(state(), body)) : null; if (root) paint({ run: false, head: true }); }
   // A line to land on (the Codex's + line): the page opens with the caret on it.
   function goLine(n) { ui.cur = n; if (root) { const el = ta(), at = el.value.split('\n').slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0); el.setSelectionRange(at, at); } }
 

@@ -818,8 +818,9 @@ function mapped(s) {
   for (const x of roomList(s)) R.seen[x.id] = 'kind'; // Mapped: every room discovered (one cleared from afar, too)
   const r = rnd(R, 77), it = addItem(s, rollItem(r, { level: R.level + 2, rarity: r() < LOOT.minor ? 'tuned' : 'stock', cls: classOf(s) }), 'Mapped: ');
   if (it) R.banked.push(it.id);
-  const xp = mappedXp(s);
-  gainXp(s, xp, `${R.name} Mapped`, 'breakin'); // exploration XP (the old break-ins' share): finishing a server
+  const x0 = xpTotal(s);
+  gainXp(s, mappedXp(s), `${R.name} Mapped`, 'breakin'); // exploration XP (the old break-ins' share): finishing a server
+  const xp = xpTotal(s) - x0 || mappedXp(s); // what it paid, its bonuses in (the line said the base, the card the whole)
   say(s, `MAPPED. ${it ? `${itemLabel(it)} goes in your bank. ` : ''}+${xp} XP.`, 'rooms-good');
   if (!rebooting(s)) say(s, `${R.name}'s rooms now respawn fast: a fight room in ${ROOMS.respawn.process} minutes, a guard post in ${ROOMS.respawn.guard}, an elite in ${ROOMS.respawn.elite}.`, 'rooms-good');
   if (R.world) ask('mapped', s, { xp, item: it }); // what it paid, for the finish card (netrooms.mjs)

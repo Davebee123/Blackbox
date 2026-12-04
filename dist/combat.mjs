@@ -4009,7 +4009,7 @@ function useAbility(s, intent, auto = false) {
   if (!intent.ignoreCooldown) e.readyAt[id] = e.cycle + fxCooldown(s, id, a);
   if (a.once && ((id === 'implant' && legend(s, 'long-tail')) || (id === 'crontab' && legend(s, 'cron-farm')))) { const on = ((e.onceOn ||= {})[id] ||= []); if (e.once[id]) legendFire(s, id === 'implant' ? 'long-tail' : 'cron-farm'); on.push(intent.target); }
   if (a.once) e.once[id] = true;
-  emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto });
+  emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)
   const base = target ? skillBase(s, id, target) : 0;
   e.lastSkill = id;
   e.lastCmd = { id, cycle: e.cycle, target: intent.target || null }; // what the Mimic plays back (tells.mjs)
@@ -4760,7 +4760,7 @@ function programTurn(s, prog) {
   if (intent.error) { emit(s, 'hold', `⟳ Your program had no move: ${intent.error}`, { auto: 'program' }); e.metrics.holds++; return; }
   e.metrics.program = (e.metrics.program || 0) + 1;
   e.aim = { cycle: e.cycle, target: intent.target || null };
-  e.commanding = { id: intent.ability, target: intent.target || null, auto: true, program: true }; // like auto-repeat: never a read
+  e.commanding = { id: intent.ability, target: intent.target || null, auto: true, program: true, line: prog.line || 0 }; // like auto-repeat: never a read
   const before = beforeCommand(e);
   try { useAbility(s, intent, 'program'); } finally { e.commanding = false; }
   commandFx(s, before);

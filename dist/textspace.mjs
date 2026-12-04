@@ -132,12 +132,13 @@ export function playUnseal(core, held) {
 
 // ---------- a hub's first visit (*Hub: Label*) ----------
 // The hub's name settles low on the page in its colour, like a floor's Label (the Horizon's word), with HUB · FLOOR ·
-// LV under it, then fades (cues.mjs hub-label: a soft boom and a low fifth over the hub's own bed). First visit only.
+// LV under it, then fades (cues.mjs hub-label: a soft boom and a low fifth over the hub's own bed). First visit only;
+// the hub's menu opens once it ends (onEnd; a click or a key ends it at once).
 export const HUB_LABEL = { in: 150, inFor: 900, sub: 650, subFor: 500, out: 2700, outFor: 700, subOut: 2600, done: 3400, low: 0.75 };
-export function playHubLabel(page, name, sub, colour) {
+export function playHubLabel(page, name, sub, colour, onEnd = () => {}) {
   const r = page?.getBoundingClientRect();
   if (!r?.width) return null;
-  const T = HUB_LABEL, m = moment(T.done), y = r.top + r.height * T.low;
+  const T = HUB_LABEL, m = moment(T.done, onEnd), y = r.top + r.height * T.low;
   const a = m.text('', r.left, y, 'tsx-hub'), b = m.text('', r.left, y + 38, 'tsx-hubsub');
   a.textContent = name; b.textContent = sub;
   for (const e of [a, b]) e.style.width = `${r.width}px`;
@@ -312,6 +313,17 @@ export function foldersOf(g, kind) {
 }
 // The rooms map on screen: its svg, its rooms by id, its links (each one's pieces in one group, its two rooms found by
 // its ends). Grouping the links rewrites the drawn map's children in place; the next redraw replaces them.
+// The map's pane less what floats over its foot (a phone's Wait / Jack out bar, the notice): a readout or a stamp never
+// lands under them (the Mapped listing covered the bar).
+function paneOf(SVG) {
+  const r = (SVG.closest('.fp-map, .fp-scroll') || SVG.parentElement).getBoundingClientRect();
+  let bottom = r.bottom;
+  for (const el of document.querySelectorAll('#page-view .fp-acts, #notice')) {
+    const b = el.getBoundingClientRect();
+    if (b.height && getComputedStyle(el).position === 'fixed' && b.top > r.top + r.height / 2 && b.top < bottom && b.right > r.left && b.left < r.right) bottom = b.top - 8;
+  }
+  return { left: r.left, right: r.right, top: r.top, bottom, width: r.width, height: bottom - r.top };
+}
 function mapOf(root = document) {
   const SVG = shownEl('#page-view .fp-svg', root);
   if (!SVG) return null;
@@ -337,8 +349,7 @@ function mapOf(root = document) {
     else { const n = (bed.getAttribute('d').match(/-?[\d.]+/g) || []).map(Number); p = { x: n[0], y: n[1] }; q = { x: n[n.length - 2], y: n[n.length - 1] }; }
     return { g, a: near(p), b: near(q) };
   }).filter(Boolean);
-  const pane = SVG.closest('.fp-map, .fp-scroll')?.getBoundingClientRect() || SVG.parentElement.getBoundingClientRect();
-  return { SVG, G, links, linksOf: (id) => links.filter((k) => k.a === id || k.b === id), pane };
+  return { SVG, G, links, linksOf: (id) => links.filter((k) => k.a === id || k.b === id), pane: paneOf(SVG) };
 }
 const unhide = () => { mapOf()?.SVG.querySelectorAll('.tsx-gone').forEach((e) => e.classList.remove('tsx-gone')); reholdMap(); }; // what the others still hold stays held
 // A room's pieces on screen, relative to the layer's origin o.
@@ -371,6 +382,11 @@ function cubic(x1, y1, x2, y2) {
 const padR = (t, n) => t + ' '.repeat(Math.max(0, n - t.length));
 const escT = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const OPEN_E = 'cubic-bezier(.55,0,.15,1)';
+// The point where the line from a room's centre toward p leaves its chip (p itself when p is inside it).
+function edge(b, p) {
+  const dx = p.x - b.cx, dy = p.y - b.cy, k = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
+  return k >= 1 ? { x: p.x, y: p.y } : { x: b.cx + dx * k, y: b.cy + dy * k };
+}
 // A thread from a to b (layer coords) following two moving points: frames of a 1px line scaled to its length.
 function thread(m, A, B, t0, t1, fadeIn, n = 18) {
   const th = document.createElement('div'); th.className = 'tsx-thread'; th.style.opacity = '0'; m.layer.append(th);
@@ -541,7 +557,9 @@ export function playDrawn(s, newIds, fromVb) {
     lands.push({ t: (ta - 30) / 1000, pan: Math.max(-0.45, Math.min(0.45, ((CEN[id].cx + o.x) / innerWidth - 0.5) * 0.9)) });
   }
   for (const { from: f, to, h } of lk) {
-    const A = (t) => (pos[f] && pos[f].depth !== 0 ? at(f, t) : { x: CEN[f].cx, y: CEN[f].cy }), B = (t) => (pos[to] && pos[to].depth !== 0 ? at(to, t) : { x: CEN[to].cx, y: CEN[to].cy });
+    // A room already drawn holds its end of the thread at its edge, so the thread never crosses its chip.
+    const still = (id) => !(pos[id] && pos[id].depth !== 0), A0 = (t) => (still(f) ? { x: CEN[f].cx, y: CEN[f].cy } : at(f, t)), B0 = (t) => (still(to) ? { x: CEN[to].cx, y: CEN[to].cy } : at(to, t));
+    const A = (t) => (still(f) ? edge(CEN[f], B0(t)) : A0(t)), B = (t) => (still(to) ? edge(CEN[to], A0(t)) : B0(t));
     const tEnd = arrive[to] ?? t1;
     thread(m, A, B, t0, tEnd, t0 + 40, NS);
     wipe(m, h, h.way, tEnd - 100, 240);

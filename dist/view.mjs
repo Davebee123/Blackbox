@@ -171,7 +171,7 @@ export function chitsMarkup(p, breaking = 0) {
   const going = Math.min(breaking, p.armor);
   return `<span class="chits" title="Armor: ${p.armor} of ${p.maxArmor}.${going ? ` ${going} breaks this cycle.` : ''} A hit on armor does no damage and breaks one ◆. Hits that ignore armor go through.">${'◆'.repeat(p.armor - going)}${going ? `<b class="going">${'◆'.repeat(going)}</b>` : ''}<i>${'◇'.repeat(p.maxArmor - p.armor)}</i></span>`;
 }
-const VEIL_NOTE = 'Veiled: hides its timers while it wears ◆.\n▸ Strip its ◆, or Tag it to see its timer.';
+const VEIL_NOTE = 'Veiled: Hides its timers while it wears ◆.\n▸ Strip its ◆, or Tag it to see its timer.';
 const hiddenNote = (s) => {
   const e = s.encounter;
   return VEIL_NOTE;
@@ -214,7 +214,7 @@ export function partsMarkup(s, selected) {
         if (p.maxArmor) tags.push(chitsMarkup(p));
         if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" title="+50% damage">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
         if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
-        if (p.boosted) tags.push('<span class="tag hot" title="Reactive: next attack is 50% stronger">reactive</span>');
+        if (p.boosted) tags.push('<span class="tag hot" title="Reactive: Its next attack is 50% stronger.">reactive</span>');
       }
       const does = p.attack
         ? `${esc(p.attack.name)} ${effectLabel({ ...p.attack })} ${effectTarget[p.attack.effect]}${timersHidden(s, p) ? '' : ` · every ${p.attack.interval}`}`
@@ -542,7 +542,7 @@ function adChip(i, c, k = '') {
   return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? '+ AD' : i.effect === 'adcap' ? 'capped' : 'ads end')}</b></div>`;
 }
 function lashChip(i, c, k = '') {
-  const tip = `Backlash, ${bendWhen(c)}. A beat: hit this part with a command then and it lashes back for ${i.amount}${i.also ? `, with its ${i.also}` : ''}${i.plus ? `, and ${i.plus}` : ''}. A hit that breaks it doesn't.${answerLine('Hit a part with no attack, break one, or fire a shield or buff then.')}`;
+  const tip = `Backlash, ${bendWhen(c)}. If you hit this part with a command on that beat, it ${andList([`lashes back for ${i.amount}`, i.also && `uses its ${i.also}`, i.plus].filter(Boolean))}. A hit that breaks it does not.${answerLine('Then hit a part with no attack, break one, or shield or buff.')}`;
   // The *Return chip*: hatched, pointing back at you, so it never reads as one of the part's attacks.
   return `<div class="intent lash${c === 0 ? ' now' : c === 1 ? ' next' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tip)}"><span class="lash-ar" aria-hidden="true">↩</span><b>−${i.amount}</b><small>if hit</small></div>`;
 }
@@ -725,18 +725,19 @@ function partTags(s, p) {
   if (p.enrage && p.integrity > 0 && p.integrity < p.max / 2) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Enraged: It deals 30% more damage below half Integrity.">enraged</span>');
   // A Keyring's re-arm, a Mutex's lock and its relock: the tether between the rows says them (boardMarkup tethers).
   if (p.attack?.grow && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Part rule" title="Trace-back: It deals more damage every cycle the fight lasts.">+${p.attack.bonus || 0}</span>`);
-  if (p.ratchet && p.integrity > 0) { const now = heatOf(p, e.cycle); tags.push(`<span class="tag hot esc" data-tt-kind="Part rule" title="${esc(`${p.ratchet.name}: from cycle ${p.ratchet.from + 1}, deals damage to you every cycle, ${p.ratchet.amount} more every ${p.ratchet.every} cycles while the ${p.name} stands. Purge or Rollback starts it over.${answerLine('Break it early to end the Ratchet.')}`)}">▲ ratchet${now ? ` ${now}` : ''}</span>`); }
+  if (p.ratchet && p.integrity > 0) { const now = heatOf(p, e.cycle); tags.push(`<span class="tag hot esc" data-tt-kind="Part rule" title="${esc(`${p.ratchet.name}: From cycle ${p.ratchet.from + 1}, deals damage to you every cycle while the ${p.name} stands. The damage grows by ${p.ratchet.amount} every ${p.ratchet.every} cycles. Purge or Rollback starts it over.${answerLine(`Break the ${p.name} early.`)}`)}">▲ ratchet${now ? ` ${now}` : ''}</span>`); }
   if (p.echo && p.integrity > 0) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Echoing: While it stands, every hit you take repeats a cycle later at half damage.">echoing</span>');
   const ap = appraisedOf(s); // Kestrel's Appraisal (faction-gear.mjs): its next hit, and more damage to it until it breaks
   if (ap?.part === p.id && p.integrity > 0) tags.push(`<span class="tag you appraised" title="${esc(`${ap.name}: you deal ${ap.value}% more to it until it breaks.${p.attack ? ` Its next hit: ${blocked(s, attackAmount(p))}.` : ''}`)}">${glyph('f-kestrel')}${p.attack ? `−${blocked(s, attackAmount(p))}` : `+${ap.value}%`}</span>`);
   // A breach's rolled mutation lives on a part (breach.mjs): break the part and the rule ends.
   for (const id of p.integrity > 0 ? p.carries || [] : []) tags.push(`<span class="tag hot carrier" title="${esc(`${GENES[id]?.name || id}: ${GENES[id]?.does || ''} Breaking this part ends the rule.`)}">${esc((GENES[id]?.name || id).toLowerCase())}</span>`);
   // Mutations: an Adaptive part one more cycle of hits from hardening; damage a Rerouting virus moved here.
-  if (mutated(s, 'adaptive') && p.integrity > 0 && p.adaptRun >= 2 && p.adaptAt === e.cycle - 1) tags.push('<span class="tag hot" title="Adapting: gains 1 ◆ at the end of this cycle if your commands hit it again">adapting</span>');
+  if (mutated(s, 'adaptive') && p.integrity > 0 && p.adaptRun >= 2 && p.adaptAt === e.cycle - 1) tags.push('<span class="tag hot" title="Adapting: Gains 1 ◆ at the end of this cycle if your commands hit it again.">adapting</span>');
   if (p.rerouted && p.integrity > 0) tags.push(`<span class="tag hot" title="Rerouted: its attack deals ${p.rerouted} more damage, passed on from a broken part">+${p.rerouted} rerouted</span>`);
   // Parts that change the fight (data.mjs FAMILIES): a Tripwire, the C2 Node, the parts gone loud.
   const T = CONFIG.tripwire, pc = (k) => Math.round((k - 1) * 100);
-  if (p.deadman && p.integrity > 0 && !pk) tags.push(`<span class="tag hot" title="${esc(`Tripwire: when broken while the others stand, they go loud, both ways: they deal ${pc(T.loud)}% more damage and attack a cycle sooner, and they take ${pc(T.taken)}% more damage and drop their ◆.${answerLine('Break it last, or first when you can finish the rest before their attacks add up.')}`)}">tripwire</span>`);
+  const sooner = p.loudSooner ?? T.sooner;
+  if (p.deadman && p.integrity > 0 && !pk) tags.push(`<span class="tag hot" title="${esc(`Tripwire: Breaking it while other parts stand makes them deal ${pc(T.loud)}% more damage and attack ${sooner} ${sooner === 1 ? 'cycle' : 'cycles'} sooner. They also take ${pc(T.taken)}% more damage and lose their ◆.${answerLine('Break it last, or first if the rest fall fast.')}`)}">tripwire</span>`);
   if (p.loud && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Loud: deals ${pc(T.loud)}% more damage and attacks a cycle sooner. Takes ${pc(T.taken)}% more damage, and its ◆ are gone.`)}">loud</span>`);
   // A Lockbox's held damage (docs/puzzle-levers.md 3.4): yours, in your teal.
   for (const h of p.integrity > 0 && !pk ? heldOf(s, p) : []) tags.push(`<span class="tag you held" title="${esc(`Held: the ${p.name} holds ${h.held} of your damage on the ${h.partner.name}. When it breaks, half of it, ${h.land}, lands on the ${h.partner.name} at once.`)}">${glyph('unlock')}held ${h.held}</span>`);
@@ -749,7 +750,7 @@ function partTags(s, p) {
   if (p.hotspot && p.integrity > 0 && !pk) tags.push(`<span class="tag hot hotspot" title="${esc('Hot: when your command hits it, the virus\'s next attack 2 or more cycles away becomes a charge. Burns and helpers do not set it off.')}">${glyph('burn')}hot</span>`);
   const idler = p.special && p.integrity > 0 && e.virus.parts.find((x) => x.idle && x.integrity > 0 && !packed(s, e.virus, x));
   if (idler) { const left = Math.max(0, idler.idle - (e.cycle - (e.virus.idleHit || 0))); tags.push(`<span class="tag${left <= 2 ? ' hot' : ''} idlepips" title="${esc(`${idler.name}: ${left ? `every part re-arms to full ◆ in ${left} ${left === 1 ? 'cycle' : 'cycles'}` : 'every part re-arms at the end of this cycle'} unless your command hits the ${p.name}.`)}">${glyph('clock')}${'●'.repeat(left)}<i>${'○'.repeat(Math.max(0, idler.idle - left))}</i></span>`); }
-  if (p.obfuscate && p.integrity > 0) tags.push('<span class="tag" title="Smoke: while it stands, every part hides its timers, even with no ◆. Tag still reveals one.">smoke</span>');
+  if (p.obfuscate && p.integrity > 0) tags.push(`<span class="tag" title="Smoke: While it stands, every part hides its timers, even parts with no ◆. ${p.exe ? 'Tag reveals nothing.' : 'Tag still reveals one timer.'}">smoke</span>`);
   // The parts plan's P2: a Limiter's cap, a Spare on standby, a Damper's dropped kind, a Cold Store's thaw.
   const capN = p.integrity > 0 && !pk ? capOf(s, p) : null; // its own Limiter's, or a Limiter.exe's on every part
   if (capN) tags.push(`<span class="tag limcap" title="${esc(`Limiter: no single hit takes more than ${capN} of its Integrity. Damage past the cap is lost.${answerLine('Use many small hits.')}`)}">${glyph('shield')}cap ${capN}</span>`);
@@ -764,11 +765,11 @@ function partTags(s, p) {
   if (p.broadcast && p.integrity > 0 && v.flood) tags.push(`<span class="tag hot" title="${esc(`Flood\nBoss rule\nEach ${p.attack?.name || 'Broadcast'} that lands hatches a fragment on every part, up to ${CONFIG.fragmentCap} on the board.${answerLine('Cut the Broadcast, or break parts before it lands.')}`)}">flood</span>`);
   { const k = p.core && p.integrity > 0 && lashVerb(v), L = k && LASH_VERBS[k]; if (L) tags.push(`<span class="tag hot" title="${esc(`${L.name}\nBoss rule\n${L.rule}${answerLine(L.answer)}`)}">${L.name.toLowerCase()}</span>`); } // the Resident's act 3, its family's (acts.mjs)
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
-  if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection that lands or is cut clears them.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Take ◆ off with strips, burns or helpers, and cut the Collection.')}`)}">§${n}</span>`); }
+  if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection clears all Liens when it lands or is cut.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Break ◆ with strips, burns or helpers. Cut the Collection.')}`)}">§${n}</span>`); }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)
   if (p.mimic && v.round && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Round\nBoss rule\nOn its beat the ${p.name} plays back your last three commands: the one you fire on the beat and the two before it. A cycle you hold adds nothing.${answerLine('Hold or fire small in the two cycles before a beat.')}`)}">round</span>`);
-  if (p.command && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`${p.name}: fragments deal ${Math.round((p.gnaw ?? CONFIG.c2.gnaw) * 100)}% more damage while it stands. When it breaks, every fragment drops.`)}">commands fragments</span>`);
+  if (p.command && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`${p.name}: Fragments deal ${Math.round((p.gnaw ?? CONFIG.c2.gnaw) * 100)}% more damage while it stands. When it breaks, every fragment drops.`)}">commands fragments</span>`);
   const burn = (e.burns || []).filter((b) => b.target === p.id);
   // Burns, one tag per kind: the damage a cycle in all, and how many when there's more than one of a kind
   // (Inject is one a part: pressing it again refreshes it).
@@ -904,7 +905,7 @@ function floorTags(s, p) {
 // A part's interrupt ticks on its bar (interrupt.mjs).
 function ticksMarkup(s, p) {
   if (!s.encounter?.ticked || !p.ticks) return '';
-  return p.ticks.map((t) => `<i class="ptick${t.spent ? ' spent' : ''}" style="left:${t.at * 100}%" title="${esc(`Tick at ${Math.round(t.at * 100)}%: take the ${p.name} across it on a cycle its move is due and that move is cancelled. Each tick works once a fight.${t.spent ? ' Spent.' : ''}`)}"></i>`).join('');
+  return p.ticks.map((t) => `<i class="ptick${t.spent ? ' spent' : ''}" style="left:${t.at * 100}%" title="${esc(`Tick at ${Math.round(t.at * 100)}%: Cancels the ${p.name}'s move if you take it across this tick on a cycle the move is due. Each tick works once per fight.${t.spent ? ' Spent.' : ''}`)}"></i>`).join('');
 }
 
 // ---------- what protects what (fightread.mjs partLinks) ----------
@@ -1031,7 +1032,7 @@ export function boardMarkup(s, selected, preview = null) {
   // Scareware's beat lamp (tells.mjs TELL.bluff): a real False Alarm's chip pulses with it, a bluff's flickers off it.
   const lamp = fighting && e.virus?.tells?.list?.some((t) => t.bluffs) ? `<i class="scare-lamp" title="${esc(`Beat lamp\nScareware\nA real False Alarm pulses with this lamp. A bluff flickers off its beat.${answerLine('Cut the ones on the beat.')}`)}"></i>` : '';
   const head = `<div class="brow bhead"><div class="bcell bname">Part</div>
-    <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${lamp}${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: fire your command while the bar is here for +${Math.round(CONFIG.sync.bonus * 100)}% damage. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
+    <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${lamp}${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: Gives your command ${Math.round(CONFIG.sync.bonus * 100)}% more damage when fired while the bar is here. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
     ${[1, 2, 3].map((c) => `<div class="bcell${gearCyc(c) ? ' gear-cyc' : ''}">+${c}${gearCyc(c)}${quietCol(c) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div>`).join('')}</div>`;
   // Your row mirrors the parts: what you'll do in each upcoming cycle.
   const cutNote = (q) => { const x = q?.target && e.ticked ? crossBy(s, q.ability, part(s, q.target)) : null; return x === 'cut' ? ' <small class="cuts">cuts</small>' : x === 'both' ? ' <small class="cuts">cuts · −tick</small>' : x === 'waste' ? ' <small class="cuts waste">−tick</small>' : ''; };
@@ -1348,7 +1349,7 @@ export function fleeKey(s) {
   if (e.leaving) return `<button type="button" class="ability flee stay" data-command="stay" title="${esc('Stay: call off the jack out and fight on.')}" data-tt-kind="Command">${keyFace('cancel', 'Stay')}</button>`;
   const n = CONFIG.jackOut.cycles;
   const held = heldWarm(s); // the Warm cache's held XP: a jack out pays it (floorplan.mjs jackOut), a disconnect loses it
-  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: you leave the fight in ${n} cycles. Until then the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost.\n▸ You keep your pack and the Warm cache: its held XP and its Scavenge on the credits you bank.`)}" data-tt-kind="Command">${held ? `<template class="tt-more"><span class="rw" title="Warm cache XP held">${glyph('xp')}<b>${held}</b></span></template>` : ''}${keyFace('cancel', 'Jack out')}</button>`;
+  return `<button type="button" class="ability flee" data-command="jack out" data-confirm="Sure?" title="${esc(`Jack out: Leaves the fight in ${n} cycles. Until then, the virus keeps attacking and only shields, heals, delays and buffs fire. The server makes you wait as if you had lost. You keep your pack and the Warm cache, with its held XP and its Scavenge on banked credits.`)}" data-tt-kind="Command">${held ? `<template class="tt-more"><span class="rw" title="Warm cache XP held">${glyph('xp')}<b>${held}</b></span></template>` : ''}${keyFace('cancel', 'Jack out')}</button>`;
 }
 // The jack out's count on your row: a teal chip on the cycle you leave.
 function leaveChip(s, c) {
@@ -1578,7 +1579,7 @@ function loadButton(s, it, busy, long = false) {
   const label = `${swap ? 'Swap' : 'Load'}${long && at >= 0 ? ` into ${SLOT_REFS[at]}` : ''}`;
   return `<button type="button" class="${long ? 'btn primary' : 'inv-btn'} load" data-command="load ${it.id}" ${why ? 'disabled' : ''} title="${esc(why || (swap ? `Swap it in for what ${SLOT_REFS[at]} runs now` : `Load it into ${SLOT_REFS[at]}`))}">${label}</button>`;
 }
-const scrapButton = (s, it, busy, long = false) => (loadedOn(s, it.id) || keptItem(it) ? '' : `<button type="button" class="${long ? 'btn' : 'inv-btn'}" data-command="deconstruct ${it.id}"${['custom', 'zeroday', 'indemnified'].includes(it.rarity) ? ' data-confirm="Sure? Deconstruct"' : ''} ${busy ? 'disabled' : ''} title="Deconstruct it for components, code and Exploits" aria-label="Deconstruct ${esc(it.name)}">${glyph('scrap')}${long ? ' Deconstruct' : ''}</button>`);
+const scrapButton = (s, it, busy, long = false) => (loadedOn(s, it.id) || keptItem(it) ? '' : `<button type="button" class="${long ? 'btn' : 'inv-btn'}" data-command="deconstruct ${it.id}"${['custom', 'zeroday', 'indemnified'].includes(it.rarity) ? ' data-confirm="Sure? Deconstruct"' : ''} ${busy ? 'disabled' : ''} title="Deconstruct it for components, code and Exploits." aria-label="Deconstruct ${esc(it.name)}">${glyph('scrap')}${long ? ' Deconstruct' : ''}</button>`);
 
 // The picked slot: { slot, chosen } (chosen: a slot you clicked, not the first one by default).
 function silkPick(s) {
@@ -1922,7 +1923,7 @@ const peopleChips = (list = []) => (list.length ? `<span class="ls-people" title
 function lsMarkup(e) {
   const pulls = e.entries.filter((x) => x.pull).length;
   return `${e.here?.length ? `<div class="ls-here">here ${peopleChips(e.here)}</div>` : ''}<div class="ls">${pulls >= 2 ? `<div class="ls-all"><button type="button" class="tok act" data-run="pull all" title="Every file here into your pack">pull all · ${pulls}</button></div>` : ''}${e.entries.map((x) => {
-    const tags = x.tags.filter((t) => !(t === 'pull' && x.pull)).map((t) => t === 'crew' ? '<span class="tag tag-crew" title="Crew room: an elite, built for a party. It is very hard to beat alone, and drops better loot.">◆ CREW</span>' : `<span class="tag tag-${esc(t)} ${t === 'guarded' || t === 'virus' ? 'warn' : 'dim'}">${esc(t)}</span>`).join('');
+    const tags = x.tags.filter((t) => !(t === 'pull' && x.pull)).map((t) => t === 'crew' ? '<span class="tag tag-crew" title="Crew room: An elite built for a party. It is very hard to beat alone and drops better loot.">◆ CREW</span>' : `<span class="tag tag-${esc(t)} ${t === 'guarded' || t === 'virus' ? 'warn' : 'dim'}">${esc(t)}</span>`).join('');
     const name = x.kind === 'dir' ? (x.name === '..' ? '..' : x.name + '/') : x.name;
     const main = x.cmd.endsWith(' ') ? `data-prefill="${esc(x.cmd)}"` : `data-run="${esc(x.cmd)}"`;
     // Counts for a contract: a small marker, the contract(s) on hover.
@@ -2004,7 +2005,7 @@ export function netMarkup(s, { leads = false } = {}) {
     <header class="net-head">
       <div class="net-where"><b>${esc(loc.name)}${loc.depth > 1 ? ` <span class="tag">layer ${loc.depth}</span>` : ''}${QUIRKS[loc.quirk] ? ` <span class="tag tag-quirk" data-quirk="${loc.quirk}" title="${esc(QUIRKS[loc.quirk].rule)}">${esc(QUIRKS[loc.quirk].name)}</span>` : ''}</b><span>${esc(s.run.cwd)}</span></div>
       <div class="net-signal ${level}" title="Integrity: your health. Moving costs ${lifted(CONFIG.cdCost, hackerLevel(s))}. At 0 the visit is undone."><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${pct}%"></span></span><strong>${s.run.integrity}</strong><small>/${s.run.max}</small></div>
-      ${!loc.zone && !loc.rogue ? `<div class="net-trace${(s.run.trace || 0) >= 70 ? ' hot' : (s.run.trace || 0) < TRACE.clean ? ' low' : ''}${s.run.hunter ? ' hunted' : ''}" title="Trace: how loud this break-in has been. Moves, pulls, wrong passwords and fights raise it, and Spoof lowers it. At 100 a hunter comes and you can't jack out until it's down. Under ${TRACE.clean}% with the vault open, it is a clean job worth 25% more credits."><span class="lbl">Trace</span><span class="sigbar"><span style="width:${s.run.trace || 0}%"></span></span><strong>${s.run.hunter ? 'HUNTED' : (s.run.trace || 0) + '%'}</strong></div>` : ''}
+      ${!loc.zone && !loc.rogue ? `<div class="net-trace${(s.run.trace || 0) >= 70 ? ' hot' : (s.run.trace || 0) < TRACE.clean ? ' low' : ''}${s.run.hunter ? ' hunted' : ''}" title="Trace: How loud this break-in has been. Moves, pulls, wrong passwords and fights raise it. Spoof lowers it. At 100, a hunter comes and you can't jack out until it's down. Under ${TRACE.clean}% with the vault open, the job is clean and pays 25% more credits."><span class="lbl">Trace</span><span class="sigbar"><span style="width:${s.run.trace || 0}%"></span></span><strong>${s.run.hunter ? 'HUNTED' : (s.run.trace || 0) + '%'}</strong></div>` : ''}
       <button type="button" class="net-pack" data-run="pack" title="What you're carrying (unbanked)">pack <b>${s.run.pack.length}</b></button>
       <button type="button" class="net-pack net-leads-btn" data-leads aria-pressed="${leads}" title="Leads">${glyph('trace')}leads</button>
     </header>
@@ -2092,7 +2093,7 @@ export function mailMarkup(s, sel = null, now = Date.now()) {
   // Your commission: its rep as four pips and the retainer it pays. A faction's chip shows once you've met it: found
   // its hub, or found one of its servers.
   const cf = commissionOf(s), met = hubsOf(s).length ? FACTION_IDS.filter((f) => f !== cf && (f === 'halcyon' || hubFound(s, f) || (s.locations || []).some((l) => l.faction === f))) : [];
-  const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nIt pays your retainer, set by your rep with it. Switch at any hub you've found.`)}">
+  const head = `<div class="standing" style="--fc:${FX[cf].color}" title="${esc(`${FX[cf].name}\nYour commission\nPays your retainer, set by your rep with it. Switch commissions at any hub you've found.`)}">
       ${fIcon(cf)}<span class="st-name">${esc(FX[cf].name)}</span>${repPips(s, cf)}</div>
     <p class="svc-line ret-chips"><span class="ret-chip" title="${esc(`Retainer\nPay\n${FX[cf].name} pays you ${retainer(s)} credits each time, set by your rep with it.`)}">${glyph('credits')}<b>${retainer(s)}</b></span><span class="ret-chip" title="${esc('Next pay\nRetainer\nWhen the next one comes in.')}">${glyph('clock')}<b id="pay-left">${fmtTime(nextPayIn(s, now))}</b></span></p>
     ${met.length ? `<div class="reps">${met.map((f) => `<button type="button" class="rep-chip" style="--fc:${FX[f].color}" data-go="hub:${f}" title="${esc(repTip(s, f))}">${glyph('f-' + f)}${repPips(s, f, false)}</button>`).join('')}</div>` : ''}`;
@@ -2138,7 +2139,7 @@ export function peopleMarkup(s, tab = 'friends', now = Date.now()) {
     }).join('');
     const open = Math.max(0, 3 - members.length);
     const slots = Array.from({ length: open }, () => '<li class="person crew-slot"><span class="p-dot off"></span><b>Open slot</b><span class="p-where" title="Invite a friend or a consortium member who\'s online">—</span></li>').join('');
-    return `<li class="con-head"><b title="They join your run fights and follow you on runs">Your crew · ${members.length}/3</b>${members.length ? '<span class="p-acts"><button type="button" class="act dim" data-run="crew off">Disband</button></span>' : ''}</li>${rows}${slots}`;
+    return `<li class="con-head"><b title="They follow you on runs and join your fights there.">Your crew · ${members.length}/3</b>${members.length ? '<span class="p-acts"><button type="button" class="act dim" data-run="crew off">Disband</button></span>' : ''}</li>${rows}${slots}`;
   };
   const list = tab === 'friends'
     ? all.filter((x) => x.friend).map(row).join('') + offline.map((h) => `<li class="person off"><span class="p-dot off"></span><b>${esc(h)}</b><small>offline</small><span class="p-acts"><button type="button" class="act dim" data-run="friend remove ${esc(h)}">Remove</button></span></li>`).join('')
@@ -2173,7 +2174,7 @@ export function consortiumMarkup(s, now = Date.now()) {
   const c = consortiumOf(s), inv = s.consortiumInvite, busy = active(s) || !!s.run;
   if (!c) {
     const invite = inv ? `<section class="card alert"><h2>Invite · ${fmtTime(inv.left)} left</h2><h1>${esc(inv.name)}</h1>
-      <p class="svc-line" title="Merge: reach their servers, keep everything of yours">${glyph('router')} ${esc(inv.from)} · ${inv.members.length + 1} members</p>
+      <p class="svc-line" title="Merge: Gives you access to their servers. You keep everything of yours.">${glyph('router')} ${esc(inv.from)} · ${inv.members.length + 1} members</p>
       <div class="row">${btn('consortium accept', 'Merge', true)}${btn('consortium decline', 'Decline')}</div></section>` : '';
     return `<div class="page-grid"><div class="con-col">${invite}<section class="card"><h2>Consortium</h2><h1 title="Merge servers with other hackers: reach each other's servers, and a bigger network pays everyone">None</h1>
       <div class="row"><button type="button" class="btn ${inv ? '' : 'primary'}" data-prefill="consortium create ">Found one</button></div></section></div></div>`;
@@ -2234,7 +2235,7 @@ export function loadoutMarkup(s, view, tab = 'skills', ui = {}) {
   const xpBar = (k) => { const h = hackerOf(s, k), f = Math.max(0, Math.min(1, (h.xp || 0) / xpToNext(h.level))); return `<span class="arch-xp"><b style="width:${Math.round(f * 100)}%"></b></span>`; };
   const sections = `<nav class="ltabs" role="tablist" aria-label="Loadout">${[['skills', 'Skills and talents', free, `${free} ${free === 1 ? 'talent pick' : 'talent picks'} free.`], ['protocols', 'Protocols', newOn(s, 'loadout'), `${newOn(s, 'loadout')} new.`], ['daemons', 'Daemons', newOn(s, 'daemons'), `${newOn(s, 'daemons')} new.`], ['program', 'Programs']].map(([k, l, n, nTip]) => (k === 'program' && !routinesOpen(s) ? `<button type="button" role="tab" class="ltab-locked" data-ltab="${k}" aria-selected="${tab === k}" aria-disabled="true" title="${esc(ROUTINES_LOCKED)}">${esc(l)}</button>` : `<button type="button" role="tab"${newOn(s, k === 'protocols' ? 'loadout' : k) ? ' class="ltab-new"' : ''} data-ltab="${k}" aria-selected="${tab === k}">${esc(l)}${n ? (k === 'skills' ? `<span class="ltab-n" title="${esc(nTip)}">${n}</span>` : `<i class="mk-dot" title="${esc(nTip)}"></i>`) : ''}${k === 'skills' && newOn(s, 'skills') ? `<i class="mk-dot" title="${newOn(s, 'skills')} new."></i>` : ''}</button>`)).join('')}</nav>`; // a count as a chip (free talent picks, new items) beside the name // a tab with something new in it: teal, like the top bar's count
   // While classes are free to try (combat.mjs classTrial), an unplayed class shows the level Use would bring it.
-  const trialTip = `Free to try: until a class reaches level ${LOADOUT.trialUntil}, Use on a class you haven't played brings your level and XP, and the class you leave goes back to level 1.`;
+  const trialTip = `Free to try: Until a class reaches level ${LOADOUT.trialUntil}, Use on a class you haven't played brings your level and XP. The class you leave goes back to level 1.`;
   const lvTab = (k) => { const c = trialCarry(s, k, equippedArch); return c ? `<span title="${esc(`${trialTip}\n▸ Use brings level ${c.level}.`)}">Lv ${c.level}</span>` : `<span${k === equippedArch && classTrial(s) ? ` title="${esc(trialTip)}"` : ''}>Lv ${hackerLevel(s, k)}</span>`; };
   const carry = trialCarry(s, id, equippedArch), useTip = `Use ${a.name}: Class switch.${carry ? `\n${trialTip}\n▸ You play it at level ${carry.level}.` : ''}`;
   const tabs = Object.entries(ARCHETYPES).map(([k, x]) => `<button type="button" class="arch${k === id ? ' on' : ''}" data-arch="${k}" aria-pressed="${k === id}" title="${esc(x.role.join(' · '))}"><b>${esc(x.name)}${k === equippedArch ? '<i class="arch-inuse" title="In use"></i>' : ''}</b>${lvTab(k)}${xpBar(k)}</button>${k === id ? sections : ''}`).join('')
@@ -3146,7 +3147,7 @@ function mapSide(s, sel, node) {
       <div class="stats">${stat('Servers', mine.length)}${stat('Rogue', mine.filter((l) => l.rogue).length)}</div>
       ${mine.map((l) => `<p class="svc-line"><button type="button" class="act" data-select="${esc(l.id)}">${esc(l.name)}</button> ${l.rogue ? 'rogue' : 'traced'} · lv ${l.level}</p>`).join('')}
       ${consortiumOf(s).raid?.member === h ? `<p class="svc-line"><span class="tag hot">Invasion</span> ${esc(consortiumOf(s).raid.name)} lv ${consortiumOf(s).raid.level} at their wall · ${fmtLeft(consortiumOf(s).raid.left)}</p><div class="row"><button type="button" class="btn primary" data-command="consortium defend ${esc(h)}" ${busy ? 'disabled title="Finish what you are doing first"' : ''}>Defend their wall</button></div>` : ''}
-      ${rebooting(s, h) ? '<p class="svc-line"><span class="tag warn" title="Crashed: their server is on the map below them, open to clear.">Crashed</span></p>' : ''}</section>${networkCardMarkup(s, h)}`;
+      ${rebooting(s, h) ? '<p class="svc-line"><span class="tag warn" title="Crashed: Their server is on the map below them and open to clear.">Crashed</span></p>' : ''}</section>${networkCardMarkup(s, h)}`;
   }
   if (node.kind === 'intrusion') return alertCard();
   if (false) {
@@ -3287,7 +3288,7 @@ function volumeCard(s) {
   const key = (id, name) => `<button type="button" class="vol-mute" data-mute="${id}" aria-pressed="${muteOn(s, id)}" aria-label="${name} ${muteOn(s, id) ? 'on' : 'off'}"${tipAttrs(`${name}: on or off.`, 'Setting')}>${SPK}</button>`;
   const row = (id, label, tip) => `<div class="vol-row${id === 'master' ? ' master' : ''}${muteOn(s, id) ? '' : ' off'}"${tipAttrs(tip, 'Setting')}>${key(id, label)}<label class="vol-slide"><span class="vol-name">${label}</span><input type="range" min="0" max="100" step="1" value="${Math.round(v[id] * 100)}" data-volume="${id}" aria-label="${label} volume"><b class="vol-val" data-volume-val="${id}">${Math.round(v[id] * 100)}</b></label></div>`;
   return `<section class="card vol-card${master ? '' : ' muted'}"><h2>Sound</h2>
-    ${row('master', 'Master', 'Master: everything the game plays.')}${row('music', 'Music', 'Music: the soundtrack and the fight themes.')}${row('radio', 'Radio', 'Radio: stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station.')}${row('ambience', 'Ambience', 'Ambience: rain, thunder, the street and the window\'s sounds, and the room tone.')}${row('places', 'Places', 'Places: each floor\'s and hub\'s own sound, and a virus family\'s hum under a fight.')}${row('sfx', 'Effects', 'Effects: hits, keys, alerts and everything else the game plays.')}</section>`;
+    ${row('master', 'Master', 'Master: Sets the volume of everything the game plays.')}${row('music', 'Music', 'Music: The soundtrack and the fight themes.')}${row('radio', 'Radio', 'Radio: Stray transmissions in the static, LANTERN\'s broadcasts and Tune\'s station.')}${row('ambience', 'Ambience', 'Ambience: Rain, thunder, the street, the window and the room tone.')}${row('places', 'Places', 'Places: The sound of each floor and hub, and a virus family\'s hum under a fight.')}${row('sfx', 'Effects', 'Effects: Hits, keys, alerts and every other sound the game plays.')}</section>`;
 }
 // Cues (routines.mjs CUES): while your program plays, the ways a cue reaches you. Each key is one.
 export const cuesOf = (s) => ({ sound: true, flash: true, buzz: true, ...(s.settings?.cues || {}) });
@@ -3297,8 +3298,8 @@ const CUE_GLYPH = {
   buzz: '<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="2.5" width="6" height="11" rx="1.2"/><path d="M2.5 5.5v5M13.5 5.5v5"/></svg>',
 };
 function cueKeys(s) {
-  const c = cuesOf(s), tips = { sound: 'Sound: a cue plays its voice.', flash: 'Flash: a cue glints the screen\'s edge, red for a tell or low Integrity, amber for a drop.', buzz: 'Buzz: a cue vibrates the phone.\n▸ Android phones only.' };
-  return `<div class="set-cues"${tipAttrs('Cues: while your program plays, a tell landing, Integrity under its line or a rare drop asks you to look back.\n▸ Each key is one way it reaches you.', 'Setting')}><span class="set-name">Cues</span><span class="keys">${['sound', 'flash', 'buzz'].map((k) => `<button type="button" class="set-key" data-cue-key="${k}" aria-pressed="${c[k]}"${tipAttrs(tips[k], 'Cue')}>${CUE_GLYPH[k]}${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>`;
+  const c = cuesOf(s), tips = { sound: 'Sound: A cue plays its voice.', flash: 'Flash: A cue glints the screen\'s edge. Red means a tell or low Integrity, and amber means a drop.', buzz: 'Buzz: A cue vibrates the phone.\n▸ Android phones only.' };
+  return `<div class="set-cues"${tipAttrs('Cues: While your program plays, a cue asks you to look back when a tell lands, Integrity falls under its line, or a rare item drops. Each key is one way it reaches you.', 'Setting')}><span class="set-name">Cues</span><span class="keys">${['sound', 'flash', 'buzz'].map((k) => `<button type="button" class="set-key" data-cue-key="${k}" aria-pressed="${c[k]}"${tipAttrs(tips[k], 'Cue')}>${CUE_GLYPH[k]}${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</span></div>`;
 }
 
 function paceCard(s) {
@@ -3346,11 +3347,11 @@ function graphicsCard(s, phone) {
   const presetTip = { auto: `Auto: Your device's preset, ${GX.PRESET_NAMES[GX.autoPreset(phone)]} on this one.\n▸ A phone plays Balanced, a desktop Quality.`, quality: 'Quality: Every row at its full look.', balanced: 'Balanced: The virus drawn slower, a part breaking into fewer bits, a steady tether.\n▸ A phone runs smoother with it.', performance: 'Performance: The virus still, nothing ambient moving, a part fading out, chip effects in Now only, subtle screen effects.\n▸ For a slow phone.' };
   const presets = ['auto', 'quality', 'balanced', 'performance'].map((k) => `<button type="button" class="${on === k ? 'on' : ''}" data-run="graphics ${k}" aria-pressed="${on === k}"${tipAttrs(presetTip[k], 'Graphics preset')}>${GX.PRESET_NAMES[k]}${k === 'auto' ? ` <small>${GX.PRESET_NAMES[GX.autoPreset(phone)]}</small>` : ''}</button>`).join('');
   const fxOff = (id) => !!s.settings.screenFxOff?.[id];
-  const fxTip = { signal: 'Low Integrity: The screen\'s edges warm as your Integrity falls under a half, and pulse under a quarter.', hits: 'Hits: A big hit on you tears the backdrop.', crits: 'Crits: A crit tears the virus picture.', floor: 'Floor colour: Each floor paints the screen in its own palette.', lamps: 'Status lights: The casing\'s lamps show the gate, HOME, the net and your daemons.' };
+  const fxTip = { signal: 'Low Integrity: The screen\'s edges warm as your Integrity falls under half, and pulse under a quarter.', hits: 'Hits: A big hit on you tears the backdrop.', crits: 'Crits: A crit tears the virus picture.', floor: 'Floor colour: Each floor paints the screen in its own palette.', lamps: 'Status lights: The casing\'s lamps show the gate, HOME, the net and your daemons.' };
   return `<section class="card gx-card"><h2>Graphics${on === 'custom' ? ' <small>Custom</small>' : ''}</h2>
     <div class="gx-seg" role="group" aria-label="Graphics preset">${presets}</div>
     <h3 class="gx-sub">Looks that cost speed</h3>
-    ${slideRow('graphics virus', 'Virus picture', [['still', 'Still'], ['slow', 'Slow'], ['full', 'Full']], g.virus, { tip: 'Virus picture: The virus in a fight, drawn at 25 frames a second (Full), 8 (Slow) or Still.\n▸ On a phone it is a small icon, and Slow looks the same there.', kind: LOOKS })}
+    ${slideRow('graphics virus', 'Virus picture', [['still', 'Still'], ['slow', 'Slow'], ['full', 'Full']], g.virus, { tip: 'Virus picture: Draws the virus in a fight at 25 frames a second (Full), 8 (Slow), or as a still picture (Still). On a phone it is a small icon, and Slow looks the same there.', kind: LOOKS })}
     ${slideRow('graphics dissolve', 'Part dissolve', [['fade', 'Fade'], ['fewer', 'Fewer'], ['all', 'All bits']], g.dissolve, { tip: 'Part dissolve: A broken part flies apart in all its 1s and 0s, in a third of them (Fewer), or fades out.', kind: LOOKS })}
     ${slideRow('screen fx', 'Screen effects', SFX.levels.map((l) => [l, l[0].toUpperCase() + l.slice(1)]), lvl, { tip: 'Screen effects: Light round the game and motion in a fight.\n▸ Off: numbers and bars. Subtle, Medium: who did what. Bold: bursts, sparks and flashes.', kind: LOOKS })}
     <div class="set-checks">
@@ -3379,7 +3380,7 @@ function optionsCard(s, phone = false) {
   const scale = slideRow('ui scale', 'UI scale', scales, cur, { tip: 'UI scale: The screen drawn larger or smaller. Auto sizes it to your screen.\n▸ Past the dashes the screen takes a narrower layout to grow, as it would in a smaller window.', kind: 'Setting' })
     .replace('<label class="set-slide"', `<label class="set-slide set-scale" style="--fit:calc(7px + ${(fit / (scales.length - 1)).toFixed(3)} * (100% - 14px))"`);
   return `<section class="card settings-card"><h2>Options</h2>
-    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: How long a fight\'s cycle lasts.\nA fight\'s rules count cycles, so it plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
+    ${slideRow('speed', 'Speed', [['relaxed', 'Relaxed 12s'], ['normal', 'Normal 8s'], ['fast', 'Fast 5s']], s.settings.speed || 'normal', { tip: 'Speed: Sets how long a fight\'s cycle lasts.\nFight rules count cycles, so a fight plays the same at any speed. The world\'s clocks (invasions, sites, the market, the retainer) run in real time.\n▸ Faster fights fit more of them into each clock.', kind: 'Setting' })}
     ${scale}${cueKeys(s)}
     <div class="set-checks">
       ${!phone ? '' : checkRow('data-toggle="haptics"', 'Vibrate', !!s.settings.haptics, { tip: 'Vibrate: The phone buzzes on hits.\n▸ Android phones only.', kind: 'Setting' })}
@@ -3471,7 +3472,7 @@ const LEDGER = {
   'fast-kill': (e) => ({ k: 'fast', ico: 'clock', label: 'Fast kill', sub: `${e.cycles} cycles`, tip: 'Fast kill\nXP bonus\nBeat your own usual pace by a quarter and the kill pays a quarter more.' }),
   'hot-kill': () => ({ k: 'hot', ico: 'burn', label: 'Hot strain', tip: 'Hot strain\nXP bonus\nThe strain running hot pays half again, for four hours.' }),
   'orphan-xp': () => ({ k: 'orphan', ico: 'node', label: 'Orphan', tip: 'Orphan\nXP bonus\nWhile INIT’s table runs Full, an orphan’s kill pays more.' }),
-  'read-xp': (e) => ({ k: 'read', ico: 'eye', label: `Read ${e.reads}`, roll: !!e.clean, tip: 'Read tells\nXP bonus\nEach tell you answer adds a tenth of the kill’s XP, up to four tenths. Read every tell and the loot rolls once more.' }),
+  'read-xp': (e) => ({ k: 'read', ico: 'eye', label: `Read ${e.reads}`, roll: !!e.clean, tip: 'Read tells\nXP bonus\nEach tell you answer adds a tenth of the kill’s XP, up to four tenths. Read every tell and the loot rolls one extra time.' }),
   rested: () => ({ k: 'rested', ico: 'regen', label: 'Rested', tip: 'Rested\nXP bonus\nTime logged off banks XP that doubles your kills until it runs out.' }),
   'set-xp': (e) => { const who = String(e.message || '').split(':')[0].replace(/ \(\d\)$/, ''); return { k: 'set', ico: 'xp', label: who, sub: e.every ? 'every kill' : 'after a delivery', tip: `${who}\nSet bonus\n${e.every ? 'Every kill pays more XP.' : 'The kill after a delivered contract pays more XP.'}` }; },
   'objective-xp': (e) => ({ k: 'obj', ico: 'target', label: e.name || 'Objective', roll: e.rolls > 0, tip: `${e.name || 'Objective'}\nObjective\nMet, it pays half the kill’s XP again and rolls the loot once more.` }),
@@ -3583,6 +3584,9 @@ export function backRows(e, transfers = []) {
     rows.push({ kind: 'credits', label: `${F.short} retainer`, qty: `+${e.credits.toLocaleString('en-US')}`, subHtml: bar, title: `${F.short} retainer\nCommission\nPays every 30 minutes while you are away, for 8 hours at most.\n▸ ${e.pays} payments: ${(e.pays || 0) / 2} hours paid.`, text: `${F.short} retainer +${e.credits} credits` });
   }
   for (const t of transfers) if (t.row) rows.push(t.row);
+  // An invader at HOME: the red last row, with what it has chipped so far (it chips only while you're logged on).
+  const inv = e.invader;
+  if (inv && rows.length) rows.push({ kind: 'home', sico: 'lost', label: `${inv.name} at HOME`, qty: inv.chipped ? `−${inv.chipped.toLocaleString('en-US')}` : '', text: `${inv.name} at HOME${inv.chipped ? `, −${inv.chipped} Integrity` : ''}`, title: `${inv.name}\nInvader at HOME\nIt chips your Integrity while you're logged on${inv.chipped ? `: −${inv.chipped.toLocaleString('en-US')} so far` : ''}.\n▸ Intercept it from the map.` });
   return rows;
 }
 // Banked's lead after a jack out (the picked *Bar and chips*): the spoils card's XP bar filling with the Warm cache's
@@ -3817,7 +3821,7 @@ export function shopMarkup(s, f) {
   const head = (title, right = '', tip = '') => `<h3 class="shop-h"><span${tip ? ` title="${esc(tip)}"` : ''}>${esc(title)}</span>${right}</h3>`;
   const clock = `<span class="shop-clock" title="${esc(`New stock in ${mins} ${mins === 1 ? 'minute' : 'minutes'} of play, and at each level.`)}">${glyph('clock')}${mins}m</span>`;
   const shelf = shop.shelf.map((x) => shopTile(s, f, { it: x.it, ref: `p:${f}:${x.i}`, price: x.price, need: x.need, locked: x.locked, sold: x.sold, cmd: `buy ${f} shelf-${x.i}` })).join('');
-  const rail = [1, 2, 3].map((t) => { const xs = shop.chase.filter((c) => c.need === t); return xs.length ? `<div class="shop-col${repTier(s, f).i < t ? ' shut' : ''}${s.tierNew?.[f] === t ? ' is-new' : ''}" style="--n:${xs.length}"><span class="shop-tier">${tierPips(f, t)}<small>${esc(FX[f].tiers[t])}</small>${s.tierNew?.[f] === t ? '<span class="new-tag" title="New: opened by your rep tier since your last visit.">New</span>' : ''}</span><ul class="ptiles">${xs.map((c) => shopTile(s, f, { it: chaseItem(s, f, c.id, seeded(7)), ref: `p:${f}:c-${c.id}`, price: c.price, need: c.need, locked: c.locked, cmd: `buy ${f} ${c.id}`, name: c.name })).join('')}</ul></div>` : ''; }).join('');
+  const rail = [1, 2, 3].map((t) => { const xs = shop.chase.filter((c) => c.need === t); return xs.length ? `<div class="shop-col${repTier(s, f).i < t ? ' shut' : ''}${s.tierNew?.[f] === t ? ' is-new' : ''}" style="--n:${xs.length}"><span class="shop-tier">${tierPips(f, t)}<small>${esc(FX[f].tiers[t])}</small>${s.tierNew?.[f] === t ? '<span class="new-tag" title="New: Opened by your rep tier since your last visit.">New</span>' : ''}</span><ul class="ptiles">${xs.map((c) => shopTile(s, f, { it: chaseItem(s, f, c.id, seeded(7)), ref: `p:${f}:c-${c.id}`, price: c.price, need: c.need, locked: c.locked, cmd: `buy ${f} ${c.id}`, name: c.name })).join('')}</ul></div>` : ''; }).join('');
   const tools = shop.tools.map((t) => `<li class="shop-tool" title="${esc(`${t.name}. ${t.about} You have ${t.have}.`)}">${glyph(t.id, 'badge')}<b>${esc(t.name)}</b>${credits(t.price, listOf(s, f, t.price))}${buyBtn(s, `buy ${f} ${t.id}`, shortOf(s, t.price))}</li>`).join('');
   const cbs = shop.codebases.filter((x) => !x.known);
   const codebases = cbs.map((x) => `<li class="shop-tool" title="${esc(`${PROGRAMS[x.id].name} codebase, ${PROGRAMS[x.id].weight}. ${PROGRAMS[x.id].rule}`)}">${glyph('module', 'badge')}<b>${esc(PROGRAMS[x.id].name)}</b>${credits(x.price, listOf(s, f, x.price))}${x.locked ? tierPips(f, x.need) : buyBtn(s, `buy ${f} codebase-${x.id}`, shortOf(s, x.price))}</li>`).join('');
@@ -3859,7 +3863,7 @@ const WINDOWS = {
   sell: { title: 'Sell', body: (s, f) => sellMarkup(s, f) },
   work: { title: 'Work', body: (s, f) => workMarkup(s, f) },
   order: { title: 'Supply order', body: (s, f) => supplyMarkup(s, f), tip: (f) => `${FX[f].short} buys this here at its price ×${SUPPLY.pay}, and +${SUPPLY.rep} rep. One at a time, no deadline. The next comes an hour of play after you deliver.` },
-  commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch at any hub you have found.' },
+  commission: { title: 'Commission', body: (s, f) => commissionMarkup(s, f), tip: () => 'Your commission pays your retainer, set by your rep with it, and is your stance. Switch commissions at any hub you have found.' },
   receipts: { title: 'Receipts', body: (s, f) => receiptsMarkup(s, f), tip: (f) => `Kept receipts, handed in for ${FX[f].short}: +${RECEIPT.rep} rep each, and ${RECEIPT.perPart} make a part of its piece` },
   piece: { title: 'Assemble', body: (s, f) => pieceMarkup(s, f), tip: (f) => `${PARTS.need} parts from feuds won and receipts stamped for ${FX[f].short}: the piece at your level, then a re-tune to your level` },
   servers: { title: 'Their servers', body: (s, f) => serversMarkup(s, f), tip: (f) => `Take one over and stamp its receipt` },

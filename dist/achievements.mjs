@@ -206,19 +206,22 @@ export function rewardText(a) {
 // Rig tab it lands on. A title goes to your card, so it counts nowhere.
 export function getsOf(a) {
   const r = a?.reward || {}, out = [];
-  if (r.sticker) out.push({ tab: 'casing', icon: 'medal', label: DEED_STICKERS[r.sticker]?.label || (/^floor-(\d)/.test(r.sticker) ? `F${r.sticker.slice(6)}` : 'Sticker') });
+  if (r.sticker) out.push({ tab: 'casing', sec: 'stickers', sel: `[data-run="casing sticker ${r.sticker}"]`, icon: 'medal', label: DEED_STICKERS[r.sticker]?.label || (/^floor-(\d)/.test(r.sticker) ? `F${r.sticker.slice(6)}` : 'Sticker') });
   if (r.banner) out.push({ tab: 'casing', icon: 'medal', label: 'Banner' });
-  if (r.casing) out.push({ tab: 'casing', icon: 'medal', label: 'Monitor' });
-  if (r.district) out.push({ tab: 'casing', icon: 'eye', label: DISTRICT_NAMES[r.district] || r.district });
-  if (r.prop) out.push({ tab: 'casing', icon: 'medal', label: PROP_NAMES[r.prop] || r.prop });
+  if (r.casing) out.push({ tab: 'casing', sec: 'color', sel: `[data-run="casing color ${r.casing}"]`, icon: 'medal', label: 'Monitor' });
+  if (r.district) out.push({ tab: 'casing', sec: 'window', sel: `[data-run="district ${r.district}"]`, icon: 'eye', label: DISTRICT_NAMES[r.district] || r.district });
+  if (r.prop) out.push({ tab: 'casing', sec: 'props', sel: `[data-run="casing prop ${r.prop}"]`, icon: 'medal', label: PROP_NAMES[r.prop] || r.prop });
   for (const w of terminalRewardWords(a.id)) out.push({ tab: 'terminal', icon: 'medal', label: w.replace(/^(a|the) /, '') });
   const piece = furnitureFrom(a.id);
-  if (piece) out.push({ tab: 'house', icon: 'medal', label: FURNITURE[piece].name });
+  if (piece) out.push({ tab: 'house', sel: `[data-hs-pick="${piece}"]`, icon: 'medal', label: FURNITURE[piece].name });
   return out;
 }
-// New on the Rig since you last looked: a count a tab (S.unseen, kept till you open that tab). A save without it starts seen.
+// New on the Rig since you last looked (S.unseen; the *Dot*): one with its tile (sel) stays until you point at the tile,
+// the rest until you open their tab. A save without it starts seen.
 export const rigNew = (s, tab = null) => (s?.achievements?.unseen || []).filter((x) => !tab || x.tab === tab).length;
-export function sawRig(s, tab) { const S = s?.achievements; if (S?.unseen?.length) S.unseen = S.unseen.filter((x) => x.tab !== tab); }
+export function sawRig(s, tab) { const S = s?.achievements; if (S?.unseen?.length) S.unseen = S.unseen.filter((x) => x.tab !== tab || x.sel); }
+export function sawRigOne(s, sel) { const S = s?.achievements; if (S?.unseen?.length) S.unseen = S.unseen.filter((x) => x.sel !== sel); }
+export const rigFresh = (s) => (s?.achievements?.unseen || []).filter((x) => x.sel);
 // The deed stickers you've earned (profile.mjs stickersOf adds them to the rest).
 export const deedStickers = (s) => achievements().filter((a) => a.reward?.sticker && DEED_STICKERS[a.reward.sticker] && earned(s, a.id)).map((a) => ({ id: a.reward.sticker, kind: 'deed', ...DEED_STICKERS[a.reward.sticker] }));
 // Every sticker an earned achievement brought, by id (profile.mjs stickersOf keeps them for good; casing.mjs's decals).
@@ -341,7 +344,7 @@ export function tickAchievements(s, now = clock()) {
   const goal = fresh.find((a) => tracked(s, `a:${a.id}`));
   if (goal) noteFinish(s, 'goal', goal.name); // a goal on your tracker: the finish card (finish.mjs)
   const names = fresh.map((a) => a.name), titles = fresh.map((a) => a.reward?.title).filter(Boolean), gets = fresh.flatMap(getsOf);
-  if (gets.length) S.unseen = [...(S.unseen || []), ...gets.map((g) => ({ tab: g.tab, label: g.label }))];
+  if (gets.length) S.unseen = [...(S.unseen || []), ...gets.map((g) => ({ tab: g.tab, label: g.label, ...(g.sel ? { sec: g.sec, sel: g.sel } : {}) }))];
   S.seen = emit(s, 'achievement', `Achievement${fresh.length > 1 ? 's' : ''}: ${names.join(', ')}.`, { achievements: fresh.map((a) => a.id), titles, gets }).id;
   return fresh;
 }

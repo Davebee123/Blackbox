@@ -148,7 +148,7 @@ code { font-family: var(--mono); color: var(--amber); }
 .hud-bar .bar-top span { font: 600 24px var(--mono); color: var(--bright); line-height: 1; }
 .hud-bar .bar-top small { font-size: 13px; color: var(--muted); }
 .hud-bar .bar-top .bar-ico { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; color: var(--you); }
-.hud-bar.mine.mid .bar-ico { color: var(--next); } .hud-bar.mine.low .bar-ico { color: var(--hot); }
+.hud-bar.mine.low .bar-ico { color: var(--hot); }
 .bigbar { height: 14px; background: var(--inset); border: 1px solid var(--hot); margin-top: 6px; }
 .bigbar span { display: block; height: 100%; background: linear-gradient(90deg, #a82f20, var(--hot)); transition: width 0.25s; }
 /* Act bars (acts.mjs): the boss's bar, a segment an act (view.mjs actSegments). */
@@ -161,7 +161,6 @@ code { font-family: var(--mono); color: var(--amber); }
 .hud-bar.mine .bigbar { border-color: var(--you); }
 .hud-bar.mine .bigbar span { background: var(--you); }
 .hud-bar.mine .bar-top span { color: var(--you); }
-.hud-bar.mine.mid .bigbar { border-color: var(--next); } .hud-bar.mine.mid .bigbar span { background: var(--next); } .hud-bar.mine.mid .bar-top span { color: var(--next); }
 .hud-bar.mine.low .bigbar { border-color: var(--hot); } .hud-bar.mine.low .bigbar span { background: var(--hot); } .hud-bar.mine.low .bar-top span { color: var(--hot); }
 .clock-line { margin-top: 6px; font-size: 12px; color: var(--muted); }
 
@@ -545,7 +544,11 @@ rect.cfx-cp-wake { fill: currentColor; filter: url(#cfx-soft); }
 .ability .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; font-size: 14px; line-height: 1.2; color: var(--bright); }
 /* A name never breaks inside a word: a key too narrow for its icon and a whole word drops the icon (its keycap stays). */
 :root:not([data-form='phone']) .tray > .ability { container-type: inline-size; }
-@container (max-width: 79px) { .tray > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
+/* A sized-down tray (eleven keys or more) keeps its 16px icon under the keycap, so its name has 22px less to give than
+   its width: it drops the icon at 71px, where the full size drops it at 79 (both leave the name about 50px). A run's
+   twelfth key (Jack out, a practice fight's Stop) sizes the keys down to about 77px at 1280. */
+@container (max-width: 79px) { .tray:not(:has(> :nth-child(11 of .ability))) > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray:not(:has(> :nth-child(11 of .ability))) > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
+@container (max-width: 71px) { .tray:has(> :nth-child(11 of .ability)) > .ability > .ico { display: none; } :root:not([data-form='phone']) .tray:has(> :nth-child(11 of .ability)) > .ability > .name { grid-column: 1 / -1; align-self: end; font-size: 12px; line-height: 1.1; } }
 /* Ready or recharging, at a glance: a charge bar along the bottom (full amber = ready), and while it
    recharges striped and dimmed, the cycles to go over its icon. */
 .ability .charge { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--amber); transition: width 0.4s ease; }
@@ -632,7 +635,6 @@ pre[aria-hidden="true"] { max-height: none; overflow: visible; }
 .sigbar span { display: block; height: 100%; background: var(--you); transition: width 0.3s; }
 .net-signal strong { font: 600 26px var(--mono); color: var(--you); line-height: 1; }
 .net-signal small { color: var(--muted); font-family: var(--mono); }
-.net-signal.mid .sigbar { border-color: var(--next); } .net-signal.mid .sigbar span { background: var(--next); } .net-signal.mid strong { color: var(--next); }
 .net-signal.low .sigbar { border-color: var(--hot); } .net-signal.low .sigbar span { background: var(--hot); } .net-signal.low strong { color: var(--hot); }
 .net-pack { font: 13px var(--mono); color: var(--muted); border-color: var(--line); }
 .net-pack b { color: var(--bright); }
@@ -653,7 +655,6 @@ pre[aria-hidden="true"] { max-height: none; overflow: visible; }
 .tok:hover { border-color: var(--amber); background: rgba(241, 185, 47, 0.08); }
 .tok.act { font-size: 12px; color: var(--you); border-color: var(--you); padding: 0 8px; }
 .prompt.run { color: var(--you); }
-.prompt.run.mid { color: var(--next); }
 .prompt.run.low { color: var(--hot); }
 .tray.net-tray { display: block; }
 .next { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -1296,6 +1297,7 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .lamp.low i { background: radial-gradient(circle at 40% 35%, #b98d2a, #6e5214 60%, #3a2c0c); --glow: 0 0 4px 1px rgba(241, 185, 47, 0.25); box-shadow: var(--glow); }
 .lamp.hot i { background: radial-gradient(circle at 40% 35%, #ffc2b0, #ff5b3d 45%, #7a1d0d); --glow: 0 0 8px 2px rgba(255, 91, 61, 0.55); box-shadow: var(--glow); }
 .lamp.you i { background: radial-gradient(circle at 40% 35%, #d8fff9, #7fd1c7 45%, #245f58); --glow: 0 0 8px 2px rgba(127, 209, 199, 0.45); box-shadow: var(--glow); }
+.lamp.you.dim i { background: radial-gradient(circle at 40% 35%, #8fb3ad, #3f6f69 60%, #1d3532); --glow: 0 0 4px 1px rgba(127, 209, 199, 0.2); box-shadow: var(--glow); } /* PRG: your program on, you playing */
 .lamp.on, .lamp.hot, .lamp.you { color: var(--case-ink-on, #8a8378); }
 /* new terminal lines type themselves in */
 .shell-on li.typed { animation: type-in 0.3s steps(16, end) both; }
@@ -1807,6 +1809,11 @@ h1 .slots { font-size: 13px; } h1 .slots i { width: 13px; height: 13px; } h1 .sl
 
 /* The fight is won: the timeline and the ability bar step aside for the spoils. */
 body.fight-over #board, body.fight-over #tray { display: none; }
+/* Cut to spoils (app.js cutHitFx): the strike layer clipped to the board's last box, fading as the log comes in. */
+body.cut-fx #art-out { clip-path: var(--cut-clip); opacity: 0; transition: opacity 0.32s ease-out; }
+body.cut-fx #hitfx { clip-path: inset(0); opacity: 0; transition: opacity 0.32s ease-out; } /* the parts' bits, on the board's own box */
+body.cut-fx.fight-over .combat > .log { animation: cut-log-in 0.32s ease-out both; }
+@keyframes cut-log-in { from { opacity: 0; } }
 body.fight-over .combat { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'hud hud' 'log stage'; }
 
 /* The run's backdrop: faint falling binary in the margins beside the terminal (the panel is opaque). */
@@ -2270,8 +2277,8 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 /* The virus's name on its bar (no separate title). */
 .hud-bar.enemy .bar-top { align-items: baseline; }
 .hud-bar .bar-top .vname { display: flex; align-items: baseline; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; font: inherit; line-height: 1.2; color: inherit; }
-.hud-bar .bar-top .vname strong { font: 700 16px var(--sans); letter-spacing: 1.5px; text-transform: none; color: var(--bright); }
-.hud-bar .bar-top .vname .meta { font: 12px var(--sans); color: var(--muted); letter-spacing: 0; line-height: 1.2; }
+.hud-bar .bar-top .vname strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 16px var(--sans); letter-spacing: 1.5px; text-transform: none; color: var(--bright); } /* a long name gives way, never the level */
+.hud-bar .bar-top .vname .meta { flex-shrink: 0; font: 12px var(--sans); color: var(--muted); letter-spacing: 0; line-height: 1.2; }
 .hud-bar .bar-top .vname .meta * { font: inherit; } /* the level keeps its colour (how it compares to yours) */
 .hud-bar .bar-top .vname .meta .lvl, .hud-bar .bar-top .vname .meta b { font-weight: 600; }
 .hud-bar.enemy .clock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -2575,6 +2582,9 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 /* Hub sessions: a terminal like any server's; a menu choice opens its window beside it. */
 .hub-session { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; height: 100%; }
 .hub-session.with-win { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+/* A hub's first visit (app.js openHub): its menu waits under the Hub: Label, then fades up. */
+body.hub-hold .hub-session { opacity: 0; pointer-events: none; }
+body:not(.hub-hold) .hub-session { transition: opacity 0.25s ease-out; }
 .hub-session .hub-term { height: 100%; min-height: 420px; }
 .hub-session .hub-win { max-height: 100%; overflow: auto; }
 .hub-term .net-head { display: flex; align-items: center; gap: 12px; }
@@ -3109,7 +3119,7 @@ button.mk-row.open { background: rgba(241, 185, 47, 0.08); border-bottom-color: 
 .tr-bar i { display: block; height: 100%; background: var(--muted); }
 .tr-row.hot { border-left-color: var(--hot); } .tr-row.hot > .glyph, .tr-row.hot .tr-t { color: var(--hot); } .tr-row.hot .tr-bar i { background: var(--hot); }
 .tr-row.warn { border-left-color: var(--hot); } .tr-row.warn > .glyph, .tr-row.warn .tr-t { color: var(--hot); } .tr-row.warn .tr-bar i { background: var(--hot); } /* an invasion on its way: a threat */
-.tr-row.drop { border-left-color: var(--you); } .tr-row.drop > .glyph { color: var(--you); } .tr-row.drop .tr-bar i { background: var(--you); }
+.tr-row.drop { border-left-color: var(--amber); } .tr-row.drop > .glyph { color: var(--amber); } .tr-row.drop .tr-bar i { background: var(--amber); } /* a world event's bonus: loot, amber (teal is only ever you) */
 .tr-row.dim { opacity: 0.8; }
 /* The contract tracker (view.mjs contractTracker): the contracts you hold, each with its name, whose it is and its
    progress in amber (what you use), a count as pips. Never teal: teal is only ever you. */
@@ -3184,6 +3194,8 @@ button.path-now:hover .path-t, button.path-now:focus-visible .path-t, .path-now.
 .map-lcol { position: absolute; top: 56px; left: 10px; z-index: 3; width: clamp(230px, 20vw, 300px); display: grid; align-content: start; gap: var(--s5); max-height: calc(100% - 60px); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; pointer-events: none; }
 .map-lcol::-webkit-scrollbar { display: none; } /* it still scrolls (wheel, touch) when it runs long, without a bar */
 .map-lcol > * { pointer-events: auto; }
+/* The Fit leaves the column its width: the scope fits right of it, the chart running on under it. */
+@media (min-width: 901px) { .map-canvas:has(> .map-lcol) .map-svg { padding-left: calc(clamp(230px, 20vw, 300px) + 10px); overflow-clip-margin: padding-box; } }
 @media (max-width: 900px) { .map-lcol { position: static; width: auto; max-height: none; overflow: visible; margin: 44px 8px 0; gap: var(--s4); } }
 /* The Rail (runners-view.mjs): the runners you know, under Contracts. Paper white (--bright): a runner is nobody's
    colour; the one you pick is drawn on the map as a diamond, its route dotted, where it's heading ringed. */
@@ -5012,8 +5024,9 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .ab-line { position: absolute; top: -1px; left: 0; right: 0; height: 1px; pointer-events: none; }
 .ab-ghost .part-bar { visibility: hidden; }
 .ab-ghost *, .ab-ghost *::before, .ab-ghost *::after { animation: none !important; transition: none !important; }
-.hud-bar.enemy.act-emoting .gene-line { display: none; }
-.act-emote { margin: 8px 0 0; padding: 5px 10px; width: max-content; max-width: 100%; border: 1px solid color-mix(in srgb, var(--hot) 55%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--hot) 8%, transparent); font: 13px var(--mono); color: var(--text); }
+.hud-bar.enemy.act-emoting { position: relative; }
+.hud-bar.enemy.act-emoting .gene-line { visibility: hidden; } /* held open: the emote types over its place, so the HUD never grows */
+.act-emote { position: absolute; z-index: 6; margin: 0; padding: 5px 10px; width: max-content; max-width: 100%; border: 1px solid color-mix(in srgb, var(--hot) 55%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--hot) 8%, var(--inset)); font: 13px var(--mono); color: var(--text); }
 .act-emote b { margin-right: 8px; color: var(--hot); letter-spacing: 0.12em; }
 .act-bit { position: fixed; z-index: 60; pointer-events: none; font: 700 13px var(--mono); color: var(--hot); text-shadow: 0 0 6px var(--hot); }
 .ptick.act-flare { box-shadow: 0 0 12px 3px var(--hot); }

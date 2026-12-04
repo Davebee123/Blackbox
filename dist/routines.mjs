@@ -121,7 +121,7 @@ export const GLOBAL_WHEN = {
   // Each beat's own chip (docs/puzzle-levers.md 7) reads the fact that decides it. dear copy, the Mimic's: the copy of
   // your rotation's move costs a tenth of your max or more (tells.mjs copyOf). bent onto a lever, the Decoy's: its beat
   // this cycle points at a part that must not take a hit (combat.mjs bendBad), and the board shows where.
-  dearcopy: { ram: 2, icon: 'echo', label: 'dear copy', tip: `On the Mimic's beat, the copy of your rotation's move costs ${Math.round(TELL.copy.dear * 100)}% of your max or more.`, open: (s) => beatKnown(s, (p) => !!p.mimic) },
+  dearcopy: { ram: 2, icon: 'echo', label: 'dear copy', tip: `On the Mimic's beat, the copy of your rotation's move costs ${Math.round(TELL.copy.dear * 100)}% of your max Integrity or more.`, open: (s) => beatKnown(s, (p) => !!p.mimic) },
   bent: { ram: 2, icon: 'echo', label: 'bent onto a lever', tip: 'The Decoy\'s beat this cycle points at a part that must not be hit now: the Decoy itself, or a part to break last.', open: (s) => beatKnown(s, (p) => !!p.reflect) },
   // SIGINT's lever (docs/puzzle-levers.md 3.6, 7): open at the rule tier, as any tell live is.
   dearer: { ram: 2, icon: 'interrupt', label: 'dearer', tip: 'The cast or charge SIGINT would stop now costs more than every other one on the board, or is the only one.', open: (s) => Object.keys(s.research || {}).some((k) => researchAt(s, k) >= TIER.rule) },
@@ -135,10 +135,10 @@ export const TARGETS = {
   that: { icon: 'part', label: 'that part', tip: 'The part the WHEN chip names (a tell: its part; fragments: the lowest).' },
   soonest: { icon: 'clock', label: 'soonest', tip: 'The part whose attack lands soonest, by the timers you can see.' },
   lowest: { icon: 'kill', label: 'lowest', tip: 'The part with the least Integrity left.' },
-  bare: { icon: 'cracker', label: 'no ◆', tip: 'The lowest part with no armor. None: the handler waits.' },
+  bare: { icon: 'cracker', label: 'no ◆', tip: 'The lowest part with no armor. If there is none, the handler waits.' },
   nobeat: { icon: 'echo', label: 'no beat', tip: 'The part whose attack lands soonest, of those with no beat on the board.' },
   twins: { icon: 'chain', label: 'the twins', tip: 'Whichever of a pair of twins has more of its Integrity left, so they break close together. No twins: the handler waits.' },
-  others: { icon: 'chain', label: 'other parts', tip: 'Any part but the ones the WHEN chip names: Rotation plays with them out of its sight. None left: the handler waits.' },
+  others: { icon: 'chain', label: 'other parts', tip: 'Any part but the ones the WHEN chip names. The rotation plays with them out of its sight. When none are left, the handler waits.' },
 };
 
 // ---------- the viruses ----------
@@ -368,7 +368,7 @@ export function presetsFor(s, body) {
     const ref = `${body}:${x.id}`, lever = leverOf(x);
     // A beat (docs/puzzle-levers.md 7): the Mimic's, hold when the copy of my move would be dear; the
     // Decoy's, when its beat points at a part that must not be hit, my moves fire nothing it can bend.
-    if (lever === 'beat' && x.mimic && holdOpen(s)) add(`beat:${x.id}`, 'Hold on a dear copy', 'echo', `On the ${x.name}'s beat, hold when the copy of my move would cost ${Math.round(TELL.copy.dear * 100)}% of your max or more.`, [{ when: 'dearcopy', do: HOLD.id, target: 'that' }], x.id);
+    if (lever === 'beat' && x.mimic && holdOpen(s)) add(`beat:${x.id}`, 'Hold on a dear copy', 'echo', `On the ${x.name}'s beat, hold when the copy of my move would cost ${Math.round(TELL.copy.dear * 100)}% of your max Integrity or more.`, [{ when: 'dearcopy', do: HOLD.id, target: 'that' }], x.id);
     else if (lever === 'beat' && x.reflect) add(`beat:${x.id}`, 'Quiet when bent', 'echo', `When the ${x.name}'s beat points at a part that must not be hit, my moves fire nothing it can bend: a shield, a buff or an area command.`, [{ when: 'bent', do: ROTATE.id, target: 'nobeat' }], x.id);
     else if (lever === 'beat') add(`beat:${x.id}`, 'Quiet on the beat', 'echo', `On the ${x.name}'s beat, my moves fire what costs least to have copied.`, [{ when: 'beat1', do: ROTATE.id, target: 'nobeat' }], x.id);
     // The order levers' reading presets (docs/puzzle-levers.md 7): the lever's chip first, then its plain answer.
@@ -855,8 +855,12 @@ export function writeLines(s, body, lines) {
   R.lines = next;
   delete R.undo;
   if (R.confirmed !== false) R.confirmed = true;
+  bumpRev(R);
   return true;
 }
+// A routine's rev (the Program page's status line, round 25): 1 until its first saved change, then one more each.
+export const revOf = (R) => R?.rev || 1;
+export const bumpRev = (R) => { R.rev = revOf(R) + 1; };
 export function programCommand(s, text) {
   if (!unlocked(s)) return warn(s, LOCKED);
   const raw = text.trim().split(/\s+/);
@@ -873,7 +877,7 @@ export function programCommand(s, text) {
     return said == null ? { err: C.errs.find((e) => !e.lock)?.msg || 'That line can\'t run.' } : { said, lock: C.lock };
   };
   const after = (i) => { const C = scriptOf(s, body).lines[i]; return C?.state === 'lock' ? ` Locked: ${C.lock}.` : C?.state === 'ram' ? ' Out of RAM: it never runs.' : C?.state === 'dead' ? ` Never reached: line ${C.deadBy} plays every cycle.` : ''; };
-  const edited = () => { delete R.undo; if (R.confirmed !== false) R.confirmed = true; };
+  const edited = () => { delete R.undo; if (R.confirmed !== false) R.confirmed = true; bumpRev(R); };
   if (!verb) return emit(s, 'info', `${programName(s)} program: ${P.on ? 'on' : 'off'}. ${name}: ${ramUsed(s, body)}/${budget} RAM. ${L.length ? listed(L) : 'No lines: my moves play.'}`);
   if (verb === 'on' || verb === 'off') { P.on = verb === 'on'; return emit(s, 'info', `Program ${verb}.${P.on ? '' : ' The timer repeats your last hit again.'}`); }
   if (verb === 'jackout') {
@@ -925,7 +929,7 @@ export function programCommand(s, text) {
   if (verb === 'remove') { const i = n(args[0]); if (i < 0) return warn(s, `No line ${args[0] || ''}.`.replace(' .', '.')); L.splice(i, 1); edited(); return emit(s, 'info', `${name}: line ${i + 1} removed.`); }
   if (verb === 'clear' || (verb === 'preset' && args[0] === 'rotation')) {
     if (L.length && !presetNow(s, body)) R.undo = [...L];
-    L.length = 0;
+    L.length = 0; bumpRev(R);
     R.confirmed = true;
     return emit(s, 'info', `${name}: no lines, my moves play.`);
   }
@@ -933,7 +937,7 @@ export function programCommand(s, text) {
     const p = presetsFor(s, body).find((x) => x.id === args[0]);
     if (!p) return warn(s, `No preset ${args[0] || ''} for ${name}. Try: ${['rotation', ...presetsFor(s, body).map((x) => x.id)].join(', ')}.`);
     if (L.length && !presetNow(s, body)) R.undo = [...L]; // your own lines: program undo brings them back
-    L.splice(0, L.length, ...p.lines);
+    L.splice(0, L.length, ...p.lines); bumpRev(R);
     R.confirmed = true;
     return emit(s, 'info', `${name}: ${p.name}.${R.undo ? ' program undo brings your own back.' : ''}`);
   }
@@ -944,7 +948,7 @@ export function programCommand(s, text) {
   }
   if (verb === 'undo') {
     if (!R.undo) return warn(s, `Nothing to undo for ${name}.`);
-    L.splice(0, L.length, ...R.undo);
+    L.splice(0, L.length, ...R.undo); bumpRev(R);
     delete R.undo;
     R.confirmed = true;
     return emit(s, 'info', `${name}: your own lines are back.`);
@@ -1077,14 +1081,16 @@ export function sampleFight(s, body, k = 0, lines = routineOf(s, body).lines) {
 // a copy of your save (benchCopy: nothing it gives or takes is kept; combat.mjs finish pays nothing for e.test, and
 // research.mjs researches nothing). Your routine plays every cycle; you can take any cycle yourself. Its cycles are kept
 // as a sample fight's are (testTrace), so the page can show its log when you come back.
-export function startTest(s, body, k = 0) {
+// lines: another routine to play in yours' place (a found one's Test it, routine-finds.mjs).
+export function startTest(s, body, k = 0, lines = null) {
   if (!benchable(body) || active(s)) return null;
   const level = hackerLevel(s), c = benchCopy(s), P = programsOf(c);
   P.on = true; P.focus = body; P.rails = { ...P.rails, jackOut: 0, danger: false };
+  if (lines) Object.assign(routineOf(c, body), { lines: [...lines], confirmed: false });
   const mx = maxSignal(c);
   c.run = { loc: 'bench', cwd: '/', integrity: mx, max: mx, pack: [], visited: ['/'] };
   if (!benchFight(c, body, SAMPLE.seeds[k], level)) return null;
-  c.encounter.test = { body, k, cyc: [], parts: [] };
+  c.encounter.test = { body, k, cyc: [], parts: [], ...(lines ? { lines: [...lines] } : {}) };
   runCommand(c, 'engage');
   c.encounter.paused = false; // no wait for your first move
   testOpen(c);

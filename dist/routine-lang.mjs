@@ -57,7 +57,7 @@ export const FIGHT_SAY = [
   { id: 'fragments', say: '{n}+ fragments are out', n: 2, chipAt: { 2: 'fragments' }, fact: true, ram: 2, like: 'fragments', points: true, does: (k) => `${k} or more fragments are on the board. That part is the lowest.`, tags: 'fragments worm swarm adds replicator' },
   { id: 'beat1', say: 'a replay lands now', chip: 'beat1', points: true, does: () => 'A replay lands this cycle: what you fire now is played back.', tags: 'beat replay mimic decoy echo copy' },
   { id: 'beat2', say: 'a replay lands within 2 cycles', chip: 'beat2', points: true, does: () => 'A replay lands this cycle or the next.', tags: 'beat replay mimic decoy echo copy' },
-  { id: 'dearcopy', say: 'the copy would cost a lot', chip: 'dearcopy', points: true, does: () => "On the Mimic's replay, the copy of your next move costs a tenth of your max or more.", tags: 'mimic copy replay dear' },
+  { id: 'dearcopy', say: 'the copy would cost a lot', chip: 'dearcopy', points: true, does: () => "On the Mimic's replay, the copy of your next move costs a tenth of your max Integrity or more.", tags: 'mimic copy replay dear' },
   { id: 'bent', say: 'the Decoy would bend my hit', chip: 'bent', points: true, does: () => "The Decoy's replay this cycle points at a part that must not be hit now.", tags: 'decoy bend replay' },
   { id: 'dearer', say: 'the costliest cast can be cut', chip: 'dearer', points: true, does: () => 'The cast or charge SIGINT would stop now costs more than every other one on the board, or is the only one.', tags: 'sigint cast charge cut stop interrupt' },
   { id: 'cycleFrom', say: "it's cycle {n} or later", n: 6, fact: true, ram: 1, does: (k) => `The fight is at cycle ${k} or later.`, tags: 'cycle turn time late long round' },
@@ -370,7 +370,7 @@ export function condItems(s, V, tgt, { here = new Set(), all = false } = {}) {
       if (x.fits && !x.fits(p.spec)) continue;
       if (x.chip && !x.fact && !R.parseWhen(`${p.ref}:${x.chip}`)) continue;
       const label = `${who} ${fill(x.say, x.n)}`, ram = phraseRam(x), lock = researchAt(s, p.ref) < TIERS[x.tier] ? cap(TIER_SAY[x.tier](p.name)) : null;
-      add(label, x, { kind: far ? 'part' : who === 'it' ? `the ${p.name}` : 'in this fight', ram, icon: 'part', cls: who === 'it' ? 'k-me' : 'k-part', far, lock, doc: [label, `Condition · the ${p.name}`, x.does(`The ${p.name}`, x.n), ansOf(ram)] });
+      add(label, x, { kind: far ? 'part' : who === 'it' ? `the ${p.name}` : 'in this fight', ram, icon: 'part', cls: who === 'it' ? 'k-me' : 'k-part', far, lock, opens: `${p.ref}@${TIERS[x.tier]}`, doc: [label, `Condition · the ${p.name}`, x.does(`The ${p.name}`, x.n), ansOf(ram)] });
     }
   };
   if (tgt?.kind === 'part') partRows(tgt.p, 'it', 'k-me', false);

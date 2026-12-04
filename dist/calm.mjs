@@ -3,7 +3,7 @@
 // keeps only a short list of what's in flight (nothing runs between effects).
 //   A · Budget: two ability effects in flight at most; burns and hits under 10% of a part show only their number; two
 //     hits on one part within 0.65 s sum into one number; a ◆ break throws 5 shards; one shake, strike, lash and Recoil
-//     at a time unless it's heavy.
+//     at a time unless it's heavy (at Fast a heavy lash queues behind the one in flight).
 //   B · Program quieter: while the program plays, its own moves use the calm kit: tier 1 ability effects, small pops, no
 //     Recoil or punch, 3 shards. Crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight.
 //   Fit (Fast): the board's own motion plays 1.36× quicker, every ability effect plays calm, shakes are a quarter smaller
@@ -17,6 +17,8 @@ export const CALM = {
   pop: 0.2, // the program's small hit pops no bigger than this share (no Slam drop)
   shake: 0.75, // at Fast: a shake's reach and length
   tempo: 0.65, // at Fast the board plays (normal / fast) ^ this quicker: 1.36× at 8 s against 5 s
+  lashMs: 700, // a lash's flight
+  queue: 2, // at Fast: heavy lashes waiting behind the one in flight, at most
   fade: { 'cfx-fly': 760, 'fx-shard': 420, 'fx-ghost': 480, 'fx-crackring': 380 }, // at Fast: faded once their beat is done (ms)
 };
 // What the board's own motion is: inside these, never what's timed to a number (floats, ability effects, the lash, the picture).
@@ -70,8 +72,16 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
     },
     // A plain strike on a part: two at a time (a crit always).
     strike(o = {}) { if (inFlight('strike') >= 2 && o.result !== 'crit') return false; note('strike', 500); return true; },
-    // The lash into your bar: one at a time, unless it's heavy.
-    lash(o = {}) { if (!o.heavy && (o.power ?? 0) < CALM.big && inFlight('lash')) return false; note('lash', 700); return true; },
+    // The lash into your bar: one at a time, unless it's heavy. At Fast a heavy one queues behind the one in flight (at
+    // low Integrity every blow is heavy): true plays it now, a number in ms later, false not at all (CALM.queue waiting).
+    lash(o = {}) {
+      const heavy = o.heavy || (o.power ?? 0) >= CALM.big;
+      if (!heavy && inFlight('lash')) return false;
+      const wait = heavy && fast() ? Math.max(0, ...flight.filter((x) => x.k === 'lash').map((x) => x.t1)) - now() : 0;
+      if (wait > CALM.queue * CALM.lashMs) return false;
+      note('lash', Math.max(0, wait) + CALM.lashMs);
+      return wait > 0 ? Math.round(wait) : true;
+    },
     // A virus's themed strike into your bar: one at a time (its number and your bar still land).
     chipStrike() { if (inFlight('cstrike')) return false; note('cstrike', 1000); return true; },
     // A ◆ break's shards: 5, the program's own 3 (a part broken keeps 5).

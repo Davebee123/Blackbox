@@ -11,6 +11,7 @@
   --ph-bar: calc(56px + var(--safe-b));
 }
 [data-form='phone'] body { font-size: var(--ph-body); padding: var(--safe-t) var(--safe-r) var(--ph-bar) var(--safe-l); }
+[data-form='phone'] body:not(.ph-map, .ph-rooms, .ph-fight) { height: auto; min-height: 100%; } /* a page that scrolls grows with it: at 100% its foot ran under the tab bar (Mail's Deliver) */
 [data-form='phone'] .app { height: auto; min-height: calc(100dvh - var(--ph-bar) - var(--safe-t)); }
 [data-form='phone'] :is(button, [data-command], [data-module], [role='button'], a[href], summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 
@@ -129,6 +130,9 @@
 [data-form='phone'] body.ph-fight .hud .hud-bar.enemy .bar-top > span:last-child { grid-column: 3; grid-row: 1; }
 [data-form='phone'] body.ph-fight .hud .hud-bar.enemy .bigbar { grid-column: 1 / -1; grid-row: 2; }
 [data-form='phone'] body.ph-fight .hud :is(.vname, .gene-line, .hud-status) { display: none; }
+/* A boss's emote (actbreak.mjs) types across the HUD's one line, clear of the picture, taking no height. */
+[data-form='phone'] body.ph-fight .hud .hud-bar.enemy.act-emoting { position: static; }
+[data-form='phone'] body.ph-fight .hud .act-emote { inset: 5px calc(var(--ph-win) + 14px) 5px 8px; width: auto; max-width: none; display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-size: 12px; }
 [data-form='phone'] body.ph-fight .hud .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 0; }
 [data-form='phone'] body.ph-fight .hud .bar-top > span:last-child { flex: none; font-size: var(--ph-small); line-height: 1; }
 [data-form='phone'] body.ph-fight .hud .mine .bar-top strong { font-size: 0; } /* its icon says server or Signal */
@@ -323,7 +327,6 @@
 [data-form='phone'] body.ph-rooms #page-view .fp-packwrap { flex: none; align-self: center; height: 26px; }
 [data-form='phone'] body.ph-rooms #page-view .fp-packbtn { padding: 0 6px; }
 [data-form='phone'] body.ph-rooms #page-view .fp-packpop { position: fixed; top: calc(var(--safe-t) + var(--tap) + 6px); left: 16px; right: 16px; max-width: none; }
-[data-form='phone'] body.ph-rooms #page-view .fp-sig.mid::before { color: var(--next); }
 [data-form='phone'] body.ph-rooms #page-view .fp-sig.low::before { color: var(--hot); }
 [data-form='phone'] body.ph-rooms #page-view .fp-sig strong { font: 600 var(--ph-body) var(--mono); }
 [data-form='phone'] body.ph-rooms #page-view :is(.fp-prog, .fp-hunt) { display: flex; flex: none; align-items: center; gap: 4px; min-height: var(--tap); }
@@ -366,3 +369,5 @@
 [data-form='phone'] body .snap-clip.ph-fight { padding-bottom: var(--safe-b); overflow: hidden; }
 [data-form='phone'] body .snap-clip.ph-fight .ph-tabs:not(.ph-in-sheet) { display: none; }
 [data-form='phone'] body .snap-clip.ph-fight :is(#sidebar, #crewwin, .statusline) { display: none !important; }
+/* A boss's act break (the Strip) spans the board: in the turn chip's width its name was cut to "ACT 1 /". */
+[data-form='phone'] body.ph-fight #board .phase-strip.act-on { width: 100%; z-index: 6; opacity: 1; background: var(--bg); }

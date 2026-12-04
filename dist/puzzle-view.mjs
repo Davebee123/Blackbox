@@ -282,21 +282,21 @@ function statsOf(s, b, ui) {
   if (b.kind === 'chase') {
     const live = !b.done;
     return stat('Moves', b.moves) + stat('Fewest', b.best, 'dim', 'The fewest moves this den can be crossed in.')
-      + `<span class="pz-ctrls">${btn('play', 'Wait', { arg: 'wait', disabled: !live, tip: 'Wait (space): stay put; the Tracker still steps.' })}${btn('play', 'Undo', { arg: 'undo', disabled: !live || !b.hist.length, tip: 'Undo your last move.' })}${btn('play', 'Restart', { arg: 'restart', disabled: !live || !b.hist.length })}</span>`;
+      + `<span class="pz-ctrls">${btn('play', 'Wait', { arg: 'wait', disabled: !live, tip: 'Wait (space): You stay put. The Tracker still steps.' })}${btn('play', 'Undo', { arg: 'undo', disabled: !live || !b.hist.length, tip: 'Undo your last move.' })}${btn('play', 'Restart', { arg: 'restart', disabled: !live || !b.hist.length })}</span>`;
   }
-  if (b.kind === 'cascade') return `<span class="pz-stat" title="Taps: clear the rack within these."><span class="lbl">Taps</span>${pips(b.taps, b.taps - b.used, b.taps - b.used <= 1 && !b.done ? 'hot' : '')}<b>${b.taps - b.used}</b></span>` + stat('Nodes', b.b.filter(Boolean).length) + stat('Fewest', b.best, 'dim');
+  if (b.kind === 'cascade') return `<span class="pz-stat" title="Taps: Clear the rack within this many taps."><span class="lbl">Taps</span>${pips(b.taps, b.taps - b.used, b.taps - b.used <= 1 && !b.done ? 'hot' : '')}<b>${b.taps - b.used}</b></span>` + stat('Nodes', b.b.filter(Boolean).length) + stat('Fewest', b.best, 'dim');
   if (b.kind === 'sweep') {
     const left = sweepLeft(b), live = !b.done;
     const seg = `<span class="pz-seg" role="group" aria-label="Ping or dig">${['ping', 'dig'].map((m) => `<button type="button" class="btn small${ui.mode === m ? ' on' : ''}" data-pz-mode="${m}" aria-pressed="${ui.mode === m}"${live ? '' : ' disabled'} title="${m === 'ping' ? 'Ping: reads the steps to the cache.' : 'Dig: digs the cell.'}">${m === 'ping' ? 'Ping' : 'Dig'}</button>`).join('')}</span>`;
     return seg + `<span class="pz-stat" title="Pings and digs share the budget."><span class="lbl">Budget</span>${pips(b.budget, left, left <= 1 && live ? 'hot' : '')}<b>${left}</b></span>` + (b.caches.length > 1 ? stat('Found', `${b.found.length}/${b.caches.length}`) : '');
   }
-  if (b.kind === 'routing') { const left = b.budget - b.turns; return `<span class="pz-stat" title="Turns: join the source to the sink within these."><span class="lbl">Turns</span>${pips(b.budget, left, left <= 2 && !b.done ? 'hot' : '')}<b>${left}</b></span>` + stat('Fewest', b.best, 'dim', 'The fewest turns this board can be joined in.'); }
+  if (b.kind === 'routing') { const left = b.budget - b.turns; return `<span class="pz-stat" title="Turns: Join the source to the sink within this many turns."><span class="lbl">Turns</span>${pips(b.budget, left, left <= 2 && !b.done ? 'hot' : '')}<b>${left}</b></span>` + stat('Fewest', b.best, 'dim', 'The fewest turns this board can be joined in.'); }
   if (b.kind === 'deadlock') return stat('Done', `${b.fin.filter(Boolean).length}<small>/${b.n}</small>`);
   if (b.kind === 'terminal') return `<span class="pz-stat" title="Strikes: a wrong answer costs one. Two and the log rotates."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`;
   if (b.kind === 'cryptogram') {
     const key = b.kseed === cipherOf(s).seed ? cipherOf(s).solved.length : b.carried.length + b.solved.length, sol = b.solved.length, car = key - sol;
     const seg = Array.from({ length: 26 }, (_, k) => `<i class="${k < car ? 'car' : k < key ? 'sol' : ''}"></i>`).join('');
-    return `<span class="pz-stat" title="Strikes: a wrong letter costs one. Three and the note is lost."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`
+    return `<span class="pz-stat" title="Strikes: Each wrong letter costs 1 strike. After 3 strikes, the note is lost."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`
       + `<span class="pz-stat cg-keystat" title="Your key: every letter you've solved, in every note. The dim ones are from earlier notes."><span class="lbl">Key</span><span class="cg-keybar">${seg}</span><b>${key}<small>/26</small></b></span>`;
   }
   return '';

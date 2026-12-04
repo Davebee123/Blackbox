@@ -178,6 +178,18 @@ test('the casing\'s lamps show real state', () => {
   for (const [id, l] of Object.entries(L)) assert.ok(l.title.startsWith(id.toUpperCase() + ':'), `${id}'s tooltip names it`);
 });
 
+test('PRG: off, dim while the program is on, lit while it plays, a flick each cycle, amber while a part is yours', () => {
+  const s = fresh(), now = 1000, prg = (cls, blink) => (o, until = {}) => { const L = lampsOf(s, { now, prg: o, until }).prg; assert.deepEqual([L.cls, L.blink], [cls, blink], JSON.stringify(o)); };
+  prg('', '')({ on: false });
+  prg('', '')({ on: false, yours: true }, { prg: now + 5 });
+  prg('you dim', '')({ on: true });
+  prg('you', '')({ on: true, plays: true });
+  prg('you', 'flick')({ on: true, plays: true }, { prg: now + 5 });
+  prg('on', 'fast')({ on: true, plays: true, yours: true }, { prg: now + 5 });
+  assert.match(lampsOf(s, { now }).prg.title, /^PRG: Your program\. Dim while it's on, lit while it plays your fights\. Amber when a part is yours to play\.$/);
+  assert.equal(SFX.flickMs, 450);
+});
+
 // WCAG contrast.
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const lum = (h) => { const c = rgb(h).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };

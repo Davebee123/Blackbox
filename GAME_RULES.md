@@ -218,7 +218,8 @@ empty line goes back. **Fast kills:** each class keeps your usual pace (cycles p
 with it, a win at least a quarter faster pays **+25% XP** (*Fast kill*). What's new carries **one mark**, an amber
 dot (the *Dot*): on the top bar's tab (a phone's tab, or More), on the page's own tab and on each new thing (a skill's
 tile, a daemon's row, a Codex entry met or with a part newly decoded). Pointing at the thing clears it, and the tabs clear
-with the last one under them. New protocols clear when you open Protocols; the Rig's rewards when you open their tab.
+with the last one under them. New protocols clear when you open Protocols. An achievement's cosmetic reward is marked down to its section (Casing's
+rail) and its tile, cleared when you point at the tile; a reward with no tile clears when you open its tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
 it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
@@ -727,7 +728,7 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
 - **The act break** (actbreak.mjs). The act's last break quakes the picture 28 px in slow motion and the act's
   segment thumps and flashes as it goes dark; the boss's figure and bar hold at 0 through the breath (*Act goes dark*).
   Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds, and the boss's emote (its
-  phase's `emote`) types out under its bar; the parts come back with it, top to bottom, each fading in from a blur as its
+  phase's `emote`) types out over the HUD under its bar, taking no room (a phone's across its one line); the parts come back with it, top to bottom, each fading in from a blur as its
   bar fills, the boss's bar and figure filling with them. The fight's clock holds for all of it. Its sound is the
   *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
@@ -1050,7 +1051,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -1330,7 +1331,8 @@ from your network's seed, with its own level band, shape and size.
   The first one traced while you're away from the map waits for it: a count on the Map tab, the readout when you open
   it. A server on a floor reached for the first time plays no readout: the floor lays its name low on its ground as it
   answers the lift's line.
-- **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it.
+- **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it; the hub's
+  menu opens once it has played (a click or a key ends it at once).
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
 
@@ -1487,8 +1489,8 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row). The Level chip's XP hairline shows it
   as a dim teal band past the fill with a tick where it ends (capped at the level's end). The first kill it pays lights
   its ledger line teal and wick names it. Back after half an hour or more, a **Back** card at load says what the time
-  away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them) and each transfer that
-  landed; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
+  away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them), each transfer that
+  landed, and a red last row for an invader at HOME with what it has chipped so far; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
 - **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level runs hot: +50% XP from it, on
   the pager with the time left in its window, and as an amber timer row over the map's threat rail and over a server's
   Contracts (a phone: a chip).
@@ -1593,8 +1595,8 @@ docs/subclasses/ has every skill.
 | Operator | Hijacker | **Man in the Middle**: Jammed parts take 20% more from everyone, and a part with your helper on it 20% more from you |
 
 **The Overclocker in a crew**: its Turbo Boost (from level 18, cooldown 15) runs every crewmate hot for 3 cycles: they
-deal 30% more damage and take 20% more, crew-boss mechanics included (**Turbo** on their bar), and their cooldowns tick 1
-cycle.
+deal 30% more damage and take 20% more, crew-boss mechanics included (**Turbo** on their bar), and their cooldowns drop by
+1 cycle at once.
 
 **The Sysop** is the healer, built for a crew (Multicast heals everyone; Checksum heals the lowest). Alone its hits and
 burns deal 75% (`SUBS.sysop.alone`), though its heals still come from the full hit: it fights slowly and ends most fights
@@ -1693,6 +1695,19 @@ its own from 10; Loadout → **Program** edits it.
   Under the editor, **Research**: each part in the build with three pips (decoded, rule, mastered), its tooltip what each
   tier lets you say of it, a click its Codex card. An empty routine shows a dim example line built from the virus's
   parts (Tab writes it); presets open from the file's menu. The first visit, wick walks the page through.
+- **Writing it:** a phrase your research hasn't opened shows as still static, the part's name readable (its lock says
+  what opens it); one a fight just opened decodes, left to right, the first time the list shows it. When you stop
+  typing, the line you changed gets a teal read as it compiles and its RAM cells click in the head; hovering a line
+  outlines its cells. The status bar reads like an editor's (*ransomware.rt · rev 7 · 5/6 RAM · saved*); the rev goes
+  up with each saved change, and the build's result carries the rev it ran on. **▸ Dry run** (before Test) replays
+  build 1's sample fight down your lines, a cycle each third of a second: the lines whose condition held light dim, the
+  one that fires bright, the status bar naming the cycle and the move; any edit stops it.
+- **Routines you find** (`routine-finds.mjs`): a runner's own routine for a virus, a file in a vault on the floor it
+  names (one so far: moth's *cryptjack.rt*, the Ransomware, The Sink). Opening that floor's first vault reads it: a
+  document card (*Found · routine*, its author, date and place, the file with each line's RAM, a line you can't run struck
+  with what opens it, its RAM for you), **Continue** (Enter) or **Programs ›**. From then it sits under your routine on
+  that virus's Program page: **‹** on a line takes it into yours, **Test it** plays hers in a practice fight, **×** folds it
+  away (the file menu brings it back). No pack, no credits, no stats.
 - **Presets** on each routine: *My moves*, one for each lever whose rule you've researched (*Hold on a dear copy*,
   *Quiet when bent*, *Tripwire last*, *Lockbox first*, *Trip when loud wins*, *Blast when it pays*, *Cash in*, *Twins
   together*, *Seal dear: strip it*), and a few built from the virus's parts (*Encryptor first*, *Answer the tells*,
@@ -1702,7 +1717,8 @@ its own from 10; Loadout → **Program** edits it.
   the build picked, on the real fight screen, your routine playing every cycle (type to take one yourself). It runs on
   a copy of your save: nothing it gives or takes is kept (XP, drops, research, Integrity, kills, achievements), and a
   loss ends it with no NO CARRIER. Esc or Stop leaves; its card offers Again and Back to the program, whose lines then
-  say what they did in it.
+  say what they did in it. It reads as a sim: the panes' titles say *proc/sim*, *sim* and
+  *var/log/sim*, their frames dashed, a SIM plate on the picture.
 - **Benchmark** (`program <virus> bench`; not the Exfil, not in a fight): the routine alone against 50 builds of its
   virus at your level, on a copy of your save, no rails, played as it would be with you away (a part left to you waits,
   then lapses), and my moves alone the same way: the drawer's ledger, This against Rotation by wins, cycles and
@@ -1727,11 +1743,15 @@ its own from 10; Loadout → **Program** edits it.
   on the corner (⟳ for my moves); anything you type overrides it. Under *You*, the routine as pips: the line that fires
   lit, each other line with its reason (◌ not now, a clock and the cycles left, a lock, RAM, ◆ its part is yours); five
   pips, then a count. A phone puts ⟳, the move's icon and its line beside your bar. A program's fight pays what yours does.
+- **Its press:** when the timer runs out and it plays, its key goes down by itself, softer than yours, with a dashed teal
+  edge and the line that pressed it on the key's corner (⟳ for my moves).
+- **PRG** (the casing's seventh lamp): off while the program is off, dim teal while it's on and you play, lit while it
+  plays your fights, a flick each cycle it acts; amber and blinking fast while a part is yours to play.
 - **The Door:** a walk you click that stops before danger holds the stop: the room ringed red, a bar across its door, a
   card at the door naming what holds it, with Walk in and Jack out. It stays until you act.
 - **While you were away:** when the auto jack-out takes you out after fights your program played (since your last
-  order), its card leads with them: fights won, Integrity lost with a bar from where it was, XP, what went into your
-  pack, and a red row for the jack-out.
+  order), its card leads with them: fights won (the fight the jack-out took you from counts, its row marked *left*),
+  Integrity lost with a bar from where it was, XP, what went into your pack, and a red row for the jack-out.
 - **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
   with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
   time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a
@@ -2130,7 +2150,8 @@ five slot kinds, so a general set's 2-piece can go beside it.
   the set's name and count (*Kestrel Clearance (2/3)*), its pieces (??? until found) and each bonus as *(2) Set: …*;
   what the set is for stays off the card (the *For* column above).
   **Loading a protocol** (the *Rack*): the old piece slides out, the new one slides in from the rig's side and clicks
-  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen).
+  home, its two biggest gains and worst loss rising off the slot (off the row you pressed when the slot is off screen);
+  Integrity it raised counts up on the top bar with **+N** rising off it.
   A unique's first time on draws its gold Rule down the slot under a sweep. A set piece's stash row reads **▲ n/4** in
   set green when loading it turns a bonus on, and its datasheet names the bonus (*▲ (2) Set: …*); loading it ticks each
   worn piece's count up in turn and slides the bonus into Set bonuses (the *Count*).
@@ -3340,6 +3361,10 @@ test, the wire, fight reports and the log (`logs` opens it).
   the board turns for all but the last. **Places:** each floor and hub has its own quiet bed, and each virus family a sound under
   its fights, adding its attack and break sounds. A bed never repeats: it plays as 5 to 9 s crossfaded grains from
   anywhere in its loop, cut on its own beat where it has one.
+- **A beat apart:** two voices on one moment take turns, the later a beat (250 ms, cues.mjs `BEAT`) behind: a threat's
+  step behind yours, the pager behind a world event's ring, a win or a payout's Coins, Pack behind a Banked jack out's
+  Hang-up; Mapped's voices a beat apart in their order; what a boss's entrance says after its Toll lands; YOURS after
+  the opening Sweep; a first launch's home track once the Trailer has rung out.
 - **One sound per meaning** (docs/sound-map.md): your change took, you learned something, it went into your pack, act
   now, a little extra, you're whole again, something opened up, long work finished. A drop sounds by its rarity, a
   payout as coins when the money lands, an achievement by its points. An announced tell beats as it locks on, quickens
@@ -3435,7 +3460,7 @@ The fight keeps a budget of what moves at once (calm.mjs): two ability effects i
 yours and a crew's counted apart); a burn's tick and a hit under 10% of its part (as tough as it would be solo, in a
 crew fight) show only their number; two numbers on one part within 0.65 s sum into
 one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
-charge). While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
+charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
 Fast the board's own motion plays 1.36× quicker, ability effects (but big ones) play calm, shakes are a quarter smaller
 and shorter, and a strike's pieces, shards and ghosts fade once they land; numbers keep their full rise.

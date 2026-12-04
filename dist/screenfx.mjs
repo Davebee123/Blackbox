@@ -11,7 +11,7 @@ import { restartClass } from './restart.mjs';
 //   Crits        your crit on a part: a short horizontal tear across the virus picture.
 //   Floor colour each floor its own palette (its accent tinting the panels at medium and bold) and a light texture in
 //                the backdrop (neon haze on the Sprawl, frost on Coldline).
-//   Status lights the casing's lamps (PWR GATE HOME NET INST DMN) glow and blink with real state.
+//   Status lights the casing's lamps (PWR GATE HOME NET INST DMN PRG) glow and blink with real state.
 // Off / subtle / medium (default) / bold, and each effect can be switched off on its own (screen fx <effect> off).
 // The same setting says how much moves on the fight board (the old Effects setting: off is minimal, subtle and medium
 // calm, bold full; `effects …` still works). Motion off or reduced motion: still (no tear runs, and screenfx.css
@@ -28,6 +28,7 @@ export const SFX = {
   tearMs: { subtle: 180, medium: 280, bold: 440 },
   critMs: { subtle: 140, medium: 220, bold: 340 },
   blinkMs: 2400, // a one-off blink (a #net line, a daemon firing) lasts this long
+  flickMs: 450, // PRG's flick, each cycle the program acts
   stutterMs: 900, // a loss: NET stutters out over this long, then stays dark (the *Drop*)
 };
 
@@ -109,7 +110,8 @@ export const warnOf = (health) => health != null && health < SFX.warn && health 
 
 // The casing's lamps, from real state. ctx: { gate (view.mjs gateOf), now, until: { net, dmn } (a blink's end) }.
 // Each lamp: { cls (on, low, hot, you, dmn or ''), blink ('' steady, slow, fast, busy, once), title }.
-export function lampsOf(s, { gate = null, now = Date.now(), until = {} } = {}) {
+export const PRG_TIP = 'PRG: Your program. Dim while it\'s on, lit while it plays your fights. Amber when a part is yours to play.';
+export function lampsOf(s, { gate = null, now = Date.now(), until = {}, prg = null } = {}) {
   const e = s.encounter, inv = s.invasion;
   const L = {};
   L.pwr = { cls: 'on', blink: '', title: 'PWR: power' };
@@ -128,6 +130,11 @@ export function lampsOf(s, { gate = null, now = Date.now(), until = {} } = {}) {
   L.inst = { cls: s.install ? 'on' : moving ? 'on' : '', blink: s.install || moving ? 'busy' : '', title: `INST: ${s.install ? 'installing' : moving ? `${moving} transfer${moving === 1 ? '' : 's'} on the way` : 'installs and transfers (idle)'}` };
   const slotted = (s.daemons || []).length, firing = (until.dmn || 0) > now;
   L.dmn = { cls: firing ? 'dmn' : slotted ? 'low dmn' : '', blink: firing ? 'once' : '', title: `DMN: daemons (${slotted} slotted${firing ? ', one firing' : ''})` };
+  // PRG (round 25's *Calls you*): off while your program is off, dim teal while it's on and you play, lit while it plays
+  // your fights, a flick each cycle it acts; amber and blinking fast while a part is yours to play.
+  // prg: { on, plays, yours } (app.js, routines.mjs), until.prg: a flick's end.
+  const P = prg || {}, flick = (until.prg || 0) > now;
+  L.prg = { cls: !P.on ? '' : P.yours ? 'on' : P.plays ? 'you' : 'you dim', blink: P.on && P.yours ? 'fast' : P.on && flick ? 'flick' : '', title: PRG_TIP };
   return L;
 }
 
@@ -140,11 +147,11 @@ export function screenState(s, ctx = {}) {
 // ---------- the DOM side ----------
 // Only these are ever written: <html>'s data-sfx / data-sfx-floor / data-sfx-tex and the palette's tokens, the
 // backdrop, the bezel, the casing's lamps, and the virus picture. screenfx.test.mjs holds it to that list.
-export const TOUCHES = ['html', 'fx-back', 'crt-bezel', 'lamp-pwr', 'lamp-gate', 'lamp-home', 'lamp-net', 'lamp-inst', 'lamp-dmn', 'virus-canvas'];
+export const TOUCHES = ['html', 'fx-back', 'crt-bezel', 'lamp-pwr', 'lamp-gate', 'lamp-home', 'lamp-net', 'lamp-inst', 'lamp-dmn', 'lamp-prg', 'virus-canvas'];
 export function createScreenFx(doc, { canMove = () => true } = {}) {
   const $ = (id) => doc.getElementById(id);
   let level = 'medium', on = {}, painted = '';
-  const until = { net: 0, dmn: 0 };
+  const until = { net: 0, dmn: 0, prg: 0 };
   const replay = (el, cls, ms) => {
     if (!el) return;
     restartClass(el, ...cls.split(' '));
@@ -189,6 +196,6 @@ export function createScreenFx(doc, { canMove = () => true } = {}) {
       return true;
     },
     // A lamp's one-off blink (a #net line, a daemon firing): it shows on the next apply.
-    blink(id, now = Date.now()) { until[id] = now + SFX.blinkMs; },
+    blink(id, now = Date.now(), ms = SFX.blinkMs) { until[id] = now + ms; },
   };
 }

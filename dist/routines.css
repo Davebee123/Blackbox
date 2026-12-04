@@ -305,3 +305,72 @@
 .cx-handler { justify-self: start; margin-top: var(--s2); }
 @media (max-width: 600px) { .rt-exc-tag { letter-spacing: 0; padding: 1px 3px; } .intent.prog.exc strong, .intent.prog.exc-mark strong { font-size: 8px; letter-spacing: 0; } .intent.prog.exc, .intent.prog.exc-mark { padding: 0 2px; } }
 
+/* The program presses your key (round 25's *Line tag*, keysfx.mjs program): a dashed teal edge inside the key for a beat,
+   and the line that pressed it (⟳ for my moves) on its corner, the next-move chip's tag. */
+#tray > .ability > .key-edge { position: absolute; inset: 0; z-index: 2; pointer-events: none; border: 1px dashed color-mix(in srgb, var(--you) 85%, transparent); border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127, 209, 199, 0.12); opacity: 0; }
+#tray > .ability > .key-ln { position: absolute; top: 3px; right: 3px; z-index: 3; min-width: 15px; height: 15px; padding: 0 3px; font: 800 11px/1 var(--mono); pointer-events: none; opacity: 0; }
+/* Test as a simulator (round 25's *Dashed*, app.js screenFx): the practice fight's panes dashed, a SIM plate on the picture. */
+.sim-plate { display: none; }
+body.sim #combat-view .panel { border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent); }
+body.sim .stage.panel { position: relative; }
+body.sim .sim-plate { display: block; position: absolute; left: 12px; top: 10px; z-index: 3; padding: 1px 6px; font: 700 10px/14px var(--mono); letter-spacing: 0.2em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 2px; background: var(--bg); cursor: help; }
+/* Redacted words (round 25's *Decodes*): a phrase your research hasn't opened as still static; one just opened decodes
+   left to right, each letter's static fading out as the letter comes in, teal. */
+.pg-red { color: var(--dim); }
+.pg-dec > span { display: inline-grid; white-space: pre; }
+.pg-dec > span > * { grid-area: 1 / 1; font-style: normal; font-weight: inherit; }
+.pg-dec i { color: var(--dim); animation: pg-dec-out 60ms linear var(--d) both; }
+.pg-dec b { color: var(--you); opacity: 0; animation: pg-dec-in 60ms linear var(--d) both; }
+@keyframes pg-dec-out { to { opacity: 0; } }
+@keyframes pg-dec-in { to { opacity: 1; } }
+.no-motion .pg-dec i { animation: none; opacity: 0; }
+.no-motion .pg-dec b { animation: none; opacity: 1; }
+/* The dry run (round 25's *Lines light*): each cycle the lines whose condition held light dim, the one that fires bright. */
+.pg-dry { margin-right: 6px; color: var(--you); border-color: color-mix(in srgb, var(--you) 50%, transparent); }
+.pg-dry.on { color: var(--bg); background: var(--you); }
+.pg-l.pg-held { background: rgba(127, 209, 199, 0.06); }
+.pg-l.pg-fire { background: rgba(127, 209, 199, 0.16); box-shadow: inset 3px 0 0 var(--you); }
+.pg-msg.fired { color: var(--you); }
+/* Compile (round 25's *Compile*): a teal read along the line you changed; its RAM cells click; a hovered line's cells. */
+.pg-c { position: relative; }
+.pg-c:has(> .pg-sw) { display: inline-block; vertical-align: top; } /* a wrapped line: the read spans its whole box */
+.pg-sw { position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; z-index: 4; background: var(--you); box-shadow: 0 0 6px rgba(127, 209, 199, 0.6); transform-origin: left; pointer-events: none; animation: pg-sweep 0.7s ease-out both; }
+@keyframes pg-sweep { 0% { transform: scaleX(0); opacity: 1; } 45% { transform: scaleX(1); opacity: 1; } 80% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+.pg-ram .pg-rc.big i.pg-click { animation: pg-click 0.3s ease-out 1; }
+@keyframes pg-click { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.pg-ram .pg-rc.big i.pg-lit { outline: 1px solid var(--you); outline-offset: 1px; }
+.no-motion .pg-sw { display: none; }
+.no-motion .pg-ram .pg-rc.big i.pg-click { animation: none; }
+/* The status line (round 25's *Status line*): the file, its rev, RAM, saved; the build's result carries its rev. */
+.pg-status .pg-pos { display: none; }
+.pg-status.dry .pg-pos { display: inline; }
+.pg-stl { display: inline-flex; flex: none; gap: 14px; margin-right: 2px; font: 12px var(--mono); color: var(--muted); }
+.pg-stl b { color: var(--bright); font-weight: 600; }
+.pg-stl .ok { color: var(--you); }
+.pg-rev { margin-left: 6px; font: 10px var(--mono); color: var(--dim); cursor: help; }
+/* Routines you find (round 25's *Under yours*, routine-finds.mjs): the find's card in the journal card's grammar, the
+   file in the editor's colours; then the file under your routine on the Program page, each line with ‹ to take it. */
+.pg.rf-file { padding-top: 10px; }
+.rf-fl { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 2px 14px 2px 8px; font: 13px/1.7 var(--mono); }
+.rf-fn { color: var(--dim); text-align: right; font-size: 11px; }
+.rf-fl.cmt .rf-fx { color: var(--gray); }
+.rf-fl.locked .rf-fx { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--dim); }
+.rf-why { font-size: 10px; color: var(--dim); white-space: nowrap; }
+.rf-rc { font-size: 10px; color: var(--muted); }
+.rf-foot { display: flex; justify-content: space-between; margin-top: 6px; padding: 6px 14px; border-top: 1px solid var(--line); font: 11px var(--mono); color: var(--dim); }
+.rf-pane { border-top: 1px solid var(--line-strong); padding-bottom: 6px; }
+.rf-pane .rf-fl { grid-template-columns: 22px 28px minmax(0, 1fr) auto; }
+.rf-rib { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); font: 11px var(--mono); color: var(--muted); }
+.rf-rib b { color: var(--bright); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 10px; }
+.rf-rr { margin-left: auto; }
+.rf-take, .rf-take0 { width: 20px; height: 20px; }
+.rf-take { padding: 0; font: 700 13px/1 var(--mono); color: var(--you); background: transparent; border: 1px solid color-mix(in srgb, var(--you) 50%, transparent); border-radius: 2px; cursor: pointer; opacity: 0; }
+.rf-fl:hover .rf-take, .rf-take:focus-visible { opacity: 1; }
+.rf-pane .rf-fl:hover { background: rgba(127, 209, 199, 0.06); }
+[data-form='phone'] .rf-take { opacity: 1; }
+[data-form='phone'] .rf-fl { font-size: 12px; gap: 6px; padding-right: 8px; }
+[data-form='phone'] .rf-rib { flex-wrap: wrap; gap: 6px 10px; }
+.pg-menu .pg-fn i { color: var(--muted); }
+.pg:has(.rf-pane) > .pg-ed { min-height: 0; padding-bottom: 8px; }
+[data-form='phone'] .rf-fl.locked .rf-why { grid-column: 2 / -1; white-space: normal; margin-top: -4px; }
+[data-form='phone'] .rf-pane .rf-fl.locked .rf-why { grid-column: 3 / -1; }

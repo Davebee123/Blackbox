@@ -44,6 +44,6 @@ export function terminalPageMarkup(s) {
       <div class="row"><button type="button" class="btn" data-run="terminal preview" title="${esc(`Preview: ${BOOT_LOOKS()[boot].name}, as it plays after the power-up.`)}">Preview</button></div></section>
     <section class="card tm-card"><h2>Prompt</h2><div class="tm-opts tm-prompts">${prompts}</div></section>
     <section class="card tm-card"><h2>Cursor</h2>${plain ? `<p class="cs-note">${esc('Shell plain. The cursor is the browser\'s.')}</p>` : ''}<div class="tm-opts tm-cursors">${cursors}</div>
-      <div class="row"><button type="button" class="btn" data-run="terminal blink ${cur.blink ? 'off' : 'on'}" aria-pressed="${cur.blink}" title="${esc('Blink: the cursor blinks while it waits. Motion off keeps it steady.')}">Blink ${cur.blink ? 'on' : 'off'}</button></div></section>
+      <div class="row"><button type="button" class="btn" data-run="terminal blink ${cur.blink ? 'off' : 'on'}" aria-pressed="${cur.blink}" title="${esc('Blink: The cursor blinks while it waits. Motion off keeps it steady.')}">Blink ${cur.blink ? 'on' : 'off'}</button></div></section>
   </div>`;
 }

@@ -29,11 +29,10 @@
 .fp-sig .sigbar { flex: 1; width: auto; min-width: 60px; height: 10px; }
 .fp-sig strong { font: 600 18px var(--mono); color: var(--you); line-height: 1; }
 .fp-sig small { color: var(--muted); font-family: var(--mono); margin-left: calc(-1 * var(--s3)); }
-.fp-sig.mid .sigbar { border-color: var(--next); } .fp-sig.mid .sigbar span { background: var(--next); } .fp-sig.mid strong { color: var(--next); }
 .fp-sig.low .sigbar { border-color: var(--hot); } .fp-sig.low .sigbar span { background: var(--hot); } .fp-sig.low strong { color: var(--hot); }
 .fp-prog { display: inline-flex; align-items: center; gap: var(--s3); font-variant-numeric: tabular-nums; cursor: help; }
 .fp-prog b { font: 600 15px var(--mono); color: var(--bright); }
-.fp-mapped { font: 700 10px var(--mono); letter-spacing: 1px; color: var(--you); border: 1px solid var(--you); padding: 0 4px; border-radius: var(--r-tag); }
+.fp-mapped { font: 700 10px var(--mono); letter-spacing: 1px; color: var(--bright); border: 1px solid var(--bright); padding: 0 4px; border-radius: var(--r-tag); }
 .fp-stat { display: inline-flex; align-items: center; gap: var(--s3); font-variant-numeric: tabular-nums; cursor: help; min-width: 0; }
 .fp-stat b { font: 600 13px var(--mono); color: var(--bright); white-space: nowrap; }
 .fp-stat .fp-ic { width: 15px; height: 15px; }
@@ -107,6 +106,10 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 /* The contract tracker (view.mjs serverTracker) in the map's top-left corner, as on the network map; this server's lit. */
 .fp-ctrack { position: absolute; left: var(--s5); top: var(--s5); z-index: 3; width: 230px; max-height: calc(100% - 120px); overflow-y: auto; scrollbar-width: none; }
 .fp-ctrack:empty, .fp-map.pz-on .fp-ctrack { display: none; }
+/* The Fit leaves the column its width (a desktop): the map fits the pane right of it, its ground running on under it. */
+@media (min-width: 901px) {
+  .fp-map:not(.pz-on):has(.fp-ctrack:not(:empty)) .fp-scroll { padding-left: calc(230px + 2 * var(--s5)); }
+}
 /* the traceroute (floorplan-view.mjs traceMarkup): the last few hops at the map's foot, older ones dimmer */
 .fp-trace { position: absolute; left: var(--s5); bottom: var(--s4); z-index: 3; display: grid; gap: 2px; font: 10px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; cursor: help; }
 .fp-trace .hop { display: grid; grid-template-columns: 7ch 9ch 6ch; gap: var(--s3); opacity: calc(1 - var(--age) * 0.3); }
@@ -818,4 +821,5 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-door .b { display: flex; gap: 8px; }
 .fp-door .btn { flex: 1; padding: 4px 8px; font-size: 14px; }
 .fp-door .fp-in { color: var(--you); border-color: color-mix(in srgb, var(--you) 60%, transparent); }
-.sp-row.k-stop { border-left-color: var(--hot); } .sp-row.k-stop .sp-ico, .sp-row.k-stop .sp-t { color: var(--hot); }
+.sp-row.k-left .sp-ico, .sp-row.k-left .sp-qty { color: var(--muted); } /* the fight the auto jack-out left (away.mjs) */
+.sp-row:is(.k-stop, .k-home) { border-left-color: var(--hot); } .sp-row:is(.k-stop, .k-home) :is(.sp-ico, .sp-t) { color: var(--hot); } .sp-row.k-home .sp-qty { color: var(--hot); } /* k-home: an invader at HOME on the Back card */

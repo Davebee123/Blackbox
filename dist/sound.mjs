@@ -1075,6 +1075,7 @@ export function createSound() {
       const at = ctx.currentTime + Math.max(0, delay);
       if (Math.abs((lastVoice.get(name) ?? -1) - at) < 0.06) return; // the same voice twice at once: once is as loud and half the work
       lastVoice.set(name, at);
+      globalThis.__cues?.push([name, Math.round(at * 1000), opts?.what || opts?.part || opts?.voice || '']); // a test's log of what plays when (set globalThis.__cues = [] to keep one)
       try { return CUES[name] ? cueAt(ctx, ch, name, at + 0.005, opts) : voiceAt(ctx, ch, name, at + 0.005, opts); } catch { /* no audio */ }
     },
     // An ability's sound in a style (abilitysound.mjs), timed by its effect's plan ({ travel, hold, impact, stop } ms

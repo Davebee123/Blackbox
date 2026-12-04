@@ -18,7 +18,7 @@ export function casingPageMarkup(s, { sec = 'color' } = {}) {
     ['color', 'Monitor color', COLORWAYS[cur]?.name || 'Stock', n(COLORWAY_IDS, colorwayOpen)],
     ['stickers', 'Stickers', decalsMine ? `${decalsOn} on` : 'None yet', decalsMine ? `${decalsMine} yours` : ''],
     ['props', 'Props', `${propsOn} out`, n(PROP_IDS, propOpen)],
-    ['window', 'Window', DISTRICTS[districtOf(s)]?.name || '', n(DISTRICT_IDS, districtOpen), 'The district out the window beside the monitor, on screens 1700px wide and more.'],
+    ['window', 'Window', DISTRICTS[districtOf(s)]?.name || '', n(DISTRICT_IDS, districtOpen), 'The district out the window beside the monitor. Shows on screens 1700px wide or wider.'],
   ].map(([id, name, now, count, tip]) => `<button type="button" role="tab" data-cs-sec="${id}" aria-selected="${sec === id}"${tip ? ` title="${esc(tip)}"` : ''}><b>${name}</b><small>${esc(now)}${count ? ` <i>· ${count}</i>` : ''}</small></button>`).join('');
   const pane = { color: colorPaneMarkup, stickers: stickerPaneMarkup, props: deskCardMarkup, window: districtCardMarkup }[sec](s);
   return `<section class="card cs-page"><nav class="cs-rail" role="tablist" aria-label="Casing">${rail}</nav><div class="cs-pane" role="tabpanel" data-case="${cur}">${pane}</div></section>`;

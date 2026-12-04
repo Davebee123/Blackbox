@@ -54,9 +54,41 @@ test('the tally: fights the program played since your last order, with what they
   assert.ok(A.start <= start && rows[1].from === Math.round((A.start / 900) * 100) && rows[1].pct < rows[1].from, 'a bar from where it was to where it is');
   assert.equal(rows.at(-1).label, 'Jacked out · under 30%');
   assert.equal(AW.recapRows(A, s.run.integrity).at(-1).kind !== 'stop', true, 'no line: no red row');
+  // The jack out takes the run before the card draws: the tally keeps your Integrity as it last was.
+  assert.equal(A.now, s.run.integrity);
+  assert.equal(AW.recapRows(structuredClone(A), A.now)[1].qty, rows[1].qty, 'the card loses what the visit lost, not your whole bar');
   // An order you type starts it over.
   AW.noteAway(s, [{ type: 'resolved', message: 'Bash.' }]);
   assert.equal(AW.awayOf(s).fights.length, 0);
   assert.equal(AW.recapRows(AW.awayOf(s), s.run.integrity), null, 'nothing played: no card');
   void command;
+});
+
+test('the auto jack-out\'s card counts the fight it left, its row marked left (as the visit counts it)', () => {
+  const s = fresh();
+  FP.outfit(s, { cls: 'breaker', level: 20 });
+  play(s, 'connect sprawl');
+  s.rooms.visit.rival = null;
+  s.run.max = s.run.integrity = 900;
+  const fights = () => FP.roomList(s).filter((r) => FP.FIGHTS.includes(r.kind) && !s.rooms.down?.[r.id] && FP.neighbours(s.rooms.graph, s.rooms.at).includes(r.id));
+  const fight = (cycles) => {
+    let n = s.serial;
+    FP.go(s, fights()[0].id); FP.act(s, 'engage', null, { pause: false });
+    AW.noteAway(s, since(s, n));
+    for (let i = 0; i < cycles && active(s); i++) { n = s.serial; resolveCycle(s); const ev = since(s, n); R.cuesOf(s, ev); AW.noteAway(s, ev); }
+  };
+  fight(300);
+  assert.equal(AW.awayOf(s).fights.length, 1, 'the first fight won');
+  assert.ok(fights().length, 'another fight next door');
+  fight(1);
+  assert.ok(active(s), 'the second fight still on as the jack-out takes you');
+  const A = AW.awayOf(s), name = s.encounter.virus.name;
+  const rows = AW.recapRows(A, s.run.integrity, 30);
+  assert.equal(rows[0].qty, '1/2', 'Fights won counts the fight left, as the visit does');
+  assert.match(rows[0].title, new RegExp(`${name}: left at the jack-out`));
+  const left = rows.find((r) => r.kind === 'left');
+  assert.equal(left.label, name);
+  assert.equal(left.qty, 'left');
+  assert.equal(rows.at(-1).kind, 'stop', 'the red row still last');
+  assert.equal(AW.recapRows(A, s.run.integrity)[0].qty, '1/1', 'no jack-out line: only the fights played out');
 });

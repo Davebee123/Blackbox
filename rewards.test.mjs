@@ -110,3 +110,17 @@ test('the Dot costs nothing in a fight and is memoized on the log and the page',
   const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
   assert.match(app, /function markFresh\(\) \{\n  if \(module === 'combat'\) return;[\s\S]*if \(key === freshKey/);
 });
+
+test('the Dot on the Rig: a reward keeps its tile and section until you point at the tile; Integrity counts on a load', async () => {
+  const { getsOf, sawRig, sawRigOne, rigFresh, rigNew, achievements } = await import('./dist/achievements.mjs');
+  const a = achievements().find((x) => x.reward?.district);
+  const g = getsOf(a).find((x) => x.sec === 'window');
+  assert.equal(g.sel, `[data-run="district ${a.reward.district}"]`);
+  const s = { achievements: { unseen: [{ tab: 'casing', label: g.label, sec: g.sec, sel: g.sel }, { tab: 'casing', label: 'Banner' }] } };
+  sawRig(s, 'casing');
+  assert.equal(rigNew(s), 1, 'opening the tab clears only what has no tile');
+  sawRigOne(s, g.sel);
+  assert.equal(rigFresh(s).length, 0);
+  const app = (await import('node:fs')).readFileSync('dist/app.js', 'utf8');
+  assert.match(app, /if \(hp1 > hp0\) \{[\s\S]*hp-plus/, 'a load\'s Integrity counts up with +N');
+});

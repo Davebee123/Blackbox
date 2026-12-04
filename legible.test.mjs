@@ -74,7 +74,7 @@ test('know what it pays: Mapped\'s XP beside Rooms, a kept Warm cache on Connect
   play(s, 'connect ' + loc.id); s.rooms.visit.rival = null;
   const html = roomsMarkup(s);
   assert.match(html, new RegExp(`<span class="rw">[\\s\\S]*?${FP.mappedXp(s).toLocaleString('en-US')}</span></div>`));
-  assert.match(html, /At \d+ the server is Mapped, and pays [\d,]+ XP, an item of level \d+/);
+  assert.match(html, /At \d+, the server is Mapped and pays [\d,]+ XP, a level \d+ item/);
   loc.floorplan.warmCarry = 6;
   assert.match(warmCarryChip(loc, 'small'), /<small class="warm-carry"[\s\S]*×6<\/small>/);
   assert.match(warmCarryChip(loc), /Deadman&#39;s Switch kept 6 stacks/);
@@ -217,4 +217,10 @@ test('selling: a loaded protocol and a kept one stay off the counter; a sale pul
   const wait = rollItem(seeded(99), { level: 5, rarity: 'stock', cls: 'breaker' }); wait.id = 'w1'; s.overflow = [wait];
   sellAt(s, 'halcyon', 'f' + (STASH_CAP - 1));
   assert.ok(s.stash.some((x) => x.id === 'w1')); assert.equal(s.overflow.length, 0);
+});
+
+test('back with an invader at HOME: a red last row with what it chipped (none on its own)', () => {
+  const rows = backRows({ rested: 700, invader: { name: 'GHOSTROOT v2', chipped: 0 } });
+  assert.deepEqual(rows.map((r) => [r.kind, r.label, r.qty]), [['xp', 'Rested', '+700'], ['home', 'GHOSTROOT v2 at HOME', '']]);
+  assert.deepEqual(backRows({ invader: { name: 'X', chipped: 4 } }), [], 'no card for the invader alone');
 });

@@ -52,7 +52,7 @@ export function reply(text, lines, { bad = false, motion = true } = {}) {
   }).join(''));
   sb.hidden = false;
   document.body.classList.add('replying'); // the #net line and the ping log step aside while it's up
-  fadeT = setTimeout(() => { sb.classList.add('fade'); document.body.classList.remove('replying'); }, 12000);
+  fadeT = setTimeout(() => { sb.classList.add('fade'); fadeT = setTimeout(() => document.body.classList.remove('replying'), 600); }, 12000); // the Log comes back once it has faded (it printed over the fading lines)
 }
 // A plain answer as lines: a typo's fix as a button (Tab takes it too).
 export function replyLines(message, fix) {
@@ -94,7 +94,7 @@ function place(items, motion) {
     const bits = x.you ? ['<span class="you">you</span>'] : [
       x.who ? esc(x.who) : '',
       x.back ? `<span class="mut" title="Back up in ${esc(x.back)}.">↻ ${esc(x.back)}</span>` : '',
-      x.cost ? `<span class="mut" title="Costs ${x.cost} Integrity to enter.">−${x.cost} ▤</span>` : '<span class="mut" title="Walked this visit: free to cross again.">walked</span>',
+      x.cost ? `<span class="mut" title="Costs ${x.cost} Integrity to enter.">−${x.cost} ▤</span>` : '<span class="mut" title="Walked this visit: Free to cross again.">walked</span>',
     ];
     if (x.people?.length) bits.push(`<span class="ppl">${esc(x.people.join(', '))}</span>`);
     const tag = document.createElement('span');

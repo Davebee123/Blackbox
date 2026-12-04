@@ -62,7 +62,11 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   (*not X, but Y*; *you don't X, you Y*; *it isn't X, it's Y*), in any form, and no stacked triplets or closing
   aphorisms.
 - **Tooltips use WoW's grammar:** a name, its kind, what it does, then the answer, muted. Use sentence case and good
-  grammar: whole sentences, never cryptic labels.
+  grammar: whole sentences, never cryptic labels. Audit every tooltip you add or change before committing: read it
+  as the player sees it (live numbers, the name as its title) against docs/style-guide.md §2 and rewrite it until it
+  reads like a WoW tooltip: a verb first, plain numbers, the effect before its condition, sentences of 25 words or
+  fewer, no semicolons or colon chains, a ▸ answer of 10 words or fewer, and 40 words in all where the rules allow.
+  Flag one that can't get under 40 without losing a rule. docs/tooltip-audit.md is the last full audit.
 - **Colours keep one meaning each:** teal is only ever the player, red is threat, amber is loot and what you use,
   violet is daemons, steel is armor.
 - **Friction, not spikes.** No loss aversion; reward attention, never punish its absence. A risk the player is shown
@@ -281,6 +285,16 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     no log; a drawer for the rails and the bench; routine-lang.mjs, routines-ui.mjs;
     *B · Shell* lives on only as the `program` commands); Test a practice fight on the real fight screen, on a copy of
     the save, ending on a card in the spoils card's grammar (Again, Back to the program);
+  - the program you can see (round 25): the PRG lamp *Calls you* (the casing's seventh lamp: dim while the program is
+    on, lit while it plays, a flick each cycle, amber blinking while a part is yours); its press the *Line tag* (its key
+    down softer than yours, a dashed teal edge, the line that pressed it on the corner); Test the *Dashed* (sim panes,
+    dashed frames, a SIM plate);
+  - writing a program (round 25): redaction *Decodes* (a phrase your research hasn't opened as still static, the part's
+    name readable; one just opened decodes once, teal); the dry run *Lines light* (build 1's sample fight down your
+    lines, the held lines dim, the firing one bright); the *Compile* (a teal read along the changed line, its RAM cells
+    click) and the *Status line* (`ransomware.rt · rev 7 · 5/6 RAM · saved`); *Deploy* was not picked;
+  - found routines *Under yours* (round 25: a runner's routine from a vault, its card in the journal card's grammar, then
+    her file under yours on the Program page, ‹ on each line to take it across, Test it, ×);
   - the program in a fight (round 13): who plays *The row* (the You row and the strip read ⟳ Program while it plays, a
     phone's HUD line ⟳ and the move's icon); its next move *Pips* (the key's icon and the skill on one chip, its line a
     teal corner tag; the script as pips under You, each line's reason marked); an exception *Hand back* (YOURS │ 1 hit ⟳
@@ -331,15 +345,27 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     lines a glyph each, a short sentence and the Plate's chips); the contract payout the *Flight* (its credits row
     counts up, the coins fly into the meter);
   - what's new: the *Dot* (one amber dot on the tab, on the page's own tab and on each new thing; pointing at the thing
-    clears it, the tabs with the last one; amber, since teal is only ever you);
+    clears it, the tabs with the last one; on the Rig down to the section and the reward's tile; amber, since teal is only
+    ever you); a Counter sale keeps the meter's Count up, no Plate (the designer, December 2026);
   - a receipt stamped: the *Then the part* (the ink in the faction's colour, Ack, the pip filling, the card closing a
     beat later; a full tally's part flying to Loadout with Pack, the rep rising);
   - a vault's unique: the *Gold last* (it flies last, alone, in gold, Pack; the card waits for Enter, the unique on top);
   - the first win: *On the card* (the contract's row on the spoils card fills after the XP bar, Ack; Enter held till done);
   - handling gear: the *Rack* (the old piece slides out, the new slides in from the rig's side and clicks home, its gains
-    rising; a unique's first time on its gold Rule and a sweep, Trailer's weight under it), the *Melt* (a scrapped row
+    rising, Integrity counting up with +N; a unique's first time on its gold Rule and a sweep, Trailer's weight under it), the *Melt* (a scrapped row
     comes apart into rising 1s and 0s, its components into Materials with +N; no card), a set's *Read* (▲ 2/4 on the row,
     the bonus on the datasheet) and *Count* (each piece's count ticks up with a note, the bonus slides into Set bonuses);
+  - the whole-game pass (December 2026): the left column's *Fit* (the rooms map and the network map fit right of the hot
+    strain, the threat rail and Contracts, their ground running on under it); the winning hit *Clipped* (its Slam, BROKEN
+    and the Husks' bits held to the board's box, fading with it as the log takes the pane); lashes at Fast *Queued* (a
+    heavy one waits behind the one in flight, two at most); a boss's emote *Over the HUD* (typed over it, taking no
+    height; a phone's across its one line); your Integrity teal until it turns red, MAPPED paper-white; the auto
+    jack-out's card counts the fight it left (*left*); the Back card's red last row for an invader at HOME, its chip so
+    far; a hub's label *Before the menu*; sounds on one moment *A beat apart* (the later waits 250 ms, cues.mjs `BEAT`:
+    a threat's step after your Line, the pager after a world event, a win or Coins, Pack after Hang-up, Mapped's voices
+    in turn, a boss's entrance after its Toll, YOURS after the Sweep, the home track after the Trailer). Kept as they
+    are: gain toasts over Wait / Jack out, Mapped's stacking, the Door card's place, a boss's spoils card on a desktop, a
+    heavy blow's number on a phone, the phone strip's rival and Open vault counts;
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

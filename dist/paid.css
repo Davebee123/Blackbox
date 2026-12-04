@@ -58,7 +58,7 @@
 /* Handling gear (app.js gearFx): ghosts of the page as it was, the unique's gold Rule and sweep, its gains rising, the
    set's read (set green), the Melt's bits and its +N. Transform and opacity only, each once. */
 .gfx-ghost { position: fixed; z-index: 45; margin: 0; pointer-events: none; list-style: none; }
-.gfx { position: fixed; z-index: 46; pointer-events: none; }
+.gfx-fx { position: fixed; z-index: 46; pointer-events: none; }
 .gfx-rule { background: var(--r-zeroday); transform-origin: 50% 0; }
 .gfx-sweepbox { overflow: hidden; } .gfx-sweepbox i { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--r-zeroday) 40%, transparent) 50%, transparent 75%); transform: translateX(-100%); }
 .gfx-sweepbox.set i { background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, var(--r-set) 40%, transparent) 50%, transparent 75%); }
@@ -70,3 +70,6 @@
 .gfx-plus { position: fixed; z-index: 47; font: 600 11px var(--mono); color: var(--amber); pointer-events: none; }
 .set-chip { display: inline-block; margin-left: 6px; padding: 0 4px; font: 600 10px/16px var(--mono); font-style: normal; color: var(--r-set); border: 1px solid color-mix(in srgb, var(--r-set) 50%, transparent); border-radius: 2px; vertical-align: 1px; }
 .ptip-vs .set-up { color: var(--r-set); }
+.hp-plus { color: var(--you); } /* Integrity's +N on a load (the *Rack*): teal, it's yours */
+#integrity-value { display: inline-block; transform-origin: 70% 50%; }
+.cs-rail .has-new::after { top: 8px; right: 8px; }

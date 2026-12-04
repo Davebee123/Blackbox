@@ -14,6 +14,13 @@ export const PRESS = {
   fireBuzz: (h) => (h ? [12, 30, 18] : 12),
   nopeBuzz: [10, 30, 10], shake: 4,
 };
+// The program's press (round 25's *Line tag*): its key goes down by itself, softer than yours (no kick past full size,
+// no outline rising), a dashed teal edge for a beat, and the line that pressed it (⟳ for my moves) on its corner.
+export const GHOST = {
+  press: [{ transform: 'none', opacity: 1 }, { transform: 'translateY(2px) scale(0.95)', opacity: 0.82, offset: 0.3 }, { transform: 'none', opacity: 1 }], pressMs: 360,
+  edge: [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], edgeMs: 900,
+  tag: [{ transform: 'translateY(-6px) scale(0.6)', opacity: 0 }, { transform: 'none', opacity: 1, offset: 0.12 }, { transform: 'none', opacity: 1, offset: 0.75 }, { opacity: 0 }], tagMs: 1300,
+};
 // The Charge's pop as a key comes back, after the turn's last number (+ gap ms).
 export const READY = { gap: 90, pop: [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.35 }, { transform: 'scale(1)' }], popMs: 320 };
 // A cooling key's shade: the share of its cooldown left, drained with the playhead (frac: the cycle's 0-1).
@@ -41,6 +48,23 @@ export function createKeysFx({ canMove, effects, buzz, say, fighting }) {
   // A tray redraw replaced a key mid-animation: its animation goes on, on the new key, where it had reached.
   function reapply() {
     for (const [id, rec] of carried) { const el = key(id); if (el && el._kfx !== rec) play(el, rec); }
+    for (const [id, list] of marks) { const el = key(id); if (el) for (const m of list) if (m.el.parentNode !== el) { el.appendChild(m.el); play(m.el, m); } }
+  }
+  // Marks inside a key (the program's edge and line tag): kept here while they play, so a redrawn key gets them back.
+  const marks = new Map(); // id -> [{ el, frames, opts, t0 }]
+  function mark(id, cls, text, frames, ms) {
+    const k = key(id);
+    if (!k) return;
+    for (const old of k.querySelectorAll(':scope > .' + cls.split(' ')[0])) old.remove();
+    const el = document.createElement('i');
+    el.className = cls; el.setAttribute('aria-hidden', 'true');
+    if (text) el.textContent = text;
+    k.appendChild(el);
+    const rec = { el, frames, opts: { duration: ms, easing: 'ease-out', fill: 'both' }, t0: performance.now() };
+    const list = (marks.get(id) || []).filter((m) => m.el.className.split(' ')[0] !== cls.split(' ')[0]);
+    list.push(rec); marks.set(id, list);
+    play(el, rec);
+    setTimeout(() => { el.remove(); const l = (marks.get(id) || []).filter((m) => m !== rec); if (l.length) marks.set(id, l); else marks.delete(id); }, ms + 30);
   }
   // Pressed: the key sinks on pointerdown or its number's keydown, and comes back up as you let go.
   let held = null;
@@ -90,6 +114,16 @@ export function createKeysFx({ canMove, effects, buzz, say, fighting }) {
         carry(id, PRESS.kick(h), { duration: PRESS.kickMs(h), easing: 'ease-out' });
         if (effects()) ghost(id, h);
       });
+    },
+    // The program pressed it (a resolved event with auto 'program'): the softer press, the edge, the line's tag. Its
+    // own small move: no buzz. tempo: the board's (calm.mjs, quicker at Fast).
+    program(id, line = 0, tempo = 1) {
+      if (!id || !canMove() || !key(id)) return;
+      const t = (ms) => Math.round(ms / tempo);
+      for (const a of key(id).getAnimations()) if (a.effect?.getTiming().fill === 'forwards') a.cancel();
+      carry(id, GHOST.press, { duration: t(GHOST.pressMs), easing: 'ease-out' });
+      mark(id, 'key-edge', '', GHOST.edge, t(GHOST.edgeMs));
+      mark(id, `key-ln pg-hn${line ? '' : ' rot'}`, line ? String(line) : '⟳', GHOST.tag, t(GHOST.tagMs));
     },
     // A press that can't act (a cooling key, an order refused): the nope, a firm buzz, the key shaken.
     nope(id) {
