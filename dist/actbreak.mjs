@@ -117,9 +117,14 @@ export function createActBreak({ motion, say = () => {} }) {
     let em = hud?.querySelector('.act-emote');
     if (hud && act.emote && t < hold + ACT_BREAK.emote) {
       if (!em) {
+        // It types over the HUD and takes no height: in the gene line's place (held open, hidden), or on a phone (no gene
+        // line) across the HUD's one line (phone.css). Read before any write.
+        const gl = hud.querySelector('.gene-line'), hb = hud.getBoundingClientRect(), gr = gl?.getBoundingClientRect(), k = hb.width / (hud.offsetWidth || 1) || 1;
+        const at = gr?.height ? { top: `${(gr.top - hb.top) / k}px`, left: `${(gr.left - hb.left) / k}px` } : null;
         hud.classList.add('act-emoting');
         hud.insertAdjacentHTML('beforeend', `<p class="act-emote"><b>${esc(act.boss || '')}</b><span></span></p>`);
         em = hud.querySelector('.act-emote');
+        if (at) Object.assign(em.style, at);
         drive(em, sampled(steps(500), 0, 500, (ms) => ({ opacity: 1 - ease(ms / 500) })), hold + ACT_BREAK.emote - 500, 500);
       }
       const typed = moving ? act.emote.slice(0, Math.max(0, Math.floor((t - 250) / ACT_BREAK.type))) : act.emote;

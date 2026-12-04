@@ -3580,6 +3580,9 @@ export function backRows(e, transfers = []) {
     rows.push({ kind: 'credits', label: `${F.short} retainer`, qty: `+${e.credits.toLocaleString('en-US')}`, subHtml: bar, title: `${F.short} retainer\nCommission\nPays every 30 minutes while you are away, for 8 hours at most.\n▸ ${e.pays} payments: ${(e.pays || 0) / 2} hours paid.`, text: `${F.short} retainer +${e.credits} credits` });
   }
   for (const t of transfers) if (t.row) rows.push(t.row);
+  // An invader at HOME: the red last row, with what it has chipped so far (it chips only while you're logged on).
+  const inv = e.invader;
+  if (inv && rows.length) rows.push({ kind: 'home', sico: 'lost', label: `${inv.name} at HOME`, qty: inv.chipped ? `−${inv.chipped.toLocaleString('en-US')}` : '', text: `${inv.name} at HOME${inv.chipped ? `, −${inv.chipped} Integrity` : ''}`, title: `${inv.name}\nInvader at HOME\nIt chips your Integrity while you're logged on${inv.chipped ? `: −${inv.chipped.toLocaleString('en-US')} so far` : ''}.\n▸ Intercept it from the map.` });
   return rows;
 }
 // Banked's lead after a jack out (the picked *Bar and chips*): the spoils card's XP bar filling with the Warm cache's

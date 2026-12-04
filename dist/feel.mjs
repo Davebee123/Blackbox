@@ -5,6 +5,7 @@ import { createSoundtrack, halcyonCarrier } from './soundtrack.mjs';
 import { outputOf } from './mixout.mjs';
 import { createPlaces } from './places.mjs';
 import { glyph } from './glyphs.mjs';
+import { BEAT } from './cues.mjs';
 
 // BLACKBOX feedback language. Every kind of event has ONE signature, made of
 // up to three layers that say the same thing:
@@ -180,9 +181,22 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
   const sound = createSound();
   const track = createSoundtrack(() => sound.context());
   const places = createPlaces(() => sound.context(), { clip: (buf, gain) => sound.clip(buf, gain) });
+  // Voices that would land on one moment wait their turn (cues.mjs BEAT): detail.wait (ms) holds one back; hold(ms) holds
+  // every queued voice until a moment's own sound has landed (a boss's Toll); space(ms) gives each voice in a moment its
+  // own slot, a beat clear of the others, the earliest free at or after when it was meant (Mapped).
+  let holdUntil = 0, spaceUntil = 0, slots = [];
+  function slot(delayMs = 0) {
+    const now = performance.now();
+    let t = now + Math.max(0, delayMs);
+    if (t >= spaceUntil) return t - now;
+    slots = slots.filter((x) => x > now - BEAT);
+    for (let moved = true; moved;) { moved = false; for (const x of slots) if (Math.abs(x - t) < BEAT) { t = x + BEAT; moved = true; } }
+    slots.push(t);
+    return t - now;
+  }
   function voice(name, detail) {
     if (!settings().sound || !name) return;
-    sound.play(name, detail);
+    sound.play(name, detail, slot(Math.max(detail?.wait || 0, holdUntil - performance.now())) / 1000);
     if (!QUIET_VOICES.has(name)) places.duck(); // the place beds dip under every game sound but the faint ones
   }
 
@@ -335,7 +349,12 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
     attack(key, plan, hit, drawn = true, delayMs = 0) { if (!settings().sound || !sound.attack(THEIR_PICK, key, plan, hit, drawn, delayMs / 1000)) return false; places.duck(); return true; },
     abilityOn: () => !!settings().sound,
     buzz(kind, pattern) { buzz(pattern, kind); }, // a buzz of its own (a key's press, keysfx.mjs)
-    say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, delayMs / 1000); },
+    say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, slot(Math.max(delayMs, holdUntil - performance.now())) / 1000); },
+    // The next ms: every voice waits till it's over (a boss's Toll lands first), then they take turns.
+    hold(ms) { const now = performance.now(); if (now >= spaceUntil) slots = []; holdUntil = Math.max(holdUntil, now + ms); spaceUntil = Math.max(spaceUntil, holdUntil + 1); }, // what it held lands a beat apart
+    // The next ms: each voice gets its own slot, a beat apart (Mapped's pay, its cache and its tone).
+    space(ms) { const now = performance.now(); if (now >= spaceUntil) slots = []; spaceUntil = Math.max(spaceUntil, now + ms); },
+    BEAT,
     // A moment of the tell's heartbeat (cues.mjs TELL: opts.phase, opts.kind), in delayMs. The race returns a handle
     // whose cut() stops it (called off); null with Sound off.
     tell(opts, delayMs = 0) { if (!settings().sound) return null; places.duck(); return sound.play('tell', opts, delayMs / 1000) || null; },

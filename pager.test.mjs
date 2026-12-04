@@ -176,5 +176,5 @@ test('the pager keeps the rules: no teal, only a light sweep moves, the same chi
   assert.match(css, /\.no-motion \.pager\.fx-pager::after \{ animation: none/, 'and the tray\'s');
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
   assert.match(app, /logComms\(campaign, events\)\.filter\(PG\.isPage\)/, 'news never chirps');
-  assert.match(app, /feel\.add\('pager', pingTarget\(\), null, \{ alert \}\)/, 'the pager chirp is the one it always had');
+  assert.match(app, /feel\.add\('pager', pingTarget\(\), null, \{ alert, wait \}\)/, 'the pager chirp is the one it always had (a beat late behind a louder voice)');
 });

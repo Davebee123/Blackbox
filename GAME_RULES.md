@@ -728,7 +728,7 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
 - **The act break** (actbreak.mjs). The act's last break quakes the picture 28 px in slow motion and the act's
   segment thumps and flashes as it goes dark; the boss's figure and bar hold at 0 through the breath (*Act goes dark*).
   Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds, and the boss's emote (its
-  phase's `emote`) types out under its bar; the parts come back with it, top to bottom, each fading in from a blur as its
+  phase's `emote`) types out over the HUD under its bar, taking no room (a phone's across its one line); the parts come back with it, top to bottom, each fading in from a blur as its
   bar fills, the boss's bar and figure filling with them. The fight's clock holds for all of it. Its sound is the
   *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
@@ -1051,7 +1051,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*). One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -1331,7 +1331,8 @@ from your network's seed, with its own level band, shape and size.
   The first one traced while you're away from the map waits for it: a count on the Map tab, the readout when you open
   it. A server on a floor reached for the first time plays no readout: the floor lays its name low on its ground as it
   answers the lift's line.
-- **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it.
+- **A hub's first visit** settles its name low on the page in its colour, with its floor and level under it; the hub's
+  menu opens once it has played (a click or a key ends it at once).
 - **Layers.** Content that names a layer reads floors 1, 2, 3–4, 5–6 and 7–8 as layers 1 to 5. Each layer down adds
   25% to blue and yellow drop odds and 40% to cache credits.
 
@@ -1488,8 +1489,8 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   (`RESTED`). Kills spend it: each pays double while it lasts (a *Rested* row). The Level chip's XP hairline shows it
   as a dim teal band past the fill with a tick where it ends (capped at the level's end). The first kill it pays lights
   its ledger line teal and wick names it. Back after half an hour or more, a **Back** card at load says what the time
-  away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them) and each transfer that
-  landed; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
+  away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them), each transfer that
+  landed, and a red last row for an invader at HOME with what it has chipped so far; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
 - **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level runs hot: +50% XP from it, on
   the pager with the time left in its window, and as an amber timer row over the map's threat rail and over a server's
   Contracts (a phone: a chip).
@@ -1749,8 +1750,8 @@ its own from 10; Loadout → **Program** edits it.
 - **The Door:** a walk you click that stops before danger holds the stop: the room ringed red, a bar across its door, a
   card at the door naming what holds it, with Walk in and Jack out. It stays until you act.
 - **While you were away:** when the auto jack-out takes you out after fights your program played (since your last
-  order), its card leads with them: fights won, Integrity lost with a bar from where it was, XP, what went into your
-  pack, and a red row for the jack-out.
+  order), its card leads with them: fights won (the fight the jack-out took you from counts, its row marked *left*),
+  Integrity lost with a bar from where it was, XP, what went into your pack, and a red row for the jack-out.
 - **Rails:** **auto jack-out** (at 30% by default; off, or 10–50%; `program jackout 30`): crossing the line jacks you out
   with your pack, and in a fight so do the hits the board shows landing within the jack-out's 2 cycles, so it leaves in
   time. **Stop before danger** (on: a walk of more than one room stops next door to an elite, a boss, the Resident or a
@@ -3358,6 +3359,10 @@ test, the wire, fight reports and the log (`logs` opens it).
   the board turns for all but the last. **Places:** each floor and hub has its own quiet bed, and each virus family a sound under
   its fights, adding its attack and break sounds. A bed never repeats: it plays as 5 to 9 s crossfaded grains from
   anywhere in its loop, cut on its own beat where it has one.
+- **A beat apart:** two voices on one moment take turns, the later a beat (250 ms, cues.mjs `BEAT`) behind: a threat's
+  step behind yours, the pager behind a world event's ring, a win or a payout's Coins, Pack behind a Banked jack out's
+  Hang-up; Mapped's voices a beat apart in their order; what a boss's entrance says after its Toll lands; YOURS after
+  the opening Sweep; a first launch's home track once the Trailer has rung out.
 - **One sound per meaning** (docs/sound-map.md): your change took, you learned something, it went into your pack, act
   now, a little extra, you're whole again, something opened up, long work finished. A drop sounds by its rarity, a
   payout as coins when the money lands, an achievement by its points. An announced tell beats as it locks on, quickens
@@ -3452,7 +3457,7 @@ the bonus that goes struck through.
 The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number);
 a burn's tick and a hit under 10% of its part show only their number; two numbers on one part within 0.65 s sum into
 one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
-charge). While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
+charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
 Fast the board's own motion plays 1.36× quicker, ability effects (but big ones) play calm, shakes are a quarter smaller
 and shorter, and a strike's pieces, shards and ghosts fade once they land; numbers keep their full rise.

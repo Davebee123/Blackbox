@@ -59,6 +59,18 @@ test('one shake, strike, lash and chip strike at a time unless heavy; at Fast a 
   assert.equal(fresh.afx(row('x'), { power: 0.2 }).lvl, 'calm', 'every ability effect calm at Fast');
 });
 
+test('at Fast a heavy lash queues behind the one in flight, two waiting at most; at Normal it plays at once', () => {
+  const slow = setup().calm;
+  assert.equal(slow.lash({ power: 0.5 }), true); assert.equal(slow.lash({ heavy: true }), true, 'Normal: a heavy one always plays');
+  const { calm } = setup({ cycle: 5000 });
+  assert.equal(calm.lash({ power: 0.5 }), true, 'the first plays now');
+  const w1 = calm.lash({ heavy: true }), w2 = calm.lash({ power: 0.6 });
+  assert.ok(w1 > 600 && w1 <= 700, `the second waits for the first (${w1} ms)`);
+  assert.ok(w2 > 1300 && w2 <= 1400, `the third waits for the second (${w2} ms)`);
+  assert.equal(calm.lash({ heavy: true }), false, 'a fourth is dropped');
+  assert.equal(calm.lash({ power: 0.2 }), false, 'a light one is dropped while any is in flight');
+});
+
 test('two numbers on one part within 0.65 s sum into one, where the first rose', () => {
   const { calm } = setup();
   const el = (text) => { const e = { isConnected: true, textContent: text, style: { left: '10px', top: '20px' }, querySelector: () => null, remove() { e.isConnected = false; } }; return e; };

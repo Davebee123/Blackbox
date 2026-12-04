@@ -8,6 +8,9 @@
 // The trims are the prototypes' fitted levels: each voice lands at its measured momentary max LUFS through the chain.
 import { V, N, db, noise } from './voicekit.mjs';
 
+// Two voices on one moment (the whole-game pass): the later one waits a beat, ms (feel.mjs: detail.wait, hold, space).
+export const BEAT = 250;
+
 // ---------- the palette: one sound per meaning, lightest first, all in D ----------
 // Ack, A Relay: your change took. The Latch's relay alone and a low knock; no tone.
 function ack(K, o, t) {
@@ -711,6 +714,7 @@ const slam = (K, d, t, { rate = 0.38, gain = 0.75, lp = 1700, edge = 0.3 } = {})
   K.S(d, t, 'plate-l', { gain, rate, lp, jitter: 0 });
   K.S(d, t + 0.004, 'metal-l', { gain: gain * 0.6, rate: rate * 1.2, lp: lp * 0.9 });
 };
+export const TRAILER_RING = { leak: 3.8, other: 1.2 }; // s each part of the Trailer rings on (the leak's brass chord the longest): the home track waits it out
 const TRAILER = {
   tube: { space: { level: -4, room: 0.3 }, fn(K, o, t, _, ctx) {
     K.boom(o.dry, t, { f0: 70, f1: 34, glide: 0.2, d: 0.7, peak: 0.45, body: 0.3 });

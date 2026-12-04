@@ -24,7 +24,8 @@ export function noteAway(s, events) {
   A.now = s.run.integrity; // the card reads this once the jack out has taken the run (app.js awayRows)
   for (const e of events) {
     if (e.who) continue;
-    if (e.type === 'engage') A.before = s.run.integrity;
+    if (e.type === 'engage') { A.before = s.run.integrity; A.on = programsOf(s).away ? { name: s.encounter?.virus?.name || String(e.message || '').replace(/^You engage /, '').split(/[ .]/)[0] } : null; }
+    if (e.type === 'victory' || e.type === 'crashed' || e.type === 'escaped') A.on = null; // finished: only a fight the jack-out takes you from stays on
     if ((e.type === 'victory' || e.type === 'crashed') && (e.mode === 'rooms' || e.mode === 'run') && programsOf(s).away) {
       const rep = s.reports?.at(-1);
       A.fights.push({ name: String(e.message).split(' ')[0], won: e.type === 'victory', cycles: rep?.cycles ?? 0, lost: Math.max(0, A.before - (s.run?.integrity ?? 0)) });
@@ -36,14 +37,18 @@ export function noteAway(s, events) {
   }
 }
 // The card's rows (in the Back card's grammar) from a tally and your Integrity now; null when the program fought
-// nothing while you were away. line: the auto jack-out's line, its red last row.
+// nothing while you were away. line: the auto jack-out's line, its red last row; the fight it took you from counts,
+// marked left (as the visit's card counts it).
 export function recapRows(A, now, line = null) {
-  if (!A || !A.fights.length) return null;
-  const max = A.max || 1, won = A.fights.filter((f) => f.won), lost = Math.max(0, A.start - now);
+  const fights = [...(A?.fights || []), ...(line && A?.on ? [{ ...A.on, left: true }] : [])];
+  if (!fights.length) return null;
+  const max = A.max || 1, won = fights.filter((f) => f.won), lost = Math.max(0, A.start - now);
   const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const said = (f) => (f.left ? `↩ ${f.name}: left at the jack-out.` : `${f.won ? '✓' : '✗'} ${f.name}: ${f.cycles} cycles, −${fmt(f.lost)} Integrity.`);
   return [
-    { kind: 'score', label: 'Fights won', qty: `${won.length}/${A.fights.length}`, text: `${won.length} of ${A.fights.length} fights won`, title: `Fights won\nYour program\n${A.fights.map((f) => `${f.won ? '✓' : '✗'} ${f.name}: ${f.cycles} cycles, −${fmt(f.lost)} Integrity.`).join('\n')}` },
-    { kind: 'lost', label: 'Integrity', qty: `−${fmt(lost)}`, from: Math.round((A.start / max) * 100), pct: Math.round((now / max) * 100), text: `Integrity −${fmt(lost)}`, title: `Integrity\nYour program\nFrom ${fmt(A.start)} to ${fmt(now)} of ${fmt(max)} over ${A.fights.length} ${A.fights.length === 1 ? 'fight' : 'fights'}.` },
+    { kind: 'score', label: 'Fights won', qty: `${won.length}/${fights.length}`, text: `${won.length} of ${fights.length} fights won`, title: `Fights won\nYour program\n${fights.map(said).join('\n')}` },
+    ...fights.filter((f) => f.left).map((f) => ({ kind: 'left', sico: 'score', label: f.name, qty: 'left', text: `${f.name} left`, title: `${f.name}\nLeft fighting\nThe auto jack-out took you out of this fight.` })),
+    { kind: 'lost', label: 'Integrity', qty: `−${fmt(lost)}`, from: Math.round((A.start / max) * 100), pct: Math.round((now / max) * 100), text: `Integrity −${fmt(lost)}`, title: `Integrity\nYour program\nFrom ${fmt(A.start)} to ${fmt(now)} of ${fmt(max)} over ${fights.length} ${fights.length === 1 ? 'fight' : 'fights'}.` },
     { kind: 'xp', label: 'XP', qty: `+${fmt(A.xp)}`, text: `XP +${fmt(A.xp)}`, title: 'XP\nYour program\nWhat the fights paid, as yours would.' },
     ...(A.code ? [{ kind: 'code', label: 'Code', qty: `+${A.code}`, pack: true, text: `Code +${A.code}`, title: 'Code\nYour program\nBanked with your pack.' }] : []),
     ...(A.items ? [{ kind: 'item', label: A.items === 1 ? 'Item' : 'Items', qty: `+${A.items}`, pack: true, text: `Items +${A.items}` }] : []),

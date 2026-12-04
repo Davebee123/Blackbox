@@ -132,12 +132,13 @@ export function playUnseal(core, held) {
 
 // ---------- a hub's first visit (*Hub: Label*) ----------
 // The hub's name settles low on the page in its colour, like a floor's Label (the Horizon's word), with HUB · FLOOR ·
-// LV under it, then fades (cues.mjs hub-label: a soft boom and a low fifth over the hub's own bed). First visit only.
+// LV under it, then fades (cues.mjs hub-label: a soft boom and a low fifth over the hub's own bed). First visit only;
+// the hub's menu opens once it ends (onEnd; a click or a key ends it at once).
 export const HUB_LABEL = { in: 150, inFor: 900, sub: 650, subFor: 500, out: 2700, outFor: 700, subOut: 2600, done: 3400, low: 0.75 };
-export function playHubLabel(page, name, sub, colour) {
+export function playHubLabel(page, name, sub, colour, onEnd = () => {}) {
   const r = page?.getBoundingClientRect();
   if (!r?.width) return null;
-  const T = HUB_LABEL, m = moment(T.done), y = r.top + r.height * T.low;
+  const T = HUB_LABEL, m = moment(T.done, onEnd), y = r.top + r.height * T.low;
   const a = m.text('', r.left, y, 'tsx-hub'), b = m.text('', r.left, y + 38, 'tsx-hubsub');
   a.textContent = name; b.textContent = sub;
   for (const e of [a, b]) e.style.width = `${r.width}px`;

@@ -4,6 +4,11 @@ Every moment and its voice, as picked in the feel pass (rounds 2 to 6). Voices a
 `app.js` (react, pagerReact, the tick) and `feel.mjs` SIGNS. Levels are momentary max (LUFS) through the chain. Ack, Pack and Opening are trimmed to theirs as they play once the
 chain has settled; the prototypes measured on a fresh chain, which read them 2 to 5 dB low.
 
+Two voices on one moment take turns: the later waits a beat (250 ms, `cues.mjs BEAT`; `feel.mjs` `wait`, `hold`,
+`space`). A threat's step after your Line, the pager after a world event's ring, a win or a payout's Coins, Pack after a
+Banked jack out's Hang-up, Mapped's voices a beat apart in order, a boss's entrance's other voices after the Toll lands,
+YOURS after the opening Sweep, and a first launch's home track after the Trailer rings out.
+
 ## The palette
 
 | Voice | Take | Meaning | LUFS | Plays on |

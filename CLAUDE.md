@@ -355,6 +355,17 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     rising, Integrity counting up with +N; a unique's first time on its gold Rule and a sweep, Trailer's weight under it), the *Melt* (a scrapped row
     comes apart into rising 1s and 0s, its components into Materials with +N; no card), a set's *Read* (▲ 2/4 on the row,
     the bonus on the datasheet) and *Count* (each piece's count ticks up with a note, the bonus slides into Set bonuses);
+  - the whole-game pass (December 2026): the left column's *Fit* (the rooms map and the network map fit right of the hot
+    strain, the threat rail and Contracts, their ground running on under it); the winning hit *Clipped* (its Slam, BROKEN
+    and the Husks' bits held to the board's box, fading with it as the log takes the pane); lashes at Fast *Queued* (a
+    heavy one waits behind the one in flight, two at most); a boss's emote *Over the HUD* (typed over it, taking no
+    height; a phone's across its one line); your Integrity teal until it turns red, MAPPED paper-white; the auto
+    jack-out's card counts the fight it left (*left*); the Back card's red last row for an invader at HOME, its chip so
+    far; a hub's label *Before the menu*; sounds on one moment *A beat apart* (the later waits 250 ms, cues.mjs `BEAT`:
+    a threat's step after your Line, the pager after a world event, a win or Coins, Pack after Hang-up, Mapped's voices
+    in turn, a boss's entrance after its Toll, YOURS after the Sweep, the home track after the Trailer). Kept as they
+    are: gain toasts over Wait / Jack out, Mapped's stacking, the Door card's place, a boss's spoils card on a desktop, a
+    heavy blow's number on a phone, the phone strip's rival and Open vault counts;
 - **Rejected looks:**
   - the *View* background behind the monitor; keep the original city, with more detail at the same size;
   - card-first clicks on the rooms map; one click walks;

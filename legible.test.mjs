@@ -218,3 +218,9 @@ test('selling: a loaded protocol and a kept one stay off the counter; a sale pul
   sellAt(s, 'halcyon', 'f' + (STASH_CAP - 1));
   assert.ok(s.stash.some((x) => x.id === 'w1')); assert.equal(s.overflow.length, 0);
 });
+
+test('back with an invader at HOME: a red last row with what it chipped (none on its own)', () => {
+  const rows = backRows({ rested: 700, invader: { name: 'GHOSTROOT v2', chipped: 0 } });
+  assert.deepEqual(rows.map((r) => [r.kind, r.label, r.qty]), [['xp', 'Rested', '+700'], ['home', 'GHOSTROOT v2 at HOME', '']]);
+  assert.deepEqual(backRows({ invader: { name: 'X', chipped: 4 } }), [], 'no card for the invader alone');
+});
