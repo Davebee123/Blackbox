@@ -3117,7 +3117,7 @@ no attaching, detaching or memory pips.
   icons, a fee once (20 credits a level, a quarter more a trait and a ★; a Stranger ×2, Known ×1.5, Friend ×1, Close
   ×0.75) and a cut of the credits each run banks (10%; Haggler
   half, ★ a quarter), and their bar as preset tiles (their subclass's shipped presets). Hired, they're crew (violet),
-  level with you, and come on every run; `crew kick <name>` lets them go, and hiring again costs no fee.
+  level with you, and come on every run; `crew kick <name>` (or the × on their card in the crew column) lets them go, and hiring again costs no fee.
 - **A hire's Integrity** carries from fight to fight and run to run (a share of their max, refilling over 10 minutes of
   logged-on time). At 0 they disconnect (*Integrity's going. I'm out.*) and are Busy until full. If you drop to 0 you both
   jack out, the hire at whatever Integrity they had. On a server's rooms map a hire is a paper-white tab beside YOU,
