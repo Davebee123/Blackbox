@@ -172,23 +172,10 @@
 .pg-findb .glyph { width: 13px; height: 13px; }
 
 /* the console: the sample fight's log */
-.pg-con { border-top: 1px solid var(--line); padding: 10px 12px 12px; font-size: 12px; line-height: 20px; max-height: 360px; overflow: auto; }
 .pg-cmdl { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); }
 .pg-ps { color: var(--you); }
 .pg-out { margin: 2px 0 0; color: var(--text); }
 .pg-tag { color: var(--you); }
-.pg-log { margin: 6px 0 0; padding: 0; list-style: none; }
-.pg-lg { display: grid; grid-template-columns: 40px 32px minmax(170px, 250px) minmax(0, 1fr); gap: 10px; padding: 0 6px; border-radius: 2px; cursor: pointer; }
-.pg-lg:hover { background: rgba(255, 242, 200, 0.04); }
-.pg-lg.mine { background: rgba(127, 209, 199, 0.07); }
-.pg-lg.sel { background: var(--amber-wash); }
-.pg-lh { cursor: default; color: var(--dim); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
-.pg-lh:hover { background: none; }
-.pg-cy { color: var(--dim); text-align: right; }
-.pg-lnk { color: var(--you); }
-.pg-lnk.rot { color: var(--muted); }
-.pg-lnk.you { color: var(--bright); }
-.pg-lh .pg-lnk, .pg-lh .pg-mv, .pg-lh .pg-fx { color: var(--dim); }
 .pg-took { color: var(--hot); }
 .pg-brk { color: var(--bright); font-weight: 600; }
 .pg-prompt { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
@@ -245,10 +232,6 @@
   .pg-it { height: 34px; }
   .pg-doc { border-left: 0; border-top: 1px solid var(--line); }
   .pg-keys { display: none; }
-  .pg-lg { grid-template-columns: 22px 18px minmax(0, 1fr); gap: 2px 8px; }
-  .pg-lg .pg-fx { grid-column: 3; color: var(--muted); }
-  .pg-lh .pg-fx { display: none; }
-  .pg-lh .pg-cy, .pg-lh .pg-lnk { font-size: 0; }
   .pg-findb kbd { display: none; }
 }
 
