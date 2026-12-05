@@ -283,3 +283,26 @@ test('wick\'s numbers come from the rules: the board\'s take, the ♛\'s acts', 
   assert.match(TIPS.find((t) => t.id === 'fight-crown').text, /break every part/);
   assert.deepEqual(TIPS.find((t) => t.id === 'fight-wasted').after, ['fight-ticks']);
 });
+
+test('a tip is seen once you do what it teaches, shown or not (seenBy)', async () => {
+  const { clickedTips } = await import('./dist/tips.mjs');
+  const s = fresh();
+  const el = (match) => ({ closest: (sel) => (sel === match ? {} : null) }); // a stand-in for the clicked element
+  assert.deepEqual(clickedTips(s, el('[data-arch]')), ['loadout-classes'], 'a class tab clicked: the classes tip has nothing left to say');
+  assert.deepEqual(clickedTips(s, el('[data-arch]')), [], 'once');
+  assert.equal(nextTip(s, 'loadout', (sel) => sel === '.arch-tabs'), null);
+  assert.deepEqual(clickedTips(s, el('.modules [data-module="mail"]')), ['mail']);
+  assert.deepEqual(clickedTips(s, null), []);
+  const order = TIPS.filter((t) => t.page === 'loadout').map((t) => t.id);
+  assert.ok(order.indexOf('loadout-classes') < order.indexOf('loadout-status'), 'the classes come first on Loadout');
+});
+
+test('the mail tip waits for home: never mid-run', () => {
+  const s = fresh();
+  assert.ok(s.mail.list.some((x) => !x.read), 'a fresh save has its first letter');
+  const tabs = (sel) => sel === '.modules [data-module="mail"]';
+  s.rooms = { at: 'x' };
+  assert.notEqual(nextTip(s, 'rooms', tabs)?.id, 'mail');
+  delete s.rooms;
+  assert.equal(nextTip(s, 'map', tabs)?.id, 'mail');
+});

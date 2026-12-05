@@ -213,7 +213,7 @@ comment saying what it does.
 | `dist/intro.mjs` | First launch: the login (a handle; the password types itself), then Halcyon's transmission. |
 | `dist/update.mjs` | A newer build: reads the build's `version.json` (scripts/build.mjs stamps it) and starts halcyon-mdm's transmission and the log's ↻ line. |
 | `dist/scenes.mjs`, `dist/scenes-view.mjs`, `dist/scenes.css`, `dist/content/scenes.mjs` | Transmissions: conversations with a contact over the map, their window and their words; the event ones play on their event. |
-| `dist/tips.mjs` | First-time tips, the game's only tutorial text. |
+| `dist/tips.mjs` | First-time tips, the game's only tutorial text; `clickedTips` marks one seen when you do what it teaches (app.js, every click and page). |
 | `dist/tutorial.mjs` | Guided practice on an isolated training virus, offered after the class pick (app.js `practice`; `?practice` until `PRACTICE.offer`). |
 | `dist/lore.mjs` | Skill descriptions and flavour lines for the library. |
 | `dist/editor.html`, `dist/editor.mjs`, `dist/editor.css` | The content editor; saves into `dist/content/` through `serve.mjs`. |
