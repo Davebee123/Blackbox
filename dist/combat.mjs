@@ -1822,14 +1822,14 @@ function breadcrumb(s, level) {
 // levels 1–5 and left a cliff at 6 (docs/progression.md).
 export const DECODE_XP = 1;
 // ---------- the hot strain ----------
-// Every 4 hours one strain open at your level runs hot: +50% XP and lead from it (EverQuest's hot
+// Every 4 hours one strain open at your level, and one you've met, runs hot: +50% XP and lead from it (EverQuest's hot
 // zones). On the pager when it changes.
 export const HOT = { everyMs: 4 * 3600000, bonus: 0.5 };
 export const hotStrain = (s, now = hooks.now?.() ?? Date.now()) => (s.hot && now < s.hot.until ? s.hot.strain : null);
 // Fixed by the 4-hour window, not your save: everyone sees the same hot strain (it'll matter online).
 function tickHot(s, now) {
   if (s.hot && now < s.hot.until) return;
-  const L = hackerLevel(s), open = Object.keys(STRAINS).filter((k) => STRAINS[k].from <= L);
+  const L = hackerLevel(s), open = Object.keys(STRAINS).filter((k) => STRAINS[k].from <= L && (s.met?.[k] || s.dex?.kills?.[k])); // one you've met: a strain you've never seen running hot means nothing
   if (!open.length) return;
   const slot = Math.floor(now / HOT.everyMs);
   const pick = open[(Math.imul(slot, 2654435761) >>> 0) % open.length];

@@ -101,8 +101,11 @@ test('the storyline: kills, code, a named process, a takeover, then a ledger on 
   assert.equal(s.zone.spawns['/var/log'].grade, 2, 'claimjack is an elite');
   assert.ok(!boardOpen(s), 'no board yet');
   killInSprawl(s, '/var/log');
+  const opens = s.opens; s.opens = {}; // a new character's transmissions (progression.mjs onEvent)
   deliver(s);
   assert.ok((s.stash || []).some((it) => it.unique === 'wicks-old-toolkit'), "claimjack pays wick's toolkit");
+  assert.ok([s.scenes?.now?.id, ...(s.scenes?.queue || []).map((q) => q.id)].includes('old-toolkit'), 'and wick says so himself');
+  s.opens = opens;
   // take over any server you've traced (Halcyon doesn't point one out)
   j = job(s);
   assert.ok(boardOpen(s) && offers(s).length >= 3, 'the board opens with the turf letter');

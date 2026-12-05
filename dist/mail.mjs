@@ -45,7 +45,7 @@ import { FACTIONS, changeRep, rep, rivalServers, hubsOf, hubFound, commissionOf 
 import { addrsOf, sweepRooms } from './address.mjs';
 import { takeReceipt } from './receipts.mjs';
 import { noteFinish } from './finish.mjs';
-import { openUp, isOpen } from './progression.mjs';
+import { openUp, isOpen, onEvent } from './progression.mjs';
 import { arcTick, arcTitle, arcProgress, arcReady, arcDelivered, arcTake } from './arcs.mjs';
 
 export const MAIL = {
@@ -929,6 +929,7 @@ export function mailCommand(s, text, at = now()) {
   // faction's implicit (gear.mjs IMPLICITS); the storyline's carries none.
   if (c.reward.drop || c.reward.daemon) { const r = seeded((c.id * 7919 + paidAt) >>> 0); addItem(s, rollItem(r, { level: paidAt, rarity: r() < LOOT.quest ? 'custom' : 'tuned', faction: c.story !== undefined ? null : c.offBooks ? 'glassjaw' : c.faction || 'halcyon' }), c.offBooks ? 'GLASSJAW paid in kind: ' : c.story !== undefined ? 'LOWLIGHT bonus: ' : 'Contract bonus: '); }
   if (c.reward.item) giveUnique(s, c.reward.item, `${c.story !== undefined ? 'LOWLIGHT' : 'Contract'} reward: `);
+  if (c.beat === 'claimjack') onEvent(s, 'old-toolkit'); // wick hands it over himself (scenes.mjs)
   for (const id of c.reward.items || []) giveUnique(s, id, `${c.story !== undefined ? 'LOWLIGHT' : 'Contract'} reward: `); // more than one (the Badge's beat: the Badge and wick's Old Toolkit rebuilt at your level)
   if (c.chain) arcDelivered(s, c, at); // a floor's chain: its pick of three, then its next step (arcs.mjs)
   if (c.story !== undefined) { s.mail.waiting = 'armed'; s.mail.waitFrom = at; const next = postStory(s, at); if (next) emit(s, 'mail', `New mail from ${next.from}: ${next.subject}.`, { letter: next.id, from: next.from, subject: next.subject }); }

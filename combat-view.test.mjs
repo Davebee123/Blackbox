@@ -221,7 +221,7 @@ test('the forecast: what your command will cost a part, and what the virus will 
   a.armor = 1;
   a.armor = 0;
   assert.equal(forecast(s).parts[a.id], previewDamage(s, 'spike', a));
-  assert.match(boardMarkup(s, null), /class="loss"/);
+  assert.doesNotMatch(boardMarkup(s, null), /class="loss"/, 'what you deal isn\'t flashed on the part: its bar just drains when the hit lands');
   for (const p of e.virus.parts) if (p.attack) p.attack.due = 999;
   b.attack.due = e.cycle; b.attack.effect = 'damage';
   e.chits = 0; e.shield = 0;

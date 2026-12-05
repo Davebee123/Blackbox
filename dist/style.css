@@ -82,15 +82,15 @@ code { font-family: var(--mono); color: var(--amber); }
 .modules { display: flex; gap: 2px; }
 .modules button { color: var(--muted); position: relative; }
 .modules button[aria-current='page'] { color: var(--bright); border-bottom: 2px solid var(--amber); border-radius: 0; }
-/* The *Rail* (desktop; the phone's tabs have their own layout): the tabs as cells in one frame, split by hairlines, the open one lit. */
+/* The *Keys* (desktop; the phone's tabs have their own layout): each tab a raised key, lit along its top edge with a dark
+   lip under it; the open one sits pressed in, lit; a key dips as it's pressed. */
 @media (min-width: 901px) {
-  .modules { gap: 0; border: 1px solid var(--line-strong); border-radius: 2px; font: 500 13px var(--mono); }
-  .modules button { border: 0; border-radius: 0; padding: 6px 13px; }
-  .modules button:not([hidden]) ~ button:not([hidden]) { border-left: 1px solid var(--line); }
-  .modules button:hover:not(:disabled) { background: rgba(241, 185, 47, 0.06); color: var(--text); }
-  .modules button[aria-current='page'] { border-bottom: 0; background: rgba(241, 185, 47, 0.14); box-shadow: inset 0 0 0 1px var(--amber); }
-  .modules button.ctx[aria-current='page'] { color: var(--you); background: rgba(127, 209, 199, 0.12); box-shadow: inset 0 0 0 1px var(--you); }
-  .modules button:active { transform: translateY(1px); }
+  .modules { gap: 6px; font: 500 13px var(--mono); }
+  .modules button { padding: 5px 13px 6px; border: 1px solid var(--line-strong); border-radius: 3px; background: linear-gradient(180deg, rgba(255, 236, 200, 0.07), rgba(255, 236, 200, 0.015)); box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.12), 0 2px 0 #050403, 0 3px 4px rgba(0, 0, 0, 0.5); transition: transform 0.06s; }
+  .modules button:hover:not(:disabled) { background: linear-gradient(180deg, rgba(241, 185, 47, 0.12), rgba(241, 185, 47, 0.03)); color: var(--text); border-color: rgba(241, 185, 47, 0.45); }
+  .modules button[aria-current='page'] { border-bottom: 1px solid var(--amber); border-color: var(--amber); background: rgba(241, 185, 47, 0.16); transform: translateY(2px); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 10px rgba(241, 185, 47, 0.18); }
+  .modules button.ctx[aria-current='page'] { color: var(--you); border-color: var(--you); background: rgba(127, 209, 199, 0.12); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 10px rgba(127, 209, 199, 0.18); }
+  .modules button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55); }
 }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); margin-left: 6px; vertical-align: middle; }
 .meters { display: flex; gap: 22px; align-items: center; }
@@ -2311,8 +2311,6 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .bigbar .loss, .part-bar .loss { position: absolute; top: 0; bottom: 0; display: block; background: #fff8e6; box-shadow: 0 0 6px rgba(255, 248, 230, 0.8); animation: loss-blink 0.9s ease-in-out infinite; }
 @keyframes loss-blink { 50% { opacity: 0.25; } }
 .no-motion .bigbar .loss, .no-motion .part-bar .loss { animation: none; opacity: 0.7; }
-/* On the parts, what your next command deals flashes only on your move (phase-wait), never while a hit still drains a bar (pv-hold, app.js). */
-body:not(.phase-wait) .part-bar .loss, body.pv-hold .part-bar .loss { visibility: hidden; }
 /* A chit about to break this cycle (the forecast): it blinks white like the slices on the bars. */
 .chits .going { font-weight: inherit; color: #fff8e6; text-shadow: 0 0 6px rgba(255, 248, 230, 0.8); animation: loss-blink 0.9s ease-in-out infinite; }
 .no-motion .chits .going { animation: none; opacity: 0.7; }
@@ -3969,7 +3967,7 @@ b.hi { color: var(--bright); font-weight: 600; letter-spacing: normal; }
 /* A long spoils card: the header and the Continue button stay put, the rewards scroll between them. */
 .sp-card { display: flex; flex-direction: column; }
 .sp-card > .sp-head, .sp-card > .sp-xp, .sp-card > .sp-level, .sp-card > .sp-go { flex: none; }
-.sp-card > .sp-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.sp-card > .sp-rows { flex: 1 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; } /* down only: a row's sheen or slide never scrolls it sideways */
 /* On a phone the virus panel is a strip: the win card lifts out of it to the whole screen, so its rows (loot, XP, a
    daemon) are never squeezed to nothing. */
 @media (max-width: 640px) {
@@ -4516,7 +4514,7 @@ body.no-motion .recap { animation: none; }
 .lockpad { position: absolute; left: -7px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid var(--steel); border-radius: var(--r-tag); background: var(--panel); color: var(--steel); }
 .lockpad .glyph { width: 9px; height: 9px; margin: 0; }
 .part-bar .loss.lockloss { top: -2px; bottom: -2px; background: var(--inset); box-shadow: inset 0 0 0 1px #fff; opacity: 1; animation: none; }
-.part-bar .loss.lockloss::after { content: ''; position: absolute; inset: 0; background: #fff; box-shadow: 0 0 8px rgba(238, 250, 255, 0.95); animation: glow-out 0.9s ease-in-out infinite; } /* white, then the bare bar: the lock this hit takes */
+.part-bar .loss.lockloss::after { content: ''; position: absolute; inset: 0; background: #fff; box-shadow: 0 0 8px rgba(238, 250, 255, 0.95); } /* white, then the bare bar: the lock this hit takes */
 .no-motion .part-bar .loss.lockloss::after { animation: none; }
 .wardcap { position: absolute; top: -3px; bottom: -3px; z-index: 2; width: 2px; margin-left: -1px; background: var(--steel); box-shadow: 0 0 4px var(--steel-glow); cursor: help; }
 .wardcap::before, .wardcap::after { content: ''; position: absolute; left: -2px; width: 6px; height: 2px; background: inherit; }

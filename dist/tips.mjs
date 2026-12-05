@@ -160,9 +160,9 @@ export const TIPS = [
 
 
   // ---------- loadout ----------
+  { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
   { id: 'loadout-status', page: 'loadout', at: '.sk-status', text: 'your skills put this status on parts. hover it to see what it does.' },
   { id: 'loadout-bar', page: 'loadout', at: '.cls-toolkit', text: 'your keys live in the toolkit (t). drag an ability onto a key, or tap it and then a key. key 1 is your basic attack.', touch: 'your keys live in the toolkit. drag an ability onto a key, or tap it and then a key. key 1 is your basic attack.' },
-  { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
   { id: 'loadout-talents', page: 'loadout', at: '.cls-tree', when: (s) => hackerLevel(s) >= 10, text: 'at level 10 your subclass\'s tree opens a talent tier. pick one of its three; changing picks at home is free.' },
   // Your program (routines.mjs): the handler editor on Loadout → Program.
   // The Program page, walked through once (its steps join the first), one idea a step: what a program is, how it reads
