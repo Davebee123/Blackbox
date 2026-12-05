@@ -119,14 +119,15 @@ export const TIPS = [
   { id: 'store-codebases', page: 'hub', at: '.hub-win .shop-cbs', text: 'these are codebases. buy one once and you can build its program in any socket you\'ve cleared.' },
   // ---------- hub sessions ----------
   { id: 'hub-menu', page: 'hub', at: '.hub-row', seenBy: '.hub-row', text: 'you\'re on a faction hub. click a line or type its number to open that window: its market, its shop, its work and more.', touch: 'you\'re on a faction hub. tap a line to open that window: its market, its shop, its work and more.' },
-  // The market, one step per tip in the order you meet it: rows, ▲/▼, the news, then the ticket.
-  { id: 'hub-market', page: 'hub', at: '.mk-wares .mk-row', text: 'each row shows how many of a ware you hold, what this hub pays for one (sell) and what it charges (buy). click a ware to trade it.' },
-  { id: 'hub-compare', page: 'hub', at: '.mk-wares .mk-d', text: '▲ means this hub pays more than the average hub, ▼ less. prices differ hub to hub, so sell where a ware\'s ▲ and buy where it\'s cheap.' },
-  { id: 'hub-news', page: 'hub', at: '.mk-tags .tag', text: 'this shows what this hub always wants, and any market card moving its prices now. hover one to see which.' },
-  { id: 'hub-slider', page: 'hub', at: '.mk-ticket input[data-mk-n]', text: 'drag for how many. each one you sell drops this hub\'s price a little and each one you buy raises it, so a big order gets a worse price per unit.' },
-  { id: 'hub-preview', page: 'hub', at: '.mk-ticket .mk-prev', text: 'this is your order before you place it: the total, the price per unit, and how it stacks up against the same order elsewhere. green means it\'s better here.' },
-  { id: 'hub-go', page: 'hub', at: '.mk-ticket .mk-go', text: 'orders take the minutes next to ⇄ to arrive, and relays cut that down. prices you\'ve pushed drift back over a few hours.' },
-  { id: 'hub-xfers', page: 'hub', at: '.mk-xfers', text: 'these are your orders in transit. → is outgoing and pays when it lands. ← is incoming. each bar fills as its order arrives.' },
+  // The market in two stepped tips, each up as your click opens its part (urgent: never held by the pacing): the market's
+  // rows, ▲/▼ and news; then a ware's ticket, its slider, preview and Go. Each step still shows alone if it turns up later.
+  { id: 'hub-market', page: 'hub', urgent: true, joins: ['hub-compare', 'hub-news'], at: '.mk-wares .mk-row', text: 'each row shows how many of a ware you hold, what this hub pays for one (sell) and what it charges (buy). click a ware to trade it.' },
+  { id: 'hub-compare', page: 'hub', urgent: true, at: '.mk-wares .mk-d', text: '▲ means this hub pays more than the average hub, ▼ less. prices differ hub to hub, so sell where a ware\'s ▲ and buy where it\'s cheap.' },
+  { id: 'hub-news', page: 'hub', urgent: true, at: '.mk-tags .tag', text: 'this shows what this hub always wants, and any market card moving its prices now. hover one to see which.' },
+  { id: 'hub-slider', page: 'hub', urgent: true, joins: ['hub-preview', 'hub-go'], at: '.mk-ticket input[data-mk-n]', text: 'drag for how many. each one you sell drops this hub\'s price a little and each one you buy raises it, so a big order gets a worse price per unit.' },
+  { id: 'hub-preview', page: 'hub', urgent: true, at: '.mk-ticket .mk-prev', text: 'this is your order before you place it: the total, the price per unit, and how it stacks up against the same order elsewhere. green means it\'s better here.' },
+  { id: 'hub-go', page: 'hub', urgent: true, at: '.mk-ticket .mk-go', text: 'orders take the minutes next to ⇄ to arrive, and relays cut that down. prices you\'ve pushed drift back over a few hours.' },
+  { id: 'hub-xfers', page: 'hub', urgent: true, at: '.mk-xfers', text: 'these are your orders in transit. → is outgoing and pays when it lands. ← is incoming. each bar fills as its order arrives.' },
   { id: 'store-chase', page: 'hub', at: '.hub-win .shop-rail', text: 'these are this faction\'s own protocols, each with a signature rule. better rep opens the higher tiers.' },
   { id: 'map-drop', page: 'map', at: '.mnode.drop', text: 'something\'s happening on this server. its card says what, and how long you\'ve got.' },
   { id: 'map-rogue', page: 'map', at: '.mnode.rogue', text: 'this is a rogue server. nobody\'s ever taken it. viruses hold its rooms and come back a few minutes after you kill them.' },
