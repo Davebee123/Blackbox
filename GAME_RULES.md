@@ -3297,7 +3297,7 @@ Screens carry names, numbers and state, never how-to text. Rules live in **hover
 mutation and wall band shows its rule, in WoW's tooltip grammar) and in **first-time tips**: the first time something
 is on screen, a small tip points at it and says how it works, once, one at a time. **wick** narrates every tip in his
 own lowercase, in a small Transmission: his face, *INCOMING · LOWLIGHT*, his line. The
-opening map has one tip: click SPRAWL-00, then Connect. Connecting reads it, shown or not. A tip never covers what it
+opening map has one tip: click SPRAWL-00, then Connect. Connecting reads it, shown or not. So does any tip once you do what it teaches (a class tab, Toolkit, Load, Restore, Mail, the pager, a hub's line: tips.mjs `seenBy`). A tip never covers what it
 points at or the button it names (app.js `placeTip`: under or over its thing, beside it, then a corner; a tip's `clear`
 lists the buttons), nor a phone's tab bar; on a phone it drops wick's face, says tap for click, and swaps a line that names keys for its `touch` line (tips.mjs). A transmission there drops its key hints, and a tapped card on the board (a part, a tell) shuts on the next tap or when the spoils, a tip or the level-up come up. Your server's tip waits for the first intrusion, a ?'s for the first trace on one.
 
@@ -3306,8 +3306,8 @@ one closed, and none while a room's virus card is up. A tip only opens with no c
 journal, the finish, an offer), and a transmission that arrives closes it. In a live fight only fight tips show. A fight tip about what the fight opened with shows only while it's paused (a room fight opens paused until
 your first order), one a fight; your first fight's is one tip you step through (the timeline, your skills, the
 interrupt's ticks, armor, the Sync Window if one is up); the steps you saw stay seen when the fight ends. It docks flat and wide in the board's empty floor under the parts (the *Dock*), clear of the keys, the picture and
-the log, so it can stay up as you fight. What lands mid-fight (the first Sync Window, a spent tick from
-your second fight on, a patch, a miss) pauses it. The level tip skips the pacing: it comes as your first level-up closes. A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
+the log, so it can stay up as you fight. What lands mid-fight (the first Sync Window, a spent tick or an effect on you from
+your second fight on, a patch, a miss) pauses it. Mail's tip waits till you're home. The level tip skips the pacing (it comes as your first level-up closes), and so do Restore's, your Integrity running low on a run, and your first protocol's steps (Loadout, its tab, Load). A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
 The rooms tour skips the pacing. **Turn tips off** on any tip or the Settings page; **Replay tips** shows
 them again.
 

@@ -35,7 +35,7 @@ import { nextPayIn, boardOpen, storyAt, openContracts, ready, title as titleOf }
 import { hubsOf, hubFound, hubTraceOf, FACTIONS } from './factions.mjs';
 import { WARES } from './market.mjs';
 import { logComms, commsOf, seeAll, markDone, pruneComms } from './comms.mjs';
-import { nextTip, markSeen, settleTips, tourCount, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
+import { nextTip, markSeen, settleTips, clickedTips, tourCount, skipTour, paceOf, CALM_MS, seenOf as tipSeen } from './tips.mjs';
 import { createIntro } from './intro.mjs';
 import { coldOpen } from './coldopen.mjs';
 import * as SC from './scenes.mjs';
@@ -2757,6 +2757,7 @@ function shellCommand(arg) {
 let goalsRun = false; // a run under way, last tick (the Goals pick again as it ends)
 function go(name, quiet = false) {
   aimPreview = null;
+  clickedTips(campaign, document.querySelector(`.modules [data-module="${name}"]`)); // a page you opened by key or command counts too
   if (name !== module) { LINE.clearCallouts(); if (name === 'combat') LINE.clearReply(); else if (module === 'combat') { $('ph-ticker').hidden = true; $('suggestions').hidden = true; } } // a reply typed off the fight stays off it (it covered the board and the log)
   if (name === 'map' && !campaign.run) GO.refreshGoals(campaign); // the map off a run: the Goals pick again (goals.mjs)
   // Halcyon's store is its hub's Shop now: anything that asks for the store opens that.
@@ -4610,6 +4611,7 @@ document.querySelector('.modules').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && V.daemonUi.sel && document.querySelector('.dm-panel.open')) { V.daemonUi.sel = null; markDirty(); } }); // the Daemons tab's panel, where it closes
 document.addEventListener('click', (e) => {
+  if (!e.target.closest('#tip')) { const did = clickedTips(campaign, e.target); if (did.length) { if (tip && did.includes(tip.cur.id)) hideTip(true); save(); } } // you did what a tip teaches (tips.mjs seenBy)
   if (tip && !e.target.closest('#tip') && (e.target.closest(tip.cur.at) || (tip.cur.also && e.target.closest(tip.cur.also)))) advanceTip();
   if (e.target.closest('[data-spoils-go]')) { if (performance.now() < spoilsHold) return; if (ended) leaveFight(); else hideSpoils(); return; } // the first win's card holds till its beats are done
   if (e.target.closest('[data-gain-go]')) { hideGain(); return; }
@@ -4756,7 +4758,7 @@ document.addEventListener('click', (e) => {
   const sug = e.target.closest('[data-suggestion]');
   if (sug) { $('command-input').value = sug.dataset.suggestion + (ABILITIES[sug.dataset.suggestion]?.target === 'part' ? ' ' : ''); updateSuggestions(); focusPrompt(); return; }
   const arch = e.target.closest('[data-arch]');
-  if (arch) { archView = arch.dataset.arch; markSeen(campaign, 'loadout-classes'); markDirty(); return; } // you've found the classes: their tip is moot
+  if (arch) { archView = arch.dataset.arch; markDirty(); return; } // (its tip is seen by the click: tips.mjs seenBy)
   // A found server's Connect: ask (its card shows the memory it takes), then yes or cancel.
   const ask = e.target.closest('[data-mem-ask]');
   if (ask) { V.setMemAsk(ask.dataset.memAsk); markDirty(); return; }
