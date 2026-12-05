@@ -139,7 +139,7 @@ test('Cut to spoils: the winning break shows its numbers and BROKEN only, the ca
   const app = src('app.js'), feel = src('feel.mjs');
   assert.match(app, /if \(last\) feel\.wordless\(true\);/);
   assert.match(feel, /if \(wordless && label && typeof kind === 'string' && kind !== 'break' && !\/\\d\/\.test\(label\)\) return;/);
-  assert.match(app, /: Math\.max\(delay\(won\), split\.total\) \+ SLOW\.dur\); \}/, 'no 900 ms pad');
+  assert.match(app, /: Math\.max\(Math\.max\(delay\(won\), split\.total\) \+ SLOW\.dur, drained\)\); \}/, 'no 900 ms pad; and never before the last bar has drained');
   assert.match(app, /cutTo\(\(\) => \{[^]*?\}, !bossFall\)/, 'over the Husks still going (a boss keeps its Blackout)');
 });
 

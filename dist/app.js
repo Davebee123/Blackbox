@@ -65,7 +65,7 @@ import { voices as voicesOf, todayOf } from './virusvoice.mjs';
 import { online, listed, peopleOn } from './presence.mjs';
 import { runnerFloor, runnerBadge } from './runners-view.mjs';
 import { matesOf } from './crew.mjs';
-import { tickPlay, newCharacter, isOpen } from './progression.mjs';
+import { tickPlay, newCharacter, isOpen, onEvent } from './progression.mjs';
 import * as GO from './goals.mjs';
 import * as FN from './finish.mjs';
 import * as FP from './floorplan.mjs';
@@ -1363,13 +1363,7 @@ function applyHeld() {
 // bigger share of the part (a crit 1.3 times, a break a little more). An overlay scaled by transform; the bar's own
 // value is written at once. A burn's tick is dimmer.
 export const trailOf = (lost, crit = false, broke = false) => Math.min(1, Math.pow(Math.min(1, lost / 0.6), 0.7) * (crit ? 1.3 : 1) + (broke ? 0.15 : 0));
-// The parts' flash of what your next command deals (view.mjs forecast) stays off while a hit drains a bar.
-let pvUntil = 0, pvTimer = 0;
-function previewHold(ms) {
-  pvUntil = Math.max(pvUntil, performance.now() + ms);
-  document.body.classList.add('pv-hold');
-  clearTimeout(pvTimer); pvTimer = setTimeout(() => document.body.classList.remove('pv-hold'), pvUntil - performance.now());
-}
+const TRAIL_MAX = 90 + 260 + 320 + 360 + 60; // a trail's longest hold and drain (trailOf tops out at 1), and a beat
 function partTrail(e, was) {
   const p = part(campaign, e.target), max = p?.max || 1, now = Math.max(0, e.hp);
   if (!(was > now) || !canMove() || fxLevel() === 'minimal') return;
@@ -1380,8 +1374,7 @@ function partTrail(e, was) {
   t.className = 'part-trail' + (e.src === 'burn' || e.left != null ? ' tick' : '');
   Object.assign(t.style, { left: `${r.left + r.width * c}px`, top: `${r.top - y}px`, width: `${Math.max(2, r.width * u)}px`, height: `${r.height + y * 2}px` });
   document.body.appendChild(t);
-  const hold = 90 + 260 * f, drain = 320 + 360 * f;
-  previewHold(hold + drain + 120); // the next hit's flash waits for this one to drain (style.css body.pv-hold)
+  const hold = 90 + 260 * f, drain = 320 + 360 * f; // at most TRAIL_MAX together
   try { t.animate([{ transform: 'scaleX(1)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: hold / (hold + drain) }, { transform: 'scaleX(0)', opacity: 0.5 }], { duration: hold + drain, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = () => t.remove(); } catch { t.remove(); }
 }
 // Hold the bars of every part this batch damages at their HP before it, then step each one at its hit's beat.
@@ -2205,7 +2198,9 @@ function react(events) {
   // The fight's end (the board folds away, the spoils card) waits for the batch's last number: a burn tick that wins
   // lands first.
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
-  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) { cutHitFx(); document.body.classList.add('fight-over'); } if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs()) : Math.max(delay(won), split.total) + SLOW.dur); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
+  // ...and for the last part bar's Trail to drain to its end (partTrail: up to TRAIL_MAX after its number).
+  const drained = Math.max(0, ...events.filter((e) => e.type === 'damage' && e.target && e.hp != null).map((e) => delay(e) + TRAIL_MAX));
+  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) { cutHitFx(); document.body.classList.add('fight-over'); } if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs(), drained) : Math.max(Math.max(delay(won), split.total) + SLOW.dur, drained)); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
   const artHit = (id, kind, o) => feel.add(() => calmFx.recoil(id, kind, o) && art.hit(id, kind, o)); // the render reacts on the event's beat (calm.mjs: the program's small hit leaves it still)
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
@@ -2766,7 +2761,7 @@ function go(name, quiet = false) {
   if (name !== module) { LINE.clearCallouts(); if (name === 'combat') LINE.clearReply(); else if (module === 'combat') { $('ph-ticker').hidden = true; $('suggestions').hidden = true; } } // a reply typed off the fight stays off it (it covered the board and the log)
   if (name === 'map' && !campaign.run) GO.refreshGoals(campaign); // the map off a run: the Goals pick again (goals.mjs)
   // Halcyon's store is its hub's Shop now: anything that asks for the store opens that.
-  if (name === 'store' && boardOpen(campaign)) { hubSel = 'halcyon'; hubOpen = true; hubLines = [...V.hubBanner(campaign, 'halcyon').slice(0, -1), menuLine]; hubWin = 'shop'; V.setOrder(null); name = 'hub'; }
+  if (name === 'store' && boardOpen(campaign)) { onEvent(campaign, 'turf'); hubSel = 'halcyon'; hubOpen = true; hubLines = [...V.hubBanner(campaign, 'halcyon').slice(0, -1), menuLine]; hubWin = 'shop'; V.setOrder(null); name = 'hub'; }
   if (name === 'daemons') { loadoutTab = 'daemons'; name = 'loadout'; } // a Loadout tab now
   if (name === 'server') { mapSel = 'server'; name = 'map'; } // the Server page is gone: HOME's card on the map
   // Contextual tabs only exist while there is something there.
@@ -2814,10 +2809,12 @@ function connectTo(e) {
   const sel = e.location && `[data-select="${CSS.escape(e.location)}"]`, shown = (q) => [...$('page-view').querySelectorAll(q)].find((g) => g.getBoundingClientRect().width);
   const node = dialFx() && module === 'map' && sel ? shown(`${sel} .mhit`) || shown(sel) : null; // its node on the map (or its row on the list)
   const held = node ? bootHold($('page-view'), node) : null;
+  if (firstEntry(e) && campaign.rooms) campaign.rooms.entered = true; // played here, not again by render's fallback
   go('net', true);
-  if (!dialFx() || module !== 'rooms') { if (firstEntry(e)) feel.say('jackin'); return; }
+  if (!dialFx() || module !== 'rooms') { if (firstEntry(e)) { feel.say('jackin'); if (campaign.rooms) campaign.rooms.entered = false; } return; }
   // The first time in (*Unfold*): the circle opens onto the server as text, and your room rings once its rooms land.
   const ent = firstEntry(e) ? TS.playEntry(campaign) : null;
+  if (!ent && campaign.rooms) campaign.rooms.entered = false; // it plays the first time the room map is up instead (render)
   playConnect($('app'), held, { ringAt: ent?.ring ?? null });
   if (ent) feel.say('ts-entry', ent.beats); else if (firstEntry(e)) feel.say('jackin');
 }
@@ -3034,6 +3031,7 @@ const menuLine = { cls: 'hub-menu', menu: true };
 const hubOpts = (f) => (f === POST.id ? postOptions(campaign) : V.hubOptions(campaign, f));
 function openHub(f) {
   hubSel = f; hubWin = null; hubOpen = true;
+  if (f === 'halcyon') onEvent(campaign, 'turf'); // Halcyon Loss Prevention speaks the first time you're at its hub
   hubLines = [...(f === POST.id ? postBanner(campaign) : V.hubBanner(campaign, f)).slice(0, -1), menuLine];
   go('hub');
   // A hub's first visit (*Hub: Label*): its name settles low on the page in its colour.
@@ -3635,8 +3633,15 @@ function render(force = false) {
     // Half cleared (*Unfold*): the rooms the whole map drew hang off the rooms they're found from and swing out to
     // their places, the view easing out to take them in; they don't resolve where they stand. Mapped (*Listing*): the
     // map's listing reads back over the dark. Either waits for the room map if it happened in a fight.
-    const drawn = was.seen && R?.drawn && !was.drawn && canMove() ? fresh.filter((id) => !was.seen[id]) : [];
-    if (drawn.length) roomsLater.drawn = { ids: drawn, vb };
+    // A room found as you go (a step's new neighbours) unfolds the same way, off the room it's found from.
+    const drawn = was.seen && canMove() ? fresh.filter((id) => !was.seen[id]) : [];
+    if (drawn.length) roomsLater.drawn = { ids: [...new Set([...(roomsLater.drawn?.ids || []), ...drawn])], vb: roomsLater.drawn?.vb || vb }; // (found in a fight: all of them, when the map's back)
+    // The first time in (*Unfold*), however you got here (a fight at the door, a transmission over the connect): the
+    // circle's reading, the first time the room map is up.
+    if (module === 'rooms' && !active(campaign) && R && !R.entered && canMove() && fxLevel() !== 'minimal' && campaign.locations?.find((l) => l.id === campaign.run?.loc)?.runs === 1) {
+      R.entered = true;
+      afterDraw.push(() => { const x = TS.playEntry(campaign); if (x) feel.say('ts-entry', x.beats); });
+    }
     if (was.seen && R?.mapped && !was.mapped && canMove()) roomsLater.mapped = true;
     if (module === 'rooms' && !active(campaign)) roomsMoments();
     fpFresh.push(...fresh.filter((id) => !drawn.includes(id)));
@@ -4131,14 +4136,14 @@ function tickUi() {
 }
 let prewarned = '';
 // Themed chips (chipfx.mjs): every frame, a themed part's chips at +1 and in Now play its effect, faint, inside the chip.
-// Screen effects off, Motion off or reduced motion: none; subtle: fainter.
+// Screen effects off, Motion off or reduced motion: none; subtle: fainter; none while your half of the turn lands.
 let chipLast = 0;
 function chipTick() {
   const t = performance.now(), dt = chipLast ? Math.min(100, t - chipLast) : 0;
   chipLast = t;
   const s = shown();
   if (module !== 'combat' || !active(s)) return;
-  const lvl = levelOf(campaign), k = !canMove() || lvl === 'off' ? 0 : lvl === 'subtle' ? 0.7 : 1, L = cycleLength(s);
+  const lvl = levelOf(campaign), k = !canMove() || lvl === 'off' || document.body.classList.contains('phase-you') ? 0 : lvl === 'subtle' ? 0.7 : 1, L = cycleLength(s); // quiet while your half lands: your hit plays alone
   chipfx.tick({ dt: s.encounter.paused ? 0 : dt, p: Math.min(1, s.encounter.elapsedMs / L), left: L - s.encounter.elapsedMs, k, plusOne: gfx().chips });
 }
 
@@ -4753,7 +4758,7 @@ document.addEventListener('click', (e) => {
   const sug = e.target.closest('[data-suggestion]');
   if (sug) { $('command-input').value = sug.dataset.suggestion + (ABILITIES[sug.dataset.suggestion]?.target === 'part' ? ' ' : ''); updateSuggestions(); focusPrompt(); return; }
   const arch = e.target.closest('[data-arch]');
-  if (arch) { archView = arch.dataset.arch; markDirty(); return; }
+  if (arch) { archView = arch.dataset.arch; markDirty(); return; } // (its tip is seen by the click: tips.mjs seenBy)
   // A found server's Connect: ask (its card shows the memory it takes), then yes or cancel.
   const ask = e.target.closest('[data-mem-ask]');
   if (ask) { V.setMemAsk(ask.dataset.memAsk); markDirty(); return; }
@@ -5704,6 +5709,7 @@ function goTo(target) {
     if (job) { mailSel = `j${job.id}`; go('mail'); }
   }
   else if (where === 'store') go('store');
+  else if (where === 'loadout') go('loadout'); // (wick's Old Toolkit: load it)
   else if (where === 'runner') { mapRunner = what; mapRunnersAt = null; runnerMode = 'runner'; const fl = runnerFloor(campaign, what); if (fl && fl <= (campaign.floors?.reached || 1)) mapFloor = fl; go('map'); } // a runner's transmission: their card (Hire)
   else if (where === 'server') { mapSel = 'server'; go('map'); }
   else if (where === 'hub') { openHub(what); if (sub) pickHub(sub); } // hub:<faction>:<window> opens straight to it (a market shock's tile)

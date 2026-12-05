@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, hackerOf, restore } from './dist/combat.mjs';
-import { OPENS, isOpen, openUp, newCharacter, tickPlay } from './dist/progression.mjs';
+import { OPENS, isOpen, openUp, newCharacter, tickPlay, onEvent } from './dist/progression.mjs';
 import * as SC from './dist/scenes.mjs';
 import { castOf, cantHire, raiseStanding, STANDING } from './dist/runners.mjs';
 import { supplyOf } from './dist/supply.mjs';
@@ -93,7 +93,9 @@ test('transmissions play on their event, waiting only behind one already playing
   assert.equal(SC.sceneNow(s).id, 'first-vault', 'the next plays as the last closes');
   SC.skip(s);
   openUp(s, 'events');
-  assert.ok(SC.sceneNow(s), 'no wait after the last');
+  assert.equal(SC.sceneNow(s), null, "the board opening says nothing: Halcyon speaks at its hub");
+  onEvent(s, 'turf'); // your first visit to Halcyon's hub (app.js openHub)
+  assert.equal(SC.sceneNow(s)?.id, 'turf', 'no wait after the last');
 });
 
 test('a rival speaks by temperament and how the race ended', () => {

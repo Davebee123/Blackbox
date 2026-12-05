@@ -46,6 +46,15 @@ export default {
       later: { q: 'Another time.', lines: [{ careful: "I'm on the net a few more hours. Then I log off for a while.", steady: "I'll stay on the channel. Ping me.", bold: "Your loss. My handle's on #net." }], ask: ['want', 'run'] }, // Esc or × closes it
     },
   },
+  'old-toolkit': { // claimjack delivered (mail.mjs): its reward, wick's own protocol
+    who: 'wick', from: 'LOWLIGHT', home: true,
+    nodes: {
+      start: { lines: ["claimjack's gone. halcyon's pleased, so i'm pleased. it doesn't happen often.", "i'm sending you something of mine. my old toolkit, from before halcyon owned the desk."], ask: ['what', 'load', 'ok'] },
+      what: { q: "What's in it?", lines: ['a protocol. old, but it bites, and it finds the soft spots more than it should.', "nobody else has one. it's part of a set, if you ever find the rest."], ask: ['load', 'ok'] },
+      load: { q: 'Show me.', end: 'loadout' },
+      ok: { q: 'Thanks, wick.', end: true },
+    },
+  },
   'first-jackout': {
     who: 'wick', from: 'LOWLIGHT',
     nodes: {

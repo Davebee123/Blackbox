@@ -24,7 +24,7 @@ export const OPENS = {
   hire: { on: 'a room won beside a runner', scene: 'runner-helped' },
   invasions: { on: 'your first server mapped or taken over', scene: 'first-held' }, // and daemons, which only they drop
   blips: { on: 'your first jack out', scene: 'first-jackout' },
-  events: { on: 'the turf letter', scene: 'turf' }, // the director's events; the board and the Shops open with it (mail.mjs boardOpen)
+  events: { on: 'the turf letter' }, // the director's events; the board and the Shops open with it (mail.mjs boardOpen). Halcyon's own word (scene turf) waits for your first visit to its hub (app.js openHub)
   runcards: { on: 'a run on a traced server' },
   rivals: { on: 'your first vault opened', scene: 'first-vault' },
   settlement: { on: 'your first takeover' }, // the Settlement run (sites.mjs)
