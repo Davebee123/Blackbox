@@ -18,6 +18,7 @@ test('the budget: a burn and a small hit show only their number; two ability eff
   assert.ok(calm.afx(row('a'), { power: 0.05, result: 'miss' }), 'a miss still plays');
   for (let i = 0; i < CALM.afx; i++) { const o = calm.afx(row('a'), { power: 0.2 }); assert.ok(o); calm.played(plan(5000), o); }
   assert.equal(calm.afx(row('a'), { power: 0.2 }), null, 'a third shows as its number');
+  assert.ok(calm.afx(row('a'), { power: 0.2, kind: 'you' }), 'a command you typed always plays its effect');
   assert.ok(calm.afx(row('a'), { power: 0.2, crit: true }), 'a crit always plays');
   assert.ok(calm.afx(row('a'), { power: 0.4 }), 'a big hit always plays');
 });

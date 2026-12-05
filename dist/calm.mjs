@@ -1,7 +1,7 @@
 // Calm at speed (r14-calm C · Fit the cycle): the fight's effects budgeted, the program's own moves played quieter, and
 // at Fast the board's motion fitted to the shorter cycle. app.js and feel.mjs ask it at each effect's call site; it
 // keeps only a short list of what's in flight (nothing runs between effects).
-//   A · Budget: two ability effects in flight at most; burns and hits under 10% of a part show only their number; two
+//   A · Budget: two ability effects in flight at most (the program's and a crew's; one you typed always plays); burns and hits under 10% of a part show only their number; two
 //     hits on one part within 0.65 s sum into one number; a ◆ break throws 5 shards; one shake, strike, lash and Recoil
 //     at a time unless it's heavy (at Fast a heavy lash queues behind the one in flight).
 //   B · Program quieter: while the program plays, its own moves use the calm kit: tier 1 ability effects, small pops, no
@@ -9,7 +9,7 @@
 //   Fit (Fast): the board's own motion plays 1.36× quicker, every ability effect plays calm, shakes are a quarter smaller
 //     and shorter, strike pieces and shards fade once they land; numbers keep their full rise.
 export const CALM = {
-  afx: 2, // ability effects in flight at most (a third shows as its number); yours and a crew's counted apart
+  afx: 2, // ability effects in flight at most (a third shows as its number); yours and a crew's counted apart; a typed command's always plays
   small: 0.1, // a hit under this share of its part shows only its number
   big: 0.35, // a hit of this share or more keeps full weight
   merge: 650, // ms: two numbers on one part within this sum into one
@@ -51,7 +51,7 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
       const big = opts.crit || opts.result === 'crit' || dead(id) || power >= CALM.big;
       if (tick) return null; // a burn's flicker: its number says it
       if (!big && power < CALM.small && opts.result !== 'miss') return null;
-      if (!big && inFlight(opts.kind === 'crew' ? 'afx-crew' : 'afx') >= CALM.afx) return null; // a crew's effects keep their own budget: they never crowd out yours
+      if (!big && (opts.kind !== 'you' || auto) && inFlight(opts.kind === 'crew' ? 'afx-crew' : 'afx') >= CALM.afx) return null; // a crew's effects keep their own budget; a command you typed always plays its effect
       if (fast() && !big) opts = { ...opts, lvl: 'calm' };
       if (auto && opts.kind === 'you' && !big) opts = { ...opts, lvl: 'calm', tier: 1 };
       return opts;

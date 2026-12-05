@@ -593,7 +593,7 @@ drops onto the part and bounces before it rises, the hit that breaks a part prin
 patched jellies the chits (the *Slam*). A blow on you reads by its share up to half your bar: its tear, its shake along
 the strike's line and its contact sound go up with its number, and 35% or more prints 2.3, shakes 1.5 times as far and
 holds 1.5 s (the *Heavy*). A part's bar, hit, holds the chunk it lost white and drains it into its new end, longer and
-brighter for a bigger share (the *Trail*); the bar's value moves at once. The white flash of what your next command deals on a part shows only on your move, and waits for a hit's Trail to drain. A shield's soak stops the lash short at a teal ring on your bar. Your shield is a pale teal block at your bar's end, its number beside your Integrity's. On a phone your hit flashes the
+brighter for a bigger share (the *Trail*); the bar's value moves at once. What your next command deals isn't flashed on the parts or the foe's bar: a bar just drains when the hit lands (a lock's take still shows, steady). A shield's soak stops the lash short at a teal ring on your bar. Your shield is a pale teal block at your bar's end, its number beside your Integrity's. On a phone your hit flashes the
 part's name line 0.14 to 0.56 bright for 260 to 680 ms by its share, the whole row from a third of the part, and a big
 number pops up to 2.1 and holds at its peak 70 to 160 ms (the *Weighted*).
 
@@ -1051,7 +1051,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends (and never before the last part bar has drained to its end), the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -1491,7 +1491,7 @@ a favoured card once it has come up twice, its rich code once it leans your way;
   its ledger line teal and wick names it. Back after half an hour or more, a **Back** card at load says what the time
   away paid: Rested, the retainer (its hours as cells, lit to the 8 it builds, *max* past them), each transfer that
   landed, and a red last row for an invader at HOME with what it has chipped so far; Continue clears it. One Comms line keeps the sum (`invasion.mjs rest`).
-- **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level runs hot: +50% XP from it, on
+- **Hot strain:** every 4 hours (fixed real-time windows) one strain open at your level, and one you've met (fought or killed), runs hot: +50% XP from it, on
   the pager with the time left in its window, and as an amber timer row over the map's threat rail and over a server's
   Contracts (a phone: a chip).
 
@@ -2520,7 +2520,8 @@ character (What opens when). A runner's or a rival's speaks by their temperament
 | Your first server | Your first server located: what a server is, getting in, the vault; **Show me** opens it on the map. Only on a save that heard the welcome. |
 | The runner you helped | Your first room won beside a runner: they'd join (**Run with me** opens their card). |
 | wick, first jack out | The pack banked; blips. |
-| Halcyon Loss Prevention | The turf letter: the board, the retainer. |
+| wick's Old Toolkit | claimjack delivered: he hands over his own protocol, a set's first piece (**Show me** opens Loadout). |
+| Halcyon Loss Prevention | Your first visit to Halcyon's hub (once the turf letter opens the board): the board, the retainer. |
 | wick, a server held | Your first server mapped or taken over: invasions, receipts. |
 | wick, first vault | Your first vault opened: rivals. |
 | The rival | Your first rival race over, won or lost. |
@@ -3458,7 +3459,7 @@ the bonus that goes struck through.
 ### Calm at speed
 
 The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number;
-yours and a crew's counted apart); a burn's tick and a hit under 10% of its part (as tough as it would be solo, in a
+yours and a crew's counted apart; a command you typed always plays its own); a burn's tick and a hit under 10% of its part (as tough as it would be solo, in a
 crew fight) show only their number; two numbers on one part within 0.65 s sum into
 one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
 charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
