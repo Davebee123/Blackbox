@@ -3520,8 +3520,9 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
   racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
   material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
 - **BLACKBOX reads a server onto the map.** The first time in, the Carrier's circle opens on the server as text: its
-  tree printed at your room (rooms you haven't seen as ?), each branch swinging out to its room. Half cleared, the
-  view eases out to take the whole map in and the new rooms swing out from the rooms they're found from. A hidden room
+  tree printed at your room (rooms you haven't seen as ?), each branch swinging out to its room (if a fight or a
+  transmission takes the connect, the first time the room map is up). Every room you find as you go swings out from
+  the room it's found from; half cleared, the view eases out to take the whole map in and the new rooms swing out the same way. A hidden room
   is typed as its dot-folder where it will stand, drops its dot and comes up. Mapped, the map's own listing reads back
   beside it over a darkened screen, each room stamped as its line ticks, then folds into MAPPED.
 

@@ -2808,10 +2808,12 @@ function connectTo(e) {
   const sel = e.location && `[data-select="${CSS.escape(e.location)}"]`, shown = (q) => [...$('page-view').querySelectorAll(q)].find((g) => g.getBoundingClientRect().width);
   const node = dialFx() && module === 'map' && sel ? shown(`${sel} .mhit`) || shown(sel) : null; // its node on the map (or its row on the list)
   const held = node ? bootHold($('page-view'), node) : null;
+  if (firstEntry(e) && campaign.rooms) campaign.rooms.entered = true; // played here, not again by render's fallback
   go('net', true);
-  if (!dialFx() || module !== 'rooms') { if (firstEntry(e)) feel.say('jackin'); return; }
+  if (!dialFx() || module !== 'rooms') { if (firstEntry(e)) { feel.say('jackin'); if (campaign.rooms) campaign.rooms.entered = false; } return; }
   // The first time in (*Unfold*): the circle opens onto the server as text, and your room rings once its rooms land.
   const ent = firstEntry(e) ? TS.playEntry(campaign) : null;
+  if (!ent && campaign.rooms) campaign.rooms.entered = false; // it plays the first time the room map is up instead (render)
   playConnect($('app'), held, { ringAt: ent?.ring ?? null });
   if (ent) feel.say('ts-entry', ent.beats); else if (firstEntry(e)) feel.say('jackin');
 }
@@ -3630,8 +3632,15 @@ function render(force = false) {
     // Half cleared (*Unfold*): the rooms the whole map drew hang off the rooms they're found from and swing out to
     // their places, the view easing out to take them in; they don't resolve where they stand. Mapped (*Listing*): the
     // map's listing reads back over the dark. Either waits for the room map if it happened in a fight.
-    const drawn = was.seen && R?.drawn && !was.drawn && canMove() ? fresh.filter((id) => !was.seen[id]) : [];
-    if (drawn.length) roomsLater.drawn = { ids: drawn, vb };
+    // A room found as you go (a step's new neighbours) unfolds the same way, off the room it's found from.
+    const drawn = was.seen && canMove() ? fresh.filter((id) => !was.seen[id]) : [];
+    if (drawn.length) roomsLater.drawn = { ids: [...new Set([...(roomsLater.drawn?.ids || []), ...drawn])], vb: roomsLater.drawn?.vb || vb }; // (found in a fight: all of them, when the map's back)
+    // The first time in (*Unfold*), however you got here (a fight at the door, a transmission over the connect): the
+    // circle's reading, the first time the room map is up.
+    if (module === 'rooms' && !active(campaign) && R && !R.entered && canMove() && fxLevel() !== 'minimal' && campaign.locations?.find((l) => l.id === campaign.run?.loc)?.runs === 1) {
+      R.entered = true;
+      afterDraw.push(() => { const x = TS.playEntry(campaign); if (x) feel.say('ts-entry', x.beats); });
+    }
     if (was.seen && R?.mapped && !was.mapped && canMove()) roomsLater.mapped = true;
     if (module === 'rooms' && !active(campaign)) roomsMoments();
     fpFresh.push(...fresh.filter((id) => !drawn.includes(id)));
