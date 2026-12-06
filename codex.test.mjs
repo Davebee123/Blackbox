@@ -12,7 +12,7 @@ import { ATTACK_SETS, setName } from './dist/families.mjs';
 import { entries, entryOf, sampleOf, partsOf, facedSet } from './dist/codex.mjs';
 import { codexPageMarkup } from './dist/codex-view.mjs';
 import { systemMarkup } from './dist/view.mjs';
-import { TIPS, nextTip } from './dist/tips.mjs';
+import { TIPS, nextTip, markSeen } from './dist/tips.mjs';
 
 CONFIG.enemyCrit = 0; CONFIG.misses = false;
 let clock = Date.UTC(2026, 0, 1);
@@ -229,8 +229,20 @@ test('the first-time tip points at the tab once you decode your first part, and 
   s.research = { 'ransomware:pulse': 3 };
   assert.equal(nextTip(s, 'map', visible)?.id, 'codex');
   assert.equal(nextTip(s, 'codex', visible), null, 'not on the Codex itself');
+  s.rooms = { at: 'x' };
+  assert.equal(nextTip(s, 'rooms', visible), null, 'not on a run: it waits for home');
+  delete s.rooms;
   command(s, 'encounter cryptjack'); command(s, 'engage');
   assert.equal(nextTip(s, 'combat', visible), null, 'not mid-fight');
+});
+
+test('home from your first run, the codex tip comes before the ? and mail tips', () => {
+  const s = fresh();
+  for (const id of ['map-start', 'tour-walk', 'tour-engage', 'tour-jackout']) markSeen(s, id);
+  s.research = { 'ransomware:pulse': 3 };
+  s.hidden[0].lead = 5;
+  const all = (sel) => ['.modules [data-module="codex"]', '.modules [data-module="mail"]', '.mnode.hidden'].includes(sel);
+  assert.equal(nextTip(s, 'map', all)?.id, 'codex');
 });
 
 test('the index lists every family a player can meet, old and room bodies, with its research %', () => {

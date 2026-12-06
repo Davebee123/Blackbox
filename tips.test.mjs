@@ -161,11 +161,19 @@ test('your first protocol: Loadout, then Load at home; on a run the tip says it 
   assert.match(TIPS.find((t) => t.id === 'protocol-home').text, /only equip at home/);
 });
 
-test('the market teaches itself in order: rows, ▲/▼, the news, then the ticket and transfers', () => {
+test('the market teaches itself in order, two stepped tips that never wait on the clock: rows, ▲/▼, the news; then the ticket', () => {
   const s = fresh();
-  const chain = ['hub-menu', 'hub-market', 'hub-compare', 'hub-news', 'hub-slider', 'hub-preview', 'hub-go', 'hub-xfers'];
   const all = (sel) => /hub-row|mk-/.test(sel); // the menu and an open market with a ticket
-  for (const id of chain) { assert.equal(nextTip(s, 'hub', all)?.id, id); markSeen(s, id); }
+  assert.equal(nextTip(s, 'hub', all).id, 'hub-menu');
+  markSeen(s, 'hub-menu');
+  const quiet = { quiet: true }; // a tip just closed: the pacing would hold a calm one
+  const market = nextTip(s, 'hub', all, quiet);
+  assert.deepEqual(market.steps.map((x) => x.id), ['hub-market', 'hub-compare', 'hub-news'], 'the market, one tip in steps, up at once');
+  for (const id of ['hub-market', ...market.covers]) markSeen(s, id);
+  const ticket = nextTip(s, 'hub', all, quiet);
+  assert.deepEqual(ticket.steps.map((x) => x.id), ['hub-slider', 'hub-preview', 'hub-go'], 'then the ticket');
+  for (const id of ['hub-slider', ...ticket.covers]) markSeen(s, id);
+  assert.equal(nextTip(s, 'hub', all, quiet).id, 'hub-xfers');
   // The ticket's tips wait for the ticket.
   const t = fresh();
   ['hub-menu', 'hub-market', 'hub-compare', 'hub-news'].forEach((id) => markSeen(t, id));
