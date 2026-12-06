@@ -3307,7 +3307,7 @@ journal, the finish, an offer), and a transmission that arrives closes it. In a 
 your first order), one a fight; your first fight's is one tip you step through (the timeline, your skills, the
 interrupt's ticks, armor, the Sync Window if one is up); the steps you saw stay seen when the fight ends. It docks flat and wide in the board's empty floor under the parts (the *Dock*), clear of the keys, the picture and
 the log, so it can stay up as you fight. What lands mid-fight (the first Sync Window, a spent tick or an effect on you from
-your second fight on, a patch, a miss) pauses it. Mail's tip waits till you're home. The level tip skips the pacing (it comes as your first level-up closes), and so do Restore's, your Integrity running low on a run, your first protocol's steps (Loadout, its tab, Load), and a hub's market, taught in two stepped tips as your clicks open its parts (rows, ▲/▼, the news; then a ware's slider, preview and Go). A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
+your second fight on, a patch, a miss) pauses it. Mail's and the Codex's tips wait till you're home; the Codex's comes first, home from the run that decoded your first part. The level tip skips the pacing (it comes as your first level-up closes), and so do Restore's, your Integrity running low on a run, your first protocol's steps (Loadout, its tab, Load), and a hub's market, taught in two stepped tips as your clicks open its parts (rows, ▲/▼, the news; then a ware's slider, preview and Go). A part's, a virus's, a mutation's or a quirk's own rule gets no tip: its tag's hover teaches it.
 The rooms tour skips the pacing. **Turn tips off** on any tip or the Settings page; **Replay tips** shows
 them again.
 

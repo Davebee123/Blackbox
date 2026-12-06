@@ -80,6 +80,10 @@ export const TIPS = [
   { id: 'settle', page: 'map', at: '.site-card.hot .evc-site', lead: (s) => { const l = (s.locations || []).find((x) => x.site?.kind === 'rig' && x.site.state === 'up'); return l ? `${(AUTHORS[l.site.crew]?.name || 'a crew').toLowerCase()} is locking a settlement run.` : ''; }, text: 'break the lock in the rig\'s core before the clock ends and the exploits are yours.' },
   { id: 'level', page: '*', at: '#whoami', urgent: true, when: (s) => hackerLevel(s) >= 2, text: 'that\'s you: your handle, your class and its level. the bar under it is your xp to the next level, and some levels unlock new skills.' },
 
+  // The Codex tab, once there's something in it: your first decoded part, at the first calm moment home (never on a run).
+  // Early in the list, so the ? and mail tips don't push it back while "your first part" is still true.
+  { id: 'codex', page: '*', at: '.modules [data-module="codex"]', when: (s, m) => m !== 'codex' && !s.rooms && s.encounter?.phase !== 'active' && Object.values(s.research || {}).some((n) => n > 0), text: 'you decoded your first part. the codex keeps each part\'s research: break it, cut it and answer its tells to learn its rule.' },
+
   // ---------- map ----------
   // Your first move: the one tip on the opening map. It stays until you connect.
   { id: 'map-start', page: 'map', at: '.mnode.zone .mhex', clear: '.map-pop', when: (s) => !s.rooms, done: (s) => !!s.rooms, text: 'that\'s SPRAWL-00. nobody owns it, and strays roam all over it. click it and connect.' },
@@ -180,8 +184,6 @@ export const TIPS = [
 
   // ---------- daemons ----------
   { id: 'daemons', page: 'loadout', at: '.daemon-slots', text: 'daemons come from invasions. a slotted one fights beside you, on its own cooldown or when its moment comes. a higher-level copy replaces the one you have.' },
-  // The Codex tab, once there's something in it: your first decoded part (and never mid-fight).
-  { id: 'codex', page: '*', at: '.modules [data-module="codex"]', when: (s, m) => m !== 'codex' && s.encounter?.phase !== 'active' && Object.values(s.research || {}).some((n) => n > 0), text: 'you decoded your first part. the codex keeps each part\'s research: break it, cut it and answer its tells to learn its rule.' },
 ];
 
 // ---------- pacing ----------
