@@ -82,15 +82,16 @@ code { font-family: var(--mono); color: var(--amber); }
 .modules { display: flex; gap: 2px; }
 .modules button { color: var(--muted); position: relative; }
 .modules button[aria-current='page'] { color: var(--bright); border-bottom: 2px solid var(--amber); border-radius: 0; }
-/* The *Keys* (desktop; the phone's tabs have their own layout): each tab a raised key, lit along its top edge with a dark
-   lip under it; the open one sits pressed in, lit; a key dips as it's pressed. */
+/* The *Keys* (desktop; the phone's tabs have their own layout): soft keys pressed out of the bar's own plastic, lit from
+   the top left (a pale edge there, a dark fall below right); the open one is pressed in, its label lit; a key sinks as
+   it's pressed. */
 @media (min-width: 901px) {
-  .modules { gap: 6px; font: 500 13px var(--mono); }
-  .modules button { padding: 5px 13px 6px; border: 1px solid var(--line-strong); border-radius: 3px; background: linear-gradient(180deg, rgba(255, 236, 200, 0.07), rgba(255, 236, 200, 0.015)); box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.12), 0 2px 0 #050403, 0 3px 4px rgba(0, 0, 0, 0.5); transition: transform 0.06s; }
-  .modules button:hover:not(:disabled) { background: linear-gradient(180deg, rgba(241, 185, 47, 0.12), rgba(241, 185, 47, 0.03)); color: var(--text); border-color: rgba(241, 185, 47, 0.45); }
-  .modules button[aria-current='page'] { border-bottom: 1px solid var(--amber); border-color: var(--amber); background: rgba(241, 185, 47, 0.16); transform: translateY(2px); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 10px rgba(241, 185, 47, 0.18); }
-  .modules button.ctx[aria-current='page'] { color: var(--you); border-color: var(--you); background: rgba(127, 209, 199, 0.12); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55), 0 0 10px rgba(127, 209, 199, 0.18); }
-  .modules button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.55); }
+  .modules { gap: 9px; padding: 3px; font: 500 13px var(--mono); }
+  .modules button { padding: 6px 14px; border: 0; border-radius: 9px; color: var(--muted); background: linear-gradient(145deg, #1a130b, #0c0805); box-shadow: -2px -2px 6px rgba(255, 228, 180, 0.09), 4px 4px 9px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 236, 205, 0.1); transition: transform 0.08s; }
+  .modules button:hover:not(:disabled) { color: var(--text); background: linear-gradient(145deg, #20170d, #0e0906); }
+  .modules button[aria-current='page'] { border: 0; border-radius: 9px; color: var(--amber); background: linear-gradient(145deg, #0a0704, #150f08); box-shadow: inset 3px 3px 7px rgba(0, 0, 0, 0.95), inset -2px -2px 5px rgba(255, 228, 180, 0.08); text-shadow: 0 0 8px rgba(241, 185, 47, 0.45); }
+  .modules button.ctx[aria-current='page'] { color: var(--you); text-shadow: 0 0 8px rgba(127, 209, 199, 0.45); }
+  .modules button:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
 }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--hot); margin-left: 6px; vertical-align: middle; }
 .meters { display: flex; gap: 22px; align-items: center; }

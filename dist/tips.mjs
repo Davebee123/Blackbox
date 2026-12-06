@@ -6,7 +6,8 @@
 // Each tip: id · page (a module, or '*' for any) · at (a CSS selector; the tip waits until it's
 // on screen) · when (optional: state it needs) · text · pause (fight tips) · under (optional:
 // sit clear of this container, so the thing it explains stays in view) · clear (optional: what else it never covers,
-// the buttons it names; app.js placeTip).
+// the buttons it names; app.js placeTip) · seenBy (optional: a click on this is the thing it teaches, so it's seen
+// unshown; clickedTips).
 import { keyMap } from './combat.mjs';
 import { AUTHORS } from './authors.mjs';
 import { ARCHETYPES, SYNC } from './data.mjs';
@@ -36,7 +37,7 @@ const TOUR_STEPS = [
   { id: 'tour-walk', at: '.fp-room.reach', clear: '.fp-room.reach, .fp-room.here', when: (s) => !!visitOf(s) && !s.rooms.screen, mark: movesOf, done: (s, m) => movesOf(s) > m,
     text: 'click a room beside yours to walk there. the number on its corner is the integrity it costs.' },
   { id: 'tour-engage', at: '#fp-pop [data-rooms="engage"], #fp-pop [data-rooms="assist"]', also: '.fp-room.reach', after: ['tour-walk'], when: (s) => s.rooms?.screen?.kind === 'virus', done: (s) => s.rooms?.screen?.kind !== 'virus',
-    text: 'something\'s living in there. engage (or help, beside a runner), or click the room you came from to back out.' },
+    text: 'something\'s living in there. engage, or click the room you came from to back out.' },
   { id: 'tour-cache', aside: true, at: '#fp-pop [data-rooms="pull"]', also: '#fp-pop [data-fp-pop-close]', after: ['tour-walk'], when: (s) => hereKind(s) === 'cache' && !s.rooms.screen,
     mark: (s) => `${s.rooms.at}:${s.rooms.taken[s.rooms.at] ?? ''}`, done: (s, m) => `${s.rooms?.at}:${s.rooms?.taken[s.rooms?.at] ?? ''}` !== m,
     text: 'that\'s a cache of credits. one in four is bait, and its card says which.' },
@@ -64,14 +65,15 @@ const CLEAR_FIGHT = '#tray, #suggestions, .board .bpart';
 export const TIPS = [
   ...TOUR, // first, on the rooms page: the tour of your first server (above)
   // ---------- anywhere ----------
-  // Your first protocol: Loadout → the Protocols tab → Load. Three short steps, each pointing at the next click.
+  // Your first protocol: Loadout → the Protocols tab → Load. Three short steps, each pointing at the next click, unpaced
+  // (urgent) so the next waits on your click, not the clock.
   { id: 'protocol', page: '*', at: '.modules [data-module="loadout"]', when: (s, m) => m !== 'loadout' && spare(s), text: 'you\'ve got a protocol sitting idle. open loadout to load it.' },
-  { id: 'protocol-tab', page: 'loadout', at: '[data-ltab="protocols"][aria-selected="false"]', when: (s) => spare(s), text: 'your protocols are on this tab.' },
-  { id: 'protocol-home', page: 'loadout', at: '.inv-btn.load[disabled]', when: (s) => !!s.run || s.encounter?.phase === 'active', text: 'you can only equip at home. jack out, finish any fight, then come back and hit load.' },
-  { id: 'protocol-load', page: 'loadout', at: '.inv-btn.load:not([disabled])', text: 'hit load. every protocol you load adds its stats to yours, every fight.' },
+  { id: 'protocol-tab', page: 'loadout', urgent: true, at: '[data-ltab="protocols"][aria-selected="false"]', seenBy: '[data-ltab="protocols"]', when: (s) => spare(s), text: 'your protocols are on this tab.' },
+  { id: 'protocol-home', page: 'loadout', urgent: true, at: '.inv-btn.load[disabled]', when: (s) => !!s.run || s.encounter?.phase === 'active', text: 'you can only equip at home. jack out, finish any fight, then come back and hit load.' },
+  { id: 'protocol-load', page: 'loadout', urgent: true, at: '.inv-btn.load:not([disabled])', seenBy: '.inv-btn.load:not([disabled])', text: 'hit load. every protocol you load adds its stats to yours, every fight.' },
   // Your first time home short of Integrity (a jack out or a disconnect): the server card's Restore, or the No carrier card's.
-  { id: 'top-up', page: '*', at: '[data-command="restore"]', urgent: true, when: (s) => !s.run && !s.rooms && s.encounter?.phase !== 'active', text: 'integrity refills on its own at home. hit restore to fill it now with credits.' },
-  { id: 'routines', page: '*', at: '.modules [data-module="loadout"]', when: (s, m) => m !== 'loadout' && hackerLevel(s) >= 5, text: 'from level 5, when the timer runs out, your program moves for you. set it up on loadout → program.' },
+  { id: 'top-up', page: '*', at: '[data-command="restore"]', seenBy: '[data-command="restore"]', urgent: true, when: (s) => !s.run && !s.rooms && s.encounter?.phase !== 'active', text: 'integrity refills on its own at home, or click here to fill it now with credits.' },
+  { id: 'routines', page: '*', at: '.modules [data-module="loadout"]', seenBy: '[data-ltab="program"]:not([aria-disabled])', when: (s, m) => m !== 'loadout' && hackerLevel(s) >= 5, text: 'from level 5, when the timer runs out, your program moves for you. set it up on loadout → program.' },
   // Rested, taught at the first kill it pays (the picked *At the kill*): its ledger line lit teal on the spoils card.
   { id: 'rested', page: '*', at: '#spoils .x-li.k-rested', text: 'that teal line is rested. time logged off banks xp, and each kill pays double until it\'s spent.' },
   // The first Settlement run on the map (the picked *wick*): the lock, the prize, the cost.
@@ -90,7 +92,8 @@ export const TIPS = [
   { id: 'room-core', page: 'rooms', at: '.fp-room.k-core', text: 'this is the core, where the resident lives. it stays sealed till the vault\'s open. beat it and the server\'s yours.' },
   { id: 'room-elite', page: 'rooms', at: '.fp-room.k-elite', text: `this is an elite room. its virus is tougher, pays triple xp, and enrages from cycle ${ROOM_RULES.enrage.elite}.` },
   { id: 'room-thread', page: 'rooms', at: '.fp-quest.m-start', text: 'someone in here has work for you. walk in and talk. threads you take are tracked in mail.' },
-  { id: 'run-signal', page: 'rooms', at: '.fp-sig.mid, .fp-sig.low', after: ['tour-walk'], text: 'your integrity\'s getting thin. at 0 you disconnect and lose your warm cache\'s xp.', more: (s) => (Object.values(s.rooms?.graph?.rooms || {}).some((r) => r.kind === 'rest') ? 'find a rest room or jack out.' : 'jack out to keep it.') },
+  // Integrity running low on a run is a warning (urgent: never paced behind a calm tip).
+  { id: 'run-signal', page: 'rooms', at: '.fp-sig.mid, .fp-sig.low', after: ['tour-walk'], urgent: true, text: 'your integrity\'s getting thin. at 0 you disconnect and lose your warm cache\'s xp.', more: (s) => (Object.values(s.rooms?.graph?.rooms || {}).some((r) => r.kind === 'rest') ? 'find a rest room or jack out.' : 'jack out to keep it.') },
   { id: 'run-rival', page: 'rooms', at: '.fp-rvstat', lead: (s) => (rivalOf(s) ? wickLine(s, rivalOf(s)) : ''), text: 'they\'re racing you to the vault. if they reach you, you fight the lot. beat them and their pack is yours.' },
   { id: 'exfil', page: 'rooms', at: '.fp-exfil', text: 'an exfil\'s uploading a stolen archive off this server, and it runs from you. corner it and break its uplink before the upload finishes.' },
   // A puzzle room's board, the first time you see each one (puzzle-view.mjs). One go a board: played to its end, it refills in two hours.
@@ -105,17 +108,17 @@ export const TIPS = [
   { id: 'map-invader', page: 'map', at: '.mnode.invader[data-select="invader"]', text: 'an invasion\'s heading home. once it gets there it eats your integrity until you intercept it. the longer it sits, the bigger its bounty.' },
   { id: 'map-breach', page: 'map', at: '.mnode.invader.breach', text: 'a breach eats integrity every minute. intercept it and fight it yourself; it counts as a full kill.' },
   { id: 'map-contract', page: 'map', at: '.mnode.job', text: 'a contract points here. open the vault for the file you were sent for, or beat the resident in the core and take the server.' },
-  { id: 'pager', page: '*', at: '#pager .led.on', text: 'this is your pager. mail, offers, finished contracts, your retainer and news off the net land here. click it for the list.' },
-  { id: 'mail', page: '*', at: '.modules [data-module="mail"]', when: (s, m) => m !== 'mail' && (s.mail?.list || []).some((x) => !x.read), text: 'you\'ve got mail. your crew, LOWLIGHT and Halcyon Mutual send you contracts here.' },
+  { id: 'pager', page: '*', at: '#pager .led.on', seenBy: '#pager', text: 'this is your pager. mail, offers, finished contracts, your retainer and news off the net land here. click it for the list.' },
+  { id: 'mail', page: '*', at: '.modules [data-module="mail"]', seenBy: '.modules [data-module="mail"]', when: (s, m) => m !== 'mail' && !s.rooms && (s.mail?.list || []).some((x) => !x.read), text: 'you\'ve got mail. your crew, LOWLIGHT and Halcyon Mutual send you contracts here.' },
 
-  // ---------- mail ----------
-  { id: 'mail-standing', page: 'mail', at: '.standing', text: 'this shows your standing with Halcyon Mutual. they pay you a retainer every 30 minutes, and more as it grows. contracts raise it.' },
+  // ---------- mail ---------- (the contract first: it's the job you came for)
   { id: 'mail-contract', page: 'mail', at: '.contract', text: 'a contract tracks itself as you play. when it\'s done, deliver it here and get paid.' },
+  { id: 'mail-standing', page: 'mail', at: '.standing', text: 'this shows your standing with Halcyon Mutual. they pay you a retainer every 30 minutes, and more as it grows. contracts raise it.' },
   { id: 'mail-board', page: 'mail', at: '.mlist.mboard', text: `this is halcyon\'s board. offers come and go. take up to ${WORDS[MAIL.take] || MAIL.take}; only those count.` },
   { id: 'hub-shop', page: 'hub', at: '.hub-win .shop-shelf .ptile', text: 'every hub has a shop with its faction\'s own goods. better rep opens more of the shelf and trims the price.' },
   { id: 'store-codebases', page: 'hub', at: '.hub-win .shop-cbs', text: 'these are codebases. buy one once and you can build its program in any socket you\'ve cleared.' },
   // ---------- hub sessions ----------
-  { id: 'hub-menu', page: 'hub', at: '.hub-row', text: 'you\'re on a faction hub. click a line or type its number to open that window: its market, its shop, its work and more.', touch: 'you\'re on a faction hub. tap a line to open that window: its market, its shop, its work and more.' },
+  { id: 'hub-menu', page: 'hub', at: '.hub-row', seenBy: '.hub-row', text: 'you\'re on a faction hub. click a line or type its number to open that window: its market, its shop, its work and more.', touch: 'you\'re on a faction hub. tap a line to open that window: its market, its shop, its work and more.' },
   // The market, one step per tip in the order you meet it: rows, ▲/▼, the news, then the ticket.
   { id: 'hub-market', page: 'hub', at: '.mk-wares .mk-row', text: 'each row shows how many of a ware you hold, what this hub pays for one (sell) and what it charges (buy). click a ware to trade it.' },
   { id: 'hub-compare', page: 'hub', at: '.mk-wares .mk-d', text: '▲ means this hub pays more than the average hub, ▼ less. prices differ hub to hub, so sell where a ware\'s ▲ and buy where it\'s cheap.' },
@@ -153,16 +156,16 @@ export const TIPS = [
   { id: 'fight-lever', page: 'combat', pause: true, at: '.board .bpart.lever', under: '#board', text: 'this part has a rule that makes your usual move the wrong one. read the red tag on its row before you hit.' },
   { id: 'fight-objective', page: 'combat', pause: true, at: '.phase-strip .ps-obj', text: 'this fight has an objective. hover it to see what it wants. meet it and the loot rolls again, with half again the xp.' },
   { id: 'fight-cracked', page: 'combat', pause: true, at: '#hud .cracked-cells', text: 'these are cracked cells. your next heals lose this much. your cleanses clear them.' },
-  { id: 'fight-status', page: 'combat', at: '#hud .hud-status .st', when: (s) => s.encounter?.phase === 'active', text: 'effects on you show here. hover one for what it does and how long it lasts.' },
+  { id: 'fight-status', page: 'combat', at: '#hud .hud-status .st', when: (s) => s.encounter?.phase === 'active' && (s.pace?.kills || 0) > 0, text: 'effects on you show here. hover one for what it does and how long it lasts.' },
   { id: 'fight-miss', page: 'combat', at: '#board', when: (s) => (s.encounter?.metrics?.misses || 0) > 0, text: 'you missed. a miss deals no damage, and the cooldown\'s still spent. enemies above your level make you miss more often.' },
   { id: 'fight-daemon', page: 'combat', at: '.board .intent.daemon:not(.cron)', under: '#board', text: 'that\'s your daemon. it acts on its own cooldown, in the cycle where its chip sits, on top of your own move.' },
   { id: 'fight-proc', page: 'combat', pause: true, at: '#tray .lit', text: 'a skill lit up. it only works for a cycle or two after something happens, so use it while it glows.' },
 
 
   // ---------- loadout ----------
-  { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
+  { id: 'loadout-classes', page: 'loadout', at: '.arch-tabs', seenBy: '[data-arch]', text: 'there are four classes, and each one levels up on its own. you can switch between them at home.' },
   { id: 'loadout-status', page: 'loadout', at: '.sk-status', text: 'your skills put this status on parts. hover it to see what it does.' },
-  { id: 'loadout-bar', page: 'loadout', at: '.cls-toolkit', text: 'your keys live in the toolkit (t). drag an ability onto a key, or tap it and then a key. key 1 is your basic attack.', touch: 'your keys live in the toolkit. drag an ability onto a key, or tap it and then a key. key 1 is your basic attack.' },
+  { id: 'loadout-bar', page: 'loadout', at: '.cls-toolkit', seenBy: '.cls-toolkit', text: 'your keys live in the toolkit (t). drag an ability onto a key, or tap it and then a key. key 1 is your basic attack.', touch: 'your keys live in the toolkit. drag an ability onto a key, or tap it and then a key. key 1 is your basic attack.' },
   { id: 'loadout-talents', page: 'loadout', at: '.cls-tree', when: (s) => hackerLevel(s) >= 10, text: 'at level 10 your subclass\'s tree opens a talent tier. pick one of its three; changing picks at home is free.' },
   // Your program (routines.mjs): the handler editor on Loadout → Program.
   // The Program page, walked through once (its steps join the first), one idea a step: what a program is, how it reads
@@ -230,6 +233,13 @@ export const seenOf = (s, id) => !!(isTour(id) ? s.tour?.[id] : s.settings?.seen
 export function settleTips(s) {
   if (!s?.settings) return;
   for (const t of TIPS) if (t.done && !t.mark && !t.tour && !seenOf(s, t.id) && t.done(s)) markSeen(s, t.id);
+}
+// You clicked el: a tip whose seenBy it matches has nothing left to teach (app.js, every click and every page you go to).
+export function clickedTips(s, el) {
+  if (!s?.settings || !el?.closest) return [];
+  const hit = TIPS.filter((t) => t.seenBy && !seenOf(s, t.id) && el.closest(t.seenBy));
+  for (const t of hit) markSeen(s, t.id);
+  return hit.map((t) => t.id);
 }
 export function markSeen(s, id) {
   if (isTour(id)) { (s.tour ||= {})[id] = 1; return; }
