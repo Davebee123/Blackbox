@@ -64,6 +64,14 @@ test('the index folds like the Collection\'s: the entry\'s group open, ??? rows 
   assert.match(o, /class="cx-grp lg-grp" aria-label="Strains"/);
 });
 
+test('a body\'s unmet parts fold into one dashed card with their count', () => {
+  const s = fresh(), key = 'family:ransomware'; s.met = { ransomware: 1 };
+  const h = codexPageMarkup(s, key);
+  assert.equal((h.match(/class="cx-part unknown unseen"/g) || []).length, 1, 'one card');
+  assert.match(h, /class="cx-part unknown unseen" title="\d+ unseen: Parts you haven(?:'|&#39;)t met yet\.\n▸ Meet one in a fight to name it\."><div class="cxp-head"><b>\d+ unseen<\/b><\/div>/);
+  assert.doesNotMatch(h, /<div class="cx-part unknown"><div class="cxp-head"><b>\?\?\?<\/b>/, 'no ??? card of its own');
+});
+
 test('room fights fill it: the family, your kills, the set you faced (the others ???), parts ??? until researched', () => {
   const s = server(7);
   const room = FP.roomList(s).find((r) => r.kind === 'process' && FAMILIES[r.family] && !s.rooms.rare[r.id]);

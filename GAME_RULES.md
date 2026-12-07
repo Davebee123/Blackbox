@@ -622,8 +622,8 @@ dot shows on its folded group's heading. Each tab keeps its own folds.
 Over the index, two tabs: the Codex and the collection log (*Collection log*).
 
 - **A family, strain or guard:** its art, your kills, its research, the sets you've faced and its authors; one card a
-  part, revealed by research (a bar of 60 marked at 3, 15 and 60, *n/60*); its attack sets as timing strips (only those
-  faced); its tells (??? until said in your fight); its loot (??? until the part is mastered).
+  part you've met, revealed by research (a bar of 60 marked at 3, 15 and 60, *n/60*), then one **N unseen** card for
+  the rest; its attack sets as timing strips (only those faced); its tells (??? until said in your fight); its loot (??? until the part is mastered).
 - **A boss** (??? until fought): its body, floor and lair, your fights and wins, phases, parts, tells and its **loot
   table** as WoW's dungeon journal shows it: the sure item, its uniques and their odds with the pity (`bossTable`).
 - **A mutation:** its axis, level and rule; two kills decode it.
