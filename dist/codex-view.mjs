@@ -15,7 +15,7 @@ import { ruleHtml } from './ruletext.mjs';
 import { entries, entryOf, validKey, firstKey, tellKind, SET_CYCLES } from './codex.mjs';
 import { RESEARCH, TIER } from './research.mjs';
 import { refOf, refBody, unlocked } from './routines.mjs';
-import { codexTabs } from './collection-view.mjs';
+import { codexTabs, foldGroup } from './collection-view.mjs';
 
 const UNKNOWN = '???';
 const every = (n) => (n >= 900 ? 'once' : n === 1 ? 'every cycle' : `every ${n} cycles`);
@@ -30,10 +30,11 @@ function rowCount(r) {
   if (r.count) return `<small class="cx-n${r.count.n >= r.count.of ? ' full' : ''}" title="Kills toward its decode">${r.count.n}/${r.count.of}</small>`;
   return r.note ? `<small class="cx-n">${esc(r.note)}</small>` : '';
 }
-function indexMarkup(groups, sel) {
-  return groups.map((g) => `<section class="cx-grp" aria-label="${esc(g.name)}"><h3><span>${esc(g.name)}</span><small>${g.met}/${g.rows.length}</small></h3><ul>${g.rows.map((r) => {
-    return `<li><button type="button" class="cx-row${r.known ? '' : ' unknown'}${r.key === sel ? ' on' : ''}" data-codex="${esc(r.key)}" aria-current="${r.key === sel ? 'true' : 'false'}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(r.icon) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${rowCount(r)}</button></li>`;
-  }).join('')}</ul></section>`).join('');
+// fold: { open: the groups open (null: the entry's own), unseen: the groups showing their ??? rows } (app.js folds).
+function indexMarkup(groups, sel, fold = {}) {
+  const own = groups.find((g) => g.rows.some((r) => r.key === sel))?.id, open = new Set(fold.open ?? [own]), unseen = fold.unseen || new Set();
+  const row = (r) => `<li><button type="button" class="cx-row${r.known ? '' : ' unknown'}${r.key === sel ? ' on' : ''}" data-codex="${esc(r.key)}" aria-current="${r.key === sel ? 'true' : 'false'}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(r.icon) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${rowCount(r)}</button></li>`;
+  return groups.map((g) => foldGroup({ tab: 'codex', id: g.id, name: g.name, count: `${g.met}/${g.rows.length}`, open: open.has(g.id), more: unseen.has(g.id), rows: g.rows, dark: (r) => !r.name && r.key !== sel, row })).join('');
 }
 
 // ---------- a body's page ----------
@@ -206,11 +207,11 @@ function entryMarkup(s, key) {
 }
 
 // The page. sel: the entry picked (app.js codexSel), idx: the phone's index open.
-export function codexPageMarkup(s, sel = null, idx = false, shut = false) { // shut: the index folded to a rail
+export function codexPageMarkup(s, sel = null, idx = false, shut = false, fold = {}) { // shut: the index folded to a rail; fold: indexMarkup's
   const key = validKey(sel) ? sel : firstKey(s);
   const groups = entries(s), cur = groups.flatMap((g) => g.rows).find((r) => r.key === key);
   const html = `<div class="cx-page${idx ? ' idx-open' : ''}${shut ? ' side-shut' : ''}">
-    <nav class="cx-index card" aria-label="Codex index" data-keep="cx-index-codex">${codexTabs('codex', 0, 0, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(cur?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups">${indexMarkup(groups, key)}</div></nav>
+    <nav class="cx-index card" aria-label="Codex index" data-keep="cx-index-codex">${codexTabs('codex', 0, 0, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(cur?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups">${indexMarkup(groups, key, fold)}</div></nav>
     <article class="cx-entry card" aria-label="Codex entry" data-entry="${esc(key)}">${entryMarkup(s, key)}</article></div>`;
   return html;
 }

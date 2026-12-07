@@ -125,14 +125,14 @@ test('the index: a search hides the rows it misses, never by a ??? slot; it fold
 });
 
 test('the index folds: the open entry\'s group open, the rest to their headings; ??? rows fold to one line', () => {
-  const s = me(), grp = (h, id) => h.match(new RegExp(`<section class="cx-grp lg-grp([^"]*)" aria-label="[^"]*"[^>]*><h3><button[^>]*data-log-grp="${id}" aria-expanded="(\\w+)"`));
+  const s = me(), grp = (h, id) => h.match(new RegExp(`<section class="cx-grp lg-grp([^"]*)" aria-label="[^"]*"[^>]*><h3><button[^>]*data-grp="log:${id}" aria-expanded="(\\w+)"`));
   const h = collectionPageMarkup(s, 'floor:1');
   assert.deepEqual([grp(h, 'floor')[1], grp(h, 'floor')[2]], [' open', 'true'], 'the entry\'s group starts open');
   assert.deepEqual([grp(h, 'boss')[1], grp(h, 'boss')[2]], ['', 'false'], 'the rest start folded');
   const dark = logOf(s).find((g) => g.id === 'boss').rows.filter((r) => !r.name).length;
   assert.ok(dark > 0);
-  assert.match(h, new RegExp(`data-log-unseen="boss" aria-expanded="false"[^>]*><i class="cx-none" aria-hidden="true"></i>${dark} unseen</button>`));
-  assert.equal((h.match(/<li data-find="[^"]*" class="lg-unseen"/g) || []).length, logOf(s).flatMap((g) => g.rows).filter((r) => !r.name && r.key !== 'floor:1').length, 'each ??? row behind its line');
+  assert.match(h, new RegExp(`data-grp-unseen="log:boss" aria-expanded="false"[^>]*><i class="cx-none" aria-hidden="true"></i>${dark} unseen</button>`));
+  assert.equal((h.match(/<li data-unseen data-find=/g) || []).length, logOf(s).flatMap((g) => g.rows).filter((r) => !r.name && r.key !== 'floor:1').length, 'each ??? row behind its line');
   const o = collectionPageMarkup(s, 'floor:1', false, false, '', {}, { open: new Set(['boss']), unseen: new Set(['boss']) });
   assert.deepEqual([grp(o, 'boss')[1], grp(o, 'floor')[1]], [' open more', ''], 'the groups you opened, and the ??? you showed');
   assert.match(collectionPageMarkup(s, null, false, false, 'flop'), /class="cx-groups finding"/, 'a search opens what it matches');

@@ -617,6 +617,8 @@ a bar's figure is always its value.
 A top tab (`codex`), between Loadout and System. Left, an index in six groups: **Families** (Ransomware, Worm,
 Ghostroot and the room bodies), **Strains** (33), **Guards & ICE** (6), **Exfils**, **Bosses**, **Mutations**; each row
 its icon, name and count (a body's research %, a boss's wins, kills toward a mutation's decode). Unmet entries are ???.
+The groups fold as the Collection's do (*Collection log*), the ??? rows behind an **N unseen** line; a new row's
+dot shows on its folded group's heading. Each tab keeps its own folds.
 Over the index, two tabs: the Codex and the collection log (*Collection log*).
 
 - **A family, strain or guard:** its art, your kills, its research, the sets you've faced and its authors; one card a
