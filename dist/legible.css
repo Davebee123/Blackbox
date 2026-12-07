@@ -125,6 +125,8 @@
 .rw.rip .glyph { width: 12px; height: 12px; color: var(--fc); }
 .rw.rip b { font: 600 12px var(--mono); color: var(--fc); }
 .rw.rip i { font-style: normal; font-size: 9px; color: var(--fc); }
+.rw.rip.unmet { border-color: var(--line); }
+.rw.rip.unmet b { color: var(--gray); }
 .streak-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 .stk-pips { display: inline-flex; gap: 3px; }
 .stk-pips i { width: 10px; height: 7px; border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.3); }

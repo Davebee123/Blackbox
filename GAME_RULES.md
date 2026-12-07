@@ -2739,7 +2739,7 @@ first.
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
   the same way, never under 1, but only those you've **met** (Halcyon, a faction whose hub you've found, or one whose own
   rep you've moved; `metFaction`). A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
-  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
+  ripples after the giver's chip (▲ or ▼ on a crossed tier; a faction you haven't met a grey ?); the Contract delivered card shows a row for every
   faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing

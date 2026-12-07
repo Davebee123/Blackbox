@@ -19,7 +19,7 @@
 .cx-row .cx-n { font: 500 11px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
 .cx-row .cx-n.full { color: var(--amber); }
 .cx-row.unknown { color: var(--gray); }
-.cx-row.unknown .cx-name { font-family: var(--mono); letter-spacing: 1px; }
+.cx-row.unknown .cx-name.nameless { font-family: var(--mono); letter-spacing: 1px; } /* a hidden name (???); a named one keeps the face */
 .cx-none { display: block; width: 8px; height: 8px; margin: 0 auto; transform: rotate(45deg); border: 1px solid var(--dim); opacity: 0.7; }
 
 /* ---------- entry ---------- */

@@ -28,7 +28,7 @@ const server = (seed = 7, author = null) => {
 const place = (s, id) => { s.rooms.at = id; s.rooms.visit.walked[id] = true; s.rooms.screen = null; FP.look(s); };
 const win = (s) => { s.encounter.virus.parts.forEach((p) => { p.integrity = 0; }); finish(s, 'victory'); FP.settle(s); };
 const KEYS = [...[...Object.keys(FAMILIES), ...Object.keys(ROOM_FAMILIES)].map((id) => (ROOM_FAMILIES[id]?.runner ? `runner:${id}` : `family:${id}`)), ...Object.keys(STRAINS).map((id) => `strain:${id}`), ...Object.keys(GUARDS).map((id) => `guard:${id}`), ...Object.keys(BOSSES).map((id) => `boss:${id}`), ...ROLLED_MUTATIONS.map((id) => `mutation:${id}`)];
-const rowsOf = (html) => [...html.matchAll(/<button type="button" class="cx-row([^"]*)" data-codex="([^"]+)"[^>]*>.*?<span class="cx-name">([^<]*)<\/span>/g)].map(([, cls, key, name]) => ({ key, unknown: cls.includes('unknown'), on: cls.includes(' on'), name }));
+const rowsOf = (html) => [...html.matchAll(/<button type="button" class="cx-row([^"]*)" data-codex="([^"]+)"[^>]*>.*?<span class="cx-name[^"]*">([^<]*)<\/span>/g)].map(([, cls, key, name]) => ({ key, unknown: cls.includes('unknown'), on: cls.includes(' on'), name }));
 
 test('the Codex is a top-level tab between Loadout and System, and typing codex opens it', () => {
   const html = readFileSync('./dist/index.html', 'utf8'), tabs = [...html.matchAll(/data-module="(\w+)"/g)].map((m) => m[1]);

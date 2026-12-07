@@ -25,7 +25,7 @@ export const setOrder = (o) => { order = o; };
 import { PIECES, PARTS, pieceState, isFactionPiece, pendingClaims, appraisedOf, cleanStacks } from './faction-gear.mjs';
 import { keptReceipts, receiptLine, STAMPS, STAMP_ORDER, RECEIPT, tallyOf, sumText } from './receipts.mjs';
 import { SUPPLY, supplyOf } from './supply.mjs';
-import { FACTIONS as FX, FACTION_IDS, rep, repTier, REP_TIERS, RIPPLE, hubsOf, hubOf, hubFound, hubTraceOf, commissionOf, stanceLine, STANCE } from './factions.mjs';
+import { FACTIONS as FX, FACTION_IDS, rep, repTier, REP_TIERS, RIPPLE, hubsOf, hubOf, hubFound, metFaction, hubTraceOf, commissionOf, stanceLine, STANCE } from './factions.mjs';
 import { GLYPHS } from './glyphs.mjs';
 import { SKILL_TEXT } from './lore.mjs';
 import { ruleHtml } from './ruletext.mjs';
@@ -1787,6 +1787,7 @@ function rippleChips(s, g, d) {
   if (!moves.length) return '';
   const tierAt = (r) => Math.max(0, REP_TIERS.findLastIndex((m) => r >= m));
   return `<i class="rw-sep"></i>${moves.map(([f, n, rel]) => {
+    if (!metFaction(s, f)) return `<span class="rw rip unmet" title="${esc(`Unknown faction\n${F.short}’s ${rel}, not met yet.\n▸ Their rep moves once you meet them.`)}"><b>?</b></span>`; // a faction you haven't met: a grey ?, its rep untouched (factions.mjs changeRep)
     const a = rep(s, f), b = Math.max(1, Math.min(100, a + n)), cross = tierAt(a) !== tierAt(b), T = FX[f].tiers;
     const tip = `${FX[f].name}\n${F.short}’s ${rel}\n${cross ? `Rep ${a} → ${b}. ${n > 0 ? 'Up' : 'Down'} to ${T[tierAt(b)]}.` : `Rep ${a} → ${b}, ${T[tierAt(b)]}.`}\n▸ Work for a faction ${rel === 'rival' ? 'costs half its rep with each rival' : 'pays a quarter of its rep to each ally'}.`;
     return `<span class="rw rip${cross ? ' cross' : ''}" style="--fc:${FX[f].color}" title="${esc(tip)}">${glyph('f-' + f)}<b>${n > 0 ? '+' : '−'}${Math.abs(n)}</b>${cross ? `<i>${n > 0 ? '▲' : '▼'}</i>` : ''}</span>`;
