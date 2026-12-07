@@ -534,13 +534,17 @@ function bendChip(i, c, k = '') {
 }
 // A P4 boss's Backlash (acts.mjs): a dashed red chip on each part with an attack, in the columns the beat falls in, with
 // what the lash costs. Its tooltip: the rule, and the answer.
-// Adware's marks (families.mjs roomIntents): an Ad's red +N ▸ POP in the Popup's column, and the Ad Spawner's beats.
+// Adware's marks (families.mjs roomIntents): a Sponsor's red +N ▸ POP and a Splash's =N ▸ POP in the Popup's column, and
+// the Ad Spawner's beats, each with the kind it spawns.
+const AD_SPAWN_TIP = { sponsor: 'The other parts hit harder while it lives.', banner: 'The other parts take half damage while it lives.', splash: 'Every hit on you lands at one flat number while it lives.' };
 function adChip(i, c, k = '') {
   const when = bendWhen(c), cls = `${c === 0 ? ' now' : c === 1 ? ' next' : ''}`, at = k ? `data-k="${esc(k)}"` : '';
-  if (i.effect === 'adpop') return `<div class="intent adpop${cls}" ${at} title="${esc(`Pop boost\nAd\nWhile this Ad lives, the Popup's Pop deals ${i.amount} more when it lands, ${when}.${answerLine('Pop it before then.')}`)}"><b>+${i.amount}</b><small>▸ POP</small></div>`;
-  const tip = i.effect === 'adspawn' ? `Spawn\nAd Spawner\nAn Ad joins the board ${when}.${answerLine('Break the Ad Spawner to stop it.')}`
-    : i.effect === 'adcap' ? `Capped\nAd Spawner\n3 Ads are alive, so none spawns ${when} unless one breaks first.` : `Ads end\nAd Spawner\nNo Ads spawn after cycle 12.`;
-  return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? '+ AD' : i.effect === 'adcap' ? 'capped' : 'ads end')}</b></div>`;
+  if (i.effect === 'adpop') return `<div class="intent adpop${cls}" ${at} title="${esc(`Pop boost\nSponsor\nAdds ${i.amount} to the Popup's Pop ${when}, while the Sponsor lives.${answerLine('Pop it before then.')}`)}"><b>+${i.amount}</b><small>▸ POP</small></div>`;
+  if (i.effect === 'adflat') return `<div class="intent adpop${cls}" ${at} title="${esc(`Flat hit\nSplash\nSets the Popup's Pop to exactly ${i.amount} ${when}, while the Splash lives. Your cuts and crits don't change it. A shield still soaks it.${answerLine('Pop it, or shield.')}`)}"><b>=${i.amount}</b><small>▸ POP</small></div>`;
+  const name = i.name.replace('+ ', '');
+  const tip = i.effect === 'adspawn' ? `${name}\nAd Spawner\nSpawns a ${name} ${when}. ${AD_SPAWN_TIP[i.ad] || ''}${answerLine('Break the Ad Spawner to stop it.')}`
+    : `Capped\nAd Spawner\nSpawns nothing ${when}, since one Ad of each kind is alive.${answerLine('Pop one to free its turn.')}`;
+  return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? `+ ${name.toUpperCase()}` : 'capped')}</b></div>`;
 }
 function lashChip(i, c, k = '') {
   const tip = `Backlash, ${bendWhen(c)}. If you hit this part with a command on that beat, it ${andList([`lashes back for ${i.amount}`, i.also && `uses its ${i.also}`, i.plus].filter(Boolean))}. A hit that breaks it does not.${answerLine('Then hit a part with no attack, break one, or shield or buff.')}`;
@@ -576,7 +580,7 @@ function attackChip(i, c, k = '', to = null) {
   if (i.trade) return tradeChip(i, c, k);
   if (i.effect === 'mirror') return bendChip(i, c, k);
   if (i.effect === 'backlash') return lashChip(i, c, k);
-  if (['adpop', 'adspawn', 'adcap', 'adend'].includes(i.effect)) return adChip(i, c, k);
+  if (['adpop', 'adflat', 'adspawn', 'adcap'].includes(i.effect)) return adChip(i, c, k);
   if (i.packed) i = { ...i, syn: false, scrape: false, bad: false, taps: 0 };
   return `<div class="intent ${c === 0 ? 'now' : c === 1 ? 'next' : ''}${i.held ? ' held' : ''}${chipCls(i)}${i.bk ? ' to-bk' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(i.name)}: ${effectLabel(i)} ${i.bk ? 'to the Backup' : to ? `at ${esc(to)}` : i.packed && !['damage', 'fuse'].includes(i.effect) ? '' : effectTarget[i.effect] || ''}${heldTip(i)}${esc(i.packed ? '' : chipTip(i))}">${i.bk ? glyph('backup', 'bk-ico') : `<span class="ico" ${icon(ICON[i.effect])}></span>`}${heldMark(i)}<b${longChip(i) ? ' class="long"' : ''}>${esc(i.name)}</b><i class="code${longChip(i) ? ' long' : ''}">${esc(attackCode(i.name))}</i><small>${effectLabel(i)}</small>${i.syn ? '<em class="synmark">SYN</em>' : ''}${i.scrape ? `<em class="scrapemark" title="Takes your buffs">${glyph('scraper')}</em>` : ''}${i.bad ? '<em class="badmark" title="Cracks your next heals">▦</em>' : ''}${i.taps ? `<em class="tapmark">${i.tap}/${i.taps}</em>` : ''}${to ? `<small class="at">→ ${esc(to)}</small>` : ''}</div>`;
 }

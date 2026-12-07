@@ -353,6 +353,7 @@ export function damageMultiplier(s, p, opts = {}) {
   if (e.virus?.boss) m *= nativeTaken(s, p); // BACK ORIFICE's Round robin, SLEEPWALKER's dozer (nativeacts.mjs)
   if (e.virus.weakKnown && e.virus.weakPoint === p.id) m *= CONFIG.weakMultiplier;
   m *= leanDealt(e, p); // the server's leaning: Venting, Wind-up (leanings.mjs)
+  if (bodyRules(e) && hooks.roomTaken) m *= hooks.roomTaken(s, p); // a room body's cut to what a part takes (families.mjs: Adware's Banner)
   if (opts.mine) {
     m *= 1 + 0.03 * rank(s, 'overclocked');
     if (classOf(s) === 'breaker') m *= 1 + momentumBonus(s);
@@ -4300,14 +4301,15 @@ function coolRatchet(s) {
 
 // Damage from an attack or from encryption: your shield soaks it first.
 // dot: damage over time on you (encryption, a Full Disk burst, Corrupted, an Echo's repeat).
-export function takeDamage(s, amount, source, label, { dot = false } = {}) {
+// flat: a hit that lands at its number (Adware's Splash): no cut, no reduction; a shield still soaks it.
+export function takeDamage(s, amount, source, label, { dot = false, flat = false } = {}) {
   const e = s.encounter;
   const d = defender(s);
   // Your gear's cut to the damage you take while its condition holds (Ballast, Brownout, Cofferdam, Strata).
-  const less = fxSum(s, 'always', 'taken%');
+  const less = flat ? 0 : fxSum(s, 'always', 'taken%');
   if (less) amount = Math.max(0, Math.round(amount * Math.max(0, 1 - less / 100)));
   // Reduction: the rig's on runs, the server's at home. Cold Iron (block-dot): all of it off damage over time.
-  amount = dot && blockOf(s) && fxHas(s, 'block-dot') ? Math.max(0, amount - blockOf(s)) : blocked(s, amount);
+  if (!flat) amount = dot && blockOf(s) && fxHas(s, 'block-dot') ? Math.max(0, amount - blockOf(s)) : blocked(s, amount);
   if (e.shield > 0) {
     // Bedrock Seal (shield-absorb): each point of shield takes more than one point of damage.
     const k = 1 + fxSum(s, 'custom', 'shield-absorb') / 100;
@@ -4322,8 +4324,8 @@ export function takeDamage(s, amount, source, label, { dot = false } = {}) {
     const from = !dot && soaked && !amount && part(s, source);
     if (alive(from) && classOf(s) === 'bastion' && e.bounceAt !== e.cycle && legend(s, 'bounce-message')) { e.bounceAt = e.cycle; legendFire(s, 'bounce-message'); hit(s, from, Math.min(scaled(s, ABILITIES.retaliate.cap), 2 * soaked), { mine: true, by: 'Bounce Message' }); } // Retaliate's hit, whether or not it's on your bar
   }
-  for (const h of classHooks()) if (h.intake && amount > 0) amount = h.intake(s, d, amount, { dot }); // a chase protocol's cut (chase.mjs)
-  if (amount > 0) amount = fbTaken(s, d, amount); // Overdraft (floorbosses.mjs)
+  if (!flat) for (const h of classHooks()) if (h.intake && amount > 0) amount = h.intake(s, d, amount, { dot }); // a chase protocol's cut (chase.mjs)
+  if (amount > 0 && !flat) amount = fbTaken(s, d, amount); // Overdraft (floorbosses.mjs)
   const dealt = survive(s, d, Math.min(d.integrity, amount));
   d.integrity -= dealt;
   e.metrics.attackDamage += dealt;
@@ -4562,22 +4564,28 @@ function landAttack(s, p) {
     const sap = sapOf(s, p), took = classMult('taken', s, atk, p);
     const pre = Math.round(hitPower * sap * (crit ? CRIT.multiplier : 1) * took * (e.virus.raid ? raidTaken(s) : 1));
     const lands = Math.max(0, blocked(s, pre) - (e.shield || 0));
-    let half = fxFire(s, 'struck', { do: 'halve', atk, amount: pre, lands })[0];
-    if (half) emit(s, 'blocked', `${half.name || half.it.name}: ${atk.name} deals half damage.`, { source: p.id, ...firedOf([half]) });
-    if (!half) { const hs = fxHas(s, 'halve-every'), st = fxState(e); if (hs && e.cycle >= (st.halveAt || 0)) { half = hs; st.halveAt = e.cycle + fxVal(hs); } } // Hidden Service: once every few cycles
-    if (half?.fx.do === 'halve-every') emit(s, 'blocked', `${fxWho(half)}: ${atk.name} deals half damage.`, { source: p.id, ...firedOf([half]) });
-    let cut = half ? 0.5 : 1;
-    if (!half && e.hardened > 0) { e.hardened--; cut = 1 - SKILLS.hardenedCut; emit(s, 'blocked', `Hardened: ${atk.name} deals ${Math.round(SKILLS.hardenedCut * 100)}% less damage.`, { source: p.id }); }
-    const mich = sixth(s);
-    if (mich) { cut *= 0.5; emit(s, 'blocked', `${fxWho(mich)}: ${atk.name} deals half damage.`, { source: p.id, ...firedOf([mich]) }); } // every 6th cycle
-    for (const x of fxFire(s, 'struck', { do: 'taken%', atk, amount: pre, lands })) { cut *= Math.max(0, 1 - x.value / 100); emit(s, 'blocked', `${x.name || x.it.name}: ${atk.name} deals ${x.value}% less damage.`, { source: p.id, ...firedOf([x]) }); } // Read-Only
-    // Pressure Relief: an attack you delayed, landing late. Tourniquet: a siphon.
-    for (const x of [atk.late?.due === e.cycle && fxHas(s, 'delayed-less'), atk.siphon && fxHas(s, 'siphon-less')].filter(Boolean)) { cut *= Math.max(0, 1 - fxVal(x) / 100); emit(s, 'blocked', `${fxWho(x)}: ${atk.name} deals ${fxVal(x)}% less damage.`, { source: p.id, ...firedOf([x]) }); }
-    cut *= exposedCut(s); // Exposed (a Prober, mechanics.mjs): this hit deals more, and the status clears
-    const brown = leanTaken(e, p); // Brownout (leanings.mjs): your command aimed at its part this cycle
-    if (brown < 1) { leanPaid(e, p, Math.round(pre * cut * (1 - brown))); cut *= brown; }
+    // A room body's flat hit (families.mjs: Adware's Splash): it lands at that number, past your cuts and crits.
+    const fixed = bodyRules(e) ? hooks.roomFlat?.(s, p, atk) ?? null : null;
+    let half = null, cut = 1;
+    if (fixed != null) crit = false;
+    if (fixed == null) {
+      half = fxFire(s, 'struck', { do: 'halve', atk, amount: pre, lands })[0];
+      if (half) emit(s, 'blocked', `${half.name || half.it.name}: ${atk.name} deals half damage.`, { source: p.id, ...firedOf([half]) });
+      if (!half) { const hs = fxHas(s, 'halve-every'), st = fxState(e); if (hs && e.cycle >= (st.halveAt || 0)) { half = hs; st.halveAt = e.cycle + fxVal(hs); } } // Hidden Service: once every few cycles
+      if (half?.fx.do === 'halve-every') emit(s, 'blocked', `${fxWho(half)}: ${atk.name} deals half damage.`, { source: p.id, ...firedOf([half]) });
+      cut = half ? 0.5 : 1;
+      if (!half && e.hardened > 0) { e.hardened--; cut = 1 - SKILLS.hardenedCut; emit(s, 'blocked', `Hardened: ${atk.name} deals ${Math.round(SKILLS.hardenedCut * 100)}% less damage.`, { source: p.id }); }
+      const mich = sixth(s);
+      if (mich) { cut *= 0.5; emit(s, 'blocked', `${fxWho(mich)}: ${atk.name} deals half damage.`, { source: p.id, ...firedOf([mich]) }); } // every 6th cycle
+      for (const x of fxFire(s, 'struck', { do: 'taken%', atk, amount: pre, lands })) { cut *= Math.max(0, 1 - x.value / 100); emit(s, 'blocked', `${x.name || x.it.name}: ${atk.name} deals ${x.value}% less damage.`, { source: p.id, ...firedOf([x]) }); } // Read-Only
+      // Pressure Relief: an attack you delayed, landing late. Tourniquet: a siphon.
+      for (const x of [atk.late?.due === e.cycle && fxHas(s, 'delayed-less'), atk.siphon && fxHas(s, 'siphon-less')].filter(Boolean)) { cut *= Math.max(0, 1 - fxVal(x) / 100); emit(s, 'blocked', `${fxWho(x)}: ${atk.name} deals ${fxVal(x)}% less damage.`, { source: p.id, ...firedOf([x]) }); }
+      cut *= exposedCut(s); // Exposed (a Prober, mechanics.mjs): this hit deals more, and the status clears
+      const brown = leanTaken(e, p); // Brownout (leanings.mjs): your command aimed at its part this cycle
+      if (brown < 1) { leanPaid(e, p, Math.round(pre * cut * (1 - brown))); cut *= brown; }
+    }
     // Blindside (Ghostroot): a hit you couldn't see coming lands harder.
-    const dealt = takeDamage(s, absorbed(s, hitCapped(s, Math.round(hitPower * sap * (crit ? CRIT.multiplier : 1) * cut * took * (e.virus.raid ? raidTaken(s) : 1))), atk, p), p.id, atk.name);
+    const dealt = fixed != null ? takeDamage(s, fixed, p.id, atk.name, { flat: true }) : takeDamage(s, absorbed(s, hitCapped(s, Math.round(hitPower * sap * (crit ? CRIT.multiplier : 1) * cut * took * (e.virus.raid ? raidTaken(s) : 1))), atk, p), p.id, atk.name);
     struckFx(s, atk);
     if (atk.tell && LEG.on) e.lastTellHit = pre; // Instant Replay (a legend): the last tell that hit you
     if (dealt) { classEach('struck', s, atk, dealt, p); fireEvent(s, 'struck', { atk, dealt, part: p }); reinsure(s, dealt); }

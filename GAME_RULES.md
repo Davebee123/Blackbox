@@ -275,10 +275,13 @@ it takes the attack over.
   unpacks 5 cycles after delivery. **The Loader redeploys the Courier**: break it and it comes back 4 cycles later at
   half its max, every time (a Redeploy chip and a tether with a countdown while it's down). Break the Loader and the Courier stays
   down and the Packages go inert. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
-- **Adware** (TOLLGATE; floors 1–2, from 3). The Ad Spawner puts an Ad on the board every 3 cycles, one there when the
-  fight opens: at most 3 alive, none after cycle 12 (`BODY.ad`). An Ad never attacks; each live one makes the Popup's Pop
-  hit 30% harder (a red *+3 ▸ POP* in the Pop's column on its row). The first 4 Ads broken pay ¤ 4 each (*¤ 4* on the row,
-  *¤ 0* once paid); the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and its *+ AD*, *capped* and *ads end* beats.
+- **Adware** (TOLLGATE; floors 1–2, from 3). While it lives, the Ad Spawner puts an Ad on the board every 3 cycles, the
+  next kind in turn that isn't up: one of each at most, a Sponsor there when the fight opens (`BODY.ad`). An Ad never
+  attacks. A **Sponsor** makes every other part's attack 30% harder (a red *+N ▸ POP* in the Pop's column). A **Banner**
+  halves the damage every other part takes (*shields* on its row, *½ dmg* on theirs). A **Splash** makes every damage
+  attack on you land at 1.5× the Popup's opening Pop, past your cuts, reduction and crits; a shield still soaks it (*=N ▸
+  POP*). The first 4 Ads broken pay ¤ 4 each; the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and each beat's kind
+  (*+ BANNER*) or *capped*.
 - **Scareware** (PALEMASK; floor 2, from 8). The Alert's charge, **False Alarm**, is a bluff half the time (`TELL.bluff`),
   never the first of a fight. A bluff lands as the plain hit with no after-effect; a cut or a SIGINT spent on one is
   wasted (*BLUFF* floats). A red beat lamp sits by the cycle: a real False Alarm's chip pulses with it, a bluff's flickers

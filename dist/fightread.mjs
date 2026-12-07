@@ -18,7 +18,7 @@ import { part, livingParts, bendOf, gearFx, fxHolds, blocked, attackAmount, know
 import { CONFIG, TELL, TELLS, BOSSES, STRAINS, ABILITIES } from './data.mjs';
 import { fxText } from './content.mjs';
 import { tellsOf, tellIntents, partTells, NEW_TELLS, beatOn, beatBlind, copyOf, dearCopy } from './tells.mjs';
-import { BODY, fuseOf, fuseLeft, adBoost } from './families.mjs';
+import { BODY, fuseOf, fuseLeft, adBoost, adFlat } from './families.mjs';
 import { situationOf } from './situations.mjs';
 import { knows, TIER } from './research.mjs';
 import { mechRead } from './mechanics.mjs';
@@ -224,9 +224,11 @@ function readOf(s, v, p) {
   // A server room's bodies (families.mjs).
   if (fam === 'trojan' && p.id === 'courier') return [`${deals(p.attack ? hitOf(s, p) : 0)} ${every(p.attack?.interval || 5)}. Delivers a Package ${every((p.deliver || p.redeploy?.deliver)?.interval || 3)}. A Package unpacks into two Droppers ${cycles(BODY.package.opens)} after delivery, or when anything damages it while the Loader stands. While the Loader stands, a broken Courier redeploys ${cycles(BODY.redeploy.in)} later at ${pct(BODY.redeploy.at)} Integrity.`, 'Break the Loader, and leave the Packages alone.', null];
   if (fam === 'trojan' && p.id === 'loader') return [`While it stands, any damage to a Package unpacks it into two Droppers. Redeploys a broken Courier ${cycles(BODY.redeploy.in)} later at ${pct(BODY.redeploy.at)} Integrity, every time. Taking it across a tick delays the next delivery or redeploy by ${cycles(BODY.loader)}. When broken, the Courier stays down and every Package goes inert.`, 'Break it first.', { text: 'redeploys Courier', icon: 'upload', link: 'courier' }];
-  if (fam === 'adware' && p.id === 'popup') return [`${deals(p.attack ? hitOf(s, p) : 0)} ${every(p.attack?.interval || 3)}, ${p.attack ? adBoost(p) : 0} more for each live Ad.`, 'Pop the Ads, or race it down.', null];
-  if (fam === 'adware' && p.id === 'spawner') return [`Spawns an Ad ${every(p.deliver?.interval || 3)}. At most ${BODY.ad.cap} are alive at once, and none spawn after cycle ${BODY.ad.until}.`, 'Break it to stop the Ads.', null];
-  if (p.ad) return [`Never attacks. While it lives, the Popup's Pop deals more. Pays ${BODY.ad.credits} credits when it breaks, the first ${BODY.ad.pays} a fight only.`, 'Pop it.', null];
+  if (fam === 'adware' && p.id === 'popup') return [`${deals(p.attack ? hitOf(s, p) : 0)} ${every(p.attack?.interval || 3)}, ${p.attack ? adBoost(p) : 0} more while a Sponsor lives.`, 'Pop the Ads, or race it down.', null];
+  if (fam === 'adware' && p.id === 'spawner') return [`Spawns an Ad ${every(p.deliver?.interval || 3)} while it lives. Its kinds come in turn, a Sponsor, a Banner, then a Splash, one of each at most.`, 'Break it to stop the Ads.', null];
+  if (p.ad === 'banner') return [`Never attacks. The other parts take half damage while it lives.`, 'Pop it before a big hit.', null];
+  if (p.ad === 'splash') return [`Never attacks. Every hit on you lands at ${adFlat(s.encounter.virus)} while it lives, past your cuts and crits.`, 'Pop it, or shield.', null];
+  if (p.ad) return [`Never attacks. The other parts hit harder while it lives.`, 'Pop it.', null];
   if (p.pkg) return p.pkg.inert ? ['An inert box. Holds a Payload Box of credits.', 'Break it for the credits.', null] : [`Unpacks into two Droppers at the end of cycle ${p.pkg.opensAt}, or when anything damages it while the Loader stands.`, 'Leave it alone, or break the Loader first.', null];
   if (fam === 'cryptominer' && p.id === 'rig') return [`${deals(hitOf(s, p))} ${every(p.attack?.interval || 2)}. Each Hash deals ${Math.round(p.attack?.rampBy || 1)} more than the last. Gains heat every cycle. ${p.blows ? `At ${BODY.heat.at} heat, blows up a cycle later, on you and on every part, then vents.` : `At ${BODY.heat.at} heat, overheats, stops hashing and burns itself until it breaks.`}`, p.blows ? 'Vent it with a cut, or cover the blast.' : 'Vent it with a cut, or let it cook.', null];
   if (fam === 'cryptominer' && p.id === 'cooler' && p.tookOver && p.attack?.ramp) return [`Runs the Rig's Hash uncooled. ${deals(hitOf(s, p))} ${every(p.attack.interval)}. Each Hash deals ${Math.round(p.attack.rampBy || 1)} more than the last. Gains ${BODY.heat.hot} heat a cycle. At ${BODY.heat.at} heat, overheats and burns itself until it breaks.`, 'Vent it with a cut, or let it cook.', null];
