@@ -637,6 +637,7 @@ let pendingStrikes = [];
 const DISSOLVE_MS = 1000; // a broken part's last moment on the board
 // The spoils card waits for the last broken part to finish dissolving (the winning break's slow motion stretches it).
 let dyingUntil = 0;
+let winLands = 0; // when a won fight's winning number lands (performance.now ms): the board holds as it was until then
 const SLOW_LOST = 350; // about what slowmo (abilityfx.mjs SLOW) adds to the dissolve under it
 function whenStill(fn) { const left = dyingUntil - Date.now(); if (left > 0) setTimeout(() => whenStill(fn), left + 100); else fn(); }
 const cutTo = (fn, cut) => (cut ? fn() : whenStill(fn)); // cut: the winning break's spoils don't wait for the dissolve
@@ -1324,24 +1325,24 @@ let heldMine = null, mineLeft = 0; // your Integrity shown while hits on you pla
 // The Back: a bar slides to its new value a touch past it and settles back (transform only, from the bar's own write);
 // its figure is exact the whole time.
 const BACK = { ms: 420, easing: 'cubic-bezier(.34,1.56,.64,1)', chip: 'cubic-bezier(.34,1.45,.64,1)', chipMs: 460 };
-function slideBar(el, pct) {
+function slideBar(el, pct, snap = false) { // snap: write it unanimated (a render rebuilt it at its real value under a held one)
   const was = parseFloat(el.style.width), w = `${pct}%`;
   if (el.style.width === w) return;
   el.style.width = w;
-  if (!(was >= 0) || Math.abs(was - pct) < 0.3 || pct <= 0.5 || !canMove() || !el.animate) return;
+  if (snap || !(was >= 0) || Math.abs(was - pct) < 0.3 || pct <= 0.5 || !canMove() || !el.animate) return;
   try { el.animate([{ transform: `scaleX(${(was / pct).toFixed(4)})` }, { transform: 'none' }], { duration: BACK.ms, easing: BACK.easing }); } catch { /* none */ }
 }
-function applyMine(hp) {
+function applyMine(hp, snap = false) {
   const d = defender(campaign), max = d.max || 1;
   const bar = document.querySelector(BAR + ' > span'), num = document.querySelector(MINE + ' .bar-top > span');
-  if (bar) slideBar(bar, Math.max(0, Math.min(100, (hp / max) * 100)));
+  if (bar) slideBar(bar, Math.max(0, Math.min(100, (hp / max) * 100)), snap);
   if (num) num.innerHTML = `${hp}<small>/${d.max}</small>`;
   const top = campaign.run ? campaign.run.max : maxSignal(campaign); // the top bar's readout (renderMeters)
   $('integrity-fill').style.height = (top ? Math.max(0, Math.min(100, (hp / top) * 100)) : 0) + '%';
   $('integrity-value').textContent = hp;
 }
-function applyHeld() {
-  if (heldMine != null) applyMine(heldMine);
+function applyHeld(snap = false) {
+  if (heldMine != null) applyMine(heldMine, snap);
   if (!campaign.encounter?.virus) { held.clear(); return; }
   const parts = campaign.encounter.virus.parts;
   for (const p of parts) {
@@ -1349,13 +1350,13 @@ function applyHeld() {
     if (!row) continue;
     const hp = held.has(p.id) ? held.get(p.id) : p.integrity;
     const bar = row.querySelector('.part-bar > span'), txt = row.querySelector('.part-hp');
-    if (bar) slideBar(bar, Math.max(0, Math.min(100, (hp / (p.max || 1)) * 100)));
+    if (bar) slideBar(bar, Math.max(0, Math.min(100, (hp / (p.max || 1)) * 100)), snap);
     if (txt) txt.textContent = `${hp}/${p.max}`;
   }
   // The virus's total in the HUD follows its parts.
   const now = parts.reduce((n, p) => n + (held.has(p.id) ? held.get(p.id) : p.integrity), 0), max = parts.reduce((n, p) => n + p.max, 0) || 1;
   const big = document.querySelector('#hud .hud-bar.enemy .bigbar > span'), num = document.querySelector('#hud .hud-bar.enemy .bar-top > span:last-child');
-  if (big) slideBar(big, Math.max(0, Math.min(100, (now / max) * 100)));
+  if (big) slideBar(big, Math.max(0, Math.min(100, (now / max) * 100)), snap);
   if (num) num.innerHTML = `${now}<small>/${max}</small>`;
   actBreak.rehold(); // (an act's end holds the boss's figure)
 }
@@ -2195,6 +2196,7 @@ function react(events) {
   const incoming = module === 'combat' && active(campaign) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
   if (split.count && !stack) { cueAt = performance.now() + split.total + incoming.shift; landedBy = Math.min(cueAt, performance.now() + TURN_CAP); }
   if (!stack) stepBars(events, delay, (e) => delay(e) + (lashing && e.type !== 'encrypted' ? LASH_TRAVEL : 0)); // the bars drop with the numbers, one hit at a time
+  if (won && !stack && module === 'combat') { const at = delay(won); winLands = performance.now() + at; if (at > 0) setTimeout(markDirty, at + 20); } // the board holds till the winning number lands (render: frozen)
   // The fight's end (the board folds away, the spoils card) waits for the batch's last number: a burn tick that wins
   // lands first.
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
@@ -3033,6 +3035,7 @@ function openHub(f) {
   hubSel = f; hubWin = null; hubOpen = true;
   if (f === 'halcyon') onEvent(campaign, 'turf'); // Halcyon Loss Prevention speaks the first time you're at its hub
   hubLines = [...(f === POST.id ? postBanner(campaign) : V.hubBanner(campaign, f)).slice(0, -1), menuLine];
+  if (campaign.hubs?.[f] && !campaign.hubs[f].met && FACTIONS[f] && canMove()) document.body.classList.add('hub-hold'); // before go() draws: Halcyon's transmission (turf) waits for the Label
   go('hub');
   // A hub's first visit (*Hub: Label*): its name settles low on the page in its colour.
   const H = campaign.hubs?.[f];
@@ -3040,8 +3043,8 @@ function openHub(f) {
     H.met = true; save();
     // The label plays before the menu opens: the hub's session waits under it (body.hub-hold) until it ends.
     // A timer opens it whatever happens to the label. go() drew the page already: the label waits for the next draw.
-    const open = () => document.body.classList.remove('hub-hold');
-    if (canMove()) { document.body.classList.add('hub-hold'); setTimeout(open, TS.HUB_LABEL.done + 600); afterDraw.push(() => { if (TS.playHubLabel($('page-view'), FACTIONS[f].name, `HUB · FLOOR ${V.floorOfSel(campaign, `hub-${f}`) || 1} · LV ${FACTIONS[f].hub.level}`, FACTIONS[f].color, open)) feel.say('hub-label'); else open(); }); markDirty(); }
+    const open = () => { document.body.classList.remove('hub-hold'); markDirty(); }; // (the hub's transmission waited for it: sceneHeld)
+    if (canMove()) { document.body.classList.add('hub-hold'); hideTip(false); setTimeout(open, TS.HUB_LABEL.done + 600); afterDraw.push(() => { if (TS.playHubLabel($('page-view'), FACTIONS[f].name, `HUB · FLOOR ${V.floorOfSel(campaign, `hub-${f}`) || 1} · LV ${FACTIONS[f].hub.level}`, FACTIONS[f].color, open)) feel.say('hub-label'); else open(); }); markDirty(); }
   }
 }
 // Closing a hub's Shop: what a new rep tier opened there is seen (factions.mjs tierNew).
@@ -3497,7 +3500,7 @@ function threadPreview(arg) {
 // After a jack out a transmission waits for the map to settle: the yank or hang-up, then its card, then a breath.
 let sceneWait = 0;
 function holdScenes(ms) { sceneWait = Math.max(sceneWait, Date.now() + ms); setTimeout(markDirty, ms + 20); }
-const sceneHeld = () => Date.now() < sceneWait || lossHold || snapHold() || hangingUp() || rebootingNow() || connecting(); // (then the card: gainOpen)
+const sceneHeld = () => Date.now() < sceneWait || lossHold || snapHold() || hangingUp() || rebootingNow() || connecting() || TS.reading() || document.body.classList.contains('hub-hold'); // (then the card: gainOpen; a hub's Label or a text-space moment first)
 function renderScene() {
   const el = $('scene'), want = !!SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen() && !(el.hidden && sceneHeld()) && !(SC.SCENES[SC.sceneNow(campaign).id]?.home && (campaign.rooms || campaign.run)); // a letter from home waits till you're off the server
   if (want && el.hidden && SC.sceneNow(campaign).id !== 'welcome') feel.add('news', null); // someone has something to say (the welcome keeps its pager)
@@ -3710,13 +3713,18 @@ function render(force = false) {
     // A new cycle: remember where every chip was, so the board can move them instead of jumping.
     const cycleKey = s.encounter.virus.id + ':' + s.encounter.cycle;
     const turned = shownCycle && shownCycle !== cycleKey && shownCycle.startsWith(s.encounter.virus.id + ':') && canMove();
-    const before = turned ? chipSnapshot() : null;
+    // A won fight whose winning number hasn't landed yet (a burn's tick lands beats after your command): the board stays
+    // as it was, chips and all, until it does (winLands); its bars and breaks still play on it.
+    const frozen = !active(s) && performance.now() < winLands && !!$('board').firstElementChild;
+    const before = turned && !frozen ? chipSnapshot() : null;
     if (before) before.cycle = Number(shownCycle.slice(shownCycle.lastIndexOf(':') + 1)); // the cycle that just resolved
-    putRows('board', (active(s) && s.encounter.paused ? '<div class="pause-strip" role="status">PAUSED · ANY ORDER RESUMES</div>' : '') + V.boardMarkup(s, selected, aimPreview));
-    chipfx.place($('board')); // themed chips get their effect back after the rebuild
-    for (const k of spentChips) $('board').querySelector(`[data-k="${CSS.escape(k)}"]`)?.classList.add('spent'); // and one that has gone off stays gone
-    for (const c of $('board').querySelectorAll('.intent.spent[data-k]')) if (!spentChips.has(c.dataset.k)) c.classList.remove('spent'); // (a kept row: one gone off before this cycle comes back)
-    if (held.size || heldMine != null) applyHeld(); // a batch still playing: its bars hold until each hit lands
+    if (!frozen) {
+      putRows('board', (active(s) && s.encounter.paused ? '<div class="pause-strip" role="status">PAUSED · ANY ORDER RESUMES</div>' : '') + V.boardMarkup(s, selected, aimPreview));
+      chipfx.place($('board')); // themed chips get their effect back after the rebuild
+      for (const k of spentChips) $('board').querySelector(`[data-k="${CSS.escape(k)}"]`)?.classList.add('spent'); // and one that has gone off stays gone
+      for (const c of $('board').querySelectorAll('.intent.spent[data-k]')) if (!spentChips.has(c.dataset.k)) c.classList.remove('spent'); // (a kept row: one gone off before this cycle comes back)
+    }
+    if (held.size || heldMine != null) applyHeld(true); // a batch still playing: its bars hold until each hit lands (snapped: the rebuild wrote them at their real value, and sliding back up read as a fill before the hit)
     $('board').classList.toggle('is-paused', !!(active(s) && s.encounter.paused));
     // Classes for what style.css once asked of :has() (it restyled the board every frame): a tether's gutter, a hotspot's row.
     { const bd = $('board'); bd.classList.toggle('tt-gut', !!bd.querySelector('.tether')); bd.classList.toggle('tt-lane1', !!bd.querySelector('.tether.lane1')); for (const r of bd.querySelectorAll('.brow.bpart')) r.classList.toggle('has-hotspot', !!r.querySelector('.tag.hotspot')); }
@@ -4200,7 +4208,7 @@ function onScreen(sel) { return !!shownEl(sel); }
 const calm = { module: null, shown: false, until: 0 };
 let toldFight = null;
 function checkTips(now) {
-  if (tip || ending || introOn || flPlaying || lu.showing() || paid.pending() || shell.booting || connecting() || snapHold() || playtest || now < tipWait) return; // (snapHold: the Snap's yank, then its card; a plate: the tip waits till it's gone)
+  if (tip || ending || introOn || flPlaying || lu.showing() || paid.pending() || shell.booting || connecting() || snapHold() || playtest || now < tipWait || TS.reading() || document.body.classList.contains('hub-hold')) return; // (snapHold: the Snap's yank, then its card; a plate, a text-space moment or a hub's Label: the tip waits till it's gone)
   if (!$('scene').hidden || gainOpen() || !$('jr-find').hidden || !$('fin-find').hidden || !$('th-offer').hidden) return; // a card first: a transmission, No carrier, a journal, the finish, an offer
   tipWait = now + 400;
   if (calm.module !== module) { calm.module = module; calm.shown = false; }
