@@ -1,7 +1,6 @@
 # Tells and the class kits: an audit
 
-**Status.** For the designer's decisions, line by line. Nothing here is built; the interrupt-only switch on
-`wip/interrupt-only` (`?proto=interrupt`) is the playtest.
+**Status.** Decided (the designer, December 2026); not built yet. The proposals below stand as written.
 
 ## The rule (the designer, December 2026)
 
@@ -9,7 +8,10 @@
   move is due). That's the extra depth, the same for every class, as in WoW.
 - **A kit works with no tells at all.** Its identity and its loop stand alone, against a virus that never tells.
 - **Tell help is optional.** A few skills are worth slotting against a virus with many tells. They are specialists
-  (docs/kits.md 1.1), never core rotation, and a class carries one at most.
+  (docs/kits.md 1.1), never core rotation, and a class carries one at most. A little gear may pay on a tell; most
+  doesn't.
+- **A reworked talent procs off the kit:** it fires when another of the class's abilities does something, or it puts
+  a status on a part for some cycles.
 
 ## How to read the tables
 
@@ -129,19 +131,14 @@ Today the fantasy rides tells, but every skill but Hijack already works on plain
 
 One slot-in a class: Backfire, Quarantine, Fuzz, Reroute.
 
-## Open questions
+## Decisions
 
-1. **Seals and the Mimic.** Neither is an attack to interrupt: a seal is answered by stripping armor, the Mimic by
-   choosing what to fire on its beat. Are they tells, or part rules? As part rules they stay as they are, and Bit Rot
-   and Cache Poison keep their seal riders.
-2. **Charges before level 17.** SIGINT cuts only casts below 17; a charge there falls to a cut. Is that enough, or
-   does SIGINT cut charges from level 10?
-3. **One SIGINT.** With every class on one interrupt with an 8-cycle cooldown, do elites and bosses keep their tell
-   counts, or come down a step?
-4. **Gear that pays on an answer** (docs/item-builds.md *Read the room*: Sampler, Ctrl-C, Tide Table, Sideband). It
-   reads as "pays on an interrupt", which fits the rule. Keep?
-5. **Demolitionist and Herder.** Their loops are the thinnest with tells out. Each wants a stronger fantasy beat of
-   its own, a separate pass after this one.
+1. **Seals and the Mimic are part rules**, not tells. Bit Rot and Cache Poison keep their seal riders.
+2. **SIGINT cuts charges from level 17**, as now; below it a charge falls to a cut.
+3. **Tell counts on elites and bosses** with one shared SIGINT: to be measured in the build session before anything
+   changes.
+4. **Gear that pays on an answer** (docs/item-builds.md *Read the room*): a few pieces, not many.
+5. **Demolitionist and Herder** get a fantasy pass of their own, in a later session.
 
 ## After the decisions
 
