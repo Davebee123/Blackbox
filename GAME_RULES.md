@@ -1321,7 +1321,7 @@ from your network's seed, with its own level band, shape and size.
 - **Back up** is always open: every floor's entry is a **▲**, and travel is free: from home you connect to any server
   you've found on any floor you've reached. Each floor you've reached is a **waypoint** (its landing server): **Start
   here** on its ▲ card.
-- **The map** shows one floor at a time, home drawn just above its entry with a line to it, rising only to clear a server drawn under it. A server is its kind's glyph
+- **The map** shows one floor at a time, home drawn just above its entry with a line to it, clear of every server slot on the floor. A server is its kind's glyph
   (its rule on hover), a bar under it filling as you clear it, a ring round one you haven't been into; its name with
   its level and its specials' glyphs beside it, shown on hover (**Aa** shows them always). **The floor panel** runs down
   the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`). Changing floors is a ride: the
