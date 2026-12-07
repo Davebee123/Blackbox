@@ -379,7 +379,8 @@ and `style.test.mjs` the tooltip grammar.
 | [`docs/puzzle-fights.md`](docs/puzzle-fights.md), [`docs/puzzle-levers.md`](docs/puzzle-levers.md) | Fights you read or prepare for, and their levers. |
 | [`docs/kits.md`](docs/kits.md), [`docs/subclasses/`](docs/subclasses/) | Class kits and the eight subclasses. |
 | [`docs/guides/`](docs/guides/) | Player guides for each class: skills, rotations, answers to tells, talent builds, gear, a starter program. |
-| [`docs/tell-audit.md`](docs/tell-audit.md) | Tells answered by interrupts only: the decided change to every skill and talent that answered one. |
+| [`docs/tell-audit.md`](docs/tell-audit.md) | Tells answered by interrupts only: every skill and talent that answered one, as built. |
+| [`docs/fantasy-pass.md`](docs/fantasy-pass.md) | Demolitionist and Herder: proposed statuses and procs for a fantasy of their own (not decided). |
 | [`docs/class-page.md`](docs/class-page.md) | Loadout → Skills and talents and the Toolkit: the design and its states. |
 | [`docs/routines.md`](docs/routines.md) | Routines. |
 | [`docs/progression.md`](docs/progression.md), [`docs/economy.md`](docs/economy.md), [`docs/content.md`](docs/content.md), [`docs/variety-plan.md`](docs/variety-plan.md) | Pacing, the economy, activities and variety. |
