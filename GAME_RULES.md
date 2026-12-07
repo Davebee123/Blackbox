@@ -1051,7 +1051,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends (and never before the last part bar has drained to its end), the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -2739,7 +2739,7 @@ first.
 - **Ripples:** whatever rep you gain or lose with a faction, its rivals move half the other way and its allies a quarter
   the same way, never under 1, but only those you've **met** (Halcyon, a faction whose hub you've found, or one whose own
   rep you've moved; `metFaction`). A feud has no ripple: it never costs rep with anyone. An offer's pay chips show the
-  ripples after the giver's chip (▲ or ▼ on a crossed tier); the Contract delivered card shows a row for every
+  ripples after the giver's chip (▲ or ▼ on a crossed tier; a faction you haven't met a grey ?); the Contract delivered card shows a row for every
   faction it moved, a crossed tier named; a supply order's Plate a chip for each. A tier up waits at the hub marked New (its tier tag, a
   dot on Shop, the column it opened) until you close its Shop; Shop prices show the list they came off, struck.
 - **A hub session:** **Connect** jacks you into the hub's terminal (its banner, one line from whoever answers, changing
