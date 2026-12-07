@@ -385,8 +385,8 @@ export function skillBase(s, id, p) {
   if (id === 'opening') base += 5 * rank(s, 'recon');
   if (id === 'flood' && p && !(p.armor > 0)) base *= 2;
   if (id === 'exploit' && hasTalent(s, 'sharp-exploit')) base = 20;
-  // Segfault: crash it mid-wind-up (a charge on it, tells.mjs); Core Dump: under 30% too.
-  if (id === 'segfault' && p && tellOn(s, p, 'charge')) base *= a.execute;
+  // Segfault: an execute, triple on a part under 30% of its max.
+  if (id === 'segfault' && p && p.integrity < p.max * a.below) base *= a.execute;
   // Retaliate: twice the attack that reached you (it's already your size: no power scaling).
   if (id === 'retaliate') return Math.min(scaled(s, a.cap), 2 * (e?.procs?.struck?.amount || 0));
   return base * powerOf(s);
@@ -4047,7 +4047,6 @@ function useAbility(s, intent, auto = false) {
   }
   const rootkit = base && rootkitReady(s);
   if (rootkit) e.once.rootkit = true;
-  if (a.counts && e.commanding) e.commanding.counts = a.counts; // Fuzz: its hit counts twice against a tell
   // Null Route: your next skill crits.
   const crit = base > 0 && e.nextCrit ? ((e.nextCrit = false), true) : false;
   const flash = base > 0 && id === 'overload' && !!target && !(target.armor > 0) && legend(s, 'flashover'); // Flashover (a legend): a bare part
@@ -4124,6 +4123,7 @@ function useAbility(s, intent, auto = false) {
       if (hasTalent(s, 'parallel-deploy')) { count = 2; dmg = Math.round(dmg / 2); }
     }
     if (id === 'botnet') { if (hasTalent(s, 'extra-nodes')) count = 4; if (hasTalent(s, 'node-pool')) dmg += 3; } // Node Pool (Herder)
+    if (e.watchdog) { n++; e.watchdog = false; } // Watchdog Reset (Herder): armed by a Kill Switch break (operator.mjs)
     if (id === 'sniff' && hasTalent(s, 'port-mirror')) count = 2; // Port Mirror (Hijacker): two footholds
     dmg = scaled(s, dmg);
     count = Math.min(count, helperCap(s) - e.helpers.length);

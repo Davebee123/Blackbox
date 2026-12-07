@@ -184,11 +184,14 @@ const use = {
     }
   },
   // Overclocker
-  // Overvolt: two hits in one command, and each counts against a tell on the part (tells.mjs).
+  // Overvolt: two hits in one command; the second, if it lands, gives a Momentum stack.
   overvolt(s, { a, id, target, e }) {
     pay(s, 'overvolt');
-    if (e.commanding) e.commanding.counts = a.hits;
-    for (let k = 0; k < a.hits && alive(target); k++) { if (missed(s, { a, id, target })) continue; hit(s, target, a.hit * powerOf(s), { mine: true }); }
+    for (let k = 0; k < a.hits && alive(target); k++) {
+      if (missed(s, { a, id, target })) continue;
+      hit(s, target, a.hit * powerOf(s), { mine: true });
+      if (k === a.hits - 1) gain(s, 1, 'Overvolt');
+    }
     e.lastAttack = `spike ${target.id}`;
   },
   'thermal-throttle'(s, { a, id, target, e }) {
@@ -416,8 +419,9 @@ function event(s, when, ctx) {
     if (next) { next.exposedUntil = Math.max(next.exposedUntil || 0, e.cycle + 2); emit(s, 'status', `Exposed Wiring leaves the ${next.name} Exposed for 2 cycles.`, { target: next.id, mark: 'exposed' }); }
     if (hasTalent(s, 'flashpoint')) e.bkFlash = true; // Flashpoint: your next hit crits
   }
-  // Shock Front: every ◆ on a part whose tell you answer.
-  if (when === 'answer' && p && alive(p) && p.armor > 0 && hasTalent(s, 'shock-front')) strip(s, p, p.armor, 'Shock Front');
+  // Shock Front: a part Shatter breaks (its hit or its shards) strips every ◆ off the part whose attack lands soonest.
+  const next = when === 'break' && e.commanding?.id === 'shatter' && hasTalent(s, 'shock-front') ? soonestAttacker(s, p?.id) : null;
+  if (next && alive(next) && next.armor > 0) strip(s, next, next.armor, 'Shock Front');
   // Cook-Off: a burn tick an armored part soaked lands as damage too.
   if (when === 'burn' && p && alive(p) && ctx.res?.absorbed && !ctx.res.dealt && hasTalent(s, 'cook-off')) hit(s, p, ctx.burn.damage, { by: 'Cook-Off', pierce: true, noHook: true });
   // Reactive Plating: 2 ◆ off the part whose hit your shield took.
@@ -426,9 +430,9 @@ function event(s, when, ctx) {
   if (when === 'cut' && hasTalent(s, 'cascade-failure')) { for (const k of Object.keys(e.readyAt)) e.readyAt[k] = Math.max(e.cycle, e.readyAt[k] - 1); emit(s, 'status', 'Cascade Failure: your cooldowns drop by a cycle.'); }
   // Critical Mass: a crit breaks 1 ◆ on every other part, once a cycle.
   if (when === 'crit' && p && hasTalent(s, 'critical-mass') && livingParts(s).some((x) => x !== p && x.armor > 0) && onceACycle(s, 'mass')) for (const x of livingParts(s)) if (x !== p && x.armor > 0) strip(s, x, 1, 'Critical Mass');
-  // Overclocker: Momentum from crits, answers, hits on you and shields; Segfault back on a cut.
+  // Overclocker: Momentum from crits, Thermal Throttle's breaks, hits on you and shields; Segfault back on a cut.
   if (when === 'crit' && hasTalent(s, 'feedback-loop') && onceACycle(s, 'feedback')) gain(s, 1, 'Feedback Loop');
-  if (when === 'answer' && hasTalent(s, 'clock-glitch')) gain(s, 2, 'Clock Glitch');
+  if (when === 'break' && e.commanding?.id === 'thermal-throttle' && hasTalent(s, 'clock-glitch')) gain(s, 2, 'Clock Glitch');
   if (when === 'struck' && hasTalent(s, 'back-emf') && onceACycle(s, 'emf')) gain(s, 1, 'Back-EMF');
   if (when === 'shielded' && ctx.gained && hasTalent(s, 'cold-plate') && onceACycle(s, 'plate')) gain(s, 2, 'Cold Plate');
   if (when === 'cut' && hasTalent(s, 'context-switch') && e.readyAt.segfault > e.cycle) { delete e.readyAt.segfault; emit(s, 'proc', 'Context Switch: Segfault is ready.', { ability: 'segfault' }); }
@@ -511,9 +515,6 @@ function planDemo(s, t) {
   // Fork Bomb: fragments up (it breaks them three times over).
   const frags = livingParts(s).filter((p) => p.kind === 'fragment');
   if (frags.length >= 2 && ok(s, 'fork-bomb')) return 'fork-bomb';
-  // Thermal Runaway on a part compiling a cast, when SIGINT won't be ready for it: its ticks stop the cast.
-  const cast = livingParts(s).find((p) => tellOn(s, p, 'cast'));
-  if (cast && (!usable(s).includes('sigint') || readyIn(s, 'sigint') > 1) && ok(s, 'thermal-runaway ' + cast.id)) return 'thermal-runaway ' + cast.id;
   // Chain Reaction: two parts low enough to set each other off, or fragments to catch.
   const low = livingParts(s).filter((p) => p.integrity <= p.max * 0.35).length;
   if ((low >= 2 || (frags.length >= 2 && livingParts(s).length >= 3)) && ok(s, 'chain-reaction')) return 'chain-reaction';
@@ -547,16 +548,16 @@ function planOC(s, t) {
   // Fault Injection on a big part, with the big hits ready to land on it.
   const ready = ['segfault', 'overload', 'thermal-throttle', 'stack-smash', 'flood', 'hot-loop'].filter((id) => usable(s).includes(id) && readyIn(s, id) <= 1).length;
   if (t.integrity >= estimate(s, t, 90) && ready >= 2 && (bare(t) || st >= 2) && ok(s, 'fault-injection ' + t.id)) return 'fault-injection ' + t.id;
-  // Segfault crashes a part mid-wind-up: three times the hit, and it calls the charge off.
-  const charging = livingParts(s).find((p) => tellOpen(s, p, 'charge') && !(p.armor > 0)); // in its window: before it, the ×3 is only a hit
-  if (charging && ok(s, 'segfault ' + charging.id)) return 'segfault ' + charging.id;
+  // Segfault executes: three times the hit on a bare part under 30%.
+  const low = [t, ...livingParts(s)].find((p) => bare(p) && p.integrity < p.max * A('segfault').below);
+  if (low && ok(s, 'segfault ' + low.id)) return 'segfault ' + low.id;
   // Stack Smash on an Exposed bare part: it hits twice for sure, and its crits keep going.
   const exposed = [t, ...livingParts(s)].find((p) => bare(p) && p.exposedUntil >= e.cycle && p.integrity > estimate(s, p, 30));
   if (exposed && ok(s, 'stack-smash ' + exposed.id)) return 'stack-smash ' + exposed.id;
   // Set it up: Exploit a big bare part when Stack Smash is ready for next cycle and nothing lands now.
   if (!due.length && bare(t) && usable(s).includes('stack-smash') && readyIn(s, 'stack-smash') <= 1 && !(t.exposedUntil >= e.cycle) && t.integrity > estimate(s, t, 90) && ok(s, 'exploit ' + t.id)) return 'exploit ' + t.id;
-  // Overvolt: two hits in one command, a cast stopped (when SIGINT is cooling), or two ◆ off a part about to seal.
-  const busy = livingParts(s).find((p) => (tellOpen(s, p, 'cast') && (!usable(s).includes('sigint') || readyIn(s, 'sigint') > 0)) || (tellOn(s, p, 'seal') && p.armor === 2));
+  // Overvolt: two ◆ off a part about to seal.
+  const busy = livingParts(s).find((p) => tellOn(s, p, 'seal') && p.armor === 2);
   if (busy && healthy(s, 0.3) && ok(s, 'overvolt ' + busy.id)) return 'overvolt ' + busy.id;
   // Brace: a charge landing now that nobody called off, or a big hit you can't stop.
   const now = intents(s).filter((i) => i.col === 0 && (i.effect === 'damage' || i.hit));

@@ -21,7 +21,7 @@ DPS, damage over time, and the easiest runs. Key 1 is **Poke**.
 **Levels 1 to 9.** Open with Inject as your Surprise. Backdoor the burning part, Tag it, then Keepalive once Tag is up.
 Inject the next part to attack when the first one's burn is running. Poke between.
 
-Burns never call off a tell. Hit a part winding up with a skill that hits.
+Burns cut like any damage: a tick across a part's 50% or 25% on its cycle calls its move off.
 
 ---
 
@@ -35,7 +35,7 @@ Burns. Spreads them over every part and cashes them in at once.
 |---:|---|---:|---|
 | 10 | Wormable | 3 | Burns 8 a cycle for 4 cycles and copies itself to a new part each tick, carrying your Inject. Copies don't spread. |
 | 12 | Detonate | 4 | Every burn on the part deals all its remaining damage at once, +50%. |
-| 14 | Fuzz | 4 | Deals 12 and burns 8 a cycle for 3. Counts as two hits on a tell: one Fuzz stops a cast. |
+| 14 | Fuzz | 4 | Deals 12 and burns 8 a cycle for 3. Stops a cast its part is compiling. Slot-in, off `rotation`. |
 | 16 | Rootkit Implant | once | Burns 10 a cycle until the part breaks. It can't be healed or grow meanwhile. |
 | 18 | Skim | 3 | Burns 9 a cycle for 4 cycles; each tick heals you 4. |
 | 20 | Polymorph | 3 | Burns 14 a cycle for 3 cycles, ignoring ◆. |
@@ -43,7 +43,7 @@ Burns. Spreads them over every part and cashes them in at once.
 | 26 | Propagate | 5 | Copies your burns on the part to every other part. |
 | 30 | Thrash | 5 | For 3 cycles every burn on the part ticks twice a cycle, the crew's too. |
 | 34 | Outbreak | 10 | Injects every part. For 4 cycles nothing the virus does clears your burns. |
-| 38 | IRQ Storm | 4 | Every burn you run ticks once now. Each part it reaches takes it as your hit, so it calls off a charge on a burning part. |
+| 38 | IRQ Storm | 4 | Every burn you run ticks once now. |
 
 ### Rotation
 
@@ -51,7 +51,7 @@ Burns. Spreads them over every part and cashes them in at once.
 
 **Each cycle, the first that applies:**
 
-1. A tell is up: answer it (table below).
+1. A tell's cycle is up: cut it, or SIGINT.
 2. Detonate finishes the part this cycle: Detonate.
 3. The target has no Inject: Inject.
 4. Two or more parts and nothing spreading: Wormable, or Propagate from 26.
@@ -65,8 +65,8 @@ Propagate before a Detonate when the part has time left, so the burns live on el
 
 | The board shows | Answer |
 |---|---|
-| A cast compiling | Fuzz (two hits), or SIGINT. |
-| A charge on a burning part | IRQ Storm, or Fuzz. |
+| A cast compiling | SIGINT. Many casts: slot Fuzz in. |
+| A charge winding up | Cut it on its cycle (a burn tick counts), or SIGINT from 17. |
 | A part that heals, patches or grows | Rootkit Implant: it can't. |
 | Thick armor | Polymorph: its ticks ignore ◆. |
 | A big hit coming | Logic Trap: half the hit, and its part catches your burns. |
@@ -78,7 +78,7 @@ Propagate before a Detonate when the part has time left, so the burns live on el
 | Level | `rotation` bar (keys 2 on) |
 |---:|---|
 | 10 | Inject, Tag, Keepalive, Wormable, Backdoor |
-| 22 | Inject, Tag, Keepalive, Wormable, Detonate, Backdoor, Fuzz, Rootkit Implant |
+| 22 | Inject, Tag, Keepalive, Wormable, Detonate, Backdoor, Rootkit Implant, Skim |
 | 30+ | adds Thrash |
 
 `swarm` swaps Tag and Rootkit Implant for Propagate and Logic Trap: for worms, fragments and an Overrun.
@@ -92,7 +92,7 @@ Propagate before a Detonate when the part has time left, so the burns live on el
 | 3 | 22 | Fault Handler: a hit on you ticks your burns on its part | Low Profile: −10% from parts you burn | Spillover: Skim's overheal shields you |
 | 4 | 28 | Fever: every third Inject tick crits | Contagion: each Inject also lands on the next attacker | Virulence: Wormable, Skim, Polymorph +5 a tick |
 | 5 | 34 | Persistence: Rootkit Implant twice a fight | Superspreader: Bloom copies to every part | Heat Sink: a shield ticks every burn on the target |
-| 6 | 40 | Thermal Load: burns +10% | Index Case: Outbreak Tags every part | IRQ Chain: an answered tell readies IRQ Storm |
+| 6 | 40 | Thermal Load: burns +10% | Index Case: Outbreak Tags every part | IRQ Chain: a burning part's break readies IRQ Storm |
 
 **Capstone.** **Pandemic**: burn ticks also deal 25% (50%) to every other part. **Siphon** (ticks heal you 5% (10%) of what
 they deal) for solo sustain.
@@ -112,7 +112,6 @@ Chases **Payload**, then **Crit**.
 ### Starter program
 
 ```
-Fuzz that part when a warning goes up
 Detonate the weakest part when it is under 30%
 ```
 
@@ -129,7 +128,7 @@ Crits and evasion. Hits once, hard, on every part, and turns the attacks it dodg
 | 10 | Fingerprint | 3 | Deals 15; your next hit on it crits again, as if it were the first. |
 | 12 | Null Route | 6 | The next attack on you misses; your next skill crits. |
 | 14 | Opening | lit | Deals 50. Lit the cycle after an attack misses you or is delayed. |
-| 16 | Backstab | 2 | Deals 32. Always crits on a part charging, compiling, sealing or recording, and counts as your answer. |
+| 16 | Backstab | 2 | Deals 32. Always crits on a part whose attack lands this cycle. |
 | 18 | Side Channel | 2 | Deals 20 through armor; you read its timer for 3 cycles, even through a veil. |
 | 20 | Shadow Copy | 5 | The next attack on you, or on a crewmate you name, hits a copy for nothing. Opening lights. |
 | 22 | Rotate Keys | 6 | Clears encryption, Scrambled and Corrupted; the next 2 hits deal 30% less, each lighting Opening. |
@@ -148,7 +147,7 @@ first.
 
 **Each cycle, the first that applies:**
 
-1. A part is charging, compiling, sealing or recording: Backstab it (a crit, and the answer).
+1. A tell's cycle is up: cut it, or SIGINT. A part attacks this cycle: Backstab it (a crit).
 2. Opening is lit: Opening.
 3. A big attack lands next cycle: Null Route or Shadow Copy, then Opening.
 4. A part has had no hit yet: hit it (Weak Spot). Backdoor or Side Channel while it wears ◆.
@@ -161,7 +160,7 @@ Unmask the part you're focusing.
 
 | The board shows | Answer |
 |---|---|
-| A charge or cast | Backstab, or SIGINT. |
+| A charge or cast | Cut it on its cycle (a Backstab crit often does), or SIGINT. |
 | A big hit you can't stop | Null Route, Shadow Copy, Vanish: then Opening. |
 | A veil | Side Channel or Unmask. |
 | A Decoy, the Mimic | Unmask, Log Wipe. |
@@ -188,7 +187,7 @@ elites and heavy hitters.
 | Tier | Lv | Burst | Evasion | Other pick |
 |---:|---:|---|---|---|
 | 1 | 10 | Cold Open: Weak Spot crits +15% | Web Beacon: Tag makes Weak Spot fresh | Blind Spot: the first burn tick on each part crits |
-| 2 | 16 | Pivot: Backstab +25% | Fast Hands: Opening lit for 2 cycles | Timing Attack: an answered tell lights Opening |
+| 2 | 16 | Pivot: Backstab +25% | Fast Hands: Opening lit for 2 cycles | Timing Attack: a Backstab crit lights Opening |
 | 3 | 22 | Kill Chain: a break readies Backstab and Opening | Ghost Route: Null Route also delays the soonest attack 2 cycles | Onion Routing: +8 max Integrity |
 | 4 | 28 | Data Leak: a crit ticks your Inject | Deep Cover: Log Wipe readies Null Route and Shadow Copy | Log Rotation: Log Wipe every 4 cycles |
 | 5 | 34 | Full Disclosure: Unmask lasts until the part breaks | Cover Traffic: a soaked hit lights Opening | Packet Loss: attacks on you miss 10% |
@@ -213,7 +212,7 @@ Chases **Crit**, then **Damage**.
 ### Starter program
 
 ```
-Backstab that part when a warning goes up
+Backstab the next to attack when it attacks this cycle
 Null Route when I'm under half
 Opening the next to attack every cycle
 ```

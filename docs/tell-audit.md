@@ -1,6 +1,6 @@
 # Tells and the class kits: an audit
 
-**Status.** Decided (the designer, December 2026); not built yet. The proposals below stand as written.
+**Status.** Built (December 2026). The tables stand as decided; *Built* lists where the build differs.
 
 ## The rule (the designer, December 2026)
 
@@ -140,7 +140,28 @@ One slot-in a class: Backfire, Quarantine, Fuzz, Reroute.
 4. **Gear that pays on an answer** (docs/item-builds.md *Read the room*): a few pieces, not many.
 5. **Demolitionist and Herder** get a fantasy pass of their own, in a later session.
 
-## After the decisions
+## Built
 
-The changes land in one session, alone (combat rules): the kit edits, `rotation` presets without the slot-ins, the
-planner taught only enough to keep the balance tests green, then GAME_RULES.md, docs/subclasses/ and the guides.
+Where the build differs from the tables:
+
+- **Flow Control:** Blowback already lights Retaliate, so the talent makes that Retaliate deal as much as the Blowback.
+- **Watchdog Reset:** Kill Switch spends every helper, so the extra cycle goes to the next helpers you deploy.
+- **Hijack** keeps a charged attack's charged size when one rides on it; the charge itself stays unread.
+- **Suspend** still delays a charged attack (it only delays now); the planner uses it for that.
+- The Red Zone's legend on a charging part is unchanged.
+- **Gear** is unchanged. Worth keeping, since they pay on a cut or a SIGINT: Deep Inspection with Interrupt Handler
+  (damage on a part winding up), Ctrl-C and Tide Table. The rest of *Read the room* can go.
+
+**Question 3, measured** (8 subclasses, gear each chases; elites 24 seeds, bosses 12; *read* answers tells, *blind*
+never does; win rate, Integrity lost):
+
+| Fight | Read, now | Read, a step less | Blind, now | Blind, a step less |
+|---|---|---|---|---|
+| Elite, Lv 12 | 88%, 42% | 93%, 33% | 64%, 66% | 68%, 60% |
+| Elite, Lv 20 | 74%, 51% | 78%, 44% | 57%, 67% | 58%, 66% |
+| Elite, Lv 30 | 84%, 42% | 87%, 36% | 72%, 55% | 73%, 52% |
+| Mirrorshade | 73%, 42% | 74%, 33% | 10%, 98% | 13%, 98% |
+| Hashlord | 59%, 68% | 59%, 63% | 21%, 95% | 32%, 89% |
+
+A step less makes elites 3–5 points easier and costs 6–9 points less Integrity read; blind barely moves. Bosses keep
+their win rate read; a step less only trims the cost. The counts are unchanged: the designer's call.

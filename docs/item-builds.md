@@ -76,7 +76,7 @@ Damage on a part winding up multiplies, and every answer pays.
 | Notice Period | script 36, floor 6 | A tell starting: −1 on the nearest cooldown, before you answer it |
 | Fine Print (3) or Moral Hazard | set 26–32 · exploit 40, floor 5 | The tells you miss pay: a shield, or +3% each to 30% |
 
-Talents: Clock Glitch, Flow Control, Rebroadcast, IRQ Chain, Timing Attack, Shock Front. Catch: Ctrl-C, Preempt,
+No talent pays on an answer since the tell audit (docs/tell-audit.md). Catch: Ctrl-C, Preempt,
 Sampler, Policy Engine and Interrupt Vector are all scripts; pick one (Tide Table and Sounding Line are implants).
 
 ### Redline (low Signal)

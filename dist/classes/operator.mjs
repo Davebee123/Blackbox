@@ -139,9 +139,9 @@ function resolveHeld(s) {
     if (p.hijack || took) {
       const hj = p.hijack || took;
       // A charge riding this attack: it's yours, at its full charged size (tells.mjs).
+      // A charge riding it goes with it, at its charged size; that's no answer, so it rests unread (tells.mjs tellCycle).
       const ch = chargeNow(s, p) ? chargeSize(s, p) : null;
       const size = ch ? ch.amount : attackSize(s, p);
-      if (ch) tellAnswer(s, ch.t, p, `HIJACKED: ${ch.t.name.toUpperCase()} is yours.`, { at: hj.at });
       atk.due = e.cycle + atk.interval;
       atk.n = (atk.n || 0) + 1;
       if (atk.windup) atk.wound = 0;
@@ -154,7 +154,8 @@ function resolveHeld(s) {
         const to = !others.length ? [p] : hj.cross ? others : [soonestAttacker(s, p.id) || others[0]];
         const amount = Math.max(1, ch ? size : Math.min(hj.cap || Infinity, Math.round(size * hj.share)));
         emit(s, 'blocked', `${hj.takeover ? 'TAKEN OVER' : 'HIJACKED'}: ${p.name}'s ${atk.name} turns on ${to.length > 1 ? 'every other part' : to[0] === p ? 'itself' : 'the ' + to[0].name}.`, { source: p.id, target: to[0].id });
-        for (const x of to) if (alive(x)) hit(s, x, amount, { by: hj.takeover ? 'Takeover' : 'Hijack', pierce: true, src: 'reflect' });
+        e.opHijacked = true; // Rebroadcast reads it on a break (event, below)
+        try { for (const x of to) if (alive(x)) hit(s, x, amount, { by: hj.takeover ? 'Takeover' : 'Hijack', pierce: true, src: 'reflect' }); } finally { e.opHijacked = false; }
       } else emit(s, 'blocked', `HIJACKED: ${p.name}'s ${atk.name} goes nowhere.`, { source: p.id });
       continue;
     }
@@ -256,7 +257,7 @@ function hijackerPlan(s, t) {
     const with_ = helpersOn(s, tp).length;
     const c = firstOk(s, tt.kind === 'seal'
       ? [tp.armor > 1 && 'cache-poison ' + tp.id]
-      : [with_ && (tt.kind === 'charge' || open) && 'hijack ' + tp.id, open && tt.kind === 'charge' && 'spoofed-ack ' + tp.id, open && tt.kind === 'charge' && with_ && 'jam ' + tp.id, open && tt.kind === 'charge' && 'replay ' + tp.id, open && tt.kind === 'cast' && e.helpers.length >= 2 && 'reroute ' + tp.id, tt.kind === 'charge' && with_ && 'blackhole ' + tp.id]);
+      : [with_ && tt.kind === 'charge' && 'hijack ' + tp.id, open && tt.kind === 'charge' && 'spoofed-ack ' + tp.id, open && tt.kind === 'charge' && with_ && 'jam ' + tp.id, open && tt.kind === 'charge' && 'replay ' + tp.id, open && tt.kind === 'cast' && e.helpers.length >= 2 && 'reroute ' + tp.id, tt.kind === 'charge' && with_ && 'blackhole ' + tp.id]);
     if (c) return c;
     // A charge about to land on you that nothing else answers: turn a helper on that part into a shield.
     if (tt.kind === 'charge' && with_) { const b = firstOk(s, ['barrier ' + tp.id]); if (b) return b; }
@@ -370,9 +371,6 @@ export default {
       if (h && target.attack) {
         e.helpers.splice(e.helpers.indexOf(h), 1);
         refcount(s);
-        // A charge on the attack you jammed loses its signal: it lands plain, a cycle later (a read, tells.mjs).
-        const ch = tellOn(s, target, 'charge');
-        if (ch && ch.n === (target.attack.n || 0)) tellAnswer(s, ch, target, `JAMMED: ${ch.name.toUpperCase()} loses its signal. The ${target.name}'s ${target.attack.name} lands plain${delayHeld(target) ? '' : ', a cycle later'}.`, { stagger: false });
         const n = delayAttack(s, target, 1);
         if (n) {
           if (target.attack.ramp && target.attack.step) target.attack.step = 0;
@@ -416,13 +414,15 @@ export default {
       jamMark(s, target);
       hit(s, target, back, { mine: true, by: 'Spoofed ACK', src: 'reflect' });
     },
+    // Reroute: two or more helpers arriving stop a cast the part is compiling (tells.mjs), as an interrupt does.
+    reroute: (s, { target, e }) => {
+      const c = alive(target) && e.helpers.length >= 2 && tellOn(s, target, 'cast');
+      if (c) tellAnswer(s, c, target, `Rerouted: ${e.helpers.length} helpers land on the ${target.name}, and ${c.name.toUpperCase()} is stopped.`);
+    },
     hijack: (s, { a, target, e }) => {
       if (recalled(s, target)) refcount(s);
       if (!alive(target)) return;
-      // A cast it's compiling compiles for you instead: your hits deal 35% more for 4 cycles (tells.mjs).
-      const cast = tellOn(s, target, 'cast');
-      if (cast && tellAnswer(s, cast, target, `HIJACKED: ${cast.name.toUpperCase()} compiles for you. Your hits deal +35% for 4 cycles.`)) e.buffs.stolen = e.cycle + 3; // in its window (tells.mjs), and its next attack is yours too
-      target.hijack = { left: hasTalent(s, 'double-agent') ? 2 : 1, share: a.share, cap: scaled(s, a.cap), cross: hasTalent(s, 'crosstalk'), at: e.commanding?.at ?? e.cycle };
+      target.hijack = { left: hasTalent(s, 'double-agent') ? 2 : 1, share: 1, cap: Infinity, cross: hasTalent(s, 'crosstalk'), at: e.commanding?.at ?? e.cycle };
       jamMark(s, target);
       emit(s, 'status', `${target.name} hijacked. Its next ${target.hijack.left === 2 ? 'two attacks turn' : 'attack turns'} on its own side, and it is Jammed.`, { target: target.id, ability: 'hijack' });
     },
@@ -522,7 +522,6 @@ export default {
     let m = p.mitmUntil >= s.encounter.cycle ? 1 + (p.mitmBonus || 0.2) : 1;
     // Man in the Middle: a helper of yours on a part is a foothold, and your hits on it take the same.
     if (m === 1 && opts.mine && !['Helper', 'Last Gasp'].includes(opts.by) && subEdge(s, 'hijacker') && helpersOn(s, p).length >= 1) m = 1.2; // your command's hits only, not the helpers'
-    if (opts.mine && buffed(s.encounter, 'stolen')) m *= 1.35; // a cast hijacked (Hijack)
     if (opts.mine && opts.by === 'Garbage Collect' && hasTalent(s, 'gc-tuning')) m *= 1.5; // GC Tuning: +50%
     if (opts.src === 'helper' && hasTalent(s, 'renice')) m *= 1.1; // Renice: your helpers +10%
     return m;
@@ -571,9 +570,10 @@ export default {
       if (hasTalent(s, 'sighup') && helpersOn(s, p).length && onceACycle(s, 'sighup')) helpersStrike(s, p, 'SIGHUP');
       if (hasTalent(s, 'traceback') && onceACycle(s, 'traceback')) { jamMark(s, p); emit(s, 'status', `Traceback: the ${p.name} is Jammed.`, { target: p.id, mark: 'jammed' }); }
     }
-    if (when === 'answer') {
-      if (hasTalent(s, 'watchdog-reset') && e.helpers.length) { for (const h of e.helpers) h.left++; emit(s, 'status', 'Watchdog Reset: your helpers run a cycle longer.', { mark: 'helper' }); }
-      if (hasTalent(s, 'rebroadcast')) ready('replay', 'Rebroadcast');
+    if (when === 'break') {
+      // Watchdog Reset: a Kill Switch break arms your next helpers to run a cycle longer (combat.mjs useAbility).
+      if (e.commanding?.id === 'kill-switch' && hasTalent(s, 'watchdog-reset') && !e.watchdog) { e.watchdog = true; emit(s, 'proc', 'Watchdog Reset: your next helpers run a cycle longer.', { mark: 'helper' }); }
+      if (e.opHijacked && hasTalent(s, 'rebroadcast')) ready('replay', 'Rebroadcast');
     }
     if (when === 'tagged' && alive(p) && hasTalent(s, 'host-vector') && helpersOn(s, p).length && onceACycle(s, 'host-vector')) helpersStrike(s, p, 'Host Vector');
     if (when === 'shielded') {

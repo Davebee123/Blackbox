@@ -277,7 +277,7 @@ test('Scrub clears encryption, Scrambled and Corrupted, and heals 8, or 12 when 
   assert.equal(k.encounter.corrupt, null, 'Corrupted is cleaned too');
 });
 
-test('Rollback undoes the last attack: heals what it did, or deletes the fragment it spawned', () => {
+test('Rollback undoes the last attack: heals what it did (alone, a shield as big), or deletes the fragment it spawned', () => {
   const s = start('sysop', ['rollback']);
   assert.match(command(s, 'rollback').at(-1).message, /Nothing to roll back/);
   surge(s, 20);
@@ -285,6 +285,7 @@ test('Rollback undoes the last attack: heals what it did, or deletes the fragmen
   assert.equal(hp(s), defender(s).max - 20);
   act(s, 'rollback');
   assert.equal(hp(s), defender(s).max);
+  assert.equal(s.encounter.shield, 20, 'alone, what it healed comes back as a shield');
   assert.equal(readyIn(s, 'rollback'), ABILITIES.rollback.cooldown - 1);
   const w = start('sysop', ['rollback'], [], 'splinter'); // a worm: its Replicator spawns fragments
   const rep = w.encounter.virus.parts.find((p) => p.attack?.effect === 'replicate');
@@ -528,14 +529,22 @@ test('Rebound: struck, your next Reject deals double', () => {
   assert.ok(!s.encounter.bsRebound, 'spent');
 });
 
-test('Flow Control: answering a tell lights Retaliate, at twice the attack you answered', () => {
-  const s = noArmor(start('warden', [], ['flow-control']));
-  big(s, 'pulse');
-  const p = pulse(s, 20);
-  fireEvent(s, 'answer', { part: p });
-  assert.ok(procOpen(s, 'struck'));
-  act(s, 'retaliate pulse');
-  assert.equal(lost(s, 'pulse'), 40);
+test('Flow Control: the Retaliate Blowback lights deals as much as the Blowback did', () => {
+  const run = (talents) => {
+    const s = quiet(noArmor(start('warden', ['blowback'], talents)));
+    big(s, 'pulse'); s.encounter.grudge = null;
+    s.encounter.ledger = 40;
+    act(s, 'blowback pulse');
+    assert.equal(lost(s, 'pulse'), 40);
+    assert.ok(procOpen(s, 'struck'));
+    act(s, 'retaliate pulse');
+    return lost(s, 'pulse') - 40;
+  };
+  assert.equal(run([]), 20, 'plain: half the Blowback');
+  assert.equal(run(['flow-control']), 40, 'Flow Control: all of it');
+  const a = noArmor(start('warden', [], ['flow-control']));
+  fireEvent(a, 'answer', { part: part(a, 'pulse') });
+  assert.ok(!procOpen(a, 'struck'), 'an answered tell lights nothing');
 });
 
 test('Hardened Kernel: max Integrity +10%', () => {
@@ -606,10 +615,16 @@ test('Health Check: struck, your Heartbeat ticks once more', () => {
   assert.equal(hp(s), 44 + 4 + 4 - 10);
 });
 
-test('Clean Slate: answering a tell makes your next heal +50%; High Availability: heals +15%', () => {
-  const s = quiet(start('sysop', ['scrub'], ['clean-slate']));
-  defender(s).integrity = 20;
+test('Clean Slate: Maintenance Window ending makes your next heal +50%; High Availability: heals +15%', () => {
+  const s = quiet(start('sysop', ['scrub', 'maintenance-window'], ['clean-slate']));
   fireEvent(s, 'answer', { part: null });
+  assert.ok(!s.encounter.bsClean, 'an answered tell arms nothing');
+  act(s, 'maintenance-window');
+  act(s, 'hold');
+  assert.ok(!s.encounter.bsClean, 'not while it runs');
+  act(s, 'hold');
+  assert.ok(s.encounter.bsClean, 'armed as it ends');
+  defender(s).integrity = 20;
   act(s, 'scrub');
   assert.equal(hp(s), 32);
   s.encounter.readyAt = {};
