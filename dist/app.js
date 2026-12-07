@@ -681,13 +681,13 @@ document.addEventListener('click', (e) => {
   const row = e.target.closest?.('[data-codex]');
   if (row) { codexSel = row.dataset.codex; codexTab = 'codex'; codexIdx = false; if (module !== 'codex') go('codex'); else { markDirty(); $('page-view').scrollTop = 0; } return; }
   const lrow = e.target.closest?.('[data-log]'), tab = e.target.closest?.('[data-codex-tab]');
-  if (lrow) { logSel = lrow.dataset.log; logOpen?.add(logSel.split(':')[0]); codexIdx = false; markDirty(); $('page-view').scrollTop = 0; return; }
+  if (lrow) { logSel = lrow.dataset.log; if (logOpen) { logOpen.add(logSel.split(':')[0]); saveFolds(); } codexIdx = false; markDirty(); $('page-view').scrollTop = 0; return; }
   const lgrp = e.target.closest?.('[data-log-grp]'), lmore = e.target.closest?.('[data-log-unseen]');
   if (lgrp) { // a collection group's heading folds it (logOpen: null until the first fold, the open entry's group)
     logOpen ||= new Set([...lgrp.closest('.cx-groups').querySelectorAll('.lg-grp.open [data-log-grp]')].map((b) => b.dataset.logGrp));
-    const id = lgrp.dataset.logGrp; if (logOpen.has(id)) logOpen.delete(id); else logOpen.add(id); markDirty(); return;
+    const id = lgrp.dataset.logGrp; if (logOpen.has(id)) logOpen.delete(id); else logOpen.add(id); saveFolds(); markDirty(); return;
   }
-  if (lmore) { const id = lmore.dataset.logUnseen; if (logUnseen.has(id)) logUnseen.delete(id); else logUnseen.add(id); markDirty(); return; } // its ??? rows
+  if (lmore) { const id = lmore.dataset.logUnseen; if (logUnseen.has(id)) logUnseen.delete(id); else logUnseen.add(id); saveFolds(); markDirty(); return; } // its ??? rows
   const jw = e.target.closest?.('[data-jr-writer]'), jread = e.target.closest?.('.lg-entry [data-jr-read]');
   if (jw) { logJr = { writer: logJr.writer === jw.dataset.jrWriter ? null : jw.dataset.jrWriter, read: null }; markDirty(); return; }
   if (jread) { logJr = { writer: null, read: jread.dataset.jrRead }; markDirty(); return; }
@@ -697,6 +697,9 @@ document.addEventListener('click', (e) => {
   if (e.target.closest?.('[data-codex-fold]')) { codexIdx = !codexIdx; markDirty(); }
 });
 try { codexShut = localStorage.getItem('bb-codex-side') === 'shut'; } catch { /* storage unavailable */ } // the Codex's index as you left it
+// The collection index's folds as you left them (collection-view.mjs): the groups open (null: the entry's own) and showing their ???.
+function saveFolds() { try { localStorage.setItem('bb-log-folds', JSON.stringify({ open: logOpen && [...logOpen], unseen: [...logUnseen] })); } catch { /* storage unavailable */ } }
+try { const f = JSON.parse(localStorage.getItem('bb-log-folds') || 'null'); if (Array.isArray(f?.open)) logOpen = new Set(f.open); if (Array.isArray(f?.unseen)) logUnseen = new Set(f.unseen); } catch { /* storage unavailable, or unreadable */ }
 // The fight log shows its newest line until opened (style.css body.log-open), as you left it.
 const setLogOpen = (open) => { document.body.classList.toggle('log-open', open); $('log-more').setAttribute('aria-expanded', String(open)); $('log-more').title = open ? 'Fight log: Shows the newest line only.' : 'Fight log: Shows every line.'; };
 try { setLogOpen(localStorage.getItem('bb-fight-log') === 'open'); } catch { setLogOpen(false); }
@@ -5732,7 +5735,7 @@ function goTo(target) {
   else if (where === 'consortium' || where === 'people') { peopleOpen = false; go('consortium'); }
   else if (where === 'jack') run('jack in');
   else if (where === 'profile') { setComms(false); openProfile(what || null); pf.tab = 'title'; profileUi(); } // a title just earned: your card, on its titles
-  else if (where === 'log') { setComms(false); codexTab = 'log'; if (what && sub) { logSel = `${what}:${sub}`; logOpen?.add(what); } codexIdx = false; go('codex'); markDirty(); } // the collection log (a pager line): on its entry
+  else if (where === 'log') { setComms(false); codexTab = 'log'; if (what && sub) { logSel = `${what}:${sub}`; if (logOpen) { logOpen.add(what); saveFolds(); } } codexIdx = false; go('codex'); markDirty(); } // the collection log (a pager line): on its entry
   else if (where === 'house') { setComms(false); if (profileOn) { profileOn = null; profileUi(); } rigTab = 'house'; houseUi = { held: null, hover: null }; go('rig'); markDirty(); } // a floor opened (a pager line): Rig → House
   else if (where === 'achieve') { // an achievement (a pager line, a chip on your card): Rig → Achievements, on its category, lit
     setComms(false);
