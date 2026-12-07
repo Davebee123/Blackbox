@@ -2278,6 +2278,7 @@ function homeBars(s, y = 50) {
 // exits (▼) always show, through the fog. Hubs you've found stand on their floors. Labels go outward from the floor's
 // middle.
 const rad = (d) => (d * Math.PI) / 180;
+const HOME_CLEAR = 120; // map units home keeps from any slot on its floor
 const at = (angle, r) => ({ x: Math.round(Math.cos(rad(angle)) * r), y: Math.round(Math.sin(rad(angle)) * r), angle, r });
 
 // The intrusion at your gate: the current one, or one parked while you fought an invader.
@@ -2311,9 +2312,12 @@ export function mapLayout(s, floor = null, portrait = mapPortrait) {
   const all = Object.values(g.nodes).map((x) => (portrait ? { ...x, x: x.y, y: x.x } : x)), cx = (Math.min(...all.map((x) => x.x)) + Math.max(...all.map((x) => x.x))) / 2, cy = (Math.min(...all.map((x) => x.y)) + Math.max(...all.map((x) => x.y))) / 2;
   const put = (node, slot) => { node.angle ??= Math.atan2(node.y - cy, node.x - cx) * 180 / Math.PI; nodes.push(node); byId[node.id] = node; if (slot) idOf[slot] = node.id; return node; };
   // Home, above the floor (the stack hangs under it), straight over the floor's entry and linked down to it: every
-  // connection starts there. (An entry sits at the floor's edge or between its arms, so the line crosses nothing.)
-  const entry = all.find((x) => x.id === g.entry), top = Math.min(...all.map((x) => x.y));
-  const home = put({ id: 'server', kind: 'server', x: entry.x, y: top - 150, angle: -90, r: 0 });
+  // connection starts there. (An entry sits at the floor's edge or between its arms, so the line crosses nothing.) It
+  // stands at the lowest spot over the entry that no slot on the floor crowds, found or not, so it never moves.
+  const entry = all.find((x) => x.id === g.entry);
+  let homeY = entry.y - 150;
+  for (let k = 0; k < 40 && all.some((x) => x !== entry && Math.hypot(x.x - entry.x, x.y - homeY) < HOME_CLEAR); k++) homeY -= 10;
+  const home = put({ id: 'server', kind: 'server', x: entry.x, y: homeY, angle: -90, r: 0 });
   if (n === 1) put({ id: CONFIG.zone.id, kind: 'zone', x: entry.x, y: entry.y }, g.entry);
   else put({ id: g.entry, kind: 'entry', floor: n, x: entry.x, y: entry.y }, g.entry);
   links.push({ from: 'server', to: idOf[g.entry], ghost: true });

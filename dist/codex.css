@@ -334,3 +334,22 @@ button.jr-line:hover { background: var(--amber-wash); }
   .jr-acts { position: sticky; bottom: calc(-1 * var(--s5)); margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s5)); padding: var(--s4) var(--s4) var(--s5); background: var(--panel); border-top: 1px solid var(--line); }
   .jr-acts .btn { flex: 1; }
 }
+/* The index's folds, the Codex's and the Collection's (collection-view.mjs foldGroup): a group folds to its heading, its ??? rows to one "N unseen" line;
+   a search opens what it matches. */
+.lg-grp h3 { padding: 0; }
+.lg-grp-b { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); padding: var(--s1) var(--s3); font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; border-radius: var(--r-btn); }
+.lg-grp-b:hover { color: var(--bright); background: var(--inset); }
+.lg-grp-b span::before { content: '▸'; display: inline-block; width: 14px; color: var(--dim); }
+.lg-grp.open .lg-grp-b span::before { content: '▾'; }
+.cx-groups:has(.lg-grp) { gap: var(--s3); }
+.lg-grp:not(.open) ul, .lg-grp:not(.more) [data-unseen] { display: none; }
+.cx-groups.finding .lg-grp ul { display: grid; }
+.cx-groups.finding [data-unseen]:not([hidden]) { display: revert; }
+.cx-groups.finding .lg-more { display: none; }
+.cx-groups.finding .lg-grp-b span::before { content: '▾'; }
+.lg-more-b { width: 100%; display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--s3); align-items: center; padding: var(--s2) var(--s3); text-align: left; font: 12px var(--sans); color: var(--dim); border: 1px solid transparent; border-radius: var(--r-btn); }
+.lg-more-b:hover { color: var(--muted); border-color: var(--line); }
+.lg-grp.more .lg-more-b .cx-none { border-style: solid; }
+.lg-dark .cx-none { margin: 0; }
+.lg-grp-b.has-new::after { top: calc(50% - 3.5px); right: auto; left: -3px; } /* a new row inside a folded group */
+.lg-grp.open .lg-grp-b.has-new::after { display: none; }

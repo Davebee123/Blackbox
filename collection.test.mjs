@@ -124,6 +124,28 @@ test('the index: a search hides the rows it misses, never by a ??? slot; it fold
   assert.match(shut, /data-codex-side aria-expanded="false" title="Show the index"/);
 });
 
+test('the index folds: the open entry\'s group open, the rest to their headings; ??? rows fold to one line', () => {
+  const s = me(), grp = (h, id) => h.match(new RegExp(`<section class="cx-grp lg-grp([^"]*)" aria-label="[^"]*"[^>]*><h3><button[^>]*data-grp="log:${id}" aria-expanded="(\\w+)"`));
+  const h = collectionPageMarkup(s, 'floor:1');
+  assert.deepEqual([grp(h, 'floor')[1], grp(h, 'floor')[2]], [' open', 'true'], 'the entry\'s group starts open');
+  assert.deepEqual([grp(h, 'boss')[1], grp(h, 'boss')[2]], ['', 'false'], 'the rest start folded');
+  const dark = logOf(s).find((g) => g.id === 'boss').rows.filter((r) => !r.name).length;
+  assert.ok(dark > 0);
+  assert.match(h, new RegExp(`data-grp-unseen="log:boss" aria-expanded="false"[^>]*><i class="cx-none" aria-hidden="true"></i>${dark} unseen</button>`));
+  assert.equal((h.match(/<li data-unseen data-find=/g) || []).length, logOf(s).flatMap((g) => g.rows).filter((r) => !r.name && r.key !== 'floor:1').length, 'each ??? row behind its line');
+  const o = collectionPageMarkup(s, 'floor:1', false, false, '', {}, { open: new Set(['boss']), unseen: new Set(['boss']) });
+  assert.deepEqual([grp(o, 'boss')[1], grp(o, 'floor')[1]], [' open more', ''], 'the groups you opened, and the ??? you showed');
+  assert.match(collectionPageMarkup(s, null, false, false, 'flop'), /class="cx-groups finding"/, 'a search opens what it matches');
+});
+
+test('an entry folds the parts you haven\'t met into one line', () => {
+  const s = me(), e = logOf(s).flatMap((g) => g.rows).find((r) => r.sections.some((x) => x.kind === 'mastered' && x.slots.some((y) => !y.name && !y.got)));
+  const n = e.sections.find((x) => x.kind === 'mastered').slots.filter((y) => !y.name && !y.got).length;
+  const h = collectionPageMarkup(s, e.key);
+  assert.match(h, new RegExp(`<li class="lg-line lg-dark" title="${n} unseen: Parts you haven(?:'|&#39;)t met yet\\.\\n▸ Meet one in a fight to name it\\."><span class="lg-ico" aria-hidden="true"><i class="cx-none"></i></span><small class="lg-hint">${n} unseen</small></li>`));
+  assert.ok(!/<b class="unk">\?\?\?<\/b><span class="lg-rs">/.test(h), 'no ??? part line of its own');
+});
+
 // Head starts and Hall of Fame (gear.mjs JACKPOT): their odds in the Ledger's line tooltip, the item's own, by tier.
 test('the Ledger shows a Hall of Fame\'s and a head start\'s odds in its tooltip', async () => {
   const { tierOdds } = await import('./dist/collection-view.mjs');

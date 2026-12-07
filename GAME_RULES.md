@@ -617,11 +617,13 @@ a bar's figure is always its value.
 A top tab (`codex`), between Loadout and System. Left, an index in six groups: **Families** (Ransomware, Worm,
 Ghostroot and the room bodies), **Strains** (33), **Guards & ICE** (6), **Exfils**, **Bosses**, **Mutations**; each row
 its icon, name and count (a body's research %, a boss's wins, kills toward a mutation's decode). Unmet entries are ???.
+The groups fold as the Collection's do (*Collection log*), the ??? rows behind an **N unseen** line; a new row's
+dot shows on its folded group's heading. Each tab keeps its own folds.
 Over the index, two tabs: the Codex and the collection log (*Collection log*).
 
 - **A family, strain or guard:** its art, your kills, its research, the sets you've faced and its authors; one card a
-  part, revealed by research (a bar of 60 marked at 3, 15 and 60, *n/60*); its attack sets as timing strips (only those
-  faced); its tells (??? until said in your fight); its loot (??? until the part is mastered).
+  part you've met, revealed by research (a bar of 60 marked at 3, 15 and 60, *n/60*), then one **N unseen** card for
+  the rest; its attack sets as timing strips (only those faced); its tells (??? until said in your fight); its loot (??? until the part is mastered).
 - **A boss** (??? until fought): its body, floor and lair, your fights and wins, phases, parts, tells and its **loot
   table** as WoW's dungeon journal shows it: the sure item, its uniques and their odds with the pity (`bossTable`).
 - **A mutation:** its axis, level and rule; two kills decode it.
@@ -1321,7 +1323,7 @@ from your network's seed, with its own level band, shape and size.
 - **Back up** is always open: every floor's entry is a **▲**, and travel is free: from home you connect to any server
   you've found on any floor you've reached. Each floor you've reached is a **waypoint** (its landing server): **Start
   here** on its ▲ card.
-- **The map** shows one floor at a time, home drawn above it with a line to its entry. A server is its kind's glyph
+- **The map** shows one floor at a time, home drawn just above its entry with a line to it, clear of every server slot on the floor. A server is its kind's glyph
   (its rule on hover), a bar under it filling as you clear it, a ring round one you haven't been into; its name with
   its level and its specials' glyphs beside it, shown on hover (**Aa** shows them always). **The floor panel** runs down
   the map's right side like a lift's buttons (`floors`, `floor <n>`, `floor up|down`). Changing floors is a ride: the
@@ -2242,8 +2244,10 @@ the moment it drops, in the overflow too.
 The **collection log** is the Codex's second tab, **Collection n/N** (`collection.mjs` keeps it, `collection-log.mjs`
 builds it, `collection-view.mjs` draws it: the *Ledger*). Its index: Families, Strains, Guards & ICE, Bosses, Floors and
 Elsewhere (every other source), and Journals (*Journals* below), each entry its n of N and a thin bar, and a search over the entries by their names and
-what you've found or named on them (never a ??? slot). The **‹** over either tab folds the index to a rail, and stays
-as you left it. An entry lists its slots, one line each, in sections; daemons have their own log.
+what you've found or named on them (never a ??? slot). Each group folds to its heading (▸/▾); the open entry's group
+starts open, and a search opens every group it matches. A group's ??? entries fold into one **N unseen** line, which
+shows them. The folds stay as you left them, and the **‹** over either tab folds the index to a rail, which stays too. An entry lists its slots,
+one line each, in sections, the parts you haven't met as one **N unseen** line; daemons have their own log.
 
 | Section | A slot | It fills when |
 |---|---|---|

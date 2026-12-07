@@ -15,7 +15,7 @@ import { ruleHtml } from './ruletext.mjs';
 import { entries, entryOf, validKey, firstKey, tellKind, SET_CYCLES } from './codex.mjs';
 import { RESEARCH, TIER } from './research.mjs';
 import { refOf, refBody, unlocked } from './routines.mjs';
-import { codexTabs } from './collection-view.mjs';
+import { codexTabs, foldGroup } from './collection-view.mjs';
 
 const UNKNOWN = '???';
 const every = (n) => (n >= 900 ? 'once' : n === 1 ? 'every cycle' : `every ${n} cycles`);
@@ -30,10 +30,11 @@ function rowCount(r) {
   if (r.count) return `<small class="cx-n${r.count.n >= r.count.of ? ' full' : ''}" title="Kills toward its decode">${r.count.n}/${r.count.of}</small>`;
   return r.note ? `<small class="cx-n">${esc(r.note)}</small>` : '';
 }
-function indexMarkup(groups, sel) {
-  return groups.map((g) => `<section class="cx-grp" aria-label="${esc(g.name)}"><h3><span>${esc(g.name)}</span><small>${g.met}/${g.rows.length}</small></h3><ul>${g.rows.map((r) => {
-    return `<li><button type="button" class="cx-row${r.known ? '' : ' unknown'}${r.key === sel ? ' on' : ''}" data-codex="${esc(r.key)}" aria-current="${r.key === sel ? 'true' : 'false'}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(r.icon) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${rowCount(r)}</button></li>`;
-  }).join('')}</ul></section>`).join('');
+// fold: { open: the groups open (null: the entry's own), unseen: the groups showing their ??? rows } (app.js folds).
+function indexMarkup(groups, sel, fold = {}) {
+  const own = groups.find((g) => g.rows.some((r) => r.key === sel))?.id, open = new Set(fold.open ?? [own]), unseen = fold.unseen || new Set();
+  const row = (r) => `<li><button type="button" class="cx-row${r.known ? '' : ' unknown'}${r.key === sel ? ' on' : ''}" data-codex="${esc(r.key)}" aria-current="${r.key === sel ? 'true' : 'false'}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(r.icon) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${rowCount(r)}</button></li>`;
+  return groups.map((g) => foldGroup({ tab: 'codex', id: g.id, name: g.name, count: `${g.met}/${g.rows.length}`, open: open.has(g.id), more: unseen.has(g.id), rows: g.rows, dark: (r) => !r.name && r.key !== sel, row })).join('');
 }
 
 // ---------- a body's page ----------
@@ -65,12 +66,14 @@ const TELL_VERB = { charge: 'Charges', cast: 'Casts', seal: 'Seals with', lock: 
 // Its .exe build (exe.mjs), from floor 4: what it changes.
 // Hidden until you've broken one (combat.mjs breakPart: s.exeSeen).
 const exeLine = (p, seen) => { const b = EXE[p?.id]; return b && seen?.[p.id] ? `<p class="cxp-exe" title="${esc(`${p.name}.exe\nA harder build of the ${p.name}, from floor ${EXE_ROLL.floor}.\n${b.what}`)}"><span class="pexe">.exe</span> Floor ${EXE_ROLL.floor}+: ${esc(b.what)}</p>` : ''; };
+// A body's parts: a card each you've met, then the ones you haven't as one dashed card with their count.
+function partCards(parts, card) {
+  const off = parts.filter((x) => !x.named).length;
+  return parts.filter((x) => x.named).map(card).join('') + (off ? `<div class="cx-part unknown unseen" title="${esc(`${off} unseen: Parts you haven't met yet.\n▸ Meet one in a fight to name it.`)}"><div class="cxp-head"><b>${off} unseen</b></div><p class="cxp-hint">Meet one to learn its name.</p></div>` : '');
+}
 function partCard(level, x, tells = [], withHandler = false, seen = null) {
   // Lv N+: a third part (it joins viruses of that level and up), or a part whose body comes later than your level (its numbers are at N).
   const p = x.part, later = x.level > level, opens = ((x.gene || x.basic) && x.from > 1) || later ? `<span class="tag dim" title="${esc(`${x.gene || x.basic ? `Joins viruses of level ${x.from} and up.` : `Comes at level ${x.from} and up.`}${later ? ` Its numbers are at level ${x.level}.` : ''}`)}">Lv ${x.from}+</span>` : '';
-  if (!x.named) {
-    return `<div class="cx-part unknown"><div class="cxp-head"><b>${UNKNOWN}</b></div><div class="cxp-stats"><span>${UNKNOWN} Integrity</span><span>◆ ${UNKNOWN}</span></div><p class="cxp-hint">Meet one to learn its name.</p></div>`;
-  }
   const n = x.research, mast = n >= RESEARCH.max, a = p?.attack;
   const from = x.strain ? `<span class="tag dim" title="${esc(`It spreads from the ${STRAINS[x.strain].name}, onto this family's viruses where the ${STRAINS[x.strain].name} lives.`)}">${esc(STRAINS[x.strain].name)}</span>` : ''; // a strain's mechanics part (parts.mjs PARTS.spread)
   const head = `<div class="cxp-head"><b>${esc(p?.name || x.spec.name)}${mast ? masteredMark(p || x.spec) : ''}</b>${p?.special ? '<span class="tag" title="Its family\'s signature part">signature</span>' : ''}${from}${opens}</div>`;
@@ -120,7 +123,7 @@ function bodyPage(s, e) {
     ${e.authors.length ? `<p class="cx-by"><span class="cx-label">Written by</span>${e.authors.map(byline).join('')}</p>` : ''}</div></header>`;
   const rule = e.rule ? `<p class="cx-rule"${e.ice ? ' title="ICE: Its rule shows as a tag in the fight."' : ''}>${ruleHtml(e.rule)}${e.answer ? `<span class="cx-ans">${esc(e.answer)}</span>` : ''}</p>` : '';
   const ridesOf = (x) => e.tells.filter((t) => t.part && t.part === (x.part?.name || x.spec.name)).map((t) => ({ name: t.name, kind: t.kind, level: t.level, elite: t.elite }));
-  const parts = section('Parts', `<div class="cx-parts">${e.parts.map((x) => partCard(e.level, x, ridesOf(x), unlocked(s), s.exeSeen)).join('')}</div>`, ` <small>at <b class="you">Lv ${e.level}</b></small>`);
+  const parts = section('Parts', `<div class="cx-parts">${partCards(e.parts, (x) => partCard(e.level, x, ridesOf(x), unlocked(s), s.exeSeen))}</div>`, ` <small>at <b class="you">Lv ${e.level}</b></small>`);
   const sets = e.sets.length ? section('Attack sets', `<div class="cx-sets">${e.sets.map(setMarkup).join('')}</div><p class="cx-foot">Each fight rolls its set, and nudges every part's first attack by up to 1 cycle.</p>`) : '';
   const tells = section('Tells', e.tells.length ? `<ul class="cx-tells">${e.tells.map(tellMarkup).join('')}</ul>` : '<p class="cx-foot">Brings no tells.</p>');
   const loot = section('Loot', lootList(e.parts) + (e.setLoot ? setLootTable(e.setLoot) : ''), ` <small>at research ${RESEARCH.max}</small>`);
@@ -181,7 +184,7 @@ function bossPage(s, e) {
   const phases = rows.length ? section('Phases', `<ol class="cx-phases">${rows.map((r) => `<li>${r.act ? `<b class="cxph-at" title="${r.act === 1 ? 'From the start' : 'Once every part of the act before is broken, every part back at full'}">Act ${r.act}</b>` : `<b class="cxph-at" title="${r.at >= 1 ? 'From the start' : `As its health crosses ${Math.round(r.at * 100)}%`}">${Math.round(r.at * 100)}%</b>`}<div><b>${esc(r.title)}</b>${r.body}</div></li>`).join('')}</ol>`) : '';
   const tells = e.raid ? '' : section('Tells', e.tells.length ? `<ul class="cx-tells">${e.tells.map(tellMarkup).join('')}</ul>` : '<p class="cx-foot">Brings no tells.</p>', ` <small>at <b class="you">Lv ${e.level}</b></small>`);
   const lv = e.parts[0]?.level || e.level, rides = (x) => e.tells.filter((t) => t.part === x.part.name).map((t) => ({ name: t.name, kind: t.kind }));
-  const parts = e.parts.length ? section('Parts', `<div class="cx-parts">${e.parts.map((x) => partCard(lv, x, rides(x), false, s.exeSeen)).join('')}</div><p class="cx-foot">Its parts share their research with its ${e.strain ? 'strain' : 'family'}.</p>`, ` <small>at <b class="you">Lv ${lv}</b></small>`) : '';
+  const parts = e.parts.length ? section('Parts', `<div class="cx-parts">${partCards(e.parts, (x) => partCard(lv, x, rides(x), false, s.exeSeen))}</div><p class="cx-foot">Its parts share their research with its ${e.strain ? 'strain' : 'family'}.</p>`, ` <small>at <b class="you">Lv ${lv}</b></small>`) : '';
   const loot = section('Loot', lootTable(e.loot));
   return head + phases + parts + tells + loot;
 }
@@ -206,11 +209,11 @@ function entryMarkup(s, key) {
 }
 
 // The page. sel: the entry picked (app.js codexSel), idx: the phone's index open.
-export function codexPageMarkup(s, sel = null, idx = false, shut = false) { // shut: the index folded to a rail
+export function codexPageMarkup(s, sel = null, idx = false, shut = false, fold = {}) { // shut: the index folded to a rail; fold: indexMarkup's
   const key = validKey(sel) ? sel : firstKey(s);
   const groups = entries(s), cur = groups.flatMap((g) => g.rows).find((r) => r.key === key);
   const html = `<div class="cx-page${idx ? ' idx-open' : ''}${shut ? ' side-shut' : ''}">
-    <nav class="cx-index card" aria-label="Codex index" data-keep="cx-index-codex">${codexTabs('codex', 0, 0, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(cur?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups">${indexMarkup(groups, key)}</div></nav>
+    <nav class="cx-index card" aria-label="Codex index" data-keep="cx-index-codex">${codexTabs('codex', 0, 0, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(cur?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups">${indexMarkup(groups, key, fold)}</div></nav>
     <article class="cx-entry card" aria-label="Codex entry" data-entry="${esc(key)}">${entryMarkup(s, key)}</article></div>`;
   return html;
 }

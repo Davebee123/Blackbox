@@ -72,13 +72,22 @@ function entryMarkup(e, s, jr) {
   const head = `<header class="lg-head"><div class="cx-title"><h2>${KIND[e.group]}${(e.group === 'floor' || e.group === 'boss') && e.lv ? ` <span class="tag dim">Lv ${e.lv}+</span>` : ''}</h2><h1${e.name ? '' : ' class="unknown"'}>${esc(e.name || UNKNOWN)}</h1></div><div class="lg-total"><b>${e.have}<small>/${e.total}</small></b>${bar(e.have, e.total)}</div></header>`;
   if (e.group === 'journal') return head + journalLedgerMarkup(s, jr); // the timeline, the writers, the reading view
   const secs = e.sections.map((sec) => {
-    const lines = sec.slots.map((x) => line(e, sec.kind === 'set' ? { ...x, setName: sec.name } : x, s)).join('');
+    const dark = sec.kind === 'mastered' ? sec.slots.filter((x) => !x.name && !x.got) : [], shown = sec.slots.filter((x) => !dark.includes(x));
+    const lines = shown.map((x) => line(e, sec.kind === 'set' ? { ...x, setName: sec.name } : x, s)).join('') + (dark.length ? `<li class="lg-line lg-dark" title="${esc(`${dark.length} unseen: Parts you haven't met yet.\n▸ Meet one in a fight to name it.`)}"><span class="lg-ico" aria-hidden="true"><i class="cx-none"></i></span><small class="lg-hint">${dark.length} unseen</small></li>` : ''); // parts you haven't met: one line, not a ??? each
     const kick = sec.kind === 'set'
       ? `<span class="lg-setname">${esc(sec.name)}</span>${count(sec.have, sec.of, `${sec.name}: Set. ${sec.have} of ${sec.of} pieces found, here and elsewhere.`)}`
       : `${LABEL[sec.kind]}${count(sec.slots.filter((x) => x.got).length, sec.slots.length)}`;
     return `<section class="cx-sec"><h3 class="cx-kick">${kick}</h3><ul class="lg-lines">${lines}</ul></section>`;
   }).join('');
   return head + secs;
+}
+// One group of an index (this tab's and the Codex's): it folds to its heading, and its ??? rows (dark) fold to one
+// "N unseen" line that shows them. tab: 'log' or 'codex' (app.js folds), open, more: the ??? shown, row: a row's <li>.
+export function foldGroup({ tab, id, name, count: n, open, more, hidden = false, rows, dark, row }) {
+  const lit = rows.filter((r) => !dark(r)), off = rows.filter(dark), key = `${tab}:${id}`;
+  const moreLi = off.length ? `<li class="lg-more"><button type="button" class="lg-more-b" data-grp-unseen="${key}" aria-expanded="${more}" title="${esc(`${off.length} unseen: What you haven't met yet.\n▸ Click to ${more ? 'hide' : 'show'} them.`)}"><i class="cx-none" aria-hidden="true"></i>${off.length} unseen</button></li>` : '';
+  const offLi = (r) => row(r).replace(/^<li/, '<li data-unseen');
+  return `<section class="cx-grp lg-grp${open ? ' open' : ''}${more ? ' more' : ''}" aria-label="${esc(name)}"${hidden ? ' hidden' : ''}><h3><button type="button" class="lg-grp-b" data-grp="${key}" aria-expanded="${open}"><span>${esc(name)}</span><small>${n}</small></button></h3><ul>${lit.map(row).join('')}${moreLi}${off.map(offLi).join('')}</ul></section>`;
 }
 // The top of the Codex's index: its two tabs (the Codex, and the Collection with its count), and the button that
 // folds the index away to a rail (app.js codexShut) and back.
@@ -98,15 +107,18 @@ function findText(e) {
 }
 export const finds = (text, q) => !q || String(q).toLowerCase().trim().split(/\s+/).every((w) => text.includes(w));
 // The tab. sel: the entry picked (app.js logSel), idx: the phone's index open.
-// shut: the index folded to a rail; find: the search (app.js logFind), which hides the rows it doesn't match.
+// shut: the index folded to a rail; find: the search (app.js logFind), which hides the rows it doesn't match and opens
+// every group. fold: { open: the groups open (null: the entry's own), unseen: the groups showing their ??? rows } (app.js).
 // jr: the Journals entry's writer open and entry being read (journals-view.mjs).
-export function collectionPageMarkup(s, sel = null, idx = false, shut = false, find = '', jr = {}) {
+export function collectionPageMarkup(s, sel = null, idx = false, shut = false, find = '', jr = {}, fold = {}) {
   const log = logOf(s), all = log.flatMap((g) => g.rows), T = logTotals(log);
   const e = all.find((x) => x.key === sel) || all.find((x) => x.known) || all[0];
   const hit = (r) => finds(findText(r), find);
-  const rows = log.map((g) => `<section class="cx-grp" aria-label="${esc(g.name)}"${g.rows.some(hit) ? '' : ' hidden'}><h3><span>${esc(g.name)}</span><small>${g.have}/${g.total}</small></h3><ul>${g.rows.map((r) => `<li data-find="${esc(findText(r))}"${hit(r) ? '' : ' hidden'}><button type="button" class="cx-row lg-row${r.known ? '' : ' unknown'}${r === e ? ' on' : ''}" data-log="${esc(r.key)}" aria-current="${r === e}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(ICON[r.group]) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${count(r.have, r.total)}${bar(r.have, r.total, 'thin')}</button></li>`).join('')}</ul></section>`).join('');
+  const open = new Set(fold.open ?? [e?.group]), unseen = fold.unseen || new Set(), finding = !!String(find).trim();
+  const rowLi = (r) => `<li data-find="${esc(findText(r))}"${hit(r) ? '' : ' hidden'}><button type="button" class="cx-row lg-row${r.known ? '' : ' unknown'}${r === e ? ' on' : ''}" data-log="${esc(r.key)}" aria-current="${r === e}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(ICON[r.group]) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${count(r.have, r.total)}${bar(r.have, r.total, 'thin')}</button></li>`;
+  const rows = log.map((g) => foldGroup({ tab: 'log', id: g.id, name: g.name, count: `${g.have}/${g.total}`, open: open.has(g.id), more: unseen.has(g.id), hidden: !g.rows.some(hit), rows: g.rows, dark: (r) => !r.name && r !== e, row: rowLi })).join('');
   const none = !all.some(hit);
   return `<div class="cx-page${idx ? ' idx-open' : ''}${shut ? ' side-shut' : ''}">
-    <nav class="cx-index card" aria-label="Collection index" data-keep="cx-index-log">${codexTabs('log', T.have, T.total, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(e?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups"><input type="search" id="lg-find" class="lg-find" placeholder="Search" value="${esc(find)}" aria-label="Search the collection log" autocomplete="off" spellcheck="false"><p class="lg-none"${none ? '' : ' hidden'}>No match.</p>${rows}</div></nav>
+    <nav class="cx-index card" aria-label="Collection index" data-keep="cx-index-log">${codexTabs('log', T.have, T.total, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(e?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups${finding ? ' finding' : ''}"><input type="search" id="lg-find" class="lg-find" placeholder="Search" value="${esc(find)}" aria-label="Search the collection log" autocomplete="off" spellcheck="false"><p class="lg-none"${none ? '' : ' hidden'}>No match.</p>${rows}</div></nav>
     <article class="cx-entry card lg-entry" aria-label="Collection entry" data-log-entry="${esc(e?.key || '')}">${e ? entryMarkup(e, s, jr) : ''}</article></div>`;
 }

@@ -37,7 +37,7 @@ test('the Codex is a top-level tab between Loadout and System, and typing codex 
   assert.match(html, /href="codex.css"/);
   const app = readFileSync('./dist/app.js', 'utf8');
   assert.match(app, /const NAV = \[[^\]]*'codex'/, 'codex is a page you can type');
-  assert.match(app, /codex: \(x\) => \(codexTab === 'log' \? collectionPageMarkup\([^)]*\) : codexPageMarkup\(x, codexSel, codexIdx, codexShut\)\)/, 'the page renders the Codex, or its Collection tab');
+  assert.match(app, /codex: \(x\) => \(codexTab === 'log' \? collectionPageMarkup\([^)]*\) : codexPageMarkup\(x, codexSel, codexIdx, codexShut, folds\.codex\)\)/, 'the page renders the Codex, or its Collection tab');
 });
 
 test('a fresh character: every entry ??? in its group, nothing spelled out, no undefined or NaN', () => {
@@ -45,12 +45,31 @@ test('a fresh character: every entry ??? in its group, nothing spelled out, no u
   const rows = rowsOf(html);
   assert.equal(rows.length, KEYS.length, 'one row an entry, every group');
   for (const r of rows) { assert.ok(r.unknown, `${r.key} is ??? (greyed)`); assert.equal(r.name, '???'); }
-  for (const g of ['Families', 'Strains', 'Guards &amp; ICE', 'Bosses', 'Mutations']) assert.match(html, new RegExp(`<h3><span>${g}</span>`));
-  assert.doesNotMatch(html, /<h3><span>Genes<\/span>/, 'no Genes group: a part\'s rules are its research');
+  for (const g of ['Families', 'Strains', 'Guards &amp; ICE', 'Bosses', 'Mutations']) assert.match(html, new RegExp(`data-grp="codex:\\w+" aria-expanded="\\w+"><span>${g}</span>`));
+  assert.doesNotMatch(html, /<span>Genes<\/span>/, 'no Genes group: a part\'s rules are its research');
   assert.match(html, /<h1 class="unknown">\?\?\?<\/h1>/, 'the entry it opens on is ??? too');
   assert.doesNotMatch(html, /Ransomware|Encryptor|Full Disk|DEADBOLT/, 'no names of what you have not met');
   for (const key of KEYS) { const h = codexPageMarkup(s, key); assert.doesNotMatch(h, /undefined|NaN/, key); }
   assert.doesNotMatch(codexPageMarkup(s, 'boss:nb-deadbolt'), /re-arms|Mutex/, "a boss's phases wait until you've fought it");
+});
+
+test('the index folds like the Collection\'s: the entry\'s group open, ??? rows behind an unseen line', () => {
+  const s = fresh(), key = KEYS.find((k) => k.startsWith('strain:')), h = codexPageMarkup(s, key);
+  assert.match(h, /class="cx-grp lg-grp open" aria-label="Strains"><h3><button type="button" class="lg-grp-b" data-grp="codex:strain" aria-expanded="true">/, 'its own group open');
+  assert.match(h, /class="cx-grp lg-grp" aria-label="Families"><h3><button type="button" class="lg-grp-b" data-grp="codex:family" aria-expanded="false">/, 'the rest folded');
+  assert.match(h, /data-grp-unseen="codex:family" aria-expanded="false"[^>]*><i class="cx-none" aria-hidden="true"><\/i>\d+ unseen<\/button>/);
+  assert.equal((h.match(/<li data-unseen>/g) || []).length, KEYS.length - 1, 'every ??? row but the open one behind its line');
+  const o = codexPageMarkup(s, key, false, false, { open: new Set(['boss']), unseen: new Set(['boss']) });
+  assert.match(o, /class="cx-grp lg-grp open more" aria-label="Bosses"/, 'the groups you opened, and the ??? you showed');
+  assert.match(o, /class="cx-grp lg-grp" aria-label="Strains"/);
+});
+
+test('a body\'s unmet parts fold into one dashed card with their count', () => {
+  const s = fresh(), key = 'family:ransomware'; s.met = { ransomware: 1 };
+  const h = codexPageMarkup(s, key);
+  assert.equal((h.match(/class="cx-part unknown unseen"/g) || []).length, 1, 'one card');
+  assert.match(h, /class="cx-part unknown unseen" title="\d+ unseen: Parts you haven(?:'|&#39;)t met yet\.\n▸ Meet one in a fight to name it\."><div class="cxp-head"><b>\d+ unseen<\/b><\/div>/);
+  assert.doesNotMatch(h, /<div class="cx-part unknown"><div class="cxp-head"><b>\?\?\?<\/b>/, 'no ??? card of its own');
 });
 
 test('room fights fill it: the family, your kills, the set you faced (the others ???), parts ??? until researched', () => {
