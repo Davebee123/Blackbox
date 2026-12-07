@@ -165,7 +165,7 @@ let readyVoiced = -1e9; // when the last key back's Glint was set to play: one a
 let mapView = 'mine'; // the Map: 'mine' (your network) or 'consortium' (the merged servers)
 let mailSel = null; // the open item on the Mail page: 'l<id>' a letter, 'j<id>' a contract
 let logJr = { writer: null, read: null }; // the Ledger's Journals entry: the writer open, the entry being read (journals-view.mjs)
-let codexSel = null, codexIdx = false, codexTab = 'codex', logSel = null, logFind = '', codexShut = false; // and its tab ('codex' or 'log', the Collection: collection-view.mjs) and the log's entry open; // the Codex tab: the entry open ('family:worm'), and the phone's index unfolded
+let codexSel = null, codexIdx = false, codexTab = 'codex', logSel = null, logFind = '', codexShut = false, logOpen = null, logUnseen = new Set(); // and its tab ('codex' or 'log', the Collection: collection-view.mjs) and the log's entry open; // the Codex tab: the entry open ('family:worm'), and the phone's index unfolded
 let history = [];
 let historyIndex = -1;
 // The skill the prompt holds armed: its key plays its brew (view.mjs trayMarkup, brews.mjs).
@@ -681,7 +681,13 @@ document.addEventListener('click', (e) => {
   const row = e.target.closest?.('[data-codex]');
   if (row) { codexSel = row.dataset.codex; codexTab = 'codex'; codexIdx = false; if (module !== 'codex') go('codex'); else { markDirty(); $('page-view').scrollTop = 0; } return; }
   const lrow = e.target.closest?.('[data-log]'), tab = e.target.closest?.('[data-codex-tab]');
-  if (lrow) { logSel = lrow.dataset.log; codexIdx = false; markDirty(); $('page-view').scrollTop = 0; return; }
+  if (lrow) { logSel = lrow.dataset.log; logOpen?.add(logSel.split(':')[0]); codexIdx = false; markDirty(); $('page-view').scrollTop = 0; return; }
+  const lgrp = e.target.closest?.('[data-log-grp]'), lmore = e.target.closest?.('[data-log-unseen]');
+  if (lgrp) { // a collection group's heading folds it (logOpen: null until the first fold, the open entry's group)
+    logOpen ||= new Set([...lgrp.closest('.cx-groups').querySelectorAll('.lg-grp.open [data-log-grp]')].map((b) => b.dataset.logGrp));
+    const id = lgrp.dataset.logGrp; if (logOpen.has(id)) logOpen.delete(id); else logOpen.add(id); markDirty(); return;
+  }
+  if (lmore) { const id = lmore.dataset.logUnseen; if (logUnseen.has(id)) logUnseen.delete(id); else logUnseen.add(id); markDirty(); return; } // its ??? rows
   const jw = e.target.closest?.('[data-jr-writer]'), jread = e.target.closest?.('.lg-entry [data-jr-read]');
   if (jw) { logJr = { writer: logJr.writer === jw.dataset.jrWriter ? null : jw.dataset.jrWriter, read: null }; markDirty(); return; }
   if (jread) { logJr = { writer: null, read: jread.dataset.jrRead }; markDirty(); return; }
@@ -703,6 +709,7 @@ document.addEventListener('input', (e) => {
   const idx = e.target.closest('.cx-index');
   for (const li of idx.querySelectorAll('li[data-find]')) li.hidden = !findsLog(li.dataset.find, logFind);
   for (const g of idx.querySelectorAll('.cx-grp')) g.hidden = !g.querySelector('li[data-find]:not([hidden])');
+  idx.querySelector('.cx-groups').classList.toggle('finding', !!logFind.trim()); // a search opens every group it matches in
   idx.querySelector('.lg-none').hidden = !!idx.querySelector('li[data-find]:not([hidden])');
 });
 // The index by keyboard: ↑ and ↓ walk its rows (Tab reaches them too), Enter or Space opens one.
@@ -3757,7 +3764,7 @@ function render(force = false) {
       $('term').scrollTop = $('term').scrollHeight;
     }
   } else {
-    const pages = { rooms: (x) => roomsMarkup(x), map: (x) => V.mapMarkup(x, mapSel, mapView, { side: false, pop: mapPop, filter: mapFilter, list: mapList, sort: mapSort, pickOpen: mapPickOpen, floor: mapFloor, runner: mapRunner, runnerMode, runnerPreset, runnersAt: mapRunnersAt, railShut, phone: F.isPhone() }), loadout: (x) => V.loadoutMarkup(x, archView, loadoutTab), mail: (x) => V.mailMarkup(x, mailSel), store: (x) => V.storeMarkup(x, Date.now()), consortium: (x) => V.consortiumMarkup(x, Date.now()), hub: (x) => (hubSel === POST.id ? postTerminalMarkup(x, hubLines, hubWin, Date.now()) : V.hubTerminalMarkup(x, hubSel, hubLines, hubWin, Date.now())), daemons: V.daemonsMarkup, codex: (x) => (codexTab === 'log' ? collectionPageMarkup(x, logSel, codexIdx, codexShut, logFind, logJr) : codexPageMarkup(x, codexSel, codexIdx, codexShut)), system: (x) => V.systemMarkup(x, { coop: !!coop, dev: DEV, tab: systemTab, phone: F.isPhone(), importing }), rig: (x) => { if (rigTab === 'house') houseFresh(); return V.rigMarkup(x, { tab: rigTab, ach: achUi, house: houseUi, casing: casingSec }); } };
+    const pages = { rooms: (x) => roomsMarkup(x), map: (x) => V.mapMarkup(x, mapSel, mapView, { side: false, pop: mapPop, filter: mapFilter, list: mapList, sort: mapSort, pickOpen: mapPickOpen, floor: mapFloor, runner: mapRunner, runnerMode, runnerPreset, runnersAt: mapRunnersAt, railShut, phone: F.isPhone() }), loadout: (x) => V.loadoutMarkup(x, archView, loadoutTab), mail: (x) => V.mailMarkup(x, mailSel), store: (x) => V.storeMarkup(x, Date.now()), consortium: (x) => V.consortiumMarkup(x, Date.now()), hub: (x) => (hubSel === POST.id ? postTerminalMarkup(x, hubLines, hubWin, Date.now()) : V.hubTerminalMarkup(x, hubSel, hubLines, hubWin, Date.now())), daemons: V.daemonsMarkup, codex: (x) => (codexTab === 'log' ? collectionPageMarkup(x, logSel, codexIdx, codexShut, logFind, logJr, { open: logOpen, unseen: logUnseen }) : codexPageMarkup(x, codexSel, codexIdx, codexShut)), system: (x) => V.systemMarkup(x, { coop: !!coop, dev: DEV, tab: systemTab, phone: F.isPhone(), importing }), rig: (x) => { if (rigTab === 'house') houseFresh(); return V.rigMarkup(x, { tab: rigTab, ach: achUi, house: houseUi, casing: casingSec }); } };
     // A page that throws shows what broke (and a way back) instead of stopping every render after it.
     const focusRoom = module === 'rooms' ? document.activeElement?.closest?.('.fp-room')?.dataset.room : null; // a redraw keeps a focused room focused
     const findAt = module === 'codex' && document.activeElement?.id === 'lg-find' ? document.activeElement.selectionStart : null; // the log's search keeps its focus and caret
@@ -5725,7 +5732,7 @@ function goTo(target) {
   else if (where === 'consortium' || where === 'people') { peopleOpen = false; go('consortium'); }
   else if (where === 'jack') run('jack in');
   else if (where === 'profile') { setComms(false); openProfile(what || null); pf.tab = 'title'; profileUi(); } // a title just earned: your card, on its titles
-  else if (where === 'log') { setComms(false); codexTab = 'log'; if (what && sub) logSel = `${what}:${sub}`; codexIdx = false; go('codex'); markDirty(); } // the collection log (a pager line): on its entry
+  else if (where === 'log') { setComms(false); codexTab = 'log'; if (what && sub) { logSel = `${what}:${sub}`; logOpen?.add(what); } codexIdx = false; go('codex'); markDirty(); } // the collection log (a pager line): on its entry
   else if (where === 'house') { setComms(false); if (profileOn) { profileOn = null; profileUi(); } rigTab = 'house'; houseUi = { held: null, hover: null }; go('rig'); markDirty(); } // a floor opened (a pager line): Rig → House
   else if (where === 'achieve') { // an achievement (a pager line, a chip on your card): Rig → Achievements, on its category, lit
     setComms(false);
