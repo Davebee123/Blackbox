@@ -72,7 +72,8 @@ function entryMarkup(e, s, jr) {
   const head = `<header class="lg-head"><div class="cx-title"><h2>${KIND[e.group]}${(e.group === 'floor' || e.group === 'boss') && e.lv ? ` <span class="tag dim">Lv ${e.lv}+</span>` : ''}</h2><h1${e.name ? '' : ' class="unknown"'}>${esc(e.name || UNKNOWN)}</h1></div><div class="lg-total"><b>${e.have}<small>/${e.total}</small></b>${bar(e.have, e.total)}</div></header>`;
   if (e.group === 'journal') return head + journalLedgerMarkup(s, jr); // the timeline, the writers, the reading view
   const secs = e.sections.map((sec) => {
-    const lines = sec.slots.map((x) => line(e, sec.kind === 'set' ? { ...x, setName: sec.name } : x, s)).join('');
+    const dark = sec.kind === 'mastered' ? sec.slots.filter((x) => !x.name && !x.got) : [], shown = sec.slots.filter((x) => !dark.includes(x));
+    const lines = shown.map((x) => line(e, sec.kind === 'set' ? { ...x, setName: sec.name } : x, s)).join('') + (dark.length ? `<li class="lg-line lg-dark" title="${esc(`${dark.length} unseen: Parts you haven't met yet.\n▸ Meet one in a fight to name it.`)}"><span class="lg-ico" aria-hidden="true"><i class="cx-none"></i></span><small class="lg-hint">${dark.length} unseen</small></li>` : ''); // parts you haven't met: one line, not a ??? each
     const kick = sec.kind === 'set'
       ? `<span class="lg-setname">${esc(sec.name)}</span>${count(sec.have, sec.of, `${sec.name}: Set. ${sec.have} of ${sec.of} pieces found, here and elsewhere.`)}`
       : `${LABEL[sec.kind]}${count(sec.slots.filter((x) => x.got).length, sec.slots.length)}`;
@@ -98,15 +99,23 @@ function findText(e) {
 }
 export const finds = (text, q) => !q || String(q).toLowerCase().trim().split(/\s+/).every((w) => text.includes(w));
 // The tab. sel: the entry picked (app.js logSel), idx: the phone's index open.
-// shut: the index folded to a rail; find: the search (app.js logFind), which hides the rows it doesn't match.
+// shut: the index folded to a rail; find: the search (app.js logFind), which hides the rows it doesn't match and opens
+// every group. fold: { open: the groups open (null: the entry's own), unseen: the groups showing their ??? rows } (app.js).
 // jr: the Journals entry's writer open and entry being read (journals-view.mjs).
-export function collectionPageMarkup(s, sel = null, idx = false, shut = false, find = '', jr = {}) {
+export function collectionPageMarkup(s, sel = null, idx = false, shut = false, find = '', jr = {}, fold = {}) {
   const log = logOf(s), all = log.flatMap((g) => g.rows), T = logTotals(log);
   const e = all.find((x) => x.key === sel) || all.find((x) => x.known) || all[0];
   const hit = (r) => finds(findText(r), find);
-  const rows = log.map((g) => `<section class="cx-grp" aria-label="${esc(g.name)}"${g.rows.some(hit) ? '' : ' hidden'}><h3><span>${esc(g.name)}</span><small>${g.have}/${g.total}</small></h3><ul>${g.rows.map((r) => `<li data-find="${esc(findText(r))}"${hit(r) ? '' : ' hidden'}><button type="button" class="cx-row lg-row${r.known ? '' : ' unknown'}${r === e ? ' on' : ''}" data-log="${esc(r.key)}" aria-current="${r === e}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(ICON[r.group]) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${count(r.have, r.total)}${bar(r.have, r.total, 'thin')}</button></li>`).join('')}</ul></section>`).join('');
+  const open = new Set(fold.open ?? [e?.group]), unseen = fold.unseen || new Set(), finding = !!String(find).trim();
+  const rowLi = (r) => `<li data-find="${esc(findText(r))}"${r.name || r === e ? '' : ' class="lg-unseen"'}${hit(r) ? '' : ' hidden'}><button type="button" class="cx-row lg-row${r.known ? '' : ' unknown'}${r === e ? ' on' : ''}" data-log="${esc(r.key)}" aria-current="${r === e}"><span class="cx-ico" aria-hidden="true">${r.known ? glyph(ICON[r.group]) : '<i class="cx-none"></i>'}</span><span class="cx-name${r.name ? '' : ' nameless'}">${esc(r.name || UNKNOWN)}</span>${count(r.have, r.total)}${bar(r.have, r.total, 'thin')}</button></li>`;
+  // A group folds to its heading (the open entry's group starts open); its ??? rows fold to one line, which shows them.
+  const rows = log.map((g) => {
+    const named = g.rows.filter((r) => r.name || r === e), dark = g.rows.filter((r) => !r.name && r !== e), more = unseen.has(g.id);
+    const moreLi = dark.length ? `<li class="lg-more"><button type="button" class="lg-more-b" data-log-unseen="${g.id}" aria-expanded="${more}" title="${esc(`${dark.length} unseen: What you haven't met yet.\n▸ Click to ${more ? 'hide' : 'show'} them.`)}"><i class="cx-none" aria-hidden="true"></i>${dark.length} unseen</button></li>` : '';
+    return `<section class="cx-grp lg-grp${open.has(g.id) ? ' open' : ''}${more ? ' more' : ''}" aria-label="${esc(g.name)}"${g.rows.some(hit) ? '' : ' hidden'}><h3><button type="button" class="lg-grp-b" data-log-grp="${g.id}" aria-expanded="${open.has(g.id)}"><span>${esc(g.name)}</span><small>${g.have}/${g.total}</small></button></h3><ul>${named.map(rowLi).join('')}${moreLi}${dark.map(rowLi).join('')}</ul></section>`;
+  }).join('');
   const none = !all.some(hit);
   return `<div class="cx-page${idx ? ' idx-open' : ''}${shut ? ' side-shut' : ''}">
-    <nav class="cx-index card" aria-label="Collection index" data-keep="cx-index-log">${codexTabs('log', T.have, T.total, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(e?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups"><input type="search" id="lg-find" class="lg-find" placeholder="Search" value="${esc(find)}" aria-label="Search the collection log" autocomplete="off" spellcheck="false"><p class="lg-none"${none ? '' : ' hidden'}>No match.</p>${rows}</div></nav>
+    <nav class="cx-index card" aria-label="Collection index" data-keep="cx-index-log">${codexTabs('log', T.have, T.total, shut)}<button type="button" class="cx-fold" data-codex-fold aria-expanded="${idx}"><span class="cx-label">Index</span><b>${esc(e?.name || UNKNOWN)}</b><span class="cx-caret" aria-hidden="true">${idx ? '▴' : '▾'}</span></button><div class="cx-groups${finding ? ' finding' : ''}"><input type="search" id="lg-find" class="lg-find" placeholder="Search" value="${esc(find)}" aria-label="Search the collection log" autocomplete="off" spellcheck="false"><p class="lg-none"${none ? '' : ' hidden'}>No match.</p>${rows}</div></nav>
     <article class="cx-entry card lg-entry" aria-label="Collection entry" data-log-entry="${esc(e?.key || '')}">${e ? entryMarkup(e, s, jr) : ''}</article></div>`;
 }
