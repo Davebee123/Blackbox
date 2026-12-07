@@ -2278,6 +2278,7 @@ function homeBars(s, y = 50) {
 // exits (▼) always show, through the fog. Hubs you've found stand on their floors. Labels go outward from the floor's
 // middle.
 const rad = (d) => (d * Math.PI) / 180;
+const HOME_COLUMN = 140; // map units either side of home's column that it clears
 const at = (angle, r) => ({ x: Math.round(Math.cos(rad(angle)) * r), y: Math.round(Math.sin(rad(angle)) * r), angle, r });
 
 // The intrusion at your gate: the current one, or one parked while you fought an invader.
@@ -2311,9 +2312,10 @@ export function mapLayout(s, floor = null, portrait = mapPortrait) {
   const all = Object.values(g.nodes).map((x) => (portrait ? { ...x, x: x.y, y: x.x } : x)), cx = (Math.min(...all.map((x) => x.x)) + Math.max(...all.map((x) => x.x))) / 2, cy = (Math.min(...all.map((x) => x.y)) + Math.max(...all.map((x) => x.y))) / 2;
   const put = (node, slot) => { node.angle ??= Math.atan2(node.y - cy, node.x - cx) * 180 / Math.PI; nodes.push(node); byId[node.id] = node; if (slot) idOf[slot] = node.id; return node; };
   // Home, above the floor (the stack hangs under it), straight over the floor's entry and linked down to it: every
-  // connection starts there. (An entry sits at the floor's edge or between its arms, so the line crosses nothing.)
-  const entry = all.find((x) => x.id === g.entry), top = Math.min(...all.map((x) => x.y));
-  const home = put({ id: 'server', kind: 'server', x: entry.x, y: top - 150, angle: -90, r: 0 });
+  // connection starts there. (An entry sits at the floor's edge or between its arms, so the line crosses nothing.) It
+  // clears what's drawn in its column, so it starts close over the entry and rises only when a found server stands under it.
+  const entry = all.find((x) => x.id === g.entry);
+  const home = put({ id: 'server', kind: 'server', x: entry.x, y: entry.y - 150, angle: -90, r: 0 });
   if (n === 1) put({ id: CONFIG.zone.id, kind: 'zone', x: entry.x, y: entry.y }, g.entry);
   else put({ id: g.entry, kind: 'entry', floor: n, x: entry.x, y: entry.y }, g.entry);
   links.push({ from: 'server', to: idOf[g.entry], ghost: true });
@@ -2332,6 +2334,8 @@ export function mapLayout(s, floor = null, portrait = mapPortrait) {
     const h = hiddenAt(s, x.id);
     if (h) put({ id: h.id, kind: 'hidden', hidden: h, x: x.x, y: x.y }, x.id);
   }
+  const lift = Math.min(0, ...Object.values(idOf).map((id) => byId[id]).filter((x) => Math.abs(x.x - home.x) < HOME_COLUMN).map((x) => x.y - entry.y));
+  if (lift) for (const x of nodes) if (x.id === 'server' || x.id === 'intrusion' || x.id === POST.id) x.y += lift; // the gate and the Post ride beside home
   // A thread's temporary servers on this floor (threads.mjs): beside the server they grew from, a dashed link to it.
   for (const t of tempNodes(s, n)) { const node = put(portrait ? { ...t, x: t.y, y: t.x } : t); const host = byId[t.host]; if (host) links.push({ from: host.id, to: node.id, ghost: true, temp: true }); }
   // A quest site (sites.mjs): a rig's red dashed aim at the server its run passes; a rack's dashed link to its host.
