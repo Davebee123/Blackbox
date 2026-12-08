@@ -248,7 +248,7 @@ function makePart(spec, kind, scale, extraArmor = 0) {
     deadman: !!spec.deadman, // Tripwire: break it while the others live and they go loud
     command: !!spec.command, // C2 Node: fragments gnaw harder while it lives, and drop when it breaks
     mimic: !!spec.mimic, // Mimic: plays your last command back at you (its tell)
-    fallback: spec.fallback || null, // Fallback (Keyring, Brood, Patcher, Cooler): the part whose attack it takes over when that part breaks
+    fallback: spec.fallback || (!spec.attack && (spec.ward || spec.lock)) || null, // Fallback (Keyring, Brood, Patcher, Cooler; a guard with no attack, on the part it guards): the part whose attack it takes over when that part breaks
     attack: spec.attack ? { ...spec.attack, due: spec.attack.first, amount: spec.attack.amount } : null,
     exposedUntil: 0,
     lastDamaged: 0,
