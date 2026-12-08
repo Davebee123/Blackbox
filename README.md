@@ -147,6 +147,7 @@ comment saying what it does.
 | `dist/protocol-glyphs.mjs` | Each protocol's own ASCII picture, from its kind, name, main stat and rarity. |
 | `dist/ascii3d.mjs` | Spinning ASCII wireframes for item tooltips. |
 | `dist/glyphs.mjs` | The game's line-drawn 16×16 icon set. |
+| `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |
 
 ### Servers, rooms and the network
