@@ -93,23 +93,30 @@ skill you press anyway; **gap** marks nothing that climbs.
 
 ### What the grid says
 
-- **Every kit shifts on most axes.** The richest are the Demolitionist, the Payload and the Phantom: they have a
-  different first press on armor, bulk and width.
-- **Gaps:**
-  - **On you** (Demolitionist, Payload, Herder, Hijacker): no cleanse. That can stay a class trait, as dispels are in
-    WoW. Ransomware, Ghostroot and Wiper then hit those four hardest, which is a choice to make on purpose.
-  - **Regrowth** (Overclocker, Warden, Herder): nothing locks a heal or a reboot out, so they race it.
-  - **Width** (Overclocker): fits a single-target subclass.
-  - **Kind rules** (Sysop): a healer reading nothing off the virus's rules.
-- **Thin:** the Warden and the Sysop on armor, and their ramp. A tank's and a healer's priorities follow how damage
-  arrives (spikes, on you), and there they are the deepest.
-- **The Herder** has two gaps and one thin answer to spikes, with the strongest pulls in width and kind rules. Its
-  fantasy pass can start from regrowth: a swarm that keeps a broken part down.
-- **The Demolitionist** has one gap. Its pass can start from what the grid gives it most: armor and width at once.
+**Gaps are fine** (the designer, December 2026) as long as each kit is the best at something other kits lack. The test
+is ownership: every subclass owns an axis, and every axis has an owner.
+
+| Axis | Owner | Also good | Gaps |
+|---|---|---|---|
+| Armor | Demolitionist | Herder (Fork), Payload (Polymorph) | — |
+| Bulk | Overclocker | Payload | — |
+| Width | **none**: the Demolitionist, Payload and Herder share it | — | Overclocker |
+| Spikes | Warden | Phantom, Hijacker | — |
+| Ramp | **none** | Overclocker, Sysop (a Ratchet) | — |
+| Regrowth | Hijacker (Cache Poison turns it on itself) | Payload, Sysop | Overclocker, Warden, Herder |
+| On you | Sysop | Warden, Phantom, Overclocker | Demolitionist, Payload, Herder, Hijacker |
+| Kind rules | Phantom | Overclocker (Sudo) | Sysop |
+
+- **Six kits own an axis.** Each one's gaps are other kits' strengths, which is the trade the rule asks for.
+- **The Payload** owns none outright: it is second on armor, bulk, width and regrowth. A generalist, or it takes width.
+- **The Herder** owns nothing and has the most gaps (regrowth, on you), so it pays for gaps it doesn't earn back. Width
+  is its fantasy; its pass can make the swarm the clear best there, and take ramp too (Kill Switch cashing every
+  helper in at once).
+- **The Demolitionist** owns armor. Its pass can give width to the Herder and lean harder on armor.
 
 ## Next
 
 1. Check the ● marks against play and the planner. A family should lean hard on one or two axes, so one priority
    shift reads clearly.
-2. The designer decides each gap: keep it as identity, or give the kit one skill that climbs there.
+2. The Demolitionist and Herder pass settles width and ramp; the Payload's role follows from it.
 3. Once kept, the guides' *The board shows* tables become *The virus leans on*, by axis.
