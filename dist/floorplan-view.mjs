@@ -493,7 +493,7 @@ function mapSvg(s, tall) {
   if (!lastStep || lastStep.visit !== visit) lastStep = { visit, here, prev: null, t: -Infinity };
   else if (lastStep.here !== here) lastStep = { visit, here, prev: lastStep.here, t };
   const pool = here ? poolSvg(R.floor, { id: tall ? 't' : 'w', rooms: roomList(s).filter((r) => shown(r.id)).map(at), links: linksOf(g).filter(([a, b]) => shown(a) && shown(b)).map(([a, b]) => [at(g.rooms[a]), at(g.rooms[b])]),
-    box: { w: G.nw + 26, h: G.nh + 26, link: 24 }, size: { w: G.nw, h: G.nh }, here: at(g.rooms[here]), prev: lastStep.prev && g.rooms[lastStep.prev] ? at(g.rooms[lastStep.prev]) : null, since: t - lastStep.t, view: [box[0], box[1], box[2] - box[0], box[3] - box[1]] }) : '';
+    box: { w: G.nw + 26, h: G.nh + 26, link: 24 }, size: { w: G.nw, h: G.nh }, here: at(g.rooms[here]), prev: lastStep.prev && g.rooms[lastStep.prev] ? at(g.rooms[lastStep.prev]) : null, since: t - lastStep.t }) : '';
   return `<svg class="fp-svg ${tall ? 'tall' : 'wide'}" viewBox="${vb}" data-vb="${vb}" width="${vw}" height="${vh}" preserveAspectRatio="xMidYMid meet" style="--w:${vw}px;--h:${vh}px" role="group" aria-label="Room map of ${esc(R.name)}">${ground}${pool}${lines}${tunnel}${trail}${cardWay}${rooms}${arrow}${doorSvg(s, at, G, box)}${bits}</svg>`;
 }
 // A dashed arrow, bowed off the trace, from one room into the next (the hunter's red, the Exfil's amber).

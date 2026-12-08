@@ -1757,7 +1757,11 @@ function placeRoomsPop() {
   const c = zr(box.getBoundingClientRect()), t = { l: tile.left - c.left, t: tile.top - c.top, r: tile.right - c.left, b: tile.bottom - c.top };
   pop.style.maxHeight = '';
   const w = pop.offsetWidth, h = pop.offsetHeight;
-  const key = [id, Math.round(c.width), Math.round(c.height), Math.round(t.l), Math.round(t.t), w, h].join('|');
+  // Every room drawn (a ? too) and the map's own furniture (Contracts, ⤢): the card keeps off them all.
+  const rel = (r) => ({ l: r.left - c.left, t: r.top - c.top, r: r.right - c.left, b: r.bottom - c.top });
+  const tiles = [...box.querySelectorAll('.fp-room .fp-body')].map((x) => zr(x.getBoundingClientRect())).filter((r) => r.width > 0).map(rel);
+  const furniture = [...box.querySelectorAll(':scope > .fp-ctrack, :scope > .fp-zoom')].map((x) => zr(x.getBoundingClientRect())).filter((r) => r.width > 0).map(rel);
+  const key = [id, Math.round(c.width), Math.round(c.height), Math.round(t.l), Math.round(t.t), w, h, tiles.length].join('|');
   if (fpPopAt?.key === key) { pop.style.left = fpPopAt.left; pop.style.top = fpPopAt.top; pop.style.maxHeight = fpPopAt.maxHeight; pop.style.visibility = 'visible'; return; }
   const m = 8, gap = 12, W = c.width, H = c.height;
   // What you can see of the map: on a phone the strip sticks over its top and the prompt over its bottom.
@@ -1770,10 +1774,12 @@ function placeRoomsPop() {
     { left: t.l - gap - w, top: clampY(t.t - 10, lo, hi), ok: t.l - gap - w >= m && h <= hi - lo },
     { left: clampX((t.l + t.r) / 2 - w / 2), top: t.b + gap, ok: t.b + gap + h <= hi },
     { left: clampX((t.l + t.r) / 2 - w / 2), top: t.t - gap - h, ok: t.t - gap - h >= lo },
+    // Failing those, the map's corners: the card docks in open ground, away from the room (right first).
+    ...[[W - w - m, Math.max(lo, ...furniture.filter((r) => r.l > W / 2 && r.t < H / 2).map((r) => r.b + gap))], [W - w - m, hi - h], [m, hi - h], [m, lo]].map(([left, top]) => ({ left, top, ok: top >= lo && top + h <= hi })),
   ];
-  // Of the sides that fit, the one that hides the fewest other rooms you've seen (ties: right, left, below, above).
-  const tiles = [...box.querySelectorAll('.fp-room:not(.shape) .fp-body')].map((x) => zr(x.getBoundingClientRect())).filter((r) => r.width > 0).map((r) => ({ l: r.left - c.left, t: r.top - c.top, r: r.right - c.left, b: r.bottom - c.top }));
-  const hides = (x) => tiles.filter((r) => !(x.left + w <= r.l || x.left >= r.r || x.top + h <= r.t || x.top >= r.b)).length;
+  // Of the places that fit, the one that hides the fewest rooms (ties: right, left, below, above, then the corners).
+  const over = (x, r) => !(x.left + w <= r.l || x.left >= r.r || x.top + h <= r.t || x.top >= r.b);
+  const hides = (x) => tiles.filter((r) => over(x, r)).length + 9 * furniture.filter((r) => over(x, r)).length;
   const best = (list) => list.filter((x) => x.ok).map((x) => ({ ...x, n: hides(x) })).sort((p, q) => p.n - q.n)[0];
   let at = best(sides(seeTop, seeBot)) || best(sides(m, H - m));
   if (!at) { // no side holds it whole: the roomiest of below and above, and the card scrolls

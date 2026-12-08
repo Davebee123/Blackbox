@@ -53,8 +53,7 @@ const radial = (id, cx, cy, rx, ry, colour, stops) => `<radialGradient id="${id}
 const tileText = (floor, k, cap) => tileOf(floor).map((g) => `<text fill-opacity="${Math.min(cap, g.a * k).toFixed(3)}" style="white-space:pre">${g.rows.map((r, y) => `<tspan x="0" y="${((y + 0.8) * TILE.ch).toFixed(1)}">${r}</tspan>`).join('')}</text>`).join('');
 // here: your room's centre; prev: the room you left, while its pool fades (with since, ms since the step), or null.
 // The pool sits over the ground and under the links. A redraw mid-fade carries the fade on where it was.
-// view: the map's viewBox [x, y, w, h]; the light fades out before its edge (the map clips there).
-export function poolSvg(floor, { id, rooms, links, box, size, here, prev = null, since = Infinity, view = null }) {
+export function poolSvg(floor, { id, rooms, links, box, size, here, prev = null, since = Infinity }) {
   const P = POOL[floor]; if (!P || !here) return '';
   const [dx, dy, rx, ry, k, hard] = P, W = TILE.cols * TILE.cw, Ht = TILE.rows * TILE.ch;
   const holes = `<g fill="#000" stroke="#000" stroke-width="${box.link}" stroke-linecap="round">${rooms.map((p) => `<rect x="${(p.x - box.w / 2).toFixed(1)}" y="${(p.y - box.h / 2).toFixed(1)}" width="${box.w}" height="${box.h}" rx="10"/>`).join('')}${links.map(([p, q]) => `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`).join('')}</g>`;
@@ -70,8 +69,6 @@ export function poolSvg(floor, { id, rooms, links, box, size, here, prev = null,
     };
   };
   const parts = [...(fading && since < POOL_FADE.out ? [one(prev, 'o', ' fp-pool-out', -since)] : []), one(here, 'i', fading ? ' fp-pool-in' : '', POOL_FADE.inDelay - since)];
-  const fade = (ax, a0, a1) => { const e = (a1 - a0) * 0.14, at = (v) => ((v - a0) / (a1 - a0)).toFixed(3); return `<linearGradient id="fpp-${id}${ax}g" gradientUnits="userSpaceOnUse" x1="${ax === 'x' ? a0 : 0}" y1="${ax === 'y' ? a0 : 0}" x2="${ax === 'x' ? a1 : 0}" y2="${ax === 'y' ? a1 : 0}"><stop offset="0" stop-color="#000"/><stop offset="${at(a0 + e)}" stop-color="#fff"/><stop offset="${at(a1 - e)}" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="fpp-${id}${ax}" maskUnits="userSpaceOnUse" ${BIG}><rect ${BIG} fill="url(#fpp-${id}${ax}g)"/></mask>`; };
-  const edges = view ? fade('x', view[0], view[0] + view[2]) + fade('y', view[1], view[1] + view[3]) : '';
   const body = parts.map((p) => p.body).join('');
-  return `<defs><pattern id="fpp-${id}t" width="${W}" height="${Ht}" patternUnits="userSpaceOnUse" class="fp-ground-tile">${tileText(floor, 3, 0.6)}</pattern>${edges}${parts.map((p) => p.defs).join('')}</defs>${view ? `<g class="fp-pool-wrap" mask="url(#fpp-${id}x)"><g mask="url(#fpp-${id}y)">${body}</g></g>` : body}`;
+  return `<defs><pattern id="fpp-${id}t" width="${W}" height="${Ht}" patternUnits="userSpaceOnUse" class="fp-ground-tile">${tileText(floor, 3, 0.6)}</pattern>${parts.map((p) => p.defs).join('')}</defs>${body}`;
 }

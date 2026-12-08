@@ -82,7 +82,7 @@ export const TIPS = [
 
   // The Codex tab, once there's something in it: your first decoded part, at the first calm moment home (never on a run).
   // Early in the list, so the ? and mail tips don't push it back while "your first part" is still true.
-  { id: 'codex', page: '*', at: '.modules [data-module="codex"]', when: (s, m) => m !== 'codex' && !s.rooms && s.encounter?.phase !== 'active' && Object.values(s.research || {}).some((n) => n > 0), text: 'you decoded your first part. the codex keeps each part\'s research: break it, cut it and answer its tells to learn its rule.' },
+  { id: 'codex', page: '*', at: '.modules [data-module="codex"]', when: (s, m) => m !== 'codex' && !s.rooms && s.encounter?.phase !== 'active' && Object.values(s.research || {}).some((n) => n > 0), text: 'interacting with virus parts teaches this software more about it. the more you interact with these viruses, the more you\'ll understand their inner workings. these findings are stored in your codex.' },
 
   // ---------- map ----------
   // Your first move: the one tip on the opening map. It stays until you connect.

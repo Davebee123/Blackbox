@@ -2298,7 +2298,7 @@ contracts): run caches a bit over half, contracts about a third, the Halcyon ret
 kills. `node econ.mjs` measures it.
 
 - **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
-  come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
+  come up as a **Plate** under the top bar for five seconds (hover holds it, × dismisses it; an achievement's opens it), at the next
   calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
   the components to Materials; an achievement's plate names what you did under its name; the rest are chips: each faction moved in its colour, an achievement's title and
   rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
@@ -2613,7 +2613,7 @@ large; `SIZE`), times the **level curve** at the level it was posted (`MAIL.xp`:
 
 | Type | Done when | From level |
 |---|---|---:|
-| Kill | N kills of a family anywhere (or anything in SPRAWL-00), no more than 4 levels under the level it was posted at; a protocol it pays rolls at the kills' average level | — |
+| Kill | N kills of a family anywhere (one open at your level: Botnet from 8, Cryptominer 9, Logic Bomb 12, Wiper 19; or anything in SPRAWL-00), no more than 4 levels under the level it was posted at; a protocol it pays rolls at the kills' average level | — |
 | Grind | Many kills of one family (12, +2 every 5 levels) | 3 |
 | Bounty | Kill the virus in one room on a traced server within 3 levels of yours: an elite room, or a room holding a ★ rare spawn (one comes first when standing; 60 + 9L credits, +7 rep and an item). Nothing is spawned for it: the room is marked on the map, and a taken bounty waits through a reboot. A rare one's offer goes if the rare does. The story's (claimjack, *Page nine*) are a named process in SPRAWL-00 | — |
 | Strain | N kills of one strain at your level. Every fifth strain contract in a row pays double and rolls for its trophy; dropping one resets the streak (RuneScape's Slayer); its card shows the streak as five pips, Drop the reset | 7 |
@@ -3535,6 +3535,8 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
 - **The rooms map** has the floor's material under it, faint and clear of every room and link: window dots, sleepers,
   racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
   material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
+  The map draws to the panel's edges; the Fit only sets its scale. A room's card sits beside its room on a side that
+  hides no room, else in an open corner of the map.
 - **BLACKBOX reads a server onto the map.** The first time in, the Carrier's circle opens on the server as text: its
   tree printed at your room (rooms you haven't seen as ?), each branch swinging out to its room (if a fight or a
   transmission takes the connect, the first time the room map is up). Every room you find as you go swings out from

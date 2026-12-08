@@ -88,7 +88,7 @@
 .fp-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: var(--s5);
   background: radial-gradient(circle at 1px 1px, rgba(241, 185, 47, 0.09) 0.8px, transparent 0) 0 0 / 14px 14px, #0a0703; }
 .fp-scroll::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.5)); }
-.fp-svg { flex: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.fp-svg { flex: none; overflow: visible; user-select: none; -webkit-user-select: none; }
 .fp-svg.wide { width: 100%; height: 100%; max-width: calc(var(--w) * 1.3); max-height: calc(var(--h) * 1.3); }
 .fp-svg.tall { display: none; }
 /* The floor's material under the map (ground.mjs): its characters in the floor's colour, only while its palette is up. */
