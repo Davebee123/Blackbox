@@ -256,7 +256,7 @@ Numbers at enemy level 6; Integrity and damage grow 6% a level, compounding (a l
 | Ransomware (CRYPTJACK) | Pulse Node: 34, ◆, Surge 14 every 4 (first 3) | Encryptor: 38, ◆ (◆◆ from 5), Encrypt every 5 (first 4): +4 damage a cycle, stacking, until it breaks |
 | Worm (SPLINTER) | Pulse Node: 34, ◆, Surge 12 every 4 (first 4) | Replicator: 38, ◆ (◆◆ from 5), spawns a fragment every 4 (first 3) with a 4-damage Splice. Fragments: 18, bare, gnaw 3 every cycle, at most 3 |
 | Ghostroot (GHOSTROOT) | Pulse Node: 34, ◆, veiled, Surge 11 every 4 (first 3) | Scrambler: 40, ◆ (◆◆ from 5), veiled, Scramble every 4 (first 2), hitting for 9 |
-| Cryptominer (XMRIG), from 9 on floor 2 | Pulse Node: 34, ◆, Surge 12 every 4 (first 3) | **Rig**: 40, ◆ (◆◆ from 5), Hash 5 every 2 (first 2), 1 more each landing. It heats 10 a cycle; at 100 it overheats and burns itself out. Its ticks vent it. |
+| Cryptominer (XMRIG), from 9 on floor 2 | Pulse Node: 34, ◆, Surge 12 every 4 (first 3) | **Rig**: 40, ◆ (◆◆ from 5), Hash 5 every 2 (first 2), 1 more each landing. It heats 10 a cycle; at 100 it overheats and burns itself. Its ticks vent it, its own burn's too; past its last tick it burns out and **blows** on you for its Hash (a *Blowout* chip on the cycle). Break it first and it doesn't. |
 | Wiper (SHAMOON), from 19 on floor 4 | Eraser: 34, ◆, Zero 12 every 4 (first 3) | **Degausser**: 38, ◆ (◆◆ from 5), Wipe 10 every 5 (first 3): takes your strongest ready key for 3 cycles (*WIPED*), its cooldown standing still. Never key 1 or SIGINT. |
 | Botnet (MIRAINET), from 8 on floor 2 | Pulse Node: 34, ◆, Surge 12 every 4 (first 3) | **C&C**: 46, ◆◆, Volley 12 every 4 (first 4): every **Zombie** at once (6; 7 from 15, 8 from 25; 8 each, bare, no ticks or drops), so it shrinks as they break (*6 zombies*). |
 | Logic Bomb (TIMEBOMB), from 12 on floor 2 | Trigger: 30, ◆, Tick 9 every 3 (first 2) | **Payload**: 70, ◆ (◆◆ from 10), no attack. A **fuse** of 8 (*fuse 8/8*) that your commands' hits on it burn, a hit on ◆ included; each of its ticks burns 2, and cancels nothing. At 0 it **detonates**: 35% of your max Integrity (never your last point), and it's gone with its loot. |
@@ -269,7 +269,7 @@ lean 1.5 each); a random virus with no family named stays one of the first three
 Rig heats 25 a cycle, every Hash 50% harder.
 
 **The Botnet: farm it or end it.** Break the C&C while a Zombie stands and everything left scatters: the fight ends,
-paying 0.6 of a kill. Clear every Zombie first and the C&C falls silent, and the kill pays 1.5. Its ticks cancel a
+paying 0.6 of a kill. Clear every Zombie first and the kill pays 1.5, until the C&C raises a broken one at full, 4 cycles later (*Raise* on its row; `BODY.botnet.raise`), and the pay goes back to 1×. Its ticks cancel a
 Volley. **The Logic Bomb: count your hits.** A wild one's fuse is Contact's; the fight goes on against the rest after a
 detonation. The Payload's ◆ are its own (none added), and it falls back on the fight's attacker: break that first and
 it takes the attack over.
@@ -279,7 +279,7 @@ it takes the attack over.
   While the Loader lives, any damage to a Package unpacks it into two Droppers (Spray 2 every 2), and one left alone
   unpacks 5 cycles after delivery. **The Loader redeploys the Courier**: break it and it comes back 4 cycles later at
   half its max, every time (a Redeploy chip and a tether with a countdown while it's down). Break the Loader and the Courier stays
-  down and the Packages go inert. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
+  down and stops delivering, and every Package breaks open at once: a Payload Box, ¤ 12–24 each. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
 - **Adware** (TOLLGATE; floors 1–2, from 3). While it lives, the Ad Spawner puts an Ad on the board every 3 cycles, the
   next kind in turn that isn't up: one of each at most, a Sponsor there when the fight opens (`BODY.ad`). An Ad never
   attacks. A **Sponsor** makes every other part's attack 30% harder (a red *+N ▸ POP* in the Pop's column). A **Banner**
@@ -534,7 +534,7 @@ A guard holds a traced server's vault key in its guard post (an elite room). Eac
 | Sentinel | Lens 24 ◆, Glare 10 every 4 · Lockout 24 ◆, 7 every 3; both veiled | Timers hidden until you strip or Tag them. Its lever is its seal, the Blacklist. |
 | Crawler | Maw 24, bare, Bite 7 every 3 · Brood 28 ◆, a fragment every 4 | Once the Maw is down the Brood bites with each spawn (Fallback). |
 | Shredder | Grinder 26 ◆, Grind 9 every 4 · Shredder 26 ◆, Shred 14 every 5 | One slow, heavy strike. |
-| **Bouncer** ICE (for the Sentinel) | Gate 30 ◆◆◆, Ram 10 every 3 · Keyring 22 ◆ | Every 4th cycle the Keyring re-arms the Gate to full ◆, three times, then overheats. Kill the Gate between re-arms; break it while the Keyring stands and the Keyring takes the Ram. |
+| **Bouncer** ICE (for the Sentinel) | Gate 30 ◆◆◆, Ram 10 every 3 · Keyring 22 ◆ | Every 4th cycle the Keyring re-arms the Gate to full ◆, for as long as it lives. Kill the Gate between re-arms; break it while the Keyring stands and the Keyring takes the Ram. |
 | **Tracer** ICE (for the Watchdog) | Probe 22, Ping 4 every 2 · Tracker 28 ◆ | Its Trace-back (6 every 3) grows 2 every cycle. |
 
 On floor 2 and deeper about half the servers (by seed) field the ICE. From floor 3, half the guard posts and ICE bring

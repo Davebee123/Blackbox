@@ -95,7 +95,7 @@ const helpersOn = (s, p) => s.encounter.helpers.filter((h) => h.target === p.id)
 // is wasted, so it breaks the Keyring first.
 function keyringNow(s) {
   if (ignores('keyring') || classOf(s) !== 'breaker' || subOf(s) === 'overclocker') return null;
-  const e = s.encounter, k = livingParts(s).find((p) => p.rearm && (p.rearms || 0) < CONFIG.rearmMax);
+  const e = s.encounter, k = livingParts(s).find((p) => p.rearm);
   const gate = k && livingParts(s).find((p) => p !== k && p.maxArmor > 0);
   if (!gate || !(gate.armor > 0) || ok(s, 'shaped-charge ' + gate.id)) return null;
   const left = k.rearm - ((e.cycle - 1) % k.rearm); // commands before the re-arm, this one included

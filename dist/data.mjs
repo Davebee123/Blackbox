@@ -169,7 +169,6 @@ export const CONFIG = {
   hoardBonus: 0.5, // Hoard quirk: caches pay 50% more
   trapSignal: 10, // pulling honeypot bait
   // Worm fragments
-  rearmMax: 3, // the Bouncer's Keyring re-arms this many times, then overheats
   fragmentIntegrity: 18, // no armor: one Spike breaks one
   fragmentDamage: 3,
   fragmentCap: 3,
@@ -817,7 +816,7 @@ export const GUARDS = {
     guard: true,
     ice: true,
     art: 'ransomware',
-    rule: 'Every 4 cycles, the Keyring re-arms the Gate to full ◆. Overheats after 3 re-arms. The Keyring has no attack of its own. If the Gate breaks first, the Keyring takes over its Ram.',
+    rule: 'Every 4 cycles, the Keyring re-arms the Gate to full ◆, for as long as it lives. The Keyring has no attack of its own. If the Gate breaks first, the Keyring takes over its Ram.',
     answer: 'Break the Gate between re-arms.',
     summary: 'ICE on the door. Its Keyring re-arms the Gate, and takes over its Ram if the Gate breaks first.',
     parts: [
