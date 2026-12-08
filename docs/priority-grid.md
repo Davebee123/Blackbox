@@ -113,6 +113,12 @@ is ownership: every subclass owns an axis, and every axis has an owner.
   classes often are. Its helpers stay as they are (no bodies that take hits). A generalist earns its place by holding
   up on every family with one bar, so its test is the smallest spread across families, near the middle. Its two gaps
   (regrowth, on you) are the risk: a generalist with more gaps than the specialists is only weaker.
+- **The Herder's gaps, proposed** (for the Demolitionist and Herder pass): a rider each on a skill it has, at "also
+  good", below the owner.
+  - Regrowth: a part **Kill Switch** breaks stays down (no Mirror or Spare reboot), and every part it hits is *Killed*
+    for 2 cycles: no heals, no patched ◆, no re-arm. Lighter: Garbage Collect puts the 2-cycle status on every part.
+  - On you: **OOM Kill** also clears your encryption, Scrambled and Corrupted, at the cost of the swarm. Lighter: each
+    Last Gasp takes a stack of encryption or a cycle of Scramble off you.
 - **The Demolitionist** owns armor. Its pass can give width to the Herder and lean harder on armor.
 
 ## Next
