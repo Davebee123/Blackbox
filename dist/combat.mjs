@@ -5208,14 +5208,13 @@ function cycleClose(s, landed) {
     p.armor += 1; p.maxArmor = Math.max(p.maxArmor || 0, p.armor); p.patchAt = null; p.adaptRun = 0;
     emit(s, 'patch', `${p.name} adapts: +1 ◆.`, { target: p.id, adapt: true });
   }
-  // Bouncer: the Keyring re-arms the other parts to full armor on its beat, three times; then it
-  // overheats and stops, so the fight can't stall forever.
-  for (const k of livingParts(s).filter((x) => x.rearm && e.cycle % x.rearm === 0 && (x.rearms || 0) < CONFIG.rearmMax)) {
+  // Bouncer: the Keyring re-arms the other parts to full armor on its beat, for as long as it lives.
+  for (const k of livingParts(s).filter((x) => x.rearm && e.cycle % x.rearm === 0)) {
     const re = livingParts(s).filter((x) => x !== k && x.maxArmor > x.armor);
     for (const x of re) { x.armor = x.maxArmor; x.patchAt = null; }
     if (!re.length) continue;
     k.rearms = (k.rearms || 0) + 1;
-    emit(s, 'patch', `${k.name} re-arms ${re.map((x) => x.name).join(' and ')} to full armor.${k.rearms >= CONFIG.rearmMax ? ` The ${k.name} overheats and cannot re-arm again.` : ''}`, { target: re[0].id });
+    emit(s, 'patch', `${k.name} re-arms ${re.map((x) => x.name).join(' and ')} to full armor.`, { target: re[0].id });
   }
   // Buffer: on its beat it shields the part below it (a fresh shield, not a bigger one).
   for (const b of livingParts(s).filter((x) => x.buffer && (e.cycle - 1) % x.buffer.every === 0)) {

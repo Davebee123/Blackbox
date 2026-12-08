@@ -25,7 +25,7 @@
 //                ready skill (Targeted) or the one you used last (Rolling). Key 1 and SIGINT are never wiped.
 //   Botnet       Farm it or end it. The C&C's Volley fires every Zombie at once (data.mjs SWARM), so it shrinks as they
 //                break. Break the C&C and everything left scatters: the fight ends, paying BODY.botnet.end of a kill.
-//                Clear the Zombies first and the C&C falls silent, and the kill pays BODY.botnet.farm.
+//                Clear the Zombies first and the kill pays BODY.botnet.farm, until the C&C raises one back (BODY.botnet.raise).
 //   Adware       Pop the right Ad, or the Spawner. While it lives the Ad Spawner puts an Ad on the board every few cycles,
 //                its kinds in turn (BODY.ad.kinds; one of each alive at most; a Sponsor there when the fight opens). An Ad
 //                never attacks. A Sponsor makes every other part hit harder, a Banner halves the damage they take, a Splash
@@ -43,7 +43,7 @@ import { ROOM_FAMILIES, FAMILIES, ABILITIES, CONFIG } from './data.mjs';
 Object.assign(ROOM_FAMILIES, {
   trojan: {
     name: 'Trojan', stem: 'TROJAN', threatens: 'Integrity', art: 'worm', opens: 4, code: 'worm',
-    summary: "The Courier delivers Packages, and one is already on the board. While the Loader stands, any damage to a Package unpacks it into two Droppers. An unopened Package unpacks on its own 5 cycles after delivery. While the Loader stands, a broken Courier redeploys 4 cycles later at half its Integrity. When the Loader breaks, the Courier stays down and every Package goes inert.",
+    summary: "The Courier delivers Packages, and one is already on the board. While the Loader stands, any damage to a Package unpacks it into two Droppers. An unopened Package unpacks on its own 5 cycles after delivery. While the Loader stands, a broken Courier redeploys 4 cycles later at half its Integrity. When the Loader breaks, the Courier stays down and stops delivering, and every Package breaks open for credits.",
     answer: 'Break the Loader, and leave the Packages alone.',
     parts: [
       { id: 'courier', name: 'Courier', integrity: 34, armor: 1, loot: 'Courier Packet', special: true, attack: { name: 'Drop', effect: 'damage', amount: 10, interval: 5, first: 3 }, deliver: { interval: 3, first: 2 } },
@@ -89,10 +89,10 @@ export const BODY = {
   redeploy: { in: 4, at: 0.5 }, // the Loader redeploys a broken Courier 4 cycles later at half its max Integrity, bare (its ◆ patch back on the usual clock), while it stands
   dropper: { integrity: 14, amount: 2, interval: 2 }, // two from each unpacked Package (2: was 5 before a fight opened on a Package, which kept the Trojan's pressure in line)
   payload: { credits: [12, 24] }, // a Payload Box from an inert Package
-  heat: { cooled: 10, hot: 25, at: 100, burn: 0.12, hard: 1.5 }, // the Rig's heat a cycle (Cooler alive, broken), overheat, its burnout, Hash once the Cooler is gone
+  heat: { cooled: 10, hot: 25, at: 100, burn: 0.12, hard: 1.5, blow: 1 }, // the Rig's heat a cycle (Cooler alive, broken), overheat, its burnout, Hash once the Cooler is gone, its Blowout when it burns out (a share of its Hash)
   loader: 2, // a Loader's tick delays the Courier's next delivery this many cycles
   twin: 1, // a Twin Rig left alone climbs this many steps on top of the climb it takes from the broken one
-  botnet: { end: 0.6, farm: 1.5 }, // a Botnet's kill: the C&C broken with a Zombie standing, or every Zombie first
+  botnet: { end: 0.6, farm: 1.5, raise: 4 }, // a Botnet's kill: the C&C broken with a Zombie standing, or every Zombie first; with none standing it raises one every 4 cycles
   fuse: { blast: 0.35, tick: 2 },
   ad: { integrity: 12, kinds: ['sponsor', 'banner', 'splash'], boost: 0.3, shield: 0.5, flat: 1.5, opening: 1, credits: 4, pays: 4 }, // Adware: an Ad's size; its kinds in the Spawner's turn (one of each alive at most); a Sponsor's lift (a share of each attack), a Banner's cut to what the other parts take, a Splash's flat hit (a share of the Popup's Pop); 1 at the start; ¤ 4 for each of the first 4 broken
 };
@@ -317,8 +317,8 @@ function deliver(s, p) {
   p.deliver.due = e.cycle + p.deliver.interval;
   const boxes = livingParts(s).filter((x) => x.pkg);
   if (boxes.length >= BODY.package.cap) return emit(s, 'info', `The ${p.name} has no room for another Package. ${BODY.package.cap} are on the board.`, { source: p.id });
-  const loader = livingParts(s).some((x) => x.id === 'loader'), box = addPackage(v, e.cycle, loader), n = box.id.slice(3);
-  emit(s, 'spawn', loader ? `The ${p.name} delivers Package ${n}. It unpacks in ${BODY.package.opens} cycles, or the moment anything damages it while the Loader lives.` : `The ${p.name} delivers Package ${n}. With the Loader broken, it's an inert box.`, { source: p.id, target: box.id });
+  const box = addPackage(v, e.cycle, true), n = box.id.slice(3);
+  emit(s, 'spawn', `The ${p.name} delivers Package ${n}. It unpacks in ${BODY.package.opens} cycles, or the moment anything damages it while the Loader lives.`, { source: p.id, target: box.id });
 }
 // The Loader redeploys a broken Courier: back at half its max Integrity, bare (a ◆ patches back on the usual clock), its
 // Drop and its deliveries on their own clocks again (a Mirror's twin reboot, but as often as it breaks, while the
@@ -355,6 +355,11 @@ function vent(s, p) {
 // The part hashing: the Rig, or the Cooler once it has failed over.
 // (A Cooler carrying the family's Surge, parts.mjs PARTS.steadyCarry, keeps it when the Rig breaks: it never hashes.)
 // A Twin Rig (its lever) hashes beside it on the same heat.
+const burnOf = (r) => Math.max(1, Math.round(r.max * BODY.heat.burn));
+const blowOf = (r) => Math.max(1, Math.round(r.attack.amount * BODY.heat.blow));
+// The cycle an overheated Rig burns out on, counted from now (its burns land at each cycle's end). A tick left on it
+// vents it first (back to hashing), so it can't burn out before its last tick: Infinity then.
+const burnoutIn = (r) => ((r.ticks || []).some((t) => !t.spent) ? Infinity : Math.max(0, Math.ceil(r.integrity / burnOf(r)) - 1));
 const hashersOf = (s) => (s.encounter?.virus?.family === 'cryptominer' ? livingParts(s).filter((x) => x.id === 'rig' || x.twinrig || (x.tookOver === 'rig' && x.attack?.ramp)) : []);
 const hasherOf = (s) => hashersOf(s)[0] || null;
 hooks.tickVerb = (s, p) => (hashersOf(s).includes(p) ? 'vent' : p.bin && p.binHeld ? 'restore' : p.payload ? 'fuse' : s.encounter.virus.family === 'trojan' && p.id === 'loader' ? 'delay' : 'cancel');
@@ -403,6 +408,18 @@ function restore(s, p) {
 
 // ---------- the Botnet and the Logic Bomb ----------
 const zombiesOf = (s) => livingParts(s).filter((x) => x.zombie);
+// With no Zombie standing, the C&C raises a broken one every BODY.botnet.raise cycles, at full: the Volley comes back,
+// and the kill's pay goes back to 1×.
+function raiseZombie(s, c) {
+  const e = s.encounter, v = e.virus, z = v.parts.find((x) => x.zombie && !alive(x));
+  c.raiseAt = null;
+  if (!z) return;
+  Object.assign(z, { integrity: z.max, armor: 0, scattered: false });
+  delete v.pays;
+  volleyLift(s);
+  if (c.attack) c.attack.due = e.cycle + c.attack.interval;
+  emit(s, 'spawn', `The ${c.name} raises ${z.name}. The Volley fires again in ${c.attack?.interval || 4} cycles, and the kill pays 1×.`, { source: c.id, target: z.id });
+}
 // The C&C's Volley is its living Zombies' shares (an enrage or a tell on its amount carries through).
 function volleyLift(s) {
   const c = livingParts(s).find((x) => x.cnc);
@@ -447,20 +464,23 @@ hooks.roomHit = (s, p, was, dealt, opts) => {
     adLift(v);
     emit(s, paid ? 'loot' : 'info', paid ? `${p.name} pops: ${BODY.ad.credits} credits (${v.adsPaid}/${BODY.ad.pays} paid).` : `${p.name} pops. The first ${BODY.ad.pays} Ads have paid already.`, { target: p.id, ...(paid ? { credits: BODY.ad.credits } : {}) });
   }
-  if (p.pkg && p.integrity <= 0 && p.pkg.inert) {
-    const [lo, hi] = BODY.payload.credits, n = lo + ((e.seed + e.cycle * 7) % (hi - lo + 1));
-    (e.roomsLoot ||= { credits: 0 }).credits += n;
-    emit(s, 'loot', `${p.name} breaks open: a Payload Box, ${n} credits.`, { target: p.id, credits: n });
-  }
   return null;
 };
+// A Package with the Loader gone breaks open at once: a Payload Box of credits, and it leaves the board.
+function payOut(s, box, k) {
+  const e = s.encounter, [lo, hi] = BODY.payload.credits, n = lo + ((e.seed + e.cycle * 7 + k * 5) % (hi - lo + 1));
+  box.integrity = 0; box.pkg.inert = true;
+  (e.roomsLoot ||= { credits: 0 }).credits += n;
+  emit(s, 'loot', `${box.name} breaks open: a Payload Box, ${n} credits.`, { target: box.id, credits: n });
+}
 hooks.roomBroke = (s, p) => {
   const e = s.encounter, v = e.virus;
   if (v.family === 'trojan' && p.id === 'loader') {
-    for (const box of livingParts(s).filter((x) => x.pkg)) box.pkg.inert = true;
-    const down = redeployOf(s);
+    const down = redeployOf(s), courier = v.parts.find((x) => x.id === 'courier');
     if (down) down.redeployAt = null;
-    emit(s, 'status', `With the Loader broken, every Package is an inert box. Break one for a Payload Box.${down ? ` The ${down.name} stays down.` : ''}`, { target: p.id });
+    if (courier) { courier.deliver = null; if (courier.redeploy) courier.redeploy.deliver = null; }
+    emit(s, 'status', `With the Loader broken, the Courier stops delivering${down ? ` and the ${down.name} stays down` : ''}. Every Package breaks open.`, { target: p.id });
+    livingParts(s).filter((x) => x.pkg).forEach((box, k) => payOut(s, box, k));
   }
   // The Courier breaks while the Loader stands: it's redeployed BODY.redeploy.in cycles later.
   if (v.family === 'trojan' && p.id === 'courier' && livingParts(s).some((x) => x.id === 'loader')) {
@@ -486,7 +506,7 @@ hooks.roomBroke = (s, p) => {
   if (p.zombie) {
     volleyLift(s);
     const c = livingParts(s).find((x) => x.cnc);
-    if (c && !zombiesOf(s).length) { v.pays = BODY.botnet.farm; emit(s, 'status', `Every Zombie is down. The ${c.name} falls silent, and the kill pays ${BODY.botnet.farm}×.`, { target: c.id, farm: true }); }
+    if (c && !zombiesOf(s).length) { v.pays = BODY.botnet.farm; c.raiseAt = e.cycle + BODY.botnet.raise; emit(s, 'status', `Every Zombie is down. The kill pays ${BODY.botnet.farm}× if the ${c.name} breaks before it raises one, in ${BODY.botnet.raise} cycles.`, { target: c.id, farm: true }); }
   }
   // The C&C down with a Zombie standing: everything left scatters, and the fight ends safely for less.
   if (p.cnc && zombiesOf(s).length) {
@@ -518,6 +538,9 @@ hooks.roomIntents = (s, columns) => {
   // A live Sponsor: its share of the Popup's next Pop; a live Splash: the Pop's flat number; in that column on its own row.
   const pop = livingParts(s).find((x) => x.id === 'popup' && e.virus.family === 'adware'), at = pop?.attack ? pop.attack.due - e.cycle : -1;
   if (at >= 0 && at < columns) for (const ad of livingParts(s).filter((x) => x.ad === 'sponsor' || x.ad === 'splash')) out.push({ source: ad.id, name: 'POP', effect: ad.ad === 'splash' ? 'adflat' : 'adpop', amount: ad.ad === 'splash' ? adFlat(e.virus) : adBoost(pop), col: at, hidden: false, kind: ad.kind });
+  // A C&C with no Zombie standing: the raise on its row. An overheated Rig: its Blowout on the cycle it burns out.
+  for (const c of livingParts(s).filter((x) => x.cnc && x.raiseAt != null && x.raiseAt - e.cycle >= 0 && x.raiseAt - e.cycle < columns)) out.push({ source: c.id, name: 'Raise', effect: 'raise', amount: 0, col: c.raiseAt - e.cycle, hidden: false, kind: c.kind });
+  if (e.virus.overheated) for (const r of hashersOf(s).filter((x) => x.attack && burnoutIn(x) < columns)) out.push({ source: r.id, name: 'Blowout', effect: 'blowout', amount: blowOf(r), col: burnoutIn(r), hidden: false, kind: r.kind });
   // A broken Courier's redeploy sits on the Loader's row (the Courier has none while it's down).
   const down = redeployOf(s);
   if (down && livingParts(s).some((x) => x.id === 'loader') && down.redeployAt - e.cycle >= 0 && down.redeployAt - e.cycle < columns) out.push({ source: 'loader', name: 'Redeploy', effect: 'redeploy', amount: Math.max(1, Math.round(down.max * BODY.redeploy.at)), col: down.redeployAt - e.cycle, hidden: false, kind: 'system' });
@@ -553,8 +576,13 @@ hooks.roomCycle = (s) => {
       const blows = rigs.filter((r) => r.blows);
       if (v.heat >= BODY.heat.at && blows.length) { for (const r of blows) { r.fuseAt = e.cycle + 1; r.fused = false; if (r.attack) r.attack.step = 0; } v.heat = 0; emit(s, 'phase', `The ${blows.map((r) => r.name).join(' and the ')} OVERHEAT${blows.length > 1 ? '' : 'S'} and will blow next cycle, on both sides.`, { target: blows[0].id, fuse: true }); }
       else if (v.heat >= BODY.heat.at) { v.overheated = true; for (const r of rigs) if (r.attack) r.attack.due = 999; emit(s, 'phase', `The ${rigs.map((r) => r.name).join(' and the ')} OVERHEAT${rigs.length > 1 ? '' : 'S'}. Hashing stops, and each burns itself every cycle until it breaks.`, { target: rig.id }); }
-    } else for (const r of rigs) hit(s, r, Math.max(1, Math.round(r.max * BODY.heat.burn)), { by: 'Burnout', pierce: true, server: true });
+    } else for (const r of rigs) {
+      hit(s, r, burnOf(r), { by: 'Burnout', pierce: true, server: true });
+      // Burnt out: it blows, a hit on you of its Hash. Break it yourself first and it doesn't.
+      if (!alive(r) && r.attack) { const n = blowOf(r), took = takeDamage(s, n, r.id, 'Blowout'); emit(s, 'server-hit', `The ${r.name} burns out and BLOWS: −${took}.`, { source: r.id, amount: took, atk: 'Blowout' }); }
+    }
   }
+  for (const c of livingParts(s).filter((x) => x.cnc && x.raiseAt != null && x.raiseAt <= e.cycle)) raiseZombie(s, c);
   volleyLift(s);
   // A Timed fuse winds back up a cycle.
   const w = fuseOf(v).wind;
@@ -577,17 +605,17 @@ hooks.roomCycle = (s) => {
 export function bodyTags(s, p) {
   const e = s.encounter, v = e?.virus, out = [];
   if (!v || !alive(p)) return out;
-  if (p.pkg) out.push(p.pkg.inert ? ['inert', 'Inert: holds a Payload Box of credits.\n▸ Break it for the credits.', ''] : [`opens ${Math.max(0, p.pkg.opensAt - e.cycle)}`, `Package: unpacks into two Droppers at the end of cycle ${p.pkg.opensAt}, or when anything damages it while the Loader stands.`, 'hot']);
+  if (p.pkg) out.push([`opens ${Math.max(0, p.pkg.opensAt - e.cycle)}`, `Package: unpacks into two Droppers at the end of cycle ${p.pkg.opensAt}, or when anything damages it while the Loader stands.`, 'hot']);
   if (p.ad) { const left = Math.max(0, BODY.ad.pays - adsPaid(v)); out.push([`${left ? BODY.ad.credits : 0}`, left ? `Ad: pays ${BODY.ad.credits} credits when it breaks. ${left} of the first ${BODY.ad.pays} left to pay.` : `Ad: pays nothing. The first ${BODY.ad.pays} Ads have paid.`, 'adpay']); }
   if (p.ad === 'banner') out.push(['shields', `Banner: the other parts take half damage while it lives.\n▸ Pop it before a big hit.`, 'hot']);
   if (v.family === 'adware' && !p.ad && adUp(v, 'banner')) out.push(['½ dmg', `Shielded: takes half damage while the Banner lives.\n▸ Pop the Banner.`, 'hot']);
   if (p.deliver && v.family === 'adware') out.push([`${adsOf(v).length}/${BODY.ad.kinds.length} alive`, `Ad Spawner: spawns an Ad every ${p.deliver.interval} cycles while it lives, the next kind in turn. One of each kind at most.`, 'hot'], [`${adsPaid(v)}/${BODY.ad.pays} paid`, `Ads paid: the first ${BODY.ad.pays} broken pay ${BODY.ad.credits} credits each.`, 'adpay']);
   if (p.id === 'loader' && v.family === 'trojan') { const down = redeployOf(s); out.push(down ? [`redeploys in ${Math.max(0, down.redeployAt - e.cycle)}`, `Redeploy: brings the ${down.name} back at the end of cycle ${down.redeployAt} at half its Integrity, unless the Loader breaks first. The Loader's ticks delay the redeploy by ${BODY.loader} cycles.\n▸ Break the Loader before then.`, 'hot'] : ['loader', `Loader: while it stands, any damage to a Package unpacks it. Redeploys a broken Courier ${BODY.redeploy.in} cycles later at half its Integrity. Its ticks delay the next delivery by ${BODY.loader} cycles.`, 'hot']); }
-  if (p === hasherOf(s)) out.push([v.overheated ? 'overheated' : `heat ${v.heat || 0}/${BODY.heat.at}`, v.overheated ? 'Overheated: burns itself every cycle until it breaks. Venting it starts it hashing again.' : `Heat: at ${BODY.heat.at}, overheats, stops hashing and burns itself until it breaks. Its ticks vent its heat and climb back to nothing.`, v.overheated ? 'you heat' : 'hot heat']);
+  if (p === hasherOf(s)) out.push([v.overheated ? 'overheated' : `heat ${v.heat || 0}/${BODY.heat.at}`, v.overheated ? 'Overheated: burns itself every cycle. When it burns out, it blows on you. Venting it starts it hashing again.\n▸ Break it before it burns out.' : `Heat: at ${BODY.heat.at}, overheats, stops hashing and burns itself until it blows. Its ticks vent its heat and climb back to nothing.`, v.overheated ? 'you heat' : 'hot heat']);
   if (p.twinrig) out.push(['twin', 'Twin Rig: shares the Rig\'s heat. When one Rig breaks while the other stands, the other takes its climb on top of its own.\n▸ Bring both down close together.', 'hot twin']);
   if (p.bin && p.binHeld && e.wiped?.[p.binHeld.id] >= e.cycle) out.push([`holds ${ABILITIES[p.binHeld.id].name}`, `Recycle Bin: holds the key the Wipe took.\n▸ Push it past a tick and ${ABILITIES[p.binHeld.id].name} comes back, ready.`, 'bin']);
   if (p.payload) { const f = fuseOf(v), n = fuseLeft(v, p); out.push([`fuse ${n}/${f.at}`, `Fuse: ${f.counts === 'cmd' ? 'each hit of your commands on it, a hit on ◆ included,' : 'each hit on it, burns and helpers included,'} burns 1. Each of its ticks burns ${BODY.fuse.tick}.${f.wind ? ` Winds back up ${f.wind} a cycle.` : ''} At 0 it detonates for ${Math.round(BODY.fuse.blast * 100)}% of your max Integrity, and its loot is gone.\n▸ ${f.counts === 'cmd' ? 'Few big hits, or burns.' : 'One big hit a cycle, and no helpers.'}`, 'hot payload']); }
-  if (p.cnc && p.zombies) { const z = zombiesOf(s).length; out.push([`${z} zombies`, `C&C: its Volley fires every Zombie at once. Break it and the rest scatter: the fight ends, and the kill pays ${BODY.botnet.end}×.\n▸ Clear the Zombies first and the kill pays ${BODY.botnet.farm}×.`, 'hot cnc']); }
+  if (p.cnc && p.zombies) { const z = zombiesOf(s).length; out.push(z ? [`${z} zombies`, `C&C: its Volley fires every Zombie at once. Break it and the rest scatter: the fight ends, and the kill pays ${BODY.botnet.end}×.\n▸ Clear the Zombies first and the kill pays ${BODY.botnet.farm}×.`, 'hot cnc'] : [`raises in ${Math.max(0, (p.raiseAt ?? e.cycle) - e.cycle)}`, `C&C: raises a broken Zombie at full every ${BODY.botnet.raise} cycles while none stands. The kill pays ${BODY.botnet.farm}× until then.\n▸ Break it before the raise.`, 'hot cnc']); }
   if (p.attack?.wipe) out.push([p.attack.wipe === 'last' ? 'wipes your last skill' : 'wipes your strongest', p.attack.wipe === 'last' ? `Wipe: takes the skill you used last off your bar for ${p.attack.wipeFor} cycles.` : `Wipe: takes your strongest ready skill off your bar for ${p.attack.wipeFor} cycles.`, 'hot wipe']);
   return out;
 }
