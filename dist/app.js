@@ -4363,9 +4363,9 @@ const statusFlying = new Set();
 function flyStatuses(s) {
   const fight = s.encounter?.virus?.id;
   const chips = [...document.querySelectorAll('#hud .hud-status .st')];
-  for (const c of chips) if (statusFlying.has(c.textContent)) c.style.visibility = 'hidden'; // still on its way
-  const names = new Set(chips.map((c) => c.textContent));
-  const fresh = statusSeen.fight === fight ? chips.filter((c) => !statusSeen.names.has(c.textContent)) : [];
+  for (const c of chips) if (statusFlying.has(c.dataset.name)) c.style.visibility = 'hidden'; // still on its way
+  const names = new Set(chips.map((c) => c.dataset.name));
+  const fresh = statusSeen.fight === fight ? chips.filter((c) => !statusSeen.names.has(c.dataset.name)) : [];
   statusSeen = { fight, names };
   if (!fresh.length || !canMove()) return;
   const board = $('board')?.getBoundingClientRect();
@@ -4373,12 +4373,12 @@ function flyStatuses(s) {
   fresh.forEach((chip, i) => {
     const to = chip.getBoundingClientRect();
     const fly = chip.cloneNode(true);
-    fly.removeAttribute('tabindex'); fly.removeAttribute('data-tip');
+    fly.removeAttribute('tabindex'); fly.removeAttribute('title'); delete fly.dataset.tt;
     fly.classList.add('st-fly');
     Object.assign(fly.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px' });
     document.body.appendChild(fly);
     chip.style.visibility = 'hidden';
-    statusFlying.add(chip.textContent);
+    statusFlying.add(chip.dataset.name);
     const dx = board.left + board.width / 2 - (to.left + to.width / 2), dy = board.top + board.height * 0.42 - (to.top + to.height / 2);
     const anim = fly.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0 },
@@ -4386,7 +4386,7 @@ function flyStatuses(s) {
       { transform: `translate(${dx}px, ${dy}px) scale(2.2)`, opacity: 1, offset: 0.5 },
       { transform: 'translate(0, 0) scale(1)', opacity: 1 },
     ], { duration: 950, delay: i * 140, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' });
-    anim.onfinish = () => { fly.remove(); statusFlying.delete(chip.textContent); const now = [...document.querySelectorAll('#hud .hud-status .st')].find((c) => c.textContent === chip.textContent); if (now) { now.style.visibility = ''; now.classList.add('st-land'); setTimeout(() => now.classList.remove('st-land'), 500); } };
+    anim.onfinish = () => { fly.remove(); statusFlying.delete(chip.dataset.name); const now = [...document.querySelectorAll('#hud .hud-status .st')].find((c) => c.dataset.name === chip.dataset.name); if (now) { now.style.visibility = ''; now.classList.add('st-land'); setTimeout(() => now.classList.remove('st-land'), 500); } };
   });
 }
 
@@ -5253,7 +5253,7 @@ function phHudCards() {
   const tags = [...en.querySelectorAll('.clock-line .tag')].map(txt).filter(Boolean);
   en.dataset.ttKind = [meta, by && `by ${by}`].filter(Boolean).join(' · ');
   en.dataset.tt = `${name}: Integrity ${hp}.${armorMax ? ` Armor ${armor} of ${armorMax} ◆.` : ''}${tags.length ? `\n${tags.join(' · ')}` : ''}${rules.length ? `\nRules: ${rules.join(', ')}.` : ''}`;
-  const st = [...document.querySelectorAll('#hud .hud-status .st')].map((x) => `${txt(x)} (${tip(x).split('\n')[0]})`);
+  const st = [...document.querySelectorAll('#hud .hud-status .st')].map((x) => `${x.dataset.name} (${(x.dataset.ttState || '').split('\n')[0].split('|')[1] || x.dataset.ttKind.toLowerCase()})`); // the squares' names and how long, as their tooltips say
   const gear = [...document.querySelectorAll('#hud .hud-status .gfx')].map((x) => `${txt(x)}${x.classList.contains('lit') ? ' (live)' : ''}`);
   const mine = txt(me.querySelector('.bar-top strong')) || 'Your server', mhp = txt(me.querySelector('.bar-top > span:last-child'));
   delete me.dataset.ttKind;

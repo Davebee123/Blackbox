@@ -220,6 +220,11 @@ orange, a helper violet (`part-status.mjs`). Its name and rule are in its toolti
 Wired, Revoked, Unmasked and the rest) show the same way. Above the bar the part's name stands alone, its ◆ and
 Integrity on one line under it.
 
+What is on you sits in the HUD's Status column the same way: a 26px square each, its glyph centred and its cycles
+left (or its size: a shield's 12, your ◆) on its corner, red for what the virus put on you, teal for your own, violet
+for helpers (view.mjs `statusChip`). Its name, kind and rule are in its tooltip. A phone's one-line HUD lists them in
+your bar's card.
+
 ### After a fight
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an

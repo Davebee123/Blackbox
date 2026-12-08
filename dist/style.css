@@ -2281,14 +2281,16 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 /* Your statuses (view.mjs statusPanel): a chip each, timed ones say how long. */
 .hud-status { min-width: 0; }
 .hud-status .bar-top strong { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-.st-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.st-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .st { position: relative; display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 3px; font: 600 11px/16px var(--sans); background: var(--inset); white-space: nowrap; cursor: help; }
 .st.you { color: var(--you); border-color: rgba(127, 209, 199, 0.5); }
 .st.hot { color: var(--hot); border-color: rgba(255, 91, 61, 0.55); }
 .st.daemon { color: var(--daemon); border-color: rgba(195, 166, 255, 0.5); }
-/* The quick tooltip: shows almost at once (the browser's own takes a second). */
-.st[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 260px; padding: 6px 9px; border: 1px solid var(--line-strong, rgba(241, 185, 47, 0.35)); border-radius: 4px; background: var(--panel); color: var(--text); font: 400 12px/1.4 var(--sans); white-space: pre-line; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); opacity: 0; visibility: hidden; transform: translateY(-2px); transition: opacity 0.08s ease-out, transform 0.08s ease-out, visibility 0s linear 0.08s; pointer-events: none; }
-.st[data-tip]:hover::after, .st[data-tip]:focus::after { opacity: 1; visibility: visible; transform: none; transition-delay: 0.05s, 0.05s, 0s; }
+/* A square each (the designer's pick B): the glyph centred, its number on the corner like a part's chip (.pmark). */
+.st.sq { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; box-sizing: border-box; }
+.st.sq .glyph { width: 15px; height: 15px; margin: 0; vertical-align: 0; }
+.st.you { --c: var(--you); background: rgba(127, 209, 199, 0.09); } .st.hot { --c: var(--hot); background: rgba(255, 91, 61, 0.09); } .st.daemon { --c: var(--daemon); background: rgba(195, 166, 255, 0.09); }
+.st .st-n { position: absolute; right: -5px; bottom: -5px; min-width: 11px; height: 11px; padding: 0 2px; box-sizing: border-box; display: grid; place-items: center; border-radius: 2px; font: normal 700 9px/1 var(--mono); font-variant-numeric: tabular-nums; color: #0b0906; background: var(--c, var(--text)); }
 
 /* The virus's name on its bar (no separate title). */
 .hud-bar.enemy .bar-top { align-items: baseline; }
@@ -2897,7 +2899,7 @@ body.phase-wait .cmdline, body.phase-wait #command-input { box-shadow: 0 0 0 1px
 .mnode.server .mbars .hp.mid .hb-fill { fill: var(--amber); }
 .mnode.server .mbars .hp.low .hb-fill { fill: var(--hot); }
 /* A status landing: its chip flies from the middle of the board into the Status column. */
-.st.st-fly { position: fixed; z-index: 60; pointer-events: none; margin: 0; box-sizing: border-box; text-align: center; box-shadow: 0 0 18px currentColor; background: var(--panel); }
+.st.st-fly { display: grid; place-items: center; position: fixed; z-index: 60; pointer-events: none; margin: 0; box-sizing: border-box; text-align: center; box-shadow: 0 0 18px currentColor; background: var(--panel); }
 .st.st-land { animation: st-land 0.45s ease-out; }
 @keyframes st-land { 0% { transform: scale(1.25); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
 /* A run listing: a virus or guarded folder that counts for a contract gets a small marker. */
@@ -4996,7 +4998,7 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .intent.tell .tl-what.copy.dear { color: var(--hot); }
 .bigbar .copy-ghost { position: absolute; top: 0; bottom: 0; display: block; background: repeating-linear-gradient(135deg, rgba(255, 91, 61, 0.7) 0 4px, rgba(255, 91, 61, 0.35) 4px 8px); box-shadow: 0 0 5px rgba(255, 91, 61, 0.6); pointer-events: auto; }
 .st.ghosted { border-color: rgba(255, 91, 61, 0.55); }
-.st .st-ghost { margin-left: 5px; color: var(--hot); font: 700 10px var(--mono); }
+.st .st-ghost { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); white-space: nowrap; color: var(--hot); font: 700 10px var(--mono); }
 .intent.bend { border: 1px dashed var(--hot); color: var(--hot); background: transparent; }
 .intent.bend b.bend-to { display: inline-block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); }
 .intent.bend.harm b.bend-to { color: var(--hot); }

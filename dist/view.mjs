@@ -444,19 +444,26 @@ function clockMeter(s) {
   const tip = `Clock Speed ${rate}%${rate >= STATS.clock.cap ? ' (max)' : ''}: the meter fills ${rate}% a cycle. At 100%, every cooldown ticks one extra cycle. It starts empty every fight.`;
   return `<div class="clock-meter${paid ? ' paid' : ''}" style="--ck:${paid ? 100 : fill}" title="${esc(tip)}" role="img" aria-label="${esc(`Clock Speed meter ${fill}%`)}"><span class="ck-ring"><i></i></span><span class="ck-k">Clock ${rate}%</span></div>`;
 }
+// One status on you as a square (the designer's pick B): its glyph centred, its number on the corner, like a part's
+// status chips (part-status.mjs). data-name keeps its identity for the fly-in and the phone's bar card (app.js).
+export const ST_KIND = { you: 'Buff', hot: 'Debuff', daemon: 'Helpers' };
+export function statusChip(x, g = '', strip = null) {
+  const state = [x.state ? `${x.kind === 'hot' ? 'hot' : x.kind === 'daemon' ? 'muted' : 'you'}|${x.state}` : '', g ? `hot|The Mimic's Beat copies your ${strip.name} this cycle.` : ''].filter(Boolean).join('\n');
+  return `<span class="st sq ${x.kind}${g ? ' ghosted' : ''}" data-name="${esc(x.name)}" title="${esc(`${x.name}: ${x.tip}`)}" data-tt-kind="${ST_KIND[x.kind] || 'Status'}"${state ? ` data-tt-state="${esc(state)}"` : ''} tabindex="0" aria-label="${esc(x.name)}">${glyph(x.g || 'debuff')}${x.n ? `<i class="st-n">${x.n}</i>` : ''}${g ? `<b class="st-ghost">${esc(g)}</b>` : ''}</span>`;
+}
 // Everything on you right now, between your bar and the virus's: timed effects (with the cycles
 // they have left) and standing ones (encryption, shield, armor, Clock Speed, …). Was a row on the
 // board and tags in your row; here it sits by your health.
 function statusPanel(s, cp = null) {
   if (!active(s)) return '<div class="hud-status"></div>';
-  // Just the names, in their colours; the numbers, how long and the rule in a quick tooltip.
-  const timed = statusSpans(s).map((x) => ({ name: x.name, kind: x.kind, tip: `${x.value ? x.value + ' · ' : ''}${x.cycles} ${x.cycles === 1 ? 'cycle' : 'cycles'} left${x.title ? `\n${x.title}` : ''}` }));
+  // Each a square: its glyph, the cycles left (or its size) on the corner. Its name, kind and rule in the tooltip.
+  const timed = statusSpans(s).map((x) => ({ ...x, n: x.cycles, state: `${x.value ? x.value + ' · ' : ''}${x.cycles} ${x.cycles === 1 ? 'cycle' : 'cycles'} left`, tip: x.title }));
   const all = [...timed, ...youStanding(s)];
   // The Mimic's beat this cycle strips your ◆ and shield if you fire a strip (fightread.mjs beatCopy): a red ghost on
   // them, its tooltip in the beat's words.
   const strip = cp?.col === 0 && cp.kind === 'strip' ? cp : null;
   const ghost = (x) => (strip && x.name === 'Armor' && strip.chits ? `−${strip.chits}◆` : strip && x.name === 'Shield' && strip.shield ? `−${strip.shield}` : '');
-  const chips = all.map((x) => { const g = ghost(x); return `<span class="st ${x.kind}${g ? ' ghosted' : ''}" data-tip="${esc(x.tip + (g ? `\nMimic: Beat, this cycle. Copies your ${strip.name}: ${strip.text}.` : ''))}" tabindex="0">${esc(x.name)}${g ? `<b class="st-ghost">${esc(g)}</b>` : ''}</span>`; }).join('');
+  const chips = all.map((x) => statusChip(x, ghost(x), strip)).join('');
   return `<div class="hud-status"><div class="bar-top"><strong>Status</strong></div><div class="st-list">${chips || '<small class="quiet">nothing on you</small>'}</div>${gearRow(s)}${leanRow(s)}</div>`;
 }
 // The server's leaning (leanings.mjs): a chip with what it has paid this fight, lit amber on the cycle it paid.
@@ -766,41 +773,42 @@ function partTags(s, p) {
 }
 
 // Your own effects: shields up, helpers running.
-// Standing effects on you (no timer): { name, kind, tip }.
+// Standing effects on you (no timer): { name, kind, tip, g, n }. g: its glyph (glyphs.mjs); n: the number on its corner.
 function youStanding(s) {
   const e = s.encounter, out = [];
-  const add = (name, kind, tip) => out.push({ name, kind, tip });
-  if (e.encrypt > 0) add('Encrypted', 'hot', `−${e.encrypt} every cycle until the Encryptor breaks. Purge, Scrub or Rollback wipes it, and a ◆ stops the next Encrypt.`);
-  for (const p of e.virus.parts) { const heat = alive(p) ? heatOf(p, e.cycle) : 0; if (heat) add('Ratcheted', 'hot', `−${heat} every cycle, ${p.ratchet.amount} more every ${p.ratchet.every} cycles, until you break the ${p.name}. Purge or Rollback starts it over.`); }
-  if (rootkitReady(s)) add('Rootkit', 'you', 'Your first hit this fight ignores armor.');
-  if (slottedDaemons(s).includes('snapshot') && !e.once?.['dmn-snapshot']) add('Snapshot', 'you', daemonText('snapshot', daemonLevel(s, 'snapshot')));
-  if (e.chits > 0) add('Armor', 'you', `${'◆'.repeat(e.chits)} The next attack on you does nothing, however big.`);
-  if (e.shield > 0) add('Shield', 'you', `${e.shield}. Absorbs damage from attacks.`);
-  if (e.badBlock?.left > 0) add('Cracked', 'hot', `${e.badBlock.name}: your next heals lose up to ${e.badBlock.left}. Purge, Scrub, Rollback or Rotate Keys clears it.`);
-  if (e.helpers?.length) add('Helpers', 'daemon', `${e.helpers.length} running. They hit after you each cycle.`);
-  for (const x of raidMarks(s, s)) add(x.name, x.kind, x.tip); // a crew boss: Thermal Stress, Corruption, encrypted sectors, marks, aggro
+  const add = (name, kind, tip, g, n = 0) => out.push({ name, kind, tip, g, n });
+  if (e.encrypt > 0) add('Encrypted', 'hot', `Deals ${e.encrypt} damage to you every cycle until the Encryptor breaks. A ◆ stops the next Encrypt.${answerLine('Wipe it with Purge, Scrub or Rollback.')}`, 'cipher', e.encrypt);
+  for (const p of e.virus.parts) { const heat = alive(p) ? heatOf(p, e.cycle) : 0; if (heat) add('Ratcheted', 'hot', `Deals ${heat} damage to you every cycle until the ${p.name} breaks. It grows by ${p.ratchet.amount} every ${p.ratchet.every} cycles.${answerLine('Restart it with Purge or Rollback.')}`, 'repair', heat); }
+  if (rootkitReady(s)) add('Rootkit', 'you', 'Makes your first hit this fight ignore armor.', 'kernel');
+  if (slottedDaemons(s).includes('snapshot') && !e.once?.['dmn-snapshot']) add('Snapshot', 'you', daemonText('snapshot', daemonLevel(s, 'snapshot')), 'snapshot');
+  if (e.chits > 0) add('Armor', 'you', 'Stops one attack on you for each ◆, however big.', 'reduction', e.chits);
+  if (e.shield > 0) add('Shield', 'you', `Absorbs the next ${e.shield} damage from attacks.`, 'shield', e.shield);
+  if (e.badBlock?.left > 0) add('Cracked', 'hot', `Cuts up to ${e.badBlock.left} from your next heals.${answerLine('Clear it with Purge, Scrub, Rollback or Rotate Keys.')}`, 'st-buckled', e.badBlock.left);
+  if (e.helpers?.length) add('Helpers', 'daemon', `${e.helpers.length === 1 ? 'Hits' : 'Each hits'} after you every cycle.`, 'daemon', e.helpers.length);
+  for (const x of raidMarks(s, s)) add(x.name, x.kind, x.tip, x.g, x.n); // a crew boss: Thermal Stress, Corruption, encrypted sectors, marks, aggro
   return out;
 }
 
-// Timed effects on you, as bars across the cycle columns they cover (Now = this cycle).
+// Timed effects on you: { name, value, cycles, kind, title, g }. g: its glyph (glyphs.mjs). Now = this cycle.
 export function statusSpans(s) {
   const e = s.encounter, out = [];
-  const add = (name, until, kind, title, value = '') => { if (until >= e.cycle) out.push({ name, value, cycles: until - e.cycle + 1, kind, title }); };
+  const add = (name, until, kind, title, value = '', g = kind === 'hot' ? 'debuff' : 'buff') => { if (until >= e.cycle) out.push({ name, value, cycles: until - e.cycle + 1, kind, title, g }); };
   const st = momentumStacks(s);
-  if (st) add('Momentum', e.momentum.until, 'you', `Momentum: +${Math.round(momentumBonus(s) * 100)}% damage (${st} of ${momentumCap(s)} stacks). Each break adds a stack and resets the timer.`, `+${Math.round(momentumBonus(s) * 100)}%${st > 1 ? ` ×${st}` : ''}`);
+  if (st) add('Momentum', e.momentum.until, 'you', `Increases your damage by ${Math.round(momentumBonus(s) * 100)}%. Each break adds a stack, up to ${momentumCap(s)}, and restarts the timer.`, `+${Math.round(momentumBonus(s) * 100)}%${st > 1 ? ` ×${st}` : ''}`, 'buff');
   const tb = turboOn(e); // an Overclocker crewmate's Turbo Boost
-  if (tb) add('Turbo', tb.until, 'you', `Turbo\nBuff from ${tb.who === 'you' ? 'your' : `${tb.who}'s`} Turbo Boost\nYou deal ${Math.round((tb.dealt - 1) * 100)}% more damage and take ${Math.round((tb.taken - 1) * 100)}% more.`, `+${Math.round((tb.dealt - 1) * 100)}% · +${Math.round((tb.taken - 1) * 100)}% taken`);
-  for (const [k, until] of Object.entries(e.buffs || {})) if (k !== 'null-route') add(k === 'sinkhole' ? 'Drawing fire' : k === 'stolen' ? 'Stolen cast' : ABILITIES[k]?.name || k, until, 'you', k === 'sinkhole' ? 'Every attack comes at you (Firewall or Bulkhead, with a crew).' : k === 'stolen' ? 'A cast you hijacked: your hits deal 35% more.' : ABILITIES[k]?.help || '');
-  add('Null-routed', e.buffs?.['null-route'] ?? -1, 'you', "This cycle's attacks miss you, and your next skill is a critical strike.");
+  if (tb) add('Turbo', tb.until, 'you', `Increases your damage by ${Math.round((tb.dealt - 1) * 100)}% and the damage you take by ${Math.round((tb.taken - 1) * 100)}%. It comes from ${tb.who === 'you' ? 'your' : `${tb.who}'s`} Turbo Boost.`, `+${Math.round((tb.dealt - 1) * 100)}% · +${Math.round((tb.taken - 1) * 100)}% taken`, 'booster');
+  const helpOf = (k) => (ABILITIES[k]?.help || '').replace(/^[^—]*— /, '');
+  for (const [k, until] of Object.entries(e.buffs || {})) if (k !== 'null-route') add(k === 'sinkhole' ? 'Drawing fire' : k === 'stolen' ? 'Stolen cast' : ABILITIES[k]?.name || k, until, 'you', k === 'sinkhole' ? 'Draws every attack onto you.' : k === 'stolen' ? 'Increases the damage of your hits by 35%.' : helpOf(k), '', k === 'sinkhole' ? 'target' : k === 'stolen' ? 'capture' : 'buff');
+  add('Null-routed', e.buffs?.['null-route'] ?? -1, 'you', "Makes this cycle's attacks miss you. Your next skill is a critical strike.", '', 'evasion');
   // What a tell that landed left on you (tells.mjs): Corrupted, a hung command, a skill knocked offline.
-  if (e.corrupt) add('Corrupted', e.cycle + e.corrupt.left - 1, 'hot', `${e.corrupt.name} got through, and deals ${e.corrupt.amount} damage every cycle. Purge, Scrub or Rollback cleanses it.`, `−${e.corrupt.amount}`);
-  if (e.hung >= e.cycle) add('Hung', e.hung, 'hot', 'A tell landed, and your command does not fire that cycle.');
-  add('Throttled', e.throttledUntil ?? -1, 'hot', `The Mimic copied a debuff onto you. Your hits deal ${Math.round(TELL.copy.throttled * 100)}% damage. Burns and helpers deal full damage.`, `${Math.round(TELL.copy.throttled * 100)}% hits`);
-  for (const [id, until] of Object.entries(e.locked || {})) add(`${ABILITIES[id]?.name || id} offline`, until, 'hot', 'A tell landed and knocked this skill offline.');
-  if (e.lockArmed) add('Lock armed', e.cycle, 'hot', 'The first command you fire is locked for 3 cycles, key 1 included. Feed it a skill that is cooling anyway.');
-  if (e.virus?.buffs?.overclock >= e.cycle) add('Overclocked', e.virus.buffs.overclock, 'hot', 'Every part of the virus takes double damage, and every attack comes a cycle sooner.', '×2');
-  for (const x of youMarks(s)) add(x.name, x.until, 'hot', x.title, x.value || ''); // the mechanics list's statuses on you (mechanics.mjs)
-  add('Scrambled', e.scrambleUntil ?? -1, 'hot', `Each of your attacks has a ${Math.round(CONFIG.scramble.chance * 100)}% chance to hit you instead, at ${Math.round(CONFIG.scramble.self * 100)}% damage.`, `${Math.round(CONFIG.scramble.chance * 100)}% self-hit`);
+  if (e.corrupt) add('Corrupted', e.cycle + e.corrupt.left - 1, 'hot', `Deals ${e.corrupt.amount} damage to you every cycle.${answerLine('Cleanse it with Purge, Scrub or Rollback.')}`, `−${e.corrupt.amount}`, 'st-poisoned');
+  if (e.hung >= e.cycle) add('Hung', e.hung, 'hot', 'Stops your command from firing this cycle.', '', 'stall');
+  add('Throttled', e.throttledUntil ?? -1, 'hot', `Lowers the damage of your hits to ${Math.round(TELL.copy.throttled * 100)}%. Burns and helpers deal full damage.`, `${Math.round(TELL.copy.throttled * 100)}% hits`, 'st-throttled');
+  for (const [id, until] of Object.entries(e.locked || {})) add(`${ABILITIES[id]?.name || id} offline`, until, 'hot', 'Keeps this skill from firing.', '', 'cut');
+  if (e.lockArmed) add('Lock armed', e.cycle, 'hot', `Locks the first command you fire for 3 cycles, key 1 included.${answerLine('Fire a skill that is cooling anyway.')}`, '', 'lock');
+  if (e.virus?.buffs?.overclock >= e.cycle) add('Overclocked', e.virus.buffs.overclock, 'hot', 'Doubles the damage every part of the virus takes. Every attack comes a cycle sooner.', '×2', 'damage');
+  for (const x of youMarks(s)) add(x.name, x.until, 'hot', x.title, x.value || '', x.g); // the mechanics list's statuses on you (mechanics.mjs)
+  add('Scrambled', e.scrambleUntil ?? -1, 'hot', `Gives each of your attacks a ${Math.round(CONFIG.scramble.chance * 100)}% chance to hit you instead, at ${Math.round(CONFIG.scramble.self * 100)}% damage.`, `${Math.round(CONFIG.scramble.chance * 100)}% self-hit`, 'fuzzer');
   return out;
 }
 
