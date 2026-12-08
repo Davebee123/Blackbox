@@ -600,9 +600,9 @@ test("PAGE NINE's Premium Paid: one part Insured a cycle in board order, the nex
   assert.equal(told.next - t.encounter.cycle, TELL.tiers[1].lead - 1, 'with a cycle less notice than anyone\'s');
 });
 
-// No part outlives its job: a Lockbox, Mutex or Pool Lock whose guarded part breaks first takes over its attack (Fallback).
+// No part outlives its job: a Lockbox or Pool Lock whose warded part breaks first takes over its attack (Fallback).
 test('a guard with no attack takes over its guarded part\'s attack when that part breaks first', () => {
-  for (const [id, guard, guarded] of [['resident', 'lockbox', 'encryptor'], ['nb-deadbolt', 'mutex', 'encryptor'], ['shakedown', 'lockbox', 'demand']]) {
+  for (const [id, guard, guarded] of [['resident', 'lockbox', 'encryptor'], ['shakedown', 'lockbox', 'demand']]) {
     const s = boss(id), v = s.encounter.virus, g = v.parts.find((p) => p.id === guard), t = v.parts.find((p) => p.id === guarded);
     assert.equal(g.attack ?? null, null, `${id}: the ${g.name} has no attack of its own`);
     assert.equal(g.fallback, guarded);

@@ -925,7 +925,7 @@ export function makePart(spec, kind, scale, extraArmor = 0) {
     deadman: !!spec.deadman, // Tripwire: break it while the others live and they go loud
     command: !!spec.command, // C2 Node: fragments gnaw harder while it lives, and drop when it breaks
     mimic: !!spec.mimic, // Mimic: plays your last command back at you (its tell)
-    fallback: spec.fallback || (!spec.attack && (spec.ward || spec.lock)) || null, // Fallback (Keyring, Brood, Patcher, Cooler; a Lockbox, Mutex or Pool Lock with no attack, on the part it guards): the part whose attack it takes over when that part breaks
+    fallback: spec.fallback || (!spec.attack && spec.ward) || null, // Fallback (Keyring, Brood, Patcher, Cooler; a Lockbox or Pool Lock with no attack, on the part it wards; never the Mutex: on DEADBOLT it took the reader under its band): the part whose attack it takes over when that part breaks
     // The parts plan (BASICS, genes.mjs): only on the parts that carry them, so every other part is built as it was.
     ...(spec.pool === 'basic' ? { basic: true } : {}), ...(spec.copy ? { copy: true } : {}),
     ...(spec.accum ? { accum: true } : {}), ...(spec.taps ? { taps: spec.taps } : {}), ...(spec.buffer ? { buffer: { ...spec.buffer } } : {}),
