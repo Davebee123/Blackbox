@@ -413,7 +413,7 @@ A basic with no attack is its signature's **fallback**: break the signature firs
 
 | Family | Third part (from level) | Rule |
 |---|---|---|
-| Ransomware | **Lockbox** (3): 16, ◆ | Wards the Encryptor: it loses at most 25% of its max a cycle. The damage past the cap is **held** in the Lockbox (*held N*), and when the Lockbox breaks half of it lands on the Encryptor, through ◆. Break it the cycle half of it finishes the Encryptor (*cash in*). |
+| Ransomware | **Lockbox** (3): 16, ◆ | Wards the Encryptor: it loses at most 25% of its max a cycle. The damage past the cap is **held** in the Lockbox (*held N*), and when the Lockbox breaks half of it lands on the Encryptor, through ◆. Break it the cycle half of it finishes the Encryptor (*cash in*). Break the Encryptor first and the Lockbox takes over its attack (Fallback). |
 | Worm | **Mirror** (3): 18, ◆, Splice 3 every 4 | Twinned with the Replicator: break one while the other lives and 3 cycles later it reboots at 40% with its armor, once. Break both close together. |
 | Ghostroot | **Decoy** (4): 18, ◆1, veiled | **The bent beat:** every 4 cycles from cycle 3 your command at one part goes to the part the Decoy points at (*→ Pulse Node*; the pointer moves each beat). Pointing at itself, 50% of a hit bounces back at you. Where it points shows once its ◆ is stripped or it's Tagged. Area commands and ones on you aren't bent; Sudo, Unmask and Echo Cancel go straight through. |
 | Ransomware, Worm | **Zip Bomb** (5): 14, bare | Break it and its fuse burns 2 cycles, then it goes off **both ways**: 20% of your max to you unless a ◆ or a shield takes it, and every part of the virus loses a ◆ and 20% of its max and has its move that cycle cut (no tick spent). Break it last, or early when the blast pays (*blast pays*). |
@@ -463,7 +463,8 @@ Two part rules run on many viruses:
   rest hits for.
 - **Fallback**: a part with no attack of its own (or one that doesn't hit you) takes over its partner's attack when the
   partner breaks first (*FALLBACK*), on its own clock: the Keyring takes the Gate's Ram, the Patcher the Surge, the
-  Cooler the Hash, the Crawler's Brood bites with each spawn. A *fallback* tag and tether show it.
+  Cooler the Hash, the Crawler's Brood bites with each spawn, a Lockbox or Pool Lock its warded part's (not CENTRIFUGE's buyer Lockbox). A
+  *fallback* tag and tether show it.
 
 ### Strains and grades
 
@@ -911,12 +912,12 @@ pack), the ledger vault (`open` once the Foreman and the Heatsink are down) and 
 | Packs | Dead Pool (exploit, 8) | +30% damage on a part below half |
 
 **THE FOREMAN** (ransomware; the tank and SIGINT check): ×13 Integrity, enrages at 22 (MASS LAYOFF). Its Surge goes at
-whoever holds aggro.
+whoever holds aggro. Its Encryptor casts Clock In and Layoffs: break it and neither comes again.
 
 | Phase | Tank | Healer | Damage | Support |
 |---|---|---|---|---|
 | Day shift (100–50%) | Taunt and Bulkhead for **Pink Slip** (90% on aggro, every 6); pull the **Scabs** (two adds on a marked player, every 7) | Heal the tank after Pink Slip; everyone after **Shift Bell** (10%, every 5) | Break the **Payroll Lockbox** (the boss takes 75% less while it lives; it goes off for 30% on everyone every 4) and the Scabs | SIGINT **Clock In** (45% on everyone, every 5) |
-| Layoffs (under 50%) | Pink Slip leaves Thermal Stress: Purge it between busters | Cleanse any Layoffs that gets through | Burn the boss before the enrage | SIGINT **Layoffs** (every 5: it encrypts the crew, 8% a cycle) |
+| Layoffs (under 50%) | Pink Slip leaves Thermal Stress: Purge it between busters | Cleanse any Layoffs that gets through | Break the Encryptor, or burn the boss before the enrage | SIGINT **Layoffs** (every 5: it encrypts the crew, 8% a cycle) |
 
 **HEATSINK** (worm; the healer check): ×17 Integrity, enrages at 25 (THERMAL RUNAWAY). Its Replicator sends workers.
 
