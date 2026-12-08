@@ -865,6 +865,9 @@ details summary { font-size: 13px; }
 .bpart .part-top .part-hp { line-height: 20px; }
 .bpart .part-bar { margin-top: 4px; }
 .bpart .part-tags { align-items: center; gap: 8px; margin-top: 6px; }
+/* Air under a part's chips, more than over its name, so each part's statuses read as its own and not the next one's
+   (dense boards too: this outranks .combat .board.dense's padding). */
+.combat .brow.bpart:not(.bhead) > .bcell.bname { padding-top: 9px; padding-bottom: 15px; }
 .pmark.m-exposed { position: relative; }
 .pmark.m-exposed::after { content: ''; position: absolute; inset: -1px; border-radius: 3px; box-shadow: 0 0 6px rgba(127, 209, 199, 0.7); opacity: 0; pointer-events: none; animation: glow-in 1.6s ease-in-out 0.35s infinite; }
 @keyframes pmark-in { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
