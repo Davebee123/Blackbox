@@ -175,14 +175,13 @@ test('the Trojan: the Courier delivers Packages; while the Loader lives, any dam
   const loader = part(s, 'loader');
   for (let i = 0; i < 4; i++) { courier.deliver.due = e.cycle; hold(s); for (const b of livingParts(s).filter((p) => p.pkg)) b.pkg.opensAt = 999; }
   assert.equal(livingParts(s).filter((p) => p.pkg).length, BODY.package.cap);
-  // The Loader breaks: every Package is an inert box, and breaking one opens a Payload Box.
+  // The Loader breaks: every Package breaks open at once for a Payload Box, and the Courier stops delivering.
   strike(s, loader, loader.integrity);
-  const inert = livingParts(s).filter((p) => p.pkg);
-  assert.ok(inert.every((b) => b.pkg.inert));
-  strike(s, inert[0], inert[0].integrity);
-  assert.ok(!livingParts(s).some((p) => p.id.startsWith('dropper')), 'no Droppers from an inert box');
-  assert.ok(s.logs.some((x) => x.type === 'loot' && /Payload Box/.test(x.message)));
-  assert.ok(e.roomsLoot.credits > 0);
+  assert.equal(livingParts(s).filter((p) => p.pkg).length, 0, 'no box left on the board');
+  assert.ok(!livingParts(s).some((p) => p.id.startsWith('dropper')), 'no Droppers');
+  assert.equal(s.logs.filter((x) => x.type === 'loot' && /Payload Box/.test(x.message)).length, BODY.package.cap);
+  assert.ok(e.roomsLoot.credits >= BODY.package.cap * BODY.payload.credits[0]);
+  assert.equal(courier.deliver, null, 'the Courier stops delivering');
 });
 
 test('the Trojan\'s ticks: the Courier\'s cancel a delivery due now, the Loader\'s delay the next by 2', () => {
@@ -235,7 +234,7 @@ test('the Trojan\'s Loader redeploys a broken Courier 4 cycles later at half its
   assert.equal(courier.redeployAt, null);
   hold(s, BODY.redeploy.in + 3);
   assert.equal(courier.integrity, 0, 'the Courier stays down');
-  assert.ok(livingParts(s).every((p) => p.pkg?.inert), 'nothing left but inert boxes');
+  assert.ok(!livingParts(s).some((p) => p.pkg), 'no box left');
 });
 
 test('a part that comes back in the same fight pays research for its first break only: a redeployed Courier, a rebooted Mirror twin; a cut still counts', async () => {
@@ -285,12 +284,12 @@ function checkTwin(s, partResearch) {
   assert.equal(partResearch(s, v, rep), r0 + 1, 'one break\'s research, not two');
 }
 
-test('a Courier broken after its Loader stays down; the opening Package goes inert with the Loader', () => {
+test('a Courier broken after its Loader stays down; the opening Package breaks open with the Loader', () => {
   const s = roomFight({ family: 'trojan', set: 'freight' }), courier = part(s, 'courier'), loader = part(s, 'loader');
   for (const p of attackers(s)) p.attack.due = 999;
   const box = livingParts(s).find((p) => p.pkg);
   strike(s, loader, loader.integrity);
-  assert.ok(box.pkg.inert, 'inert with the Loader broken');
+  assert.ok(!alive(box) && !livingParts(s).some((p) => p.id.startsWith('dropper')), 'broken open, no Droppers');
   strike(s, courier, courier.integrity);
   assert.equal(courier.redeployAt ?? null, null, 'no redeploy without the Loader');
 });
@@ -312,6 +311,23 @@ test('the Cryptominer: its Hash ramps, its heat climbs, and at 100 it overheats 
   const was = rig.integrity;
   hold(s);
   assert.ok(rig.integrity <= was - Math.round(rig.max * BODY.heat.burn) + 1, 'it burns itself');
+  // Past its last tick, its Blowout sits on its row on the cycle it burns out, and lands on you then.
+  assert.ok(!intents(s, 20).some((i) => i.effect === 'blowout'), 'a tick left: it vents first');
+  for (const t of rig.ticks || []) t.spent = true;
+  const blow = intents(s, 20).find((i) => i.effect === 'blowout');
+  assert.ok(blow && blow.amount === Math.round(a.amount * BODY.heat.blow), 'a Blowout on the board');
+  const me = s.run.integrity;
+  hold(s, blow.col + 1);
+  assert.ok(!alive(rig), 'burnt out');
+  assert.ok(s.logs.some((x) => x.atk === 'Blowout' && x.amount > 0), 'it blows');
+  assert.ok(s.run.integrity < me);
+  // Broken by you first, it doesn't blow.
+  const b = roomFight({ family: 'cryptominer', set: 'hot' }), br = part(b, 'rig');
+  b.run.integrity = 5000;
+  for (let i = 0; i < 20 && !b.encounter.virus.overheated; i++) hold(b);
+  strike(b, br, br.integrity);
+  hold(b);
+  assert.ok(!b.logs.some((x) => x.atk === 'Blowout'), 'no Blowout when you break it');
   // A hot rig burns out sooner, and a broken Cooler heats it faster and makes every Hash 50% harder.
   const h = roomFight({ family: 'cryptominer', set: 'hot' });
   for (let i = 0; i < 20 && !h.encounter.virus.overheated; i++) hold(h);
@@ -445,7 +461,7 @@ test('the Recycle Bin holds the key the Wipe took; cross one of its ticks and th
 });
 
 // ---------- priority 3: the Botnet and the Logic Bomb ----------
-test('the Botnet: the C&C\'s Volley is its standing Zombies\' shares; the last Zombie silences it and the kill pays 1.5', () => {
+test('the Botnet: the C&C\'s Volley is its standing Zombies\' shares; the last Zombie down pays 1.5 until the C&C raises one', () => {
   const s = wildFight({ family: 'botnet', level: 20 });
   const c = part(s, 'cnc'), zs = livingParts(s).filter((p) => p.zombie);
   assert.equal(zs.length, 7, 'seven from level 15');
@@ -456,8 +472,15 @@ test('the Botnet: the C&C\'s Volley is its standing Zombies\' shares; the last Z
   assert.equal(attackAmount(c), Math.round((full * 6) / 7), 'one share less');
   for (const z of zs.slice(1)) strike(s, z, z.integrity);
   assert.equal(s.encounter.virus.pays, BODY.botnet.farm);
-  assert.equal(c.attack.due, 999, 'silent');
+  assert.equal(c.raiseAt, s.encounter.cycle + BODY.botnet.raise);
+  assert.ok(intents(s, 6).some((i) => i.effect === 'raise' && i.source === 'cnc' && i.col === BODY.botnet.raise));
   assert.ok(active(s), 'the rest still stand');
+  for (const p of attackers(s)) if (p !== c) p.attack.due = 999;
+  s.run.integrity = 5000;
+  hold(s, BODY.botnet.raise + 1);
+  assert.equal(livingParts(s).filter((p) => p.zombie).length, 1, 'a Zombie raised');
+  assert.equal(s.encounter.virus.pays, undefined, 'back to 1×');
+  assert.ok(c.attack.due < 900, 'the Volley fires again');
 });
 
 test('the Botnet: break the C&C with a Zombie standing and everything scatters: the fight ends, paying 0.6', () => {
