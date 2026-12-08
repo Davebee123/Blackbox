@@ -207,9 +207,15 @@ test('Demolitionist tier 2: Pressure Test, Cluster Charge, Shock Front', () => {
   act(s, 'shaped-charge pulse');
   assert.equal(part(s, 'encryptor').armor, 1);
   const f = quiet(demo({ talents: ['shock-front'] }));
-  armor(f, 'pulse', 4);
-  fxAnswer(f, part(f, 'pulse'));
-  assert.equal(part(f, 'pulse').armor, 0, 'answering its tell breaks every ◆');
+  armor(f, 'pulse', 2); part(f, 'pulse').integrity = 20; armor(f, 'encryptor', 4);
+  act(f, 'shaped-charge pulse');
+  act(f, 'shatter pulse');
+  assert.equal(part(f, 'pulse').integrity, 0, 'Shatter breaks it');
+  assert.equal(part(f, 'encryptor').armor, 0, 'Shock Front: every ◆ off the next part');
+  const n = quiet(demo());
+  armor(n, 'pulse', 4);
+  fxAnswer(n, part(n, 'pulse'));
+  assert.equal(part(n, 'pulse').armor, 4, 'an answered tell strips nothing');
 });
 
 test('Demolitionist tier 3: Deep Burn, Meltdown, Cook-Off', () => {
@@ -294,6 +300,7 @@ test('Overvolt: two hits of 20 in one command, for 6 Integrity (Integrity at hom
   act(s, 'overvolt pulse');
   assert.equal(s.server.integrity, 94);
   assert.equal(lost(s, 'pulse'), 40, 'two hits of 20');
+  assert.equal(momentumStacks(s), 1, 'the second strike gives a Momentum stack');
   const a = quiet(oc());
   armor(a, 'pulse', 3);
   act(a, 'overvolt pulse');
@@ -301,6 +308,18 @@ test('Overvolt: two hits of 20 in one command, for 6 Integrity (Integrity at hom
   const p = oc();
   p.server.integrity = 6;
   assert.match(refused(p, 'overvolt').message, /costs 6/);
+});
+
+test('Segfault: 30, an execute: triple on a part under 30% of its max', () => {
+  const s = noArmor(quiet(oc()));
+  big(s, 'pulse');
+  act(s, 'segfault pulse');
+  assert.equal(lost(s, 'pulse'), 30, 'a plain hit above 30%');
+  const x = noArmor(quiet(oc()));
+  big(x, 'pulse');
+  part(x, 'pulse').integrity = 149; // under 30% of 500
+  act(x, 'segfault pulse');
+  assert.equal(part(x, 'pulse').integrity, 149 - 90, 'three times under 30%');
 });
 
 test('Thermal Throttle: needs Momentum, spends it all for 20 + 20 a stack; through armor from 2 stacks', () => {
@@ -389,7 +408,7 @@ test('Overclocker tier 1: Boost Clock, Hair Trigger, Feedback Loop', () => {
   try {
     const s = noArmor(quiet(oc({ talents: ['feedback-loop'] })));
     big(s, 'pulse');
-    act(s, 'overvolt pulse');
+    act(s, 'segfault pulse');
     assert.equal(momentumStacks(s), 1, 'a crit adds a stack, once a cycle');
   } finally { CONFIG.baseCrit = 0; }
 });
@@ -405,9 +424,11 @@ test('Overclocker tier 2: Core Voltage, Burn-in, Clock Glitch', () => {
   act(b, 'thermal-throttle pulse');
   assert.equal(momentumStacks(b), 1, 'half the stacks kept');
   assert.equal(lost(b, 'pulse'), Math.floor(80 * 1.1), 'the kept stack still counts');
+  const kill = (talents) => { const x = noArmor(quiet(oc({ talents }))); part(x, 'pulse').integrity = 10; stacks(x, 1); act(x, 'thermal-throttle pulse'); assert.equal(part(x, 'pulse').integrity, 0); return momentumStacks(x); };
+  assert.equal(kill(['clock-glitch']), kill([]) + 2, 'Clock Glitch: a Thermal Throttle break gives 2 stacks');
   const g = quiet(oc({ talents: ['clock-glitch'] }));
   fxAnswer(g, part(g, 'pulse'));
-  assert.equal(momentumStacks(g), 2, 'answering a tell gives 2 stacks');
+  assert.equal(momentumStacks(g), 0, 'an answered tell gives none');
 });
 
 test('Overclocker tier 3: Liquid Cooling, Coolant Dump, Back-EMF', () => {

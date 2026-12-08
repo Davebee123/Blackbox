@@ -111,7 +111,9 @@ const second = (sub) => {
 // its tick until its act begins (no act skipped by an area burst), 3.3 worse, and the Hijacker's rules preset 18.4 worse
 // on its own fights: held at -3.5 and -19. With DEADBOLT's Tumblers (one of its suited fights; docs/demo-plan.md Phase 4)
 // the Overclocker's rules preset is 3.2 better on its own fights: held at 3.
-const DRIFT = { demolitionist: { generic: 7.5, suits: -3.5 }, sysop: { generic: 10, suits: -15 }, hijacker: { generic: 8, suits: -19 }, herder: { generic: 7.5, suits: -1 }, payload: { generic: 18.5, suits: -14.5 }, overclocker: { generic: 10.5, suits: 3 }, phantom: { generic: 14.5, suits: 5 }, warden: { generic: 5.5, suits: 5 } };
+// With the tell audit (docs/tell-audit.md: Backfire off the rotation, Segfault an execute) the Demolitionist's area preset
+// is 3.7 worse on its fights and the Overclocker's rules 1.5 better: held at -4 and 1 until the designer has played it.
+const DRIFT = { demolitionist: { generic: 7.5, suits: -4 }, sysop: { generic: 10, suits: -15 }, hijacker: { generic: 8, suits: -19 }, herder: { generic: 7.5, suits: -1 }, payload: { generic: 18.5, suits: -14.5 }, overclocker: { generic: 10.5, suits: 1 }, phantom: { generic: 14.5, suits: 5 }, warden: { generic: 5.5, suits: 5 } };
 test('each second preset is a real alternative: within 5 points of the rotation on the generic fights, and at least 5 points better on the fights it suits', () => {
   const off = [], line = [];
   for (const sub of ALL) {

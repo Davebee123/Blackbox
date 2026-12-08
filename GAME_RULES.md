@@ -123,10 +123,14 @@ stop it (a cast, from 17 a charge too). Its number is its price (`tellPrice`): a
 extra damage over its 4 cycles in red (*−15*), a Self-Update's Integrity (*+55 hp*), a seal's ◆ in steel (*+4 ◆*).
 Hover it for what happens; nothing on the board says how to stop it. Breaking a tell's part always stops it.
 
+**Interrupts answer tells** (docs/tell-audit.md): SIGINT or a cut, the same for every class. Every kit plays
+without tells; each class has one optional slot-in for tell-heavy fights, off its `rotation` preset (Breaker
+Backfire, Bastion Quarantine, Infiltrator Fuzz, Operator Reroute). Talents never fire on an answer.
+
 | Kind | What it is | What answers it | If you don't |
 |---|---|---|---|
-| Charge | The part's next scheduled attack, much bigger, 3 cycles ahead. | A cut on that cycle, or a built answer (Suspend, Jam, Spoofed ACK, Hijack, Blackhole, Backfire); soften it with ◆, a shield, Brace, Bulkhead. From level 17 SIGINT cuts a charge too. | ×2.5 to ×3 the plain hit. Charges don't crit. Then the after-effects. |
-| Cast | *Casting*: a buff on the virus for 4 cycles. From level 10. | SIGINT or a cut on its part in its two-cycle window, or a skill built for it (Quarantine, Hijack). SIGINT before the window is refused and keeps its cooldown. | Double Extortion: its attacks hit 35% harder. Persistence and Call Home: its attacks repeat a cycle faster. Self-Update: every part grows by a quarter of the Integrity it has left. Then the after-effects. |
+| Charge | The part's next scheduled attack, much bigger, 3 cycles ahead. | A cut on that cycle, or a built answer (Backfire, Spoofed ACK, Blackhole; Hijack turns it on another part); soften it with ◆, a shield, Brace, Bulkhead. From level 17 SIGINT cuts a charge too. | ×2.5 to ×3 the plain hit. Charges don't crit. Then the after-effects. |
+| Cast | *Casting*: a buff on the virus for 4 cycles. From level 10. | SIGINT or a cut on its part in its two-cycle window, or a class's slot-in (Quarantine, Fuzz, Reroute with 2 or more helpers). SIGINT before the window is refused and keeps its cooldown. | Double Extortion: its attacks hit 35% harder. Persistence and Call Home: its attacks repeat a cycle faster. Self-Update: every part grows by a quarter of the Integrity it has left. Then the after-effects. |
 | Seal | A dial, from level 7: the Sentinel's Blacklist, elites and bosses. | Strip its part first, as far as it pays. Bit Rot and Cache Poison make it fail even with ◆ on. | Each ◆ its part still wears gives one ◆ back to every part, never past a part's max. It takes the same share of your ◆ and shield and leaves you Corrupted at that share. |
 | Mimic | The Mimic (ghostroot, from level 8) records you; on its beat it copies the command you fire and turns it on you, with each helper you sent onto it after the beat was said. | Fire what costs least to have copied (a strip when you wear no ◆, a heal when every part is whole, a small hit), hold, or cut the Mimic on its beat. | What it copied (Third parts: the Mimic). |
 
@@ -271,10 +275,13 @@ it takes the attack over.
   unpacks 5 cycles after delivery. **The Loader redeploys the Courier**: break it and it comes back 4 cycles later at
   half its max, every time (a Redeploy chip and a tether with a countdown while it's down). Break the Loader and the Courier stays
   down and the Packages go inert. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
-- **Adware** (TOLLGATE; floors 1–2, from 3). The Ad Spawner puts an Ad on the board every 3 cycles, one there when the
-  fight opens: at most 3 alive, none after cycle 12 (`BODY.ad`). An Ad never attacks; each live one makes the Popup's Pop
-  hit 30% harder (a red *+3 ▸ POP* in the Pop's column on its row). The first 4 Ads broken pay ¤ 4 each (*¤ 4* on the row,
-  *¤ 0* once paid); the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and its *+ AD*, *capped* and *ads end* beats.
+- **Adware** (TOLLGATE; floors 1–2, from 3). While it lives, the Ad Spawner puts an Ad on the board every 3 cycles, the
+  next kind in turn that isn't up: one of each at most, a Sponsor there when the fight opens (`BODY.ad`). An Ad never
+  attacks. A **Sponsor** makes every other part's attack 30% harder (a red *+N ▸ POP* in the Pop's column). A **Banner**
+  halves the damage every other part takes (*shields* on its row, *½ dmg* on theirs). A **Splash** makes every damage
+  attack on you land at 1.5× the Popup's opening Pop, past your cuts, reduction and crits; a shield still soaks it (*=N ▸
+  POP*). The first 4 Ads broken pay ¤ 4 each; the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and each beat's kind
+  (*+ BANNER*) or *capped*.
 - **Scareware** (PALEMASK; floor 2, from 8). The Alert's charge, **False Alarm**, is a bluff half the time (`TELL.bluff`),
   never the first of a fight. A bluff lands as the plain hit with no after-effect; a cut or a SIGINT spent on one is
   wasted (*BLUFF* floats). A red beat lamp sits by the cycle: a real False Alarm's chip pulses with it, a bluff's flickers
@@ -1620,8 +1627,7 @@ nearly full.
   An event doesn't fire again inside its own effects. *Works once per cycle* is once per fight cycle.
 - **Readings:** Cook-Off counts a tick its part's armor took whole; Flashpoint's crit is your next command's hit;
   Third-Party Cookie and Web Beacon fire when you use Tag; Heat Sink's target is the part your last command hit;
-  Spillover stops at 20 shield; Flow Control's Retaliate sends back the larger of the last hit on you and the answered
-  part's attack; Final Run's helpers then expire, each with its Last Gasp; with Fail-Fast, Failover takes a part
+  Spillover stops at 20 shield; Flow Control's Retaliate sends back as much as the Blowback that lit it; Final Run's helpers then expire, each with its Last Gasp; with Fail-Fast, Failover takes a part
   (`failover <part>`).
 - **Capstones:** a row under the tree, two a subclass, picked with the capstone point at 45; the point at 50 gives the
   one you picked its second rank. `talent capstone <a|b>`.

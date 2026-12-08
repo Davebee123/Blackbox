@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, resolveCycle, selectEncounter, part, livingParts, codexKey, strikeWith, intents, defender } from './dist/combat.mjs';
-import { CONFIG, FAMILIES, partGenesFor } from './dist/data.mjs';
+import { CONFIG, FAMILIES, partGenesFor, ABILITIES } from './dist/data.mjs';
 import { GENES } from './dist/genes.mjs';
 import * as FP from './dist/floorplan.mjs';
 import { MECH, mechPower, youDebuffs, directHit, junkKey } from './dist/mechanics.mjs';
@@ -97,7 +97,7 @@ test('Junk process: a dead key takes a bar key; firing it clears the junk, and t
   assert.ok(k && !['spike', 'sigint'].includes(k), k);
   assert.ok(youDebuffs(s).includes('Junk process'));
   e.readyAt[k] = e.cycle + 5; // cooling: the dead key still clears
-  assert.ok(said(step(s, `${k} pulse`), /^You clear the junk process/));
+  assert.ok(said(step(s, ABILITIES[k].target === 'none' ? k : `${k} pulse`), /^You clear the junk process/)); // a key aimed at no part is typed bare
   assert.equal(junkKey(s), null);
 });
 

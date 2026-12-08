@@ -40,14 +40,14 @@ export const abilities = {
   'irq-storm': {
     cls: 'infiltrator', sub: 'payload', verb: 'hit', name: 'IRQ Storm', target: 'none', damage: 0, cooldown: 4, icon: 'event-warning',
     short: 'Every burn ticks now',
-    help: 'irq-storm — Every burn you have running ticks once immediately. Each part it reaches counts it as a hit from you, calling off a charge or counting toward interrupting a cast.',
-    desc: 'Floods the virus with interrupts. Every burn you have running, on every part, ticks once immediately. None runs out any sooner. Each part it reaches counts it as a hit from you. This calls off a charge winding up on a burning part, or counts toward interrupting a cast.',
+    help: 'irq-storm — Every burn you have running ticks once immediately.',
+    desc: 'Floods the virus with interrupts. Every burn you have running, on every part, ticks once immediately. None runs out any sooner.',
   },
   fuzz: {
-    cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Fuzz', target: 'part', damage: 12, tick: 8, ticks: 3, counts: 2, cooldown: 4, icon: 'event-warning',
-    short: '12 + burn 8; 2 hits vs tells',
-    help: 'fuzz <part> — Deals 12 damage and burns the target for 8 every cycle for 3 cycles. Its hit counts twice toward the burst that calls off a charge, and as two hits against a cast.',
-    desc: 'Throws malformed input at the target, dealing 12 damage and burning it for 8 every cycle for 3 cycles. Counts as two hits against a tell. One Fuzz interrupts a cast or calls off an elite\'s charge.',
+    cls: 'infiltrator', sub: 'payload', verb: 'burn', name: 'Fuzz', target: 'part', damage: 12, tick: 8, ticks: 3, cooldown: 4, icon: 'event-warning',
+    short: '12 + burn 8; stops a cast',
+    help: 'fuzz <part> — Deals 12 damage and burns the target for 8 every cycle for 3 cycles. Interrupts a cast the target is compiling.',
+    desc: 'Throws malformed input at the target, dealing 12 damage and burning it for 8 every cycle for 3 cycles. Interrupts a cast the target is compiling.',
   },
   'logic-trap': {
     cls: 'infiltrator', sub: 'payload', verb: 'shield', name: 'Logic Trap', target: 'none', damage: 0, cut: 0.5, cooldown: 6, icon: 'mutation',
@@ -64,9 +64,9 @@ export const abilities = {
   // Phantom: crits, decoys and getting out clean.
   backstab: {
     cls: 'infiltrator', sub: 'phantom', verb: 'hit', name: 'Backstab', target: 'part', damage: 32, cooldown: 2, icon: 'behavior',
-    short: '32 damage; crits busy parts',
-    help: 'backstab <part> — Deals 32 damage to the target. Always critically strikes a part that is winding up a charge, compiling a cast, sealing or recording.',
-    desc: 'Strikes the target, dealing 32 damage. Is always a critical strike if the target is winding up a charge, compiling a cast, sealing or recording. The hit counts as your answer to the tell.',
+    short: '32 damage; crits attackers',
+    help: 'backstab <part> — Deals 32 damage to the target. Always critically strikes a part whose attack lands this cycle.',
+    desc: 'Strikes the target, dealing 32 damage. Always critically strikes a part whose attack lands this cycle.',
   },
   'shadow-copy': {
     cls: 'infiltrator', sub: 'phantom', verb: 'shield', name: 'Shadow Copy', target: 'none', ally: true, damage: 0, cooldown: 5, icon: 'behavior',
@@ -120,7 +120,7 @@ export const subs = {
     skills: ['wormable', 'detonate', 'fuzz', 'implant', 'skim', 'polymorph', 'logic-trap', 'propagate', 'thrash', 'outbreak', 'irq-storm'],
     rotationCore: ['inject', 'tag', 'wormable', 'detonate'],
     presets: {
-      rotation: ['inject', 'tag', 'keepalive', 'wormable', 'detonate', 'backdoor', 'fuzz', 'implant', 'thrash', 'outbreak', 'skim', 'irq-storm', 'polymorph'],
+      rotation: ['inject', 'tag', 'keepalive', 'wormable', 'detonate', 'backdoor', 'implant', 'thrash', 'outbreak', 'skim', 'irq-storm', 'polymorph'],
       swarm: ['inject', 'propagate', 'keepalive', 'wormable', 'detonate', 'backdoor', 'fuzz', 'logic-trap', 'thrash', 'outbreak', 'tag', 'implant', 'skim'],
     },
     layers: { core: ['inject', 'tag', 'keepalive', 'wormable', 'detonate', 'backdoor'], utility: ['fuzz', 'skim', 'logic-trap', 'irq-storm'], cooldown: ['implant', 'thrash', 'outbreak'], specialist: ['polymorph', 'propagate'] },
@@ -133,7 +133,7 @@ export const subs = {
       [t('low-profile', 'Low Profile', 'Reduces the damage attacks deal to you by 10% from a part you are burning.'), t('spillover', 'Spillover', 'Skim heals past your max Integrity shield you instead, up to 20.'), t('fault-handler', 'Fault Handler', 'When an attack hits you, your burns on its part tick once. Works once per cycle.')],
       [t('virulence', 'Virulence', 'Wormable, Skim and Polymorph deal 5 more damage every tick.'), t('contagion', 'Contagion', 'Each Inject also starts a copy on the part whose attack lands soonest, or refreshes the one there.'), t('fever', 'Fever', 'Every third tick of your Inject is a critical strike.')],
       [t('persistence', 'Persistence', 'Rootkit Implant can be used twice a fight.'), t('superspreader', 'Superspreader', 'Bloom copies the burns to every other part, not just the next one.'), t('heat-sink', 'Heat Sink', 'When you gain a shield, every burn on the target ticks once. Works once per cycle.')],
-      [t('thermal-load', 'Thermal Load', 'Increases the damage of your burns by 10%.'), t('index-case', 'Index Case', 'Outbreak also Tags every part for 4 cycles.'), t('irq-chain', 'IRQ Chain', 'When you answer a tell, IRQ Storm becomes usable again. IRQ Storm\'s own answers do not count.')],
+      [t('thermal-load', 'Thermal Load', 'Increases the damage of your burns by 10%.'), t('index-case', 'Index Case', 'Outbreak also Tags every part for 4 cycles.'), t('irq-chain', 'IRQ Chain', 'Makes IRQ Storm usable again when a burning part breaks.')],
     ],
     // The capstone row (levels 45 and 50): pick one; its second rank comes at 50.
     capstones: [
@@ -158,7 +158,7 @@ export const subs = {
     // the plain pick, the middle changes how a skill plays, the third fires on a shared event (combat.mjs fireEvent).
     tiers: [
       [t('cold-open', 'Cold Open', 'Increases the damage of your Weak Spot critical strikes by 15%.'), t('blind-spot', 'Blind Spot', 'Makes your first burn tick on each part a critical strike, as Weak Spot does for hits.'), t('web-beacon', 'Web Beacon', 'Makes Weak Spot fresh on a part again when you Tag it.')],
-      [t('pivot', 'Pivot', 'Increases the damage of Backstab by 25%.'), t('fast-hands', 'Fast Hands', 'Keeps Opening usable for 2 cycles instead of 1.'), t('timing-attack', 'Timing Attack', 'Makes Opening usable when you answer a tell.')],
+      [t('pivot', 'Pivot', 'Increases the damage of Backstab by 25%.'), t('fast-hands', 'Fast Hands', 'Keeps Opening usable for 2 cycles instead of 1.'), t('timing-attack', 'Timing Attack', 'Makes Opening usable when Backstab lands a critical strike.')],
       [t('onion-routing', 'Onion Routing', 'Increases your max Integrity by 8.'), t('ghost-route', 'Ghost Route', 'Makes Null Route also delay the attack that lands soonest by 2 cycles.'), t('kill-chain', 'Kill Chain', 'Makes Backstab and Opening usable when you break a part.')],
       [t('log-rotation', 'Log Rotation', 'Lowers Log Wipe\'s cooldown from 6 cycles to 4.'), t('deep-cover', 'Deep Cover', 'Makes Log Wipe also make Null Route and Shadow Copy usable again.'), t('data-leak', 'Data Leak', 'Ticks your Inject on a part once when you land a critical strike on it. Works once per cycle.')],
       [t('packet-loss', 'Packet Loss', 'Gives attacks on you a 10% chance to miss.'), t('full-disclosure', 'Full Disclosure', 'Makes Unmask last until the target breaks, but its cooldown is 8 cycles.'), t('cover-traffic', 'Cover Traffic', 'Makes Opening usable when your shield absorbs a hit.')],

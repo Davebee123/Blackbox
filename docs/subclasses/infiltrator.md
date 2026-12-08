@@ -24,7 +24,7 @@ When a part you are burning breaks, its burns jump to the part whose attack land
 |---:|---|---|---:|
 | 10 | `wormable <part>` | Burns the target for 8 damage every cycle for 4 cycles. Each cycle it burns, it spreads a copy to one more part, and your Inject on the target spreads with it (refreshing one already there). | 3 |
 | 12 | `detonate <part>` | Every burn on the target deals all its remaining damage at once, increased by 50%. | 4 |
-| 14 | `fuzz <part>` | Deals 12 damage and burns the target for 8 every cycle for 3 cycles. Its hit counts twice against a tell, so it calls off an elite's charge or stops a cast. | 4 |
+| 14 | `fuzz <part>` | Deals 12 damage and burns the target for 8 every cycle for 3 cycles. It stops a cast the target is compiling: the Infiltrator's tell slot-in, off `rotation`. | 4 |
 | 16 | `implant <part>` | Burns the target for 10 damage every cycle until it breaks. It can't be healed or grown while it burns. Once per fight. | once |
 | 18 | `skim <part>` | Burns the target for 9 damage every cycle for 4 cycles. Each tick heals you for 4. | 3 |
 | 20 | `polymorph <part>` | Burns the target for 14 damage every cycle for 3 cycles, straight through armor. | 3 |
@@ -32,7 +32,7 @@ When a part you are burning breaks, its burns jump to the part whose attack land
 | 26 | `propagate <part>` | Copies your burns on the target to every other part. | 5 |
 | 30 | `thrash <part>` | For 3 cycles, every burn on the target ticks twice each cycle, whoever started it. | 5 |
 | 34 | `outbreak` | Every part catches an Inject, 20 damage every cycle for 4 cycles (one already there is refreshed). For 4 cycles nothing can clear your burns. | 10 |
-| 38 | `irq-storm` | Every burn you have on every part ticks once more right now. Each part it reaches takes it as a hit from your command, which calls off a charge or counts toward stopping a cast. | 4 |
+| 38 | `irq-storm` | Every burn you have on every part ticks once more right now. | 4 |
 
 Polymorph rewrites itself every cycle, which is why armor never stops it. It also hides it from some of your older skills. Detonate sets it off and Keepalive stretches it, but only on a part that has an ordinary burn on it as well. Propagate does not copy it, and Backdoor does not count it as a burn. Tag, Thrash, IRQ Storm and Bloom all work on it.
 
@@ -73,7 +73,7 @@ Your first hit on each part's bare code crits. Burns do not count, and neither d
 | 10 | `fingerprint <part>` | Deals 15 damage and makes Weak Spot fresh on the target again. | 3 |
 | 12 | `null-route` | The next attack on you misses, and your next skill is a critical strike. | 6 |
 | 14 | `opening <part>` | Deals 50 damage to the target. Usable the cycle after an attack misses you or is delayed. | lit |
-| 16 | `backstab <part>` | Deals 32 damage to the target. Always a critical strike against a part busy with a tell: winding up a charge, compiling a cast, sealing or recording. | 2 |
+| 16 | `backstab <part>` | Deals 32 damage to the target. Always a critical strike against a part whose attack lands this cycle. | 2 |
 | 18 | `side-channel <part>` | Deals 20 damage straight through armor. The target's timer shows for 3 cycles, even through a veil. | 2 |
 | 20 | `shadow-copy [name]` | A decoy of you takes the next hit that would land on you, and Opening lights up when it does. In a crew, shadow-copy nyx puts the decoy on nyx. | 5 |
 | 22 | `rotate-keys` | Clears encryption, Scrambled and Corrupted. The next 2 hits on you deal 30% less, and each one lights Opening. | 6 |

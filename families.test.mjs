@@ -507,34 +507,47 @@ test('the Logic Bomb\'s Timed fuse counts every hit and winds back up a cycle; a
 });
 
 // ---------- Adware ----------
-test('Adware: an Ad on the board from the start and one each beat, at most 3 alive and none after cycle 12; each live Ad lifts the Pop; the first 4 broken pay', () => {
+test('Adware: the Spawner spawns while it lives, a Sponsor, a Banner and a Splash in turn, one of each at most; the first 4 broken pay', () => {
   const s = roomFight({ family: 'adware', level: 8 }), e = s.encounter, v = e.virus, pop = part(s, 'popup'), sp = part(s, 'spawner');
-  const ads = () => livingParts(s).filter((p) => p.ad);
-  assert.equal(ads().length, BODY.ad.opening, 'one Ad when it opens');
+  const ads = () => livingParts(s).filter((p) => p.ad), kinds = () => ads().map((p) => p.ad).sort();
+  assert.deepEqual(kinds(), ['sponsor'], 'a Sponsor when it opens');
   assert.equal(ads()[0].attack, null, 'an Ad never attacks');
   const base = pop.attack.amount, k = Math.max(1, Math.round(base * BODY.ad.boost));
-  assert.equal(attackAmount(pop), base + k, 'each live Ad lifts the Pop');
+  assert.equal(attackAmount(pop), base + k, 'a Sponsor lifts the Pop');
   pop.attack.due = 999;
-  for (let i = 0; i < 12 && active(s); i++) { sp.deliver && (sp.deliver.due = Math.min(sp.deliver.due, e.cycle)); hold(s); }
-  assert.equal(ads().length, BODY.ad.cap, 'capped at 3 alive');
-  assert.equal(attackAmount(pop), base + 3 * k);
-  // The board: each Ad's +N ▸ POP in the Popup's column, the Spawner's beat capped, and the Ad rows' pay.
+  // The Spawner's row names what comes: Banner, then Splash, then capped.
+  const row = intents(s, 12).filter((i) => i.source === 'spawner').map((i) => i.effect === 'adcap' ? 'capped' : i.ad);
+  assert.deepEqual(row.slice(0, 3), ['banner', 'splash', 'capped']);
+  for (let i = 0; i < 2; i++) { sp.deliver.due = e.cycle; hold(s); }
+  assert.deepEqual(kinds(), ['banner', 'splash', 'sponsor'], 'one of each');
+  sp.deliver.due = e.cycle; hold(s);
+  assert.equal(ads().length, 3, 'capped at one of each');
+  // A Banner halves what the other parts take, never itself.
+  const banner = ads().find((p) => p.ad === 'banner'), hp = sp.integrity;
+  hit(s, sp, 20, { server: true, pierce: true });
+  assert.equal(hp - sp.integrity, 10, 'the Spawner takes half');
+  const bhp = banner.integrity; hit(s, banner, 4, { server: true, pierce: true });
+  assert.equal(bhp - banner.integrity, 4, 'the Banner takes its own whole');
+  // A Splash sets the Pop to its flat number; the board shows =N in the Pop's column.
   pop.attack.due = e.cycle + 1;
-  const marks = intents(s, 6);
-  assert.equal(marks.filter((i) => i.effect === 'adpop' && i.col === 1).length, 3);
-  assert.ok(marks.some((i) => i.source === 'spawner' && ['adcap', 'adend'].includes(i.effect)));
-  // Break the Ads: the first 4 pay BODY.ad.credits each, the rest nothing.
-  let paid = 0;
+  assert.ok(intents(s, 4).some((i) => i.effect === 'adflat' && i.amount === BODY.ad.flat * base && i.col === 1));
+  e.shield = 0;
+  hold(s, 2);
+  const landed = s.logs.filter((x) => x.type === 'server-hit' && x.source === 'popup').pop();
+  assert.equal(landed?.amount, Math.round(base * BODY.ad.flat), 'the Pop lands at the Splash number');
+  // Break the Ads: the first 4 pay BODY.ad.credits each, the rest nothing; the Spawner keeps spawning.
+  pop.attack.due = 999;
   for (let round = 0; round < 3; round++) {
-    for (const a of ads()) { strike(s, a, a.integrity + 5); }
-    paid = e.roomsLoot?.credits || 0;
-    e.cycle = 6; sp.deliver.due = e.cycle; hold(s);
+    for (const a of ads()) strike(s, a, a.integrity + 5);
+    sp.deliver.due = e.cycle; hold(s);
   }
-  assert.equal(v.adsPaid, BODY.ad.pays); assert.equal(paid, BODY.ad.pays * BODY.ad.credits, 'only the first 4 pay');
-  // None after cycle 12.
-  e.cycle = BODY.ad.until + 1;
-  for (const a of ads()) strike(s, a, a.integrity + 5);
-  if (sp.deliver) { sp.deliver.due = e.cycle; hold(s); }
-  assert.equal(ads().length, 0, 'no Ad after cycle 12');
+  assert.equal(v.adsPaid, BODY.ad.pays); assert.equal(e.roomsLoot?.credits, BODY.ad.pays * BODY.ad.credits, 'only the first 4 pay');
+  e.cycle = 30; for (const a of ads()) strike(s, a, a.integrity + 5);
+  sp.deliver.due = e.cycle; hold(s);
+  assert.equal(ads().length, 1, 'still spawning late in the fight');
+  // Break the Spawner: no more Ads.
+  strike(s, sp, sp.integrity + 5); for (const a of ads()) strike(s, a, a.integrity + 5);
+  hold(s, 4);
+  assert.equal(ads().length, 0, 'no Ad once the Spawner is down');
   assert.equal(attackAmount(pop), base, 'the Pop back to its own');
 });

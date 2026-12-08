@@ -587,26 +587,47 @@ test('bots keep a tick for a charge: no cut wasted on the charging part before i
 });
 
 // The situational skills are the natural answers to particular tells (docs/kits.md 6).
-test('situational answers: Segfault triples on a charging part (and its hit cuts it), Suspend drains a charge, Quarantine stops a cast, Hijack steals a charge, Blackhole eats one', () => {
-  // Segfault: 30, ×3 on a part winding up a charge, and across its tick on that cycle it calls it off.
+test('tell answers: a cut on a charging part calls it off, Suspend only delays a charge, Quarantine, Fuzz and Reroute stop a cast, Hijack turns a charge, Blackhole eats one', () => {
+  // Segfault's hit across a tick on the charge's cycle is a cut: the shared answer calls it off.
   const s = fight({ level: 18, cls: 'breaker' });
   s.loadout.sub = { [s.loadout.archetype]: 'overclocker' };
   quietParts(s);
   const enc = edge(s, 'encryptor', 999);
-  enc.integrity = 560;
   const t = tell(s, 'fulldisk', 'encryptor', 0);
   s.loadout.equipped.overclocker = ['overload', 'flood', 'exploit', 'crack', 'overvolt', 'segfault', 'thermal-throttle'];
   const was = enc.integrity;
   fire(s, 'segfault encryptor');
-  assert.ok(was - enc.integrity >= 30 * 3, 'three times');
-  assert.ok(!t.told, 'called off');
-  // Suspend (Warden): the charge drains out, and it lands plain later.
+  assert.ok(was - enc.integrity < 30 * 3, 'no triple on a charge: it executes under 30% now');
+  assert.ok(!t.told, 'called off by the cut');
+  // Suspend (Warden) pushes the charged attack back 2 cycles; the charge rides it.
   const w = fight({ level: 18, cls: 'bastion' });
   w.loadout.sub = { [w.loadout.archetype]: 'warden' };
   quietParts(w);
   const tw = tell(w, 'fulldisk', 'encryptor', 0); // on its cycle
+  const due = part(w, 'encryptor').attack.due;
   const ev = fire(w, 'suspend encryptor');
-  assert.ok(ev.some((e) => e.tell === tw.id && e.answered) && !tw.told, 'drained');
+  assert.ok(!ev.some((e) => e.tell === tw.id && e.answered) && tw.told, 'not an answer');
+  assert.equal(part(w, 'encryptor').attack.due, due + 2, 'delayed with its charge');
+  // Fuzz (Payload's slot-in) stops a cast in its window.
+  const z = fight({ level: 30, cls: 'infiltrator' });
+  z.loadout.sub = { [z.loadout.archetype]: 'payload' };
+  quietParts(z);
+  z.loadout.equipped.payload = ['inject', 'tag', 'wormable', 'detonate', 'fuzz'];
+  const tz = tell(z, 'extortion', 'encryptor', 1);
+  part(z, 'encryptor').attack.due = z.encounter.cycle + 3;
+  fire(z, 'fuzz encryptor');
+  assert.ok(!tz.told, 'fuzzed: the cast is stopped');
+  // Reroute (Hijacker's slot-in): two helpers arriving stop a cast.
+  const r = fight({ level: 38, cls: 'operator' });
+  r.loadout.sub = { [r.loadout.archetype]: 'hijacker' };
+  quietParts(r);
+  bare(r, 'encryptor'); bare(r, 'pulse');
+  r.loadout.equipped.hijacker = ['deploy', 'hook', 'spawn', 'botnet', 'reroute'];
+  fire(r, 'botnet pulse');
+  const tr = tell(r, 'extortion', 'encryptor', 1);
+  part(r, 'encryptor').attack = { name: 'Encrypt', effect: 'damage', amount: 20, interval: 5, due: r.encounter.cycle + 3, n: 0 };
+  fire(r, 'reroute encryptor');
+  assert.ok(!tr.told, 'rerouted: the cast is stopped');
   // Quarantine (Warden, 30) stops a cast.
   const q = fight({ level: 30, cls: 'bastion' });
   q.loadout.sub = { [q.loadout.archetype]: 'warden' };

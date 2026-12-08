@@ -59,9 +59,9 @@ export const abilities = {
   // Overclocker: one big target, run hot.
   overvolt: {
     cls: 'breaker', sub: 'overclocker', verb: 'hit', name: 'Overvolt', target: 'part', damage: 0, hit: 20, hits: 2, cost: 6, scales: ['cost', 'hit'], cooldown: 4, icon: 'overload',
-    short: 'Strikes twice for 20',
-    help: 'overvolt <part> — Strikes the target twice for 20 damage each. Each strike counts as a hit against a tell, so one Overvolt interrupts a cast. Costs 6 Integrity.',
-    desc: 'Arcs two strikes of 20 damage into the target. Each strike counts on its own, so one Overvolt interrupts a cast, calls off an elite\'s charge, or breaks 2 ◆. Costs 6 Integrity.',
+    short: 'Strikes twice for 20; +1 Momentum',
+    help: 'overvolt <part> — Strikes the target twice for 20 damage each. The second strike grants 1 Momentum. Costs 6 Integrity.',
+    desc: 'Arcs two strikes of 20 damage into the target. The second strike grants 1 Momentum. On armor, each strike breaks a ◆. Costs 6 Integrity.',
   },
   'thermal-throttle': {
     cls: 'breaker', sub: 'overclocker', verb: 'hit', name: 'Thermal Throttle', target: 'part', damage: 0, pierceAt: 2, base: 20, perStack: 20, scales: ['base', 'perStack'], cooldown: 3, icon: 'overload',
@@ -110,7 +110,7 @@ export const subs = {
     // The four keys a generic fight is played with (docs/kits.md), and the shipped presets: a priority list each.
     rotationCore: ['crack', 'shatter', 'flood', 'overload'],
     presets: {
-      rotation: ['crack', 'shatter', 'flood', 'overload', 'shaped-charge', 'thermal-runaway', 'backfire', 'rm-rf', 'logic-bomb', 'zero-day', 'fork-bomb', 'exploit', 'bit-rot', 'debris-field', 'chain-reaction'],
+      rotation: ['crack', 'shatter', 'flood', 'overload', 'shaped-charge', 'thermal-runaway', 'rm-rf', 'logic-bomb', 'zero-day', 'fork-bomb', 'exploit', 'bit-rot', 'debris-field', 'chain-reaction'],
       area: ['crack', 'shatter', 'fork-bomb', 'chain-reaction', 'flood', 'overload', 'rm-rf', 'shaped-charge', 'backfire', 'logic-bomb', 'debris-field', 'bit-rot', 'thermal-runaway', 'exploit'],
     },
     layers: { core: ['crack', 'shatter', 'flood', 'overload', 'exploit'], utility: ['shaped-charge', 'debris-field', 'thermal-runaway', 'backfire'], cooldown: ['logic-bomb', 'rm-rf', 'zero-day'], specialist: ['fork-bomb', 'chain-reaction', 'bit-rot'] },
@@ -119,7 +119,7 @@ export const subs = {
     // the plain pick, the middle changes how a skill plays, the third fires on a shared event (combat.mjs fireEvent).
     tiers: [
       [t('shrapnel', 'Shrapnel', 'Increases the damage of Shatter by 20%.'), t('splintering', 'Splintering', 'Makes Shatter\'s shards break 2 ◆ on every armored part as well.'), t('exposed-wiring', 'Exposed Wiring', 'Exposes the part whose attack lands soonest for 2 cycles when you break a part.')],
-      [t('pressure-test', 'Pressure Test', 'Makes Crack break 4 ◆ instead of 3.'), t('cluster-charge', 'Cluster Charge', 'Makes Shaped Charge break 2 ◆ on every other part as well.'), t('shock-front', 'Shock Front', 'Breaks every ◆ on a part when you answer its tell.')],
+      [t('pressure-test', 'Pressure Test', 'Makes Crack break 4 ◆ instead of 3.'), t('cluster-charge', 'Cluster Charge', 'Makes Shaped Charge break 2 ◆ on every other part as well.'), t('shock-front', 'Shock Front', 'Breaks every ◆ on the part whose attack lands soonest when Shatter breaks a part.')],
       [t('deep-burn', 'Deep Burn', 'Increases the damage of every Thermal Runaway tick by 5.'), t('meltdown', 'Meltdown', 'Makes Thermal Runaway start on every other part as well, at half strength.'), t('cook-off', 'Cook-Off', 'Lets your burn ticks on an armored part deal their damage as well as break a ◆.')],
       [t('crumple-zone', 'Crumple Zone', 'Reduces the damage charged attacks deal to you by 20%.'), t('total-overkill', 'Total Overkill', 'Makes Overkill spill onto every other part, not just the next one.'), t('reactive-plating', 'Reactive Plating', 'Breaks 2 ◆ on the part that hit you when your shield absorbs its hit.')],
       [t('blast-radius', 'Blast Radius', 'Increases the damage of Fork Bomb, Logic Bomb and Chain Reaction by 15%.'), t('ring-circuit', 'Ring Circuit', 'Makes Chain Reaction wire every part, not just the target.'), t('cascade-failure', 'Cascade Failure', 'Lowers all your cooldowns by 1 cycle when you cut a part\'s move.')],
@@ -147,7 +147,7 @@ export const subs = {
     // the plain pick, the middle changes how a skill plays, the third fires on a shared event (combat.mjs fireEvent).
     tiers: [
       [t('boost-clock', 'Boost Clock', 'Increases the damage of Overload by 10.'), t('hair-trigger', 'Hair Trigger', 'Lowers Overload\'s cooldown to 2 cycles, but it deals 15% less damage.'), t('feedback-loop', 'Feedback Loop', 'Gives you a Momentum stack when you land a critical strike. Works once per cycle.')],
-      [t('core-voltage', 'Core Voltage', 'Increases the damage of Segfault by 20%.'), t('burn-in', 'Burn-in', 'Makes Thermal Throttle spend only half your Momentum stacks, rounded down. The rest stay.'), t('clock-glitch', 'Clock Glitch', 'Gives you 2 Momentum stacks when you answer a tell.')],
+      [t('core-voltage', 'Core Voltage', 'Increases the damage of Segfault by 20%.'), t('burn-in', 'Burn-in', 'Makes Thermal Throttle spend only half your Momentum stacks, rounded down. The rest stay.'), t('clock-glitch', 'Clock Glitch', 'Gives you 2 Momentum stacks when Thermal Throttle breaks a part.')],
       [t('liquid-cooling', 'Liquid Cooling', 'Makes Overvolt and Turbo Boost cost no Integrity.'), t('coolant-dump', 'Coolant Dump', 'Makes Vent also shield you for 8 for each Momentum stack it spends.'), t('back-emf', 'Back-EMF', 'Gives you a Momentum stack when an attack hits you. Works once per cycle.')],
       [t('heat-spreader', 'Heat Spreader', 'Makes your Momentum stacks last 2 cycles longer.'), t('stack-overflow', 'Stack Overflow', 'Makes Stack Smash hit twice against any part, and three times against an Exposed one.'), t('context-switch', 'Context Switch', 'Makes Segfault usable again when you cut a part\'s move.')],
       [t('exploit-kit', 'Exploit Kit', 'Increases your chance to critically strike by 8%.'), t('fault-storm', 'Fault Storm', 'Makes Fault Injection work on every part, for 2 cycles instead of 3.'), t('cold-plate', 'Cold Plate', 'Gives you 2 Momentum stacks when you gain a shield. Works once per cycle.')],

@@ -547,9 +547,6 @@ export function tellLand(s) {
         if (who) read(who, t, p, { skill: by.id });
         credit(who || (by ? null : s), t, p); // the strip was yours (a crewmate's counts for them)
       }
-    } else if (t.kind === 'cast' && t.does === 'grow' && p.revokedUntil >= e.cycle) { // Revoke (Sysop): it can't sign the update
-      emit(s, 'interrupt', `${label(t)} fails, because the ${p.name} is revoked.`, { source: p.id, tell: t.id, answered: true });
-      read(s, t, p, { open: true }); credit(s, t, p);
     } else if (t.kind === 'cast') {
       castLands(s, t, p);
       if (s.encounter?.phase !== 'active') return done(), true; // an act's own cast can end the fight (nativeacts.mjs)
@@ -598,14 +595,6 @@ function castLands(s, t, p) {
   }
 }
 const boost = (x, k) => { const a = x.attack; if (!a) return; if (['damage', 'encrypt'].includes(a.effect)) a.amount = Math.max(1, Math.round(a.amount * k)); if (a.hit) a.hit = Math.max(1, Math.round(a.hit * k)); };
-// Undo a cast that compiled (Sysop Rollback): its buff ends now.
-export function undoCast(s) {
-  const v = s.encounter.virus, c = s.encounter.cycle;
-  const live = Object.entries(v.buffs || {}).filter(([, until]) => until >= c).map(([k]) => k);
-  for (const k of live) v.buffs[k] = c - 1;
-  castsEnd(s, true);
-  return live.length;
-}
 // A cast's buff that ran out (combat.mjs cycleClose, through tellCycle): its attacks go back to what they were.
 function castsEnd(s, quiet = false) {
   const v = s.encounter.virus, c = s.encounter.cycle;
