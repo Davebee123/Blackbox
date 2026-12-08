@@ -215,6 +215,11 @@ Each class makes one, and anyone's hits cash it in: **Exposed** (+25% crit chanc
 **Quarantined** (+25% damage while its attack is held; Bastion), **Hooked** (+6 on every hit, helpers and burns too;
 Operator). An Operator runs at most 6 helpers at once.
 
+On the board every status you put on a part is a 20px chip under its bar, the cycles left on its corner: teal, a burn
+orange, a helper violet (`part-status.mjs`). Its name and rule are in its tooltip. The subclass statuses (Rotting,
+Wired, Revoked, Unmasked and the rest) show the same way. Above the bar the part's name stands alone, its ◆ and
+Integrity on one line under it.
+
 ### After a fight
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an
