@@ -109,14 +109,16 @@ is ownership: every subclass owns an axis, and every axis has an owner.
 
 - **Six kits own an axis.** Each one's gaps are other kits' strengths, which is the trade the rule asks for.
 - **The Payload** owns none outright: it is second on armor, bulk, width and regrowth. A generalist, or it takes width.
-- **The Herder** owns nothing and has the most gaps (regrowth, on you), so it pays for gaps it doesn't earn back. Width
-  is its fantasy; its pass can make the swarm the clear best there, and take ramp too (Kill Switch cashing every
-  helper in at once).
+- **The Herder is the generalist** (the designer, December 2026): good at most axes, the best at none, the way pet
+  classes often are. Its helpers stay as they are (no bodies that take hits). A generalist earns its place by holding
+  up on every family with one bar, so its test is the smallest spread across families, near the middle. Its two gaps
+  (regrowth, on you) are the risk: a generalist with more gaps than the specialists is only weaker.
 - **The Demolitionist** owns armor. Its pass can give width to the Herder and lean harder on armor.
 
 ## Next
 
 1. Check the ● marks against play and the planner. A family should lean hard on one or two axes, so one priority
    shift reads clearly.
-2. The Demolitionist and Herder pass settles width and ramp; the Payload's role follows from it.
+2. Measure the Herder's spread across families. The Demolitionist and Herder pass settles who owns width and ramp,
+   and whether the Payload is a second generalist or takes width.
 3. Once kept, the guides' *The board shows* tables become *The virus leans on*, by axis.
