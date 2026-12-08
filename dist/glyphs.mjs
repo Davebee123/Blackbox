@@ -153,6 +153,26 @@ const P = {
   // A Lab server on the map: a flask. Cold storage: a snowflake.
   flask: '<path d="M5.8 1.5h4.4M6.8 1.5v4.3L2.9 12.4c-.5.9.1 2.1 1.2 2.1h7.8c1.1 0 1.7-1.2 1.2-2.1L9.2 5.8V1.5M4.5 10h7"/>',
   cold: '<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.5 2.4 8 3.9l1.5-1.5M6.5 13.6 8 12.1l1.5 1.5M12.2 3.85l-.55 2.05 2.05.55M13.7 9.55l-2.05.55.55 2.05M3.8 3.85l.55 2.05-2.05.55M2.3 9.55l2.05.55-.55 2.05"/>',
+  // ---------- part statuses (part-status.mjs): what you put on a part, as a chip on its row ----------
+  'st-tagged': '<path d="M2 2.5h5.3l6.4 6.4-4.9 4.9-6.8-6.4z"/><circle cx="5.2" cy="5.6" r="1"/>',
+  'st-hooked': '<path d="M10.5 1.5v8.2a3.6 3.6 0 0 1-7.2 0V7.4l2.2 2.2"/>',
+  'st-throttled': '<path d="M1.8 11.5a6.2 6.2 0 0 1 12.4 0"/><path d="M8 11.5 4.6 8.1"/><path d="M11.6 7.2l.9-.9"/>',
+  'st-quarantined': '<rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M6.5 6v4M9.5 6v4"/>',
+  'st-jammed': '<path d="M1.5 8.5c1.6-3.2 3.2-3.2 4.3 0s3.2 3.2 4.3 0 3.2-3.2 4.4 0"/><path d="M3.5 14 12.5 2"/>',
+  'st-poisoned': '<path d="M8 1.8c2.8 3.6 4.2 5.8 4.2 7.9a4.2 4.2 0 0 1-8.4 0C3.8 7.6 5.2 5.4 8 1.8z"/><path d="M6.4 8.4l3.2 3.2M9.6 8.4l-3.2 3.2"/>',
+  'st-thrash': '<path d="M2.5 4l4 4-4 4M8.5 4l4 4-4 4"/>',
+  'st-rotting': '<path d="M2.5 13.5v-11h6"/><path d="M13.5 7.5v6h-6"/><path d="M11 2.5h1.5V4M13.5 5h-1"/><path d="M2.5 13.5h2"/>',
+  'st-wired': '<path d="M1.8 14c3.4 0 2.6-6.4 6-6.4 2 0 2 2.2 3.6.6"/><path d="M12.6 1.8v1.6M14.4 4.6h-1.6M10.6 3.2l1 1M14 2.4l-1 1"/>',
+  'st-bomb': '<circle cx="7" cy="9.6" r="4.4"/><path d="M10.2 6.4 11.8 4.8M11.8 4.8c.4-1.6 1.4-2.4 2.7-2.4"/>',
+  'st-revoked': '<circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/>',
+  'st-bleached': '<path d="M8 2l5 6-5 6-5-6z"/><path d="M2.5 13.5 13.5 2.5"/>',
+  'st-unmasked': '<path d="M1.5 5.2c2-1.1 4.5-1.1 6.5 0 2-1.1 4.5-1.1 6.5 0 0 4.2-2 6.2-4 6.2-1.4 0-1.8-1.3-2.5-1.3s-1.1 1.3-2.5 1.3c-2 0-4-2-4-6.2z"/><path d="M4 7.3h2M10 7.3h2"/>',
+  'st-echocancel': '<path d="M6 5.5a3.5 3.5 0 0 1 0 5M9 3.5a6.5 6.5 0 0 1 0 9"/><circle cx="3" cy="8" r="1"/><path d="M2 14 14 2"/>',
+  // The fantasy pass's statuses (docs/fantasy-pass.md), drawn ahead of the rules: Stress, Buckled, Infested, Swarmed.
+  'st-stress': '<path d="M1.5 13h13"/><path d="M4 2.5v6.5M8 2.5v6.5M12 2.5v6.5M2.6 7.6 4 9l1.4-1.4M6.6 7.6 8 9l1.4-1.4M10.6 7.6 12 9l1.4-1.4"/>',
+  'st-buckled': '<path d="M1.5 4.5h4.5L8 9l2-4.5h4.5"/><path d="M1.5 8.5h3.2L8 14l3.3-5.5h3.2"/>',
+  'st-infested': '<circle cx="5.3" cy="10.4" r="2.6"/><circle cx="10.7" cy="10.4" r="2.6"/><circle cx="8" cy="5.4" r="2.6"/>',
+  'st-swarmed': '<circle cx="8" cy="8" r="1.6"/><path d="M2 2l3.6 3.6M14 2l-3.6 3.6M2 14l3.6-3.6M14 14l-3.6-3.6"/><path d="M2 5.2V2h3.2M14 5.2V2h-3.2M2 10.8V14h3.2M14 10.8V14h-3.2"/>',
 };
 
 export const GLYPHS = P;
