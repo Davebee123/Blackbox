@@ -276,7 +276,8 @@ test('the Foreman: phase 1 a buster, a pulse, a priority add, workers and a cast
   const ids = (t) => Object.keys(raidOf(t).mechs).sort();
   assert.deepEqual(ids(s), ['bell', 'clockin', 'payroll', 'pinkslip', 'scabs']);
   assert.equal(part(s, 'pulse').attack.target, 'aggro', 'its Surge goes at the aggro holder');
-  assert.equal(part(s, 'encryptor').attack, null, 'its Encryptor\'s work is Layoffs now');
+  assert.equal(part(s, 'encryptor').attack, null, 'its Encryptor casts instead');
+  assert.equal(mechDef(s, 'clockin').source, 'encryptor');
   for (const p of s.encounter.virus.parts) p.integrity = Math.max(1, Math.round(p.max * 0.45));
   holdAll(s); resolveCycle(s);
   assert.ok(bossShare(s) < 0.5);
@@ -286,6 +287,12 @@ test('the Foreman: phase 1 a buster, a pulse, a priority add, workers and a cast
   due(s, 'layoffs'); holdAll(s); resolveCycle(s);
   assert.ok(playersOf(s).every((st) => fxOf(s, st.who || 'you').dots.some((d) => d.name === 'Layoffs')), 'Layoffs lands on everyone');
   assert.ok(mechDef(s, 'pinkslip').stress);
+  // Its Encryptor casts Layoffs: break it and Layoffs never comes again, on the board or on you.
+  assert.equal(mechDef(s, 'layoffs').source, 'encryptor');
+  for (const st of playersOf(s)) fxOf(s, st.who || 'you').dots = [];
+  part(s, 'encryptor').integrity = 0;
+  due(s, 'layoffs'); holdAll(s); resolveCycle(s);
+  assert.ok(playersOf(s).every((st) => !fxOf(s, st.who || 'you').dots.some((d) => d.name === 'Layoffs')), 'no Layoffs once the Encryptor is broken');
 });
 
 test('the Heatsink: growing pulses, a marked burst, workers, Corruption and a cast; under 40% pulses every 2, Corruption on two, a buster', () => {

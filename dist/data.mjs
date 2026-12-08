@@ -925,7 +925,7 @@ export function makePart(spec, kind, scale, extraArmor = 0) {
     deadman: !!spec.deadman, // Tripwire: break it while the others live and they go loud
     command: !!spec.command, // C2 Node: fragments gnaw harder while it lives, and drop when it breaks
     mimic: !!spec.mimic, // Mimic: plays your last command back at you (its tell)
-    fallback: spec.fallback || null, // Fallback (Keyring, Brood, Patcher, Cooler): the part whose attack it takes over when that part breaks
+    fallback: spec.fallback || (!spec.attack && (spec.ward || spec.lock)) || null, // Fallback (Keyring, Brood, Patcher, Cooler; a Lockbox, Mutex or Pool Lock with no attack, on the part it guards): the part whose attack it takes over when that part breaks
     // The parts plan (BASICS, genes.mjs): only on the parts that carry them, so every other part is built as it was.
     ...(spec.pool === 'basic' ? { basic: true } : {}), ...(spec.copy ? { copy: true } : {}),
     ...(spec.accum ? { accum: true } : {}), ...(spec.taps ? { taps: spec.taps } : {}), ...(spec.buffer ? { buffer: { ...spec.buffer } } : {}),
@@ -981,7 +981,7 @@ export const mobPower = (level, short = false) => power(level) * (short ? 1 : (1
 // THE FOREMAN: the tank and interrupt check.
 const FOREMAN = {
   targets: { pulse: 'aggro' },
-  quiet: ['encryptor'], // its Encryptor's encryption is LAYOFFS now (a cast the crew can stop)
+  quiet: ['encryptor'], // its Encryptor casts now: CLOCK IN, then LAYOFFS (casts the crew can stop), and breaking it stops both
   enrage: { name: 'Mass Layoff', size: 0.2 },
   phases: [
     { from: 1, name: 'Day shift', mechs: [
@@ -989,13 +989,13 @@ const FOREMAN = {
       { id: 'bell', kind: 'pulse', name: 'Shift Bell', size: 0.1, every: 5, first: 3 },
       { id: 'payroll', kind: 'priority', name: 'Payroll Lockbox', hp: 0.07, ward: 0.75, fuse: 4, size: 0.3, every: 10, first: 2 },
       { id: 'scabs', kind: 'adds', name: 'Scab', target: 'marked', count: 2, hp: 0.02, hit: 0.07, every: 7, first: 6 },
-      { id: 'clockin', kind: 'pulse', name: 'Clock In', cast: true, interrupt: true, size: 0.45, every: 5, first: 3 },
+      { id: 'clockin', kind: 'pulse', name: 'Clock In', cast: true, interrupt: true, size: 0.45, every: 5, first: 3, source: 'encryptor' },
     ] },
     { from: 0.5, name: 'Layoffs', say: 'The Foreman starts the layoffs. LAYOFFS compiles every 5 cycles, and every PINK SLIP leaves Thermal Stress.', mechs: [
       { id: 'pinkslip', kind: 'buster', name: 'Pink Slip', target: 'aggro', size: 0.9, every: 6, first: 3, stress: true },
       { id: 'bell', kind: 'pulse', name: 'Shift Bell', size: 0.1, every: 5, first: 4 },
       { id: 'scabs', kind: 'adds', name: 'Scab', target: 'marked', count: 2, hp: 0.02, hit: 0.07, every: 7, first: 4 },
-      { id: 'layoffs', kind: 'dot', name: 'Layoffs', target: 'crew', cast: true, interrupt: true, size: 0.08, lasts: 99, every: 5, first: 2 },
+      { id: 'layoffs', kind: 'dot', name: 'Layoffs', target: 'crew', cast: true, interrupt: true, size: 0.08, lasts: 99, every: 5, first: 2, source: 'encryptor' },
     ] },
   ],
 };
