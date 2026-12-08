@@ -11,7 +11,7 @@ Support, summoner. Steady damage through helpers, and makes the crew's hits coun
 
 **Helpers.** A helper hits one part every cycle after your command until it runs out. When its part breaks it moves to
 the part attacking soonest. On an armored part a helper hit breaks a ◆ instead, so a swarm strips armor too. Six run at
-once. Helpers alone never call off a tell.
+once. A helper's hit cuts like any damage, when it crosses a tick on the part's cycle.
 
 ## Core skills (levels 1, 3, 5, 7)
 
@@ -92,7 +92,7 @@ OOM Kill when you're low and the swarm is full.
 | 1 | 10 | Long-running: Deploy lasts 6 cycles | Node Pool: Botnet helpers +3 | Auto-restart: a cut starts a Spawn |
 | 2 | 16 | Supervisor: Kill Switch readies Deploy | Dead Man's Switch: Kill Switch +15% | SIGHUP: a hit on you makes its part's helpers strike again |
 | 3 | 22 | Hive: 9 helpers at once | Hive | Full Mesh: Mesh at full, 12-cycle cooldown · Hydra: a break splits each helper in two |
-| 4 | 28 | Zombie Process: Last Gasp hits twice | Zombie Process | GC Tuning: Garbage Collect +50% · Watchdog Reset: an answered tell extends helpers |
+| 4 | 28 | Zombie Process: Last Gasp hits twice | Zombie Process | GC Tuning: Garbage Collect +50% · Watchdog Reset: a Kill Switch break lengthens your next helpers |
 | 5 | 34 | Load Balancer: −3% taken a helper, to 12% | Page Out: OOM Kill shields 60% | Host Vector: helpers on a Tagged part strike when you hit it |
 | 6 | 40 | Renice: helpers +10% | Hot Swap: a shield starts a Spawn on every bare part | Final Run: Cron Storm triple, ending with Last Gasp |
 
@@ -141,13 +141,13 @@ off.
 | 10 | Sniff | 2 | Deals 18 and leaves a foothold: a helper of 4 a cycle for 2 cycles. |
 | 12 | Replay | 5 | Plays the part's attack back at it, 25 to 40 through armor; a charge winding up, up to 80. |
 | 14 | Spoofed ACK | 5 | Delays its next attack a cycle and deals it half that attack, up to 40. Jams it. |
-| 16 | Hijack | 6 | Spends a foothold to take its tell: a charge lands on another part at full size, a cast compiles for you (+35% damage for 4 cycles). No tell: its next hit lands on its own side at half. |
-| 18 | Jam | 2 | Deals 15 and Jams it. With a foothold there, spends it: the attack comes a cycle later and loses its charge. |
+| 16 | Hijack | 6 | Spends a foothold: its next attack lands on another part at full size, a charge at its charged size. |
+| 18 | Jam | 2 | Deals 15 and Jams it. With a foothold there, spends it: the attack comes a cycle later. |
 | 20 | Barrier | 3 | Spends a foothold on the part to shield you for all the damage it had left. |
 | 22 | Cache Poison | 4 | Deals 18 and 8 a cycle for 5; its attacks deal 20% less. Its patches, heals and seals hurt it instead. |
 | 26 | Takeover | 12 | For 2 cycles every attack the part makes lands on the other parts at full. Alone, it hits itself. |
 | 30 | Echo Cancel | 4 | Deals 24. An Echo stops repeating; a Mimic or Decoy plays its next beat into itself. |
-| 34 | Reroute | 4 | Moves every helper to the part, each striking on arrival as your hit: two stop a cast. |
+| 34 | Reroute | 4 | Moves every helper to the part, each striking on arrival. Two or more stop a cast. Slot-in, off `rotation`. |
 | 38 | Blackhole | 6 | Spends a foothold: the part's next attack does nothing at all. |
 
 ### Rotation
@@ -156,7 +156,7 @@ off.
 
 **Each cycle, the first that applies:**
 
-1. A tell is up: answer it (table below).
+1. A tell's cycle is up: cut it, or SIGINT. A charge winding up: Hijack it.
 2. Replay a part whose attack is big.
 3. Sniff where you have no foothold.
 4. Botnet, then Deploy.
@@ -169,8 +169,8 @@ landing. Blackhole the attack nothing else answers.
 
 | The board shows | Answer |
 |---|---|
-| A charge winding up | Hijack (it lands on another part), Replay (up to 80), Spoofed ACK, or Jam with a foothold. |
-| A cast compiling | Hijack (it compiles for you), Reroute with two helpers, or SIGINT. |
+| A charge winding up | A cut on its cycle, Hijack (it lands on another part), Replay (up to 80), or Spoofed ACK. |
+| A cast compiling | SIGINT. Many casts: slot Reroute in (two helpers stop one). |
 | A seal, a heal, an armor patch | Cache Poison; `loadout use rules`. |
 | An Echo, the Mimic, a Decoy | Echo Cancel. |
 | Anything left | Blackhole. |
@@ -190,7 +190,7 @@ landing. Blackhole the attack nothing else answers.
 | Tier | Lv | Control | Damage | Other pick |
 |---:|---:|---|---|---|
 | 1 | 10 | Port Mirror: Sniff leaves two footholds | Kernel Hook: Hooked +3 | Line Tap: a cut readies Sniff |
-| 2 | 16 | Double Agent: Hijack takes the next two attacks | ACK Flood: Spoofed ACK sends back three quarters | Rebroadcast: an answered tell readies Replay |
+| 2 | 16 | Double Agent: Hijack takes the next two attacks | ACK Flood: Spoofed ACK sends back three quarters | Rebroadcast: a hijacked hit's break readies Replay |
 | 3 | 22 | Loopback: Jam leaves the helper running | Cold Storage: Barrier +25% | Shim: a soaked hit leaves a foothold |
 | 4 | 28 | Traceback: the part that hits you is Jammed | Packet Capture: Replay +15 | Crosstalk: a hijacked hit lands on every other part |
 | 5 | 34 | Handoff: breaking a Jammed part readies Jam, Spoofed ACK, Hijack | Full Duplex: Jammed parts take 30% more | Sidetone: Echo Cancel also Jams |

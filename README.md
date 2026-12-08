@@ -147,6 +147,7 @@ comment saying what it does.
 | `dist/protocol-glyphs.mjs` | Each protocol's own ASCII picture, from its kind, name, main stat and rarity. |
 | `dist/ascii3d.mjs` | Spinning ASCII wireframes for item tooltips. |
 | `dist/glyphs.mjs` | The game's line-drawn 16×16 icon set. |
+| `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |
 
 ### Servers, rooms and the network
@@ -379,7 +380,8 @@ and `style.test.mjs` the tooltip grammar.
 | [`docs/puzzle-fights.md`](docs/puzzle-fights.md), [`docs/puzzle-levers.md`](docs/puzzle-levers.md) | Fights you read or prepare for, and their levers. |
 | [`docs/kits.md`](docs/kits.md), [`docs/subclasses/`](docs/subclasses/) | Class kits and the eight subclasses. |
 | [`docs/guides/`](docs/guides/) | Player guides for each class: skills, rotations, answers to tells, talent builds, gear, a starter program. |
-| [`docs/tell-audit.md`](docs/tell-audit.md) | Tells answered by interrupts only: the decided change to every skill and talent that answered one. |
+| [`docs/tell-audit.md`](docs/tell-audit.md) | Tells answered by interrupts only: every skill and talent that answered one, as built. |
+| [`docs/fantasy-pass.md`](docs/fantasy-pass.md) | Demolitionist and Herder: proposed statuses and procs for a fantasy of their own (not decided). |
 | [`docs/priority-grid.md`](docs/priority-grid.md) | What each virus family leans on (armor, bulk, width, spikes, ramp, regrowth, statuses, kind rules) and which skill climbs in each kit. |
 | [`docs/class-page.md`](docs/class-page.md) | Loadout → Skills and talents and the Toolkit: the design and its states. |
 | [`docs/routines.md`](docs/routines.md) | Routines. |

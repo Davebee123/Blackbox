@@ -9,7 +9,7 @@ The sim results are in docs/BALANCE.md (`node farmsim.mjs 18 30`).
 | Boss | The check | The job | If missed |
 |---|---|---|---|
 | THE FOREMAN | Tank | Taunt and Bulkhead **Pink Slip** (90% on whoever holds aggro, every 6) | It lands on the top damage dealer: one is nearly fatal, two are |
-| | Support | SIGINT **Clock In** (45% on everyone, every 5) and, under 50%, **Layoffs** | 45% on everyone; Layoffs burns the whole crew until cleansed |
+| | Support | SIGINT **Clock In** (45% on everyone, every 5) and, under 50%, **Layoffs**; or break the Encryptor that casts both | 45% on everyone; Layoffs burns the whole crew until cleansed |
 | | Damage | Break the **Payroll Lockbox** before its fuse | 30% on everyone every 4 cycles it lives |
 | HEATSINK | Healer | Cleanse **Coolant Leak**, saving Patch for it; under 40% it spreads if left 3 cycles | A leak takes a player in ten cycles, and leaks multiply |
 | | Tank | Pull the **Coolant Workers**; take **Core Melt** under 40% | They chew the marked player; Core Melt lands on a damage dealer |

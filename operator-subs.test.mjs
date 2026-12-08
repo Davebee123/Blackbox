@@ -229,7 +229,7 @@ test('Spoofed ACK: the attack waits a cycle and the part takes half of it; ACK F
   assert.match(tryCmd(start({ sub: 'hijacker' }), 'spoofed-ack pulse'), /no attack/);
 });
 
-test('Hijack: spend a helper, and the part\'s next hit lands on its own side, through armor', () => {
+test('Hijack: spend a helper, and the part\'s next hit lands on its own side at full, through armor', () => {
   const s = start({ sub: 'hijacker' });
   act(s, 'deploy pulse');
   Object.assign(part(s, 'encryptor'), { armor: 2, maxArmor: 2 });
@@ -237,7 +237,7 @@ test('Hijack: spend a helper, and the part\'s next hit lands on its own side, th
   const was = lost(s, 'pulse');
   act(s, 'hijack pulse');
   assert.equal(s.encounter.helpers.length, 0, 'the helper is spent');
-  assert.equal(lost(s, 'encryptor'), 15, 'half of 30 (a charge would land whole: tells.test.mjs)');
+  assert.equal(lost(s, 'encryptor'), 30, 'all of it (a charge at its charged size: tells.test.mjs)');
   assert.equal(part(s, 'encryptor').armor, 2, 'straight through armor');
   assert.equal(lost(s, 'pulse'), was);
   assert.equal(s.server.integrity, s.server.max, 'nothing reached you');
@@ -251,7 +251,7 @@ test('Hijack: spend a helper, and the part\'s next hit lands on its own side, th
   surge(solo, 'pulse', 30);
   const w2 = lost(solo, 'pulse');
   act(solo, 'hijack pulse');
-  assert.equal(lost(solo, 'pulse') - w2, 15);
+  assert.equal(lost(solo, 'pulse') - w2, 30);
   const enc = start({ sub: 'hijacker' });
   act(enc, 'deploy encryptor');
   part(enc, 'encryptor').attack = { name: 'Encrypt', effect: 'encrypt', amount: 6, interval: 5, due: enc.encounter.cycle };
@@ -266,7 +266,7 @@ test('Double Agent: Hijack takes the next two attacks; Crosstalk: the hit lands 
   act(s, 'hijack pulse');
   act(s, 'hold');
   act(s, 'hold');
-  assert.equal(lost(s, 'encryptor'), 30, 'two hijacked hits');
+  assert.equal(lost(s, 'encryptor'), 60, 'two hijacked hits');
   assert.equal(s.server.integrity, s.server.max);
   assert.equal(part(s, 'pulse').hijack, undefined);
   const c = start({ sub: 'hijacker', talents: ['crosstalk'] });
@@ -274,8 +274,8 @@ test('Double Agent: Hijack takes the next two attacks; Crosstalk: the hit lands 
   act(c, 'deploy pulse');
   surge(c, 'pulse', 30);
   act(c, 'hijack pulse');
-  assert.equal(lost(c, 'encryptor'), 15);
-  assert.equal(lost(c, 'extra'), 15);
+  assert.equal(lost(c, 'encryptor'), 30);
+  assert.equal(lost(c, 'extra'), 30);
 });
 
 test('Blackhole: spend a helper, and the next attack does nothing at all; Loopback is Jam only', () => {
@@ -401,11 +401,27 @@ test('Full Mesh: Mesh splashes full damage, on a 12-cycle cooldown', () => {
   assert.equal(readyIn(s, 'mesh'), 11);
 });
 
-test('Watchdog Reset: answering a tell runs your helpers a cycle longer', () => {
-  const s = start({ talents: ['watchdog-reset'] });
-  act(s, 'deploy pulse');
-  fireEvent(s, 'answer', { part: part(s, 'pulse') });
-  assert.equal(s.encounter.helpers[0].left, 4);
+test('Watchdog Reset: a Kill Switch break makes your next helpers run a cycle longer', () => {
+  const run = (talents) => {
+    const s = start({ talents });
+    act(s, 'deploy pulse');
+    part(s, 'pulse').integrity = 5;
+    act(s, 'kill-switch');
+    assert.equal(part(s, 'pulse').integrity, 0, 'Kill Switch breaks it');
+    s.encounter.readyAt = {};
+    act(s, 'deploy encryptor');
+    return s;
+  };
+  const plain = run([]).encounter.helpers[0].left, s = run(['watchdog-reset']);
+  assert.equal(s.encounter.helpers[0].left, plain + 1);
+  s.encounter.readyAt = {};
+  act(s, 'deploy encryptor');
+  assert.ok(s.encounter.helpers.some((h) => h.left === plain), 'only the next ones');
+  const a = start({ talents: ['watchdog-reset'] });
+  act(a, 'deploy pulse');
+  const left = a.encounter.helpers[0].left;
+  fireEvent(a, 'answer', { part: part(a, 'pulse') });
+  assert.equal(a.encounter.helpers[0].left, left, 'an answered tell does nothing');
 });
 
 test('Load Balancer: 3% less damage a helper; Page Out: OOM Kill shields 60%', () => {
@@ -456,12 +472,20 @@ test('Kernel Hook: Hooked parts take 3 more a hit; Port Mirror: Sniff leaves two
   assert.equal(s.encounter.helpers.filter((h) => h.target === 'encryptor').length, 2);
 });
 
-test('Rebroadcast: answering a tell readies Replay; Elevate: a crit on a Jammed part readies Hijack', () => {
-  const s = start({ sub: 'hijacker', talents: ['rebroadcast', 'elevate'] });
+test('Rebroadcast: a hijacked hit that breaks a part readies Replay; Elevate: a crit on a Jammed part readies Hijack', () => {
+  const r = start({ sub: 'hijacker', talents: ['rebroadcast'] });
+  surge(r, 'pulse', 30, r.encounter.cycle + 3);
+  act(r, 'replay pulse');
+  fireEvent(r, 'answer', { part: null });
+  assert.ok(readyIn(r, 'replay') > 0, 'an answered tell does nothing');
+  act(r, 'deploy pulse');
+  part(r, 'encryptor').integrity = 10;
+  surge(r, 'pulse', 30);
+  act(r, 'hijack pulse');
+  assert.equal(part(r, 'encryptor').integrity, 0, 'the hijacked hit breaks it');
+  assert.equal(readyIn(r, 'replay'), 0);
+  const s = start({ sub: 'hijacker', talents: ['elevate'] });
   surge(s, 'pulse', 30, s.encounter.cycle + 3);
-  act(s, 'replay pulse');
-  fireEvent(s, 'answer', { part: null });
-  assert.equal(readyIn(s, 'replay'), 0);
   act(s, 'jam pulse');
   s.encounter.readyAt.hijack = s.encounter.cycle + 5;
   fireEvent(s, 'crit', { part: part(s, 'pulse') });

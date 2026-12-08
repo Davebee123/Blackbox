@@ -93,7 +93,9 @@ test('the floor 2, 3 and 4 bosses sit in the reader\'s band at their floors (12 
 // for their kits: the Warden and the Sysop against the worms and MIRRORSHADE, the Sysop against SLEEPWALKER, the Herder
 // and the Hijacker against DEADBOLT's lock, the Phantom against SHAKEDOWN's and CENTRIFUGE's clocks.
 const LAIRS2 = { 'nb-deadbolt': 12, 'nb-backorifice': 12, 'nb-patchday': 12, 'nb-sleepwalker': 12, 'nb-mirrorshade': 12, shakedown: 12, centrifuge: 14 };
-const LAIRS2_FLAGGED = { 'nb-deadbolt': ['herder', 'hijacker'], 'nb-backorifice': ['warden', 'sysop'], 'nb-patchday': ['warden', 'sysop'], 'nb-sleepwalker': ['sysop'], 'nb-mirrorshade': ['warden', 'sysop'], shakedown: ['phantom'], centrifuge: ['phantom'] };
+// With the tell audit (docs/tell-audit.md: Segfault an execute, not a charge punisher) the Overclocker wins 1 of 12 at
+// CENTRIFUGE (5 before): flagged until the designer has played it.
+const LAIRS2_FLAGGED = { 'nb-deadbolt': ['herder', 'hijacker'], 'nb-backorifice': ['warden', 'sysop'], 'nb-patchday': ['warden', 'sysop'], 'nb-sleepwalker': ['sysop'], 'nb-mirrorshade': ['warden', 'sysop'], shakedown: ['phantom'], centrifuge: ['phantom', 'overclocker'] };
 const lairBand = (id) => (bands[id + ':lair'] ||= bossBand(id, LAIRS2[id], undefined, SEEDS12));
 test('floor 2\'s bosses at their levels: the reader wins, the blind bot loses', () => {
   for (const id of Object.keys(LAIRS2)) {
@@ -178,7 +180,8 @@ const TRADES = ['volley'];
 // Since fight length (docs/scaling.md step 3) ignoring the Mimic costs 32 points: a longer fight plays more of its beats,
 // and it copies your hits, which kept their size. Held at 32 until the designer has played it; 33.1 with sustain potency: 34;
 // 36.6 with no damage caps (a copied hit is its whole hit): 37.
-const HELD_IGNORE = { mimic: 37 };
+// With the tell audit (docs/tell-audit.md) ignoring it costs 39.2 (36.2 before): held at 40.
+const HELD_IGNORE = { mimic: 40 };
 // Smooth depth (docs/scaling.md step 6) moved Leak to 28.3 points a fight and the Bodyguard to 28.5: held at 29 until
 // the designer has played it.
 const HELD_COST = { leak: 29, bodyguard: 29 };

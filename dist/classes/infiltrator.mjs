@@ -26,7 +26,7 @@
 // hit), Log Wipe (Weak Spot fresh again). Weak Spot itself is in combat.mjs (edge(s, 'infiltrator')).
 import { CONFIG, ABILITIES } from '../data.mjs';
 import { soonest, doomed } from '../planner.mjs';
-import { tellOn, tellOpen } from '../tells.mjs';
+import { tellOn, tellOpen, tellAnswer } from '../tells.mjs';
 import { missedYou, legend } from '../combat.mjs';
 import { subOf, subEdge, hasTalent, rank, capValue, heal, emit, hit, part, alive, livingParts, attackers, soonestAttacker, burnsOn, classOf, alliesOf, openProc, scaled, toIntent, intents, defender, on, virusIntegrity, previewDamage, mirrorOn, usable, readyIn, addBurn, mergeBurns, injectTicks, injectTick, delayAttack } from '../combat.mjs';
 
@@ -75,9 +75,8 @@ function bloom(s, p) {
   emit(s, 'status', `Bloom: ${plural(moving.length, 'burn')} jump${moving.length === 1 ? 's' : ''} from the ${p.name} to the ${next.name}${copies ? `, and Superspreader copies ${copies === 1 ? 'one' : 'them'} to every other part` : ''}.`, { target: next.id, mark: 'burn' });
 }
 
-// Backstab crits when the part's attack isn't due this cycle or the next.
-// Backstab crits a part busy with a tell (tells.mjs): a charge winding up, a cast compiling, a seal, the Mimic recording.
-const notDue = (s, p) => !!tellOn(s, p);
+// Backstab crits a part whose attack lands this cycle.
+const attacking = (s, p) => !!p?.attack && p.attack.due <= s.encounter.cycle && p.attack.due < 900;
 
 export default {
   use: {
@@ -146,8 +145,12 @@ export default {
       target.thrashUntil = e.cycle + a.cycles - 1;
       emit(s, 'status', `${target.name} is Thrashing for ${plural(a.cycles, 'cycle')}. Every burn on it ticks twice a cycle.`, { target: target.id, mark: 'burn', ability: 'thrash' });
     },
+    // Fuzz: a cast the part is compiling is stopped (tells.mjs), as an interrupt does.
+    fuzz(s, { target }) {
+      const c = alive(target) && tellOn(s, target, 'cast');
+      if (c) tellAnswer(s, c, target, `Fuzzed: the ${target.name} chokes on ${c.name.toUpperCase()}.`);
+    },
     'irq-storm'(s, { e }) {
-      mine(s).storming = e.cycle; // IRQ Chain: its own answers don't count
       const all = [...e.burns, ...mine(s).poly];
       let n = 0;
       for (const b of all) { if (virusIntegrity(s).current === 0) break; const t = part(s, b.target); if (alive(t)) { tick(s, b, t, `IRQ Storm (${b.name})`); n++; } }
@@ -226,8 +229,8 @@ export default {
     const e = s.encounter, p = ctx.part, st = mine(s);
     if (when === 'struck' && alive(p) && talent(s, 'fault-handler') && allBurnsOn(s, p).length && onceACycle(s, 'fault')) tickAll(s, p, 'Fault Handler');
     if (when === 'shielded' && ctx.gained && talent(s, 'heat-sink')) { const t = part(s, (e.lastAttack || '').split(' ')[1]); if (alive(t) && allBurnsOn(s, t).length && onceACycle(s, 'heat')) tickAll(s, t, 'Heat Sink'); }
-    if (when === 'answer' && talent(s, 'irq-chain') && st.storming !== e.cycle && e.readyAt['irq-storm'] > e.cycle) { delete e.readyAt['irq-storm']; emit(s, 'proc', 'IRQ Chain: IRQ Storm is ready.', { ability: 'irq-storm' }); }
-    if (when === 'answer' && talent(s, 'timing-attack')) openProc(s, 'slipped');
+    if (when === 'break' && p && talent(s, 'irq-chain') && allBurnsOn(s, p).length && e.readyAt['irq-storm'] > e.cycle) { delete e.readyAt['irq-storm']; emit(s, 'proc', 'IRQ Chain: IRQ Storm is ready.', { ability: 'irq-storm' }); }
+    if (when === 'crit' && e.commanding?.id === 'backstab' && !ctx.opts?.by && !ctx.opts?.dot && talent(s, 'timing-attack')) openProc(s, 'slipped');
     if (when === 'crit' && alive(p) && talent(s, 'data-leak')) { const inj = e.burns.find((b) => b.id === 'inject' && b.target === p.id && b.left > 0); if (inj && onceACycle(s, 'leak')) tick(s, inj, p, 'Inject (Data Leak)'); }
     if (when === 'shielded' && ctx.absorbed && talent(s, 'cover-traffic')) openProc(s, 'slipped');
     if (when === 'cut' && talent(s, 'zeroize') && onceACycle(s, 'zeroize')) { e.weakHit = {}; st.weakDot = {}; emit(s, 'status', 'Zeroize: Weak Spot is fresh on every part.'); }
@@ -300,7 +303,7 @@ export default {
   crit(s, p, opts) {
     if (!isInf(s)) return 0;
     const e = s.encounter;
-    if (opts.mine && !opts.dot && !opts.by && e.lastSkill === 'backstab' && notDue(s, p)) return 100;
+    if (opts.mine && !opts.dot && !opts.by && e.lastSkill === 'backstab' && attacking(s, p)) return 100;
     // Unmask: your hits on the part crit more often while it lasts.
     if (opts.mine && !opts.dot && p.unmasked && p.unmasked.who === (s.who || '') && p.unmasked.until >= e.cycle) return A('unmask').crit;
     // Blind Spot (Phantom talent): your first burn tick on each part crits too.
@@ -461,9 +464,6 @@ const injected = (s, p) => burnsOn(s, p).filter((b) => b.id === 'inject').length
 const nextInject = (s, t) => { const p = livingParts(s).filter((x) => x !== t && !injected(s, x) && !x.phase && x.integrity > 30).sort((a, b) => dueIn(s, a) - dueIn(s, b))[0]; return p ? 'inject ' + p.id : null; };
 function payloadPlan(s, t, living, hurt) {
   const e = s.encounter;
-  // IRQ Storm: a charge or a cast about to land on a part you're burning (each part it ticks counts as your hit).
-  const told = living.find((p) => allBurnsOn(s, p).length && tellOpen(s, p) && ['charge', 'cast'].includes(tellOpen(s, p).kind)); // in its window
-  if (told) { const c = first(s, ['irq-storm']); if (c) return c; }
   // The Implant on a part that heals or grows (a Patcher, a Tap, a Self-Update on the board): it can't while it burns.
   const healer = living.find((p) => p.attack?.effect === 'heal' || p.attack?.siphon || tellOn(s, p, 'cast')?.does === 'grow');
   if (healer) { const c = first(s, ['implant ' + healer.id]); if (c) return c; }
@@ -490,8 +490,9 @@ function payloadPlan(s, t, living, hurt) {
     const c = first(s, spawns ? [worm, prop] : [prop, worm]);
     if (c) return c;
   }
-  // Fuzz: a hit and a burn, and a tell on it counts it twice.
-  if (tellOpen(s, t) && ['charge', 'cast'].includes(tellOpen(s, t).kind)) { const c = first(s, ['fuzz ' + t.id]); if (c) return c; } // in its window
+  // Fuzz: a hit and a burn that stops a cast compiling on its part.
+  const cast = living.find((p) => tellOpen(s, p, 'cast'));
+  if (cast) { const c = first(s, ['fuzz ' + cast.id]); if (c) return c; } // in its window
   // Polymorph is the biggest burn after Inject, so it goes on anything that will outlive it.
   if (queued(s, t) < t.integrity) { const c = first(s, ['polymorph ' + t.id]); if (c) return c; }
   // The moments: low on Integrity (Skim pays it back), a loaded target and a part with fewer burns (Propagate
@@ -525,8 +526,8 @@ function phantomPlan(s, t, living, hurt) {
   // Unmask a Mimic or a Decoy whose beat is coming: it has nothing of you to copy.
   const mask = living.find((p) => (p.mimic || p.reflect) && !(p.unmaskUntil >= e.cycle) && (mirrorOn(s, e.cycle + 1) === p || (tellOn(s, p, 'mimic')?.next ?? 99) - e.cycle === 1));
   if (mask) { const c = first(s, ['unmask ' + mask.id]); if (c) return c; }
-  // Backstab a part busy with a tell: a sure crit, and it answers the tell.
-  const busy = living.find((p) => !p.armor && notDue(s, p) && !p.mimic) || (!t.armor && notDue(s, t) ? t : null);
+  // Backstab a part whose attack lands this cycle: a sure crit.
+  const busy = (!t.armor && attacking(s, t) ? t : null) || living.find((p) => !p.armor && attacking(s, p) && !p.mimic);
   if (busy) { const c = first(s, ['backstab ' + busy.id]); if (c) return c; }
   // Fingerprint a bare part whose Weak Spot is used, with Backstab ready next: the Backstab crits again.
   if (!t.armor && e.weakHit?.[t.id] && usable(s).includes('backstab') && readyIn(s, 'backstab') <= 1 && t.integrity > 40) { const c = first(s, ['fingerprint ' + t.id]); if (c) return c; }

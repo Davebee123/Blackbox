@@ -7,6 +7,7 @@ import { spriteHtml } from './daemon-sprites.mjs';
 import { componentsOf } from './salvage.mjs';
 import { entries as codexEntries } from './codex.mjs';
 import { glyph } from './glyphs.mjs';
+import { statusChips, partStatuses } from './part-status.mjs';
 import { TELL_ICON } from './recap.mjs';
 import { actInfo, actBar, lashVerb, LASH_VERBS } from './acts.mjs';
 import { robinOpen, robinIn, dozer, NATIVE } from './nativeacts.mjs';
@@ -152,10 +153,10 @@ function strainTags(s, v) {
 }
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const ICON = { damage: 'server', encrypt: 'event-lock', scramble: 'scan', replicate: 'mutation', heal: 'shell-shield', mirror: 'interrupt', reboot: 'pulse-node', deliver: 'loot', unpack: 'mutation', redeploy: 'pulse-node', fuse: 'event-warning', buffer: 'shell-shield', thaw: 'event-warning', boot: 'pulse-node' };
+const ICON = { damage: 'server', encrypt: 'event-lock', scramble: 'scan', replicate: 'mutation', heal: 'shell-shield', mirror: 'interrupt', reboot: 'pulse-node', deliver: 'loot', unpack: 'mutation', redeploy: 'pulse-node', raise: 'pulse-node', blowout: 'event-warning', fuse: 'event-warning', buffer: 'shell-shield', thaw: 'event-warning', boot: 'pulse-node' };
 const icon = (name) => `style="--icon:url('ui/icons/${name}.svg')"`;
-const effectLabel = (i) => (i.effect === 'damage' ? `−${i.amount}` : i.effect === 'fuse' ? `−${i.amount}` : i.effect === 'buffer' ? `+${i.amount}` : i.effect === 'thaw' ? 'joins' : i.effect === 'boot' ? `${i.amount} hp` : (i.hit ? `−${i.hit} · ` : '') + (i.effect === 'encrypt' ? `+${i.amount}` : i.effect === 'scramble' ? `${i.amount} cyc` : i.effect === 'heal' ? `+${i.amount} hp` : i.effect === 'mirror' ? `${i.amount}% back` : i.effect === 'reboot' || i.effect === 'redeploy' ? `${i.amount} hp` : i.effect === 'deliver' ? '+box' : i.effect === 'unpack' ? `${i.amount} drop` : '+frag'));
-const TARGETS = { damage: 'Integrity', encrypt: 'damage every cycle, stacking, until it breaks', scramble: 'your attacks may hit you', replicate: 'spawns a fragment', heal: 'to its most damaged part', mirror: 'your command at one part goes to the part it points at', reboot: 'comes back, unless its twin is broken first', deliver: 'a Package on the board', unpack: 'two Droppers', redeploy: 'the Courier comes back, unless the Loader is broken first', thaw: 'it thaws at the end of this cycle and joins the fight', boot: 'it boots with the signature\'s attack, unless you break it first' };
+const effectLabel = (i) => (i.effect === 'damage' ? `−${i.amount}` : i.effect === 'fuse' || i.effect === 'blowout' ? `−${i.amount}` : i.effect === 'raise' ? '+zombie' : i.effect === 'buffer' ? `+${i.amount}` : i.effect === 'thaw' ? 'joins' : i.effect === 'boot' ? `${i.amount} hp` : (i.hit ? `−${i.hit} · ` : '') + (i.effect === 'encrypt' ? `+${i.amount}` : i.effect === 'scramble' ? `${i.amount} cyc` : i.effect === 'heal' ? `+${i.amount} hp` : i.effect === 'mirror' ? `${i.amount}% back` : i.effect === 'reboot' || i.effect === 'redeploy' ? `${i.amount} hp` : i.effect === 'deliver' ? '+box' : i.effect === 'unpack' ? `${i.amount} drop` : '+frag'));
+const TARGETS = { damage: 'Integrity', encrypt: 'damage every cycle, stacking, until it breaks', scramble: 'your attacks may hit you', replicate: 'spawns a fragment', heal: 'to its most damaged part', mirror: 'your command at one part goes to the part it points at', reboot: 'comes back, unless its twin is broken first', deliver: 'a Package on the board', unpack: 'two Droppers', redeploy: 'the Courier comes back, unless the Loader is broken first', raise: 'a broken Zombie comes back at full, unless the C&C is broken first', blowout: 'it burns out and hits you, unless you break it first', thaw: 'it thaws at the end of this cycle and joins the fight', boot: 'it boots with the signature\'s attack, unless you break it first' };
 let runMode = false;
 const effectTarget = new Proxy(TARGETS, { get: (t, k) => (k === 'damage' && runMode ? 'Integrity' : t[k]) });
 
@@ -534,13 +535,17 @@ function bendChip(i, c, k = '') {
 }
 // A P4 boss's Backlash (acts.mjs): a dashed red chip on each part with an attack, in the columns the beat falls in, with
 // what the lash costs. Its tooltip: the rule, and the answer.
-// Adware's marks (families.mjs roomIntents): an Ad's red +N ▸ POP in the Popup's column, and the Ad Spawner's beats.
+// Adware's marks (families.mjs roomIntents): a Sponsor's red +N ▸ POP and a Splash's =N ▸ POP in the Popup's column, and
+// the Ad Spawner's beats, each with the kind it spawns.
+const AD_SPAWN_TIP = { sponsor: 'The other parts hit harder while it lives.', banner: 'The other parts take half damage while it lives.', splash: 'Every hit on you lands at one flat number while it lives.' };
 function adChip(i, c, k = '') {
   const when = bendWhen(c), cls = `${c === 0 ? ' now' : c === 1 ? ' next' : ''}`, at = k ? `data-k="${esc(k)}"` : '';
-  if (i.effect === 'adpop') return `<div class="intent adpop${cls}" ${at} title="${esc(`Pop boost\nAd\nWhile this Ad lives, the Popup's Pop deals ${i.amount} more when it lands, ${when}.${answerLine('Pop it before then.')}`)}"><b>+${i.amount}</b><small>▸ POP</small></div>`;
-  const tip = i.effect === 'adspawn' ? `Spawn\nAd Spawner\nAn Ad joins the board ${when}.${answerLine('Break the Ad Spawner to stop it.')}`
-    : i.effect === 'adcap' ? `Capped\nAd Spawner\n3 Ads are alive, so none spawns ${when} unless one breaks first.` : `Ads end\nAd Spawner\nNo Ads spawn after cycle 12.`;
-  return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? '+ AD' : i.effect === 'adcap' ? 'capped' : 'ads end')}</b></div>`;
+  if (i.effect === 'adpop') return `<div class="intent adpop${cls}" ${at} title="${esc(`Pop boost\nSponsor\nAdds ${i.amount} to the Popup's Pop ${when}, while the Sponsor lives.${answerLine('Pop it before then.')}`)}"><b>+${i.amount}</b><small>▸ POP</small></div>`;
+  if (i.effect === 'adflat') return `<div class="intent adpop${cls}" ${at} title="${esc(`Flat hit\nSplash\nSets the Popup's Pop to exactly ${i.amount} ${when}, while the Splash lives. Your cuts and crits don't change it. A shield still soaks it.${answerLine('Pop it, or shield.')}`)}"><b>=${i.amount}</b><small>▸ POP</small></div>`;
+  const name = i.name.replace('+ ', '');
+  const tip = i.effect === 'adspawn' ? `${name}\nAd Spawner\nSpawns a ${name} ${when}. ${AD_SPAWN_TIP[i.ad] || ''}${answerLine('Break the Ad Spawner to stop it.')}`
+    : `Capped\nAd Spawner\nSpawns nothing ${when}, since one Ad of each kind is alive.${answerLine('Pop one to free its turn.')}`;
+  return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? `+ ${name.toUpperCase()}` : 'capped')}</b></div>`;
 }
 function lashChip(i, c, k = '') {
   const tip = `Backlash, ${bendWhen(c)}. If you hit this part with a command on that beat, it ${andList([`lashes back for ${i.amount}`, i.also && `uses its ${i.also}`, i.plus].filter(Boolean))}. A hit that breaks it does not.${answerLine('Then hit a part with no attack, break one, or shield or buff.')}`;
@@ -576,24 +581,14 @@ function attackChip(i, c, k = '', to = null) {
   if (i.trade) return tradeChip(i, c, k);
   if (i.effect === 'mirror') return bendChip(i, c, k);
   if (i.effect === 'backlash') return lashChip(i, c, k);
-  if (['adpop', 'adspawn', 'adcap', 'adend'].includes(i.effect)) return adChip(i, c, k);
+  if (['adpop', 'adflat', 'adspawn', 'adcap'].includes(i.effect)) return adChip(i, c, k);
   if (i.packed) i = { ...i, syn: false, scrape: false, bad: false, taps: 0 };
   return `<div class="intent ${c === 0 ? 'now' : c === 1 ? 'next' : ''}${i.held ? ' held' : ''}${chipCls(i)}${i.bk ? ' to-bk' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(i.name)}: ${effectLabel(i)} ${i.bk ? 'to the Backup' : to ? `at ${esc(to)}` : i.packed && !['damage', 'fuse'].includes(i.effect) ? '' : effectTarget[i.effect] || ''}${heldTip(i)}${esc(i.packed ? '' : chipTip(i))}">${i.bk ? glyph('backup', 'bk-ico') : `<span class="ico" ${icon(ICON[i.effect])}></span>`}${heldMark(i)}<b${longChip(i) ? ' class="long"' : ''}>${esc(i.name)}</b><i class="code${longChip(i) ? ' long' : ''}">${esc(attackCode(i.name))}</i><small>${effectLabel(i)}</small>${i.syn ? '<em class="synmark">SYN</em>' : ''}${i.scrape ? `<em class="scrapemark" title="Takes your buffs">${glyph('scraper')}</em>` : ''}${i.bad ? '<em class="badmark" title="Cracks your next heals">▦</em>' : ''}${i.taps ? `<em class="tapmark">${i.tap}/${i.taps}</em>` : ''}${to ? `<small class="at">→ ${esc(to)}</small>` : ''}</div>`;
 }
 
-// What you've put on a part, as marks by its name (an icon each) and a class on its row, so a
-// debuffed part reads at a glance. Exposed also hatches its bar: it's open.
-const MARKS = { open: 'crit', exposed: 'crit', tagged: 'ids', hooked: 'injector', throttled: 'debuff', quarantined: 'stun', jammed: 'stun', poisoned: 'debuff', thrash: 'burn', burn: 'burn', helper: 'daemon' };
-export function partMarks(s, p) {
-  const e = s.encounter;
-  if (!alive(p)) return [];
-  // Subclass marks too (dist/classes): Jammed and Poisoned (Hijacker), Thrash (Payload).
-  const out = ['open', 'exposed', 'tagged', 'hooked', 'throttled', 'quarantined', 'jammed', 'poisoned', 'thrash'].filter((k) => p[k + 'Until'] >= e.cycle);
-  if ((e.burns || []).some((b) => b.target === p.id)) out.push('burn');
-  if (e.helpers?.some((h) => h.target === p.id)) out.push('helper');
-  return out;
-}
-const marksMarkup = (marks) => (marks.length ? `<span class="pmarks">${marks.map((k) => `<span class="pmark m-${k}" title="${k}">${glyph(MARKS[k])}</span>`).join('')}</span>` : '');
+// What you've put on a part (part-status.mjs): its keys as classes on its row (m-exposed hatches its bar: it's open),
+// and its statuses as chips under the bar.
+export const partMarks = (s, p) => (alive(p) ? [...new Set(partStatuses(s, p).map((x) => x.k))] : []);
 
 const an = (w) => (/^[aeiou]/i.test(w) ? 'An' : 'A');
 const list = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
@@ -714,13 +709,7 @@ function partTags(s, p) {
   if (p.veiled && p.armor > 0) tags.push(`<span class="tag" title="${VEIL_NOTE}">veiled</span>`);
   const o = e.objective; // a Priority's mark, and its cycles left (objectives.mjs)
   if (o?.kind === 'priority' && o.part === p.id && !o.failed) tags.push(`<span class="tag prio${o.met ? ' met' : ''}" title="${esc(objTip(s))}" data-tt-kind="Objective">${glyph('target')}${o.met ? '✓' : o.n - e.cycle + 1}</span>`);
-  if (p.exposedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Exposed: Hits on it are 25% likelier to crit.">exposed ${p.exposedUntil - e.cycle + 1}</span>`);
-  if (e.virus.weakKnown && e.virus.weakPoint === p.id) tags.push('<span class="tag you" data-tt-kind="Status" title="Weak: It takes 50% more damage for the rest of the fight.">weak</span>');
-  if (p.taggedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Tagged: Burns on it deal 50% more damage, and its timer shows through a veil.">tagged ${p.taggedUntil - e.cycle + 1}</span>`);
-  if (p.hookedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Hooked: Every hit on it deals 6 more damage.">hooked ${p.hookedUntil - e.cycle + 1}</span>`);
-  if (p.throttledUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Throttled: Its attacks deal half damage.">throttled ${p.throttledUntil - e.cycle + 1}</span>`);
   if (p.resisted && e.cycle - p.resisted.cycle <= 1 && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Status" title="${esc(`Resisted: ${levelGap(s)} ${levelGap(s) === 1 ? 'level' : 'levels'} above you, it shrugged off your ${p.resisted.name}. A part resists your delays and statuses 10% more often for each level it is above you.${answerLine('Fight nearer your level, or lean on plain damage.')}`)}" data-tt-kind="Level gap">resisted</span>`);
-  if (p.quarantinedUntil >= e.cycle) tags.push(`<span class="tag you" data-tt-kind="Status" title="Quarantined: It takes 25% more damage while its attack waits.">quarantined ${p.quarantinedUntil - e.cycle + 1}</span>`);
   if (p.phase && p.integrity > 0) tags.push(e.cycle % 2 ? '<span class="tag hot" data-tt-kind="Status" title="Out of phase: Your hits pass through it this cycle, and 15% of each command hits you.">phased out</span>' : '<span class="tag you" data-tt-kind="Status" title="In phase: It takes damage this cycle.">in phase</span>');
   if (p.attack?.windup && p.attack.due - e.cycle <= 2 && p.integrity > 0) tags.push(`<span class="tag hot" data-tt-kind="Status" title="Winding up: Deal ${p.attack.windup} damage to it before it lands to call it off.">wind-up ${p.attack.wound || 0}/${p.attack.windup}</span>`);
   if (p.enrage && p.integrity > 0 && p.integrity < p.max / 2) tags.push('<span class="tag hot" data-tt-kind="Part rule" title="Enraged: It deals 30% more damage below half Integrity.">enraged</span>');
@@ -771,16 +760,6 @@ function partTags(s, p) {
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)
   if (p.mimic && v.round && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Round\nBoss rule\nOn its beat the ${p.name} plays back your last three commands: the one you fire on the beat and the two before it. A cycle you hold adds nothing.${answerLine('Hold or fire small in the two cycles before a beat.')}`)}">round</span>`);
   if (p.command && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`${p.name}: Fragments deal ${Math.round((p.gnaw ?? CONFIG.c2.gnaw) * 100)}% more damage while it stands. When it breaks, every fragment drops.`)}">commands fragments</span>`);
-  const burn = (e.burns || []).filter((b) => b.target === p.id);
-  // Burns, one tag per kind: the damage a cycle in all, and how many when there's more than one of a kind
-  // (Inject is one a part: pressing it again refreshes it).
-  for (const name of [...new Set(burn.map((b) => b.name))]) {
-    const mine = burn.filter((b) => b.name === name);
-    const dmg = mine.reduce((n, b) => n + b.damage, 0), left = (n) => `${n} ${n === 1 ? 'cycle' : 'cycles'} left`;
-    const tip = mine.length === 1 ? `${name}: ${dmg} damage a cycle, ${left(mine[0].left)}.` : `${name}: ${mine.length} on it, ${dmg} damage a cycle in all. Cycles left: ${mine.map((b) => b.left).join(', ')}.`;
-    tags.push(`<span class="tag you burn-tag" title="${esc(tip)}">${esc(name)}${mine.length > 1 ? ` ×${mine.length}` : ''} · ${dmg}</span>`);
-  }
-  if (e.helpers?.some((h) => h.target === p.id)) tags.push(`<span class="tag daemon" title="Your helper hits it every cycle">helper</span>`);
   for (const [text, tip, kind] of bodyTags(s, p)) tags.push(`<span class="tag ${kind}" title="${esc(tip)}">${kind === 'adpay' ? glyph('credits', 'tag-ico') : ''}${esc(text)}</span>`); // an Ad's pay: the credits icon // a server room's bodies (families.mjs)
   // A packed part: no tag of its own rule says what it is. Its ??? tag, its veil and what you put on it stay.
   return (pk ? tags.filter((t) => /^<span class="tag (packed|you|daemon)\b/.test(t) || t.includes(`title="${VEIL_NOTE}"`)) : tags).join('');
@@ -943,7 +922,7 @@ function guardMarks(s, v, p, fc) {
 // The tethers: a bracket in the board's left gutter from the part a rule sits on to each part it reaches, drawn a piece
 // a row (so it follows the rows at any height: dense, a phone), with a node at the middle of its span carrying the
 // rule's icon (? until the codex knows the part), or a clock and its countdown. It glows while the rule holds, goes grey
-// while it's down (a broken lock, an overheated Keyring), its countdown taking the node's place, and snaps as the part it hangs from dissolves. Two lanes at most.
+// while it's down (a broken lock), its countdown taking the node's place, and snaps as the part it hangs from dissolves. Two lanes at most.
 function tethers(rows, links, dying) {
   const idx = new Map(rows.map((p, i) => [p.id, i])), per = rows.map(() => '');
   const spans = links.map((l) => {
@@ -1126,7 +1105,7 @@ export function boardMarkup(s, selected, preview = null) {
     const guard = alive(p) ? guardMarks(s, e.virus, p, fc) : '';
     const gearMark = onParts[p.id] ? `<span class="gpart" title="${esc(`${list2(onParts[p.id])}: live on the ${p.name} now.`)}">${glyph('protocol')}</span>` : '';
     return `<button type="button"${fade} class="brow bpart ${dissolving(p) ? 'dying' : ''} ${(preview?.target || selected) === p.id ? 'selected' : ''} ${nowHit ? 'now' : ''} ${p.maxArmor && !p.armor ? 'cracked' : ''}${frozenNow(s, p) && !packed(s, e.virus, p) ? ' frozen' : ''}${asleep(p) && alive(p) && !packed(s, e.virus, p) ? ' standby' : ''}${alive(p) && Object.values(GENES).some((g) => g.lever && g.carried(p)) ? ' lever' : ''} ${marks.map((k) => 'm-' + k).join(' ')}${fighting && progExc(s, p) ? ' m-exc' : ''}" data-target="${esc(p.id)}"${chipTheme(p.name) && !packed(s, e.virus, p) ? ` data-th="${chipTheme(p.name)}"` : ''} ${fighting ? '' : 'disabled'} title="Target ${esc(p.name)}: ${spike}">
-      <div class="bcell bname" title="${esc(partTip(s, e.virus, p))}">${ties[ri]}${pips(p.id)}<span class="part-top"><span class="part-name">${exeName(p)}${known ? '' : '<sup class="unk">?</sup>'}${mastered(s, e.virus, p) && !packed(s, e.virus, p) ? masteredMark(p) : ''}</span>${gearMark}${marksMarkup(marks)}${chitsMarkup(p, fc.chits[p.id] || 0)}${leanTag(s, p)}<span class="part-hp">${p.integrity}/${p.max}</span></span><span class="part-bar${guard ? ' guarded' : ''}"><span style="width:${pct}%"></span>${ghosts(p)}${guard}${capLine(s, p)}${ticksMarkup(s, p)}</span><span class="part-tags">${fighting ? progTag(s, p) : ''}${cueTag}${partTags(s, p)}</span></div>
+      <div class="bcell bname" title="${esc(partTip(s, e.virus, p))}">${ties[ri]}${pips(p.id)}<span class="part-top"><span class="part-name">${exeName(p)}${known ? '' : '<sup class="unk">?</sup>'}${mastered(s, e.virus, p) && !packed(s, e.virus, p) ? masteredMark(p) : ''}</span>${gearMark}${leanTag(s, p)}<i class="pt-br"></i>${chitsMarkup(p, fc.chits[p.id] || 0)}<span class="part-hp">${p.integrity}/${p.max}</span></span><span class="part-bar${guard ? ' guarded' : ''}"><span style="width:${pct}%"></span>${ghosts(p)}${guard}${capLine(s, p)}${ticksMarkup(s, p)}</span><span class="part-tags">${statusChips(s, p)}${fighting ? progTag(s, p) : ''}${cueTag}${partTags(s, p)}</span></div>
       ${showCells ? cells : '<div class="bcell span4"></div>'}</button>`;
   }).join('');
   // A fight whose parts protect each other keeps the tethers' gutter after the last one goes, so the rows don't jump.

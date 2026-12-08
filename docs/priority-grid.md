@@ -119,6 +119,8 @@ is ownership: every subclass owns an axis, and every axis has an owner.
     for 2 cycles: no heals, no patched ◆, no re-arm. Lighter: Garbage Collect puts the 2-cycle status on every part.
   - On you: **OOM Kill** also clears your encryption, Scrambled and Corrupted, at the cost of the swarm. Lighter: each
     Last Gasp takes a stack of encryption or a cycle of Scramble off you.
+  - docs/fantasy-pass.md (the brood) also rides Kill Switch (Spawns on an Infested part) and keeps OOM Kill. Both
+    riders fit beside it; decide them together.
 - **The Demolitionist** owns armor. Its pass can give width to the Herder and lean harder on armor.
 
 ## Next

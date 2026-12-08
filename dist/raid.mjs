@@ -209,12 +209,15 @@ export function aimOf(s, def, m) {
   const st = rule === 'aggro' ? aggroOf(s) : rule === 'healer' ? healerOf(s) : lowestOf(s);
   return st ? whoOf(st) : '';
 }
+// A mechanic whose source part is broken: it's never announced, shown or landed again (the Heatsink's Replicator sending
+// workers, the Foreman's Encryptor casting).
+const unsourced = (s, def) => !!def.source && !s.encounter.virus.parts.some((p) => p.id === def.source && alive(p));
 // Announce what's coming: marked players are picked now; a cast starts compiling. Runs each new cycle.
 function announce(s) {
   const e = s.encounter, r = raidOf(s);
   for (const [id, m] of Object.entries(r.mechs)) {
     const def = mechDef(s, id), lead = def.warn ?? RAID.warn;
-    if (m.told || m.next - e.cycle > lead) continue;
+    if (m.told || m.next - e.cycle > lead || unsourced(s, def)) continue;
     m.told = true;
     if (def.target === 'marked') m.who = pickMarked(s, def.count && def.kind !== 'adds' ? def.count : 1).map(whoOf);
     const n = m.next - e.cycle, when = n <= 0 ? 'this cycle' : `in ${n}`;
@@ -314,7 +317,7 @@ function land(s, def, m) {
   const e = s.encounter, r = raidOf(s), v = e.virus;
   const list = victims(s, m, def);
   // A mechanic with a source part stops once that part is broken (the Heatsink's Replicator sends the workers).
-  if (def.source && !v.parts.some((p) => p.id === def.source && alive(p))) return;
+  if (unsourced(s, def)) return;
   if (def.kind === 'buster' || def.kind === 'pulse' || def.kind === 'burst') {
     for (const st of list) {
       hitOne(s, st, amountOf(s, def, m, st), def.name);
@@ -465,7 +468,7 @@ export function raidIntents(s, columns = 4) {
   const me = s;
   for (const [id, m] of Object.entries(r.mechs)) {
     const def = mechDef(s, id), col = m.next - e.cycle;
-    if (!m.told || col < 0 || col >= columns) continue;
+    if (!m.told || col < 0 || col >= columns || unsourced(s, def)) continue;
     const st = def.target === 'marked' ? null : victims(s, m, def)[0];
     out.push({ id, name: def.name, kind: def.kind, col, aim: aimOf(s, def, m), cast: !!def.cast, interrupt: !!def.interrupt, who: m.who || null,
       amount: ['buster', 'pulse', 'burst', 'dot', 'absorb'].includes(def.kind) ? amountOf(s, def, m, st || me) : 0 });

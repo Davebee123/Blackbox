@@ -31,7 +31,7 @@ import { ABILITIES, SKILLS } from '../data.mjs';
 import { legend, legendFire } from '../combat.mjs';
 import { LEG } from '../legends.mjs';
 import { tankMove, healMove, cleanse, savePatch, saveBulkhead } from '../raid.mjs';
-import { tellOn, tellOpen, tellAnswer, undoCast, landsAt } from '../tells.mjs';
+import { tellOn, tellOpen, tellAnswer, landsAt } from '../tells.mjs';
 import { subs as SUBS_BASTION } from './bastion.data.mjs';
 // (Circuit Breaker's cap and Honeypot's cut: the absorb hook below; Revoke's failed heals and patches: combat.mjs.)
 
@@ -200,10 +200,7 @@ const use = {
     }
     if (!alive(target)) return;
     target.revokedUntil = e.cycle + (list ? 2 : a.cycles) - 1;
-    emit(s, 'status', `${target.name} revoked for ${a.cycles} cycles. Its heals, patches and updates fail.`, { target: target.id, mark: 'debuff', ability: 'revoke' });
-    // A Self-Update it's compiling fails now (a read, tells.mjs).
-    const c = tellOn(s, target, 'cast');
-    if (c && c.does === 'grow') tellAnswer(s, c, target, `Revoked: the ${target.name} can't sign ${c.name.toUpperCase()}. It fails.`);
+    emit(s, 'status', `${target.name} revoked for ${a.cycles} cycles. Its heals and patches fail.`, { target: target.id, mark: 'debuff', ability: 'revoke' });
   },
   // Warden
   bulkhead(s, { a, e }) {
@@ -216,8 +213,8 @@ const use = {
     e.ledgerPlain = 0;
     e.ledger = 0;
     if (alive(target) && amount > 0) hit(s, target, amount, { mine: true, chits: A('blowback').chits });
-    // Retaliate is lit for the next cycle: the soak-and-return loop.
-    if (amount > 0) openProc(s, 'struck', { amount: Math.max(e.procs?.struck?.amount || 0, Math.round(amount / 4)) });
+    // Retaliate is lit for the next cycle: the soak-and-return loop. Flow Control: it hits as hard as the Blowback did.
+    if (amount > 0) openProc(s, 'struck', { amount: Math.max(e.procs?.struck?.amount || 0, Math.round(amount / (hasTalent(s, 'flow-control') ? 2 : 4))) });
   },
   // Quarantine: a cast the part is compiling is stopped (tells.mjs).
   quarantine(s, { target }) {
@@ -230,11 +227,7 @@ const use = {
   },
   firewall(s) { if (hasTalent(s, 'hot-fix')) mend(s, s, healScaled(s, 10), 'Hot Fix'); }, // Hot Fix (Sysop): it heals 10 too
   // Warden talents on old skills
-  suspend(s, { a, target, e, moved }) {
-    // A charge on the attack it pushed back drains out in its window: it lands plain (a read, tells.mjs). Before the
-    // window the charge rides the attack it pushed back.
-    const ch = alive(target) && target.attack && tellOn(s, target, 'charge');
-    if (ch && ch.n === (target.attack.n || 0)) tellAnswer(s, ch, target, `SIGSTOP: ${ch.name.toUpperCase()} drains out of the ${target.name}. Its ${target.attack.name} lands plain${moved ? `, ${moved} cycles later` : ''}.`, { moved, stagger: false });
+  suspend(s, { target }) {
     if (!hasTalent(s, 'tarpit') || !alive(target) || !target.attack) return;
     target.throttledUntil = Math.max(target.throttledUntil || 0, target.attack.due);
     emit(s, 'status', `Tarpit: ${target.name} is Throttled until its attack lands, and its attacks deal half damage.`, { target: target.id, mark: 'throttled' });
@@ -300,9 +293,9 @@ const use = {
     e.undo = null;
     if (e.corrupt) { e.corrupt = null; emit(to, 'decrypted', `${label}: Corrupted wiped.`); }
     if (e.badBlock) { e.badBlock = null; emit(to, 'decrypted', `${label}: cracked cells cleared.`); }
-    // A cast the virus just compiled rolls back too (tells.mjs): its buff ends.
-    if (to === s && e.virus?.tells && undoCast(s)) emit(s, 'status', `${label}: the cast the virus compiled is rolled back.`, { mark: 'buff', ability: 'rollback' });
-    if (u?.type === 'damage') mend(s, to, Math.round(u.amount * restoreMult(s)), label);
+    const healed = u?.type === 'damage' ? mend(s, to, Math.round(u.amount * restoreMult(s)), label) : 0;
+    // Alone, what it healed comes back as a shield too.
+    if (healed > 0 && to === s && !alliesOf(s).length) { e.shield = (e.shield || 0) + healed; emit(s, 'status', `${label}: shield ${e.shield}.`, { mark: 'shield', ability: 'rollback' }); }
     if (u?.type === 'replicate') { const f = part(to, u.part); if (alive(f)) { f.integrity = 0; emit(to, 'heal', `${label}: ${f.name} deleted.`, { target: f.id }); } }
   },
   'hot-standby'(s, { a, to }) {
@@ -343,9 +336,8 @@ const validate = {
     return d.integrity <= Math.round(d.max * 0.1) ? 'Write Protect needs 10% of your max Integrity to spend.' : null;
   },
   rollback(s, intent) {
-    const to = aimed(s, intent), e = to?.encounter, v = e?.virus;
-    const cast = to === s && Object.values(v?.buffs || {}).some((u) => u >= e.cycle);
-    return to && !e?.undo && !e?.corrupt && !cast ? `Nothing to roll back${to === s ? '' : ` on ${intent.ally}`}.` : null;
+    const to = aimed(s, intent), e = to?.encounter;
+    return to && !e?.undo && !e?.corrupt ? `Nothing to roll back${to === s ? '' : ` on ${intent.ally}`}.` : null;
   },
   'hot-standby'(s, intent) {
     const to = aimed(s, intent);
@@ -359,21 +351,21 @@ const ok = (s, text) => !!text && !toIntent(s, text).error;
 const first = (s, list) => list.find((c) => ok(s, c) && !(/^patch\b/.test(c) && savePatch(s)) && !(c === 'bulkhead' && saveBulkhead(s))) || null;
 const landing = (s, cols = 0) => intents(s).filter((i) => i.col <= cols && !i.hidden && (i.effect === 'damage' || i.hit));
 
-// The tells and parts a Bastion has a button for (tells.mjs), solo or in a crew: a charge drained with Suspend,
+// The tells and parts a Bastion has a button for (tells.mjs), solo or in a crew: a charge pushed back with Suspend,
 // a cast Quarantined when SIGINT is cooling, a loud part Throttled, fragments shut out with DMZ.
 const killNow = (s) => livingParts(s).some((p) => !(p.armor > 0) && ['retaliate', 'rate-limit', 'reclaim', 'spike'].some((id) => ok(s, id + ' ' + p.id) && previewDamage(s, id, p) >= p.integrity));
 const cooling = (s, id) => !usable(s).includes(id) || readyIn(s, id) > 0;
 function readBoard(s) {
   const e = s.encounter, c = e.cycle;
   for (const p of livingParts(s)) {
-    const ch = tellOpen(s, p, 'charge'); // in its window: before it, Suspend only pushes the charge back
+    const ch = tellOpen(s, p, 'charge'); // in its window: Suspend pushes the charged hit back 2 cycles
     if (ch && p.attack && ch.n === (p.attack.n || 0) && ok(s, 'suspend ' + p.id)) return 'suspend ' + p.id;
     const cast = tellOpen(s, p, 'cast');
     if (cast && cooling(s, 'sigint') && ok(s, 'quarantine ' + p.id)) return 'quarantine ' + p.id;
   }
   const loud = attackers(s).find((p) => (p.loud || e.virus.buffs?.loud >= c || (p.enrage && p.integrity < p.max / 2)) && p.attack.due - c <= 2 && !on(s, p, 'throttled'));
   if (loud && ok(s, 'throttle ' + loud.id)) return 'throttle ' + loud.id;
-  // A charge Suspend can't drain (cooling, or not yours): Throttle halves it.
+  // A charge Suspend can't push back (cooling, or not yours): Throttle halves it.
   const charged = livingParts(s).find((p) => { const ch = tellOn(s, p, 'charge'); return ch && p.attack && ch.n === (p.attack.n || 0) && p.attack.due - c <= 1 && !on(s, p, 'throttled'); });
   if (charged && !ok(s, 'suspend ' + charged.id) && ok(s, 'throttle ' + charged.id)) return 'throttle ' + charged.id;
   // Two fragments gnawing: DMZ, and the bites do nothing.
@@ -464,7 +456,6 @@ function sysopPlan(s, t) {
   const beating = (x) => x.st.encounter.hots?.some((h) => h.id === 'heartbeat' && h.left > 1);
   const aimedAt = !solo && charge ? all.find((x) => !x.me && x.st.encounter.buffs?.sinkhole >= x.st.encounter.cycle) || all.find((x) => x.me) : all.find((x) => x.me);
   if (charge && !beating(aimedAt)) { const c = first(s, [aim(s, 'heartbeat', aimedAt.st)]); if (c) return c; }
-  if (solo && e.virus?.tells && Object.values(e.virus.buffs || {}).some((u) => u >= e.cycle + 2)) { const c = first(s, ['rollback']); if (c) return c; }
   // Alone, a charge that got through (it left you Corrupted): roll its hit back, and the Corruption with it.
   if (solo && e.corrupt?.left >= 2 && e.undo?.type === 'damage' && e.undo.amount >= defender(s).max * 0.12) { const c = first(s, ['rollback']); if (c) return c; }
   const dirtyNow = all.find((x) => x.st.encounter.corrupt?.left >= 2);
@@ -535,6 +526,8 @@ export default {
   // Heals over time from a Sysop tick at the end of the player's turn.
   cycle(s) {
     const e = s.encounter;
+    // Clean Slate: Maintenance Window's last cycle arms your next heal, +50%.
+    if (e.buffs?.['maintenance-window'] === e.cycle && classOf(s) === 'bastion' && hasTalent(s, 'clean-slate')) { e.bsClean = true; emit(s, 'proc', 'Clean Slate: your next heal is 50% stronger.', { ability: 'maintenance-window' }); }
     if (!e.hots?.length) return;
     for (const h of e.hots) {
       if (h.left <= 0 || h.from > e.cycle) continue;
@@ -603,10 +596,6 @@ export default {
       // Health Check: your Heartbeat on you ticks once more.
       const h = hasTalent(s, 'health-check') && e.hots?.find((x) => x.id === 'heartbeat' && x.left > 0 && x.by === nameOf(s));
       if (h && defender(s).integrity > 0 && onceACycle(s, 'health-check')) mend(s, s, h.amount, 'Health Check', { cap: h.cap, crit: h.crit, flat: true });
-    }
-    if (when === 'answer') {
-      if (hasTalent(s, 'flow-control')) lightRetaliate(s, p?.attack ? attackSize(s, p.attack, p) : 0); // Flow Control: Retaliate, on the attack you answered
-      if (hasTalent(s, 'clean-slate')) e.bsClean = true; // Clean Slate: your next heal +50%
     }
     if (when === 'crit' && hasTalent(s, 'retransmit')) lightRetaliate(s); // Retransmit
     if (when === 'shielded') {

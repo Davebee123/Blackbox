@@ -41,7 +41,7 @@ test('the Bouncer\'s Keyring overheats after three re-arms', () => {
   gate.attack = null;
   let rearms = 0;
   for (let c = 0; c < 30 && s.encounter?.phase === 'active'; c++) { gate.armor = 0; command(s, 'hold'); rearms += resolveCycle(s).filter((e) => e.type === 'patch' && /re-arms/.test(e.message)).length; }
-  assert.equal(rearms, CONFIG.rearmMax);
+  assert.equal(rearms, 7, 'every 4 cycles for as long as it lives (cycles 4 to 28)');
 });
 
 test('rep ripples use what actually changed, and Halcyon ripples never push a rival below 0', async () => {

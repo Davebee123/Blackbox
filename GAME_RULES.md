@@ -123,10 +123,14 @@ stop it (a cast, from 17 a charge too). Its number is its price (`tellPrice`): a
 extra damage over its 4 cycles in red (*−15*), a Self-Update's Integrity (*+55 hp*), a seal's ◆ in steel (*+4 ◆*).
 Hover it for what happens; nothing on the board says how to stop it. Breaking a tell's part always stops it.
 
+**Interrupts answer tells** (docs/tell-audit.md): SIGINT or a cut, the same for every class. Every kit plays
+without tells; each class has one optional slot-in for tell-heavy fights, off its `rotation` preset (Breaker
+Backfire, Bastion Quarantine, Infiltrator Fuzz, Operator Reroute). Talents never fire on an answer.
+
 | Kind | What it is | What answers it | If you don't |
 |---|---|---|---|
-| Charge | The part's next scheduled attack, much bigger, 3 cycles ahead. | A cut on that cycle, or a built answer (Suspend, Jam, Spoofed ACK, Hijack, Blackhole, Backfire); soften it with ◆, a shield, Brace, Bulkhead. From level 17 SIGINT cuts a charge too. | ×2.5 to ×3 the plain hit. Charges don't crit. Then the after-effects. |
-| Cast | *Casting*: a buff on the virus for 4 cycles. From level 10. | SIGINT or a cut on its part in its two-cycle window, or a skill built for it (Quarantine, Hijack). SIGINT before the window is refused and keeps its cooldown. | Double Extortion: its attacks hit 35% harder. Persistence and Call Home: its attacks repeat a cycle faster. Self-Update: every part grows by a quarter of the Integrity it has left. Then the after-effects. |
+| Charge | The part's next scheduled attack, much bigger, 3 cycles ahead. | A cut on that cycle, or a built answer (Backfire, Spoofed ACK, Blackhole; Hijack turns it on another part); soften it with ◆, a shield, Brace, Bulkhead. From level 17 SIGINT cuts a charge too. | ×2.5 to ×3 the plain hit. Charges don't crit. Then the after-effects. |
+| Cast | *Casting*: a buff on the virus for 4 cycles. From level 10. | SIGINT or a cut on its part in its two-cycle window, or a class's slot-in (Quarantine, Fuzz, Reroute with 2 or more helpers). SIGINT before the window is refused and keeps its cooldown. | Double Extortion: its attacks hit 35% harder. Persistence and Call Home: its attacks repeat a cycle faster. Self-Update: every part grows by a quarter of the Integrity it has left. Then the after-effects. |
 | Seal | A dial, from level 7: the Sentinel's Blacklist, elites and bosses. | Strip its part first, as far as it pays. Bit Rot and Cache Poison make it fail even with ◆ on. | Each ◆ its part still wears gives one ◆ back to every part, never past a part's max. It takes the same share of your ◆ and shield and leaves you Corrupted at that share. |
 | Mimic | The Mimic (ghostroot, from level 8) records you; on its beat it copies the command you fire and turns it on you, with each helper you sent onto it after the beat was said. | Fire what costs least to have copied (a strip when you wear no ◆, a heal when every part is whole, a small hit), hold, or cut the Mimic on its beat. | What it copied (Third parts: the Mimic). |
 
@@ -211,6 +215,11 @@ Each class makes one, and anyone's hits cash it in: **Exposed** (+25% crit chanc
 **Quarantined** (+25% damage while its attack is held; Bastion), **Hooked** (+6 on every hit, helpers and burns too;
 Operator). An Operator runs at most 6 helpers at once.
 
+On the board every status you put on a part is a 20px chip under its bar, the cycles left on its corner: teal, a burn
+orange, a helper violet (`part-status.mjs`). Its name and rule are in its tooltip. The subclass statuses (Rotting,
+Wired, Revoked, Unmasked and the rest) show the same way. Above the bar the part's name stands alone, its ◆ and
+Integrity on one line under it.
+
 ### After a fight
 
 A win shows a card over the virus: XP (one bar, any level-up), drops, code, components, leads and bounties. Enter on an
@@ -247,7 +256,7 @@ Numbers at enemy level 6; Integrity and damage grow 6% a level, compounding (a l
 | Ransomware (CRYPTJACK) | Pulse Node: 34, ◆, Surge 14 every 4 (first 3) | Encryptor: 38, ◆ (◆◆ from 5), Encrypt every 5 (first 4): +4 damage a cycle, stacking, until it breaks |
 | Worm (SPLINTER) | Pulse Node: 34, ◆, Surge 12 every 4 (first 4) | Replicator: 38, ◆ (◆◆ from 5), spawns a fragment every 4 (first 3) with a 4-damage Splice. Fragments: 18, bare, gnaw 3 every cycle, at most 3 |
 | Ghostroot (GHOSTROOT) | Pulse Node: 34, ◆, veiled, Surge 11 every 4 (first 3) | Scrambler: 40, ◆ (◆◆ from 5), veiled, Scramble every 4 (first 2), hitting for 9 |
-| Cryptominer (XMRIG), from 9 on floor 2 | Pulse Node: 34, ◆, Surge 12 every 4 (first 3) | **Rig**: 40, ◆ (◆◆ from 5), Hash 5 every 2 (first 2), 1 more each landing. It heats 10 a cycle; at 100 it overheats and burns itself out. Its ticks vent it. |
+| Cryptominer (XMRIG), from 9 on floor 2 | Pulse Node: 34, ◆, Surge 12 every 4 (first 3) | **Rig**: 40, ◆ (◆◆ from 5), Hash 5 every 2 (first 2), 1 more each landing. It heats 10 a cycle; at 100 it overheats and burns itself. Its ticks vent it, its own burn's too; past its last tick it burns out and **blows** on you for its Hash (a *Blowout* chip on the cycle). Break it first and it doesn't. |
 | Wiper (SHAMOON), from 19 on floor 4 | Eraser: 34, ◆, Zero 12 every 4 (first 3) | **Degausser**: 38, ◆ (◆◆ from 5), Wipe 10 every 5 (first 3): takes your strongest ready key for 3 cycles (*WIPED*), its cooldown standing still. Never key 1 or SIGINT. |
 | Botnet (MIRAINET), from 8 on floor 2 | Pulse Node: 34, ◆, Surge 12 every 4 (first 3) | **C&C**: 46, ◆◆, Volley 12 every 4 (first 4): every **Zombie** at once (6; 7 from 15, 8 from 25; 8 each, bare, no ticks or drops), so it shrinks as they break (*6 zombies*). |
 | Logic Bomb (TIMEBOMB), from 12 on floor 2 | Trigger: 30, ◆, Tick 9 every 3 (first 2) | **Payload**: 70, ◆ (◆◆ from 10), no attack. A **fuse** of 8 (*fuse 8/8*) that your commands' hits on it burn, a hit on ◆ included; each of its ticks burns 2, and cancels nothing. At 0 it **detonates**: 35% of your max Integrity (never your last point), and it's gone with its loot. |
@@ -260,7 +269,7 @@ lean 1.5 each); a random virus with no family named stays one of the first three
 Rig heats 25 a cycle, every Hash 50% harder.
 
 **The Botnet: farm it or end it.** Break the C&C while a Zombie stands and everything left scatters: the fight ends,
-paying 0.6 of a kill. Clear every Zombie first and the C&C falls silent, and the kill pays 1.5. Its ticks cancel a
+paying 0.6 of a kill. Clear every Zombie first and the kill pays 1.5, until the C&C raises a broken one at full, 4 cycles later (*Raise* on its row; `BODY.botnet.raise`), and the pay goes back to 1×. Its ticks cancel a
 Volley. **The Logic Bomb: count your hits.** A wild one's fuse is Contact's; the fight goes on against the rest after a
 detonation. The Payload's ◆ are its own (none added), and it falls back on the fight's attacker: break that first and
 it takes the attack over.
@@ -270,11 +279,14 @@ it takes the attack over.
   While the Loader lives, any damage to a Package unpacks it into two Droppers (Spray 2 every 2), and one left alone
   unpacks 5 cycles after delivery. **The Loader redeploys the Courier**: break it and it comes back 4 cycles later at
   half its max, every time (a Redeploy chip and a tether with a countdown while it's down). Break the Loader and the Courier stays
-  down and the Packages go inert. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
-- **Adware** (TOLLGATE; floors 1–2, from 3). The Ad Spawner puts an Ad on the board every 3 cycles, one there when the
-  fight opens: at most 3 alive, none after cycle 12 (`BODY.ad`). An Ad never attacks; each live one makes the Popup's Pop
-  hit 30% harder (a red *+3 ▸ POP* in the Pop's column on its row). The first 4 Ads broken pay ¤ 4 each (*¤ 4* on the row,
-  *¤ 0* once paid); the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and its *+ AD*, *capped* and *ads end* beats.
+  down and stops delivering, and every Package breaks open at once: a Payload Box, ¤ 12–24 each. The Courier's ticks cancel a delivery; the Loader's delay the next by 2.
+- **Adware** (TOLLGATE; floors 1–2, from 3). While it lives, the Ad Spawner puts an Ad on the board every 3 cycles, the
+  next kind in turn that isn't up: one of each at most, a Sponsor there when the fight opens (`BODY.ad`). An Ad never
+  attacks. A **Sponsor** makes every other part's attack 30% harder (a red *+N ▸ POP* in the Pop's column). A **Banner**
+  halves the damage every other part takes (*shields* on its row, *½ dmg* on theirs). A **Splash** makes every damage
+  attack on you land at 1.5× the Popup's opening Pop, past your cuts, reduction and crits; a shield still soaks it (*=N ▸
+  POP*). The first 4 Ads broken pay ¤ 4 each; the Spawner's row shows *n/3 alive*, *¤ n/4 paid* and each beat's kind
+  (*+ BANNER*) or *capped*.
 - **Scareware** (PALEMASK; floor 2, from 8). The Alert's charge, **False Alarm**, is a bluff half the time (`TELL.bluff`),
   never the first of a fight. A bluff lands as the plain hit with no after-effect; a cut or a SIGINT spent on one is
   wasted (*BLUFF* floats). A red beat lamp sits by the cycle: a real False Alarm's chip pulses with it, a bluff's flickers
@@ -401,7 +413,7 @@ A basic with no attack is its signature's **fallback**: break the signature firs
 
 | Family | Third part (from level) | Rule |
 |---|---|---|
-| Ransomware | **Lockbox** (3): 16, ◆ | Wards the Encryptor: it loses at most 25% of its max a cycle. The damage past the cap is **held** in the Lockbox (*held N*), and when the Lockbox breaks half of it lands on the Encryptor, through ◆. Break it the cycle half of it finishes the Encryptor (*cash in*). |
+| Ransomware | **Lockbox** (3): 16, ◆ | Wards the Encryptor: it loses at most 25% of its max a cycle. The damage past the cap is **held** in the Lockbox (*held N*), and when the Lockbox breaks half of it lands on the Encryptor, through ◆. Break it the cycle half of it finishes the Encryptor (*cash in*). Break the Encryptor first and the Lockbox takes over its attack (Fallback). |
 | Worm | **Mirror** (3): 18, ◆, Splice 3 every 4 | Twinned with the Replicator: break one while the other lives and 3 cycles later it reboots at 40% with its armor, once. Break both close together. |
 | Ghostroot | **Decoy** (4): 18, ◆1, veiled | **The bent beat:** every 4 cycles from cycle 3 your command at one part goes to the part the Decoy points at (*→ Pulse Node*; the pointer moves each beat). Pointing at itself, 50% of a hit bounces back at you. Where it points shows once its ◆ is stripped or it's Tagged. Area commands and ones on you aren't bent; Sudo, Unmask and Echo Cancel go straight through. |
 | Ransomware, Worm | **Zip Bomb** (5): 14, bare | Break it and its fuse burns 2 cycles, then it goes off **both ways**: 20% of your max to you unless a ◆ or a shield takes it, and every part of the virus loses a ◆ and 20% of its max and has its move that cycle cut (no tick spent). Break it last, or early when the blast pays (*blast pays*). |
@@ -451,7 +463,8 @@ Two part rules run on many viruses:
   rest hits for.
 - **Fallback**: a part with no attack of its own (or one that doesn't hit you) takes over its partner's attack when the
   partner breaks first (*FALLBACK*), on its own clock: the Keyring takes the Gate's Ram, the Patcher the Surge, the
-  Cooler the Hash, the Crawler's Brood bites with each spawn. A *fallback* tag and tether show it.
+  Cooler the Hash, the Crawler's Brood bites with each spawn, a Lockbox or Pool Lock its warded part's (not CENTRIFUGE's buyer Lockbox). A
+  *fallback* tag and tether show it.
 
 ### Strains and grades
 
@@ -522,7 +535,7 @@ A guard holds a traced server's vault key in its guard post (an elite room). Eac
 | Sentinel | Lens 24 ◆, Glare 10 every 4 · Lockout 24 ◆, 7 every 3; both veiled | Timers hidden until you strip or Tag them. Its lever is its seal, the Blacklist. |
 | Crawler | Maw 24, bare, Bite 7 every 3 · Brood 28 ◆, a fragment every 4 | Once the Maw is down the Brood bites with each spawn (Fallback). |
 | Shredder | Grinder 26 ◆, Grind 9 every 4 · Shredder 26 ◆, Shred 14 every 5 | One slow, heavy strike. |
-| **Bouncer** ICE (for the Sentinel) | Gate 30 ◆◆◆, Ram 10 every 3 · Keyring 22 ◆ | Every 4th cycle the Keyring re-arms the Gate to full ◆, three times, then overheats. Kill the Gate between re-arms; break it while the Keyring stands and the Keyring takes the Ram. |
+| **Bouncer** ICE (for the Sentinel) | Gate 30 ◆◆◆, Ram 10 every 3 · Keyring 22 ◆ | Every 4th cycle the Keyring re-arms the Gate to full ◆, for as long as it lives. Kill the Gate between re-arms; break it while the Keyring stands and the Keyring takes the Ram. |
 | **Tracer** ICE (for the Watchdog) | Probe 22, Ping 4 every 2 · Tracker 28 ◆ | Its Trace-back (6 every 3) grows 2 every cycle. |
 
 On floor 2 and deeper about half the servers (by seed) field the ICE. From floor 3, half the guard posts and ICE bring
@@ -899,12 +912,12 @@ pack), the ledger vault (`open` once the Foreman and the Heatsink are down) and 
 | Packs | Dead Pool (exploit, 8) | +30% damage on a part below half |
 
 **THE FOREMAN** (ransomware; the tank and SIGINT check): ×13 Integrity, enrages at 22 (MASS LAYOFF). Its Surge goes at
-whoever holds aggro.
+whoever holds aggro. Its Encryptor casts Clock In and Layoffs: break it and neither comes again.
 
 | Phase | Tank | Healer | Damage | Support |
 |---|---|---|---|---|
 | Day shift (100–50%) | Taunt and Bulkhead for **Pink Slip** (90% on aggro, every 6); pull the **Scabs** (two adds on a marked player, every 7) | Heal the tank after Pink Slip; everyone after **Shift Bell** (10%, every 5) | Break the **Payroll Lockbox** (the boss takes 75% less while it lives; it goes off for 30% on everyone every 4) and the Scabs | SIGINT **Clock In** (45% on everyone, every 5) |
-| Layoffs (under 50%) | Pink Slip leaves Thermal Stress: Purge it between busters | Cleanse any Layoffs that gets through | Burn the boss before the enrage | SIGINT **Layoffs** (every 5: it encrypts the crew, 8% a cycle) |
+| Layoffs (under 50%) | Pink Slip leaves Thermal Stress: Purge it between busters | Cleanse any Layoffs that gets through | Break the Encryptor, or burn the boss before the enrage | SIGINT **Layoffs** (every 5: it encrypts the crew, 8% a cycle) |
 
 **HEATSINK** (worm; the healer check): ×17 Integrity, enrages at 25 (THERMAL RUNAWAY). Its Replicator sends workers.
 
@@ -1620,8 +1633,7 @@ nearly full.
   An event doesn't fire again inside its own effects. *Works once per cycle* is once per fight cycle.
 - **Readings:** Cook-Off counts a tick its part's armor took whole; Flashpoint's crit is your next command's hit;
   Third-Party Cookie and Web Beacon fire when you use Tag; Heat Sink's target is the part your last command hit;
-  Spillover stops at 20 shield; Flow Control's Retaliate sends back the larger of the last hit on you and the answered
-  part's attack; Final Run's helpers then expire, each with its Last Gasp; with Fail-Fast, Failover takes a part
+  Spillover stops at 20 shield; Flow Control's Retaliate sends back as much as the Blowback that lit it; Final Run's helpers then expire, each with its Last Gasp; with Fail-Fast, Failover takes a part
   (`failover <part>`).
 - **Capstones:** a row under the tree, two a subclass, picked with the capstone point at 45; the point at 50 gives the
   one you picked its second rank. `talent capstone <a|b>`.

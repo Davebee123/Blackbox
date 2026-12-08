@@ -294,24 +294,30 @@ test('Payload tier 6: Thermal Load, Index Case, IRQ Chain', () => {
   const q = noArmor(quiet(start('payload', { talents: ['irq-chain'] })));
   q.encounter.readyAt['irq-storm'] = q.encounter.cycle + 5;
   fxAnswer(q, part(q, 'pulse'));
-  assert.equal(readyIn(q, 'irq-storm'), 0, 'answering a tell readies IRQ Storm');
+  assert.ok(readyIn(q, 'irq-storm') > 0, 'an answered tell does nothing');
+  big(q, 'pulse'); inj(q, 'pulse');
+  part(q, 'pulse').integrity = 1;
+  act(q, 'spike pulse');
+  assert.equal(part(q, 'pulse').integrity, 0);
+  assert.equal(readyIn(q, 'irq-storm'), 0, 'a burning part breaks: IRQ Storm is ready');
 });
 
 // ---------- Phantom ----------
 // A tell said on a part (tells.mjs), for skills that read one.
 const busy = (s, id, kind = 'charge') => { s.encounter.virus.tells = { list: [{ id: 'x', kind, name: 'Test', part: id, told: true, said: s.encounter.cycle, next: s.encounter.cycle + 2, n: part(s, id).attack?.n || 0, need: 1, wound: 0, hitBy: [], after: 0, count: 0 }], tier: { lead: 2, live: 1, hits: 1, castHits: 2, mult: 2, cap: 0.1, dot: 0.03, after: 0, burn: 0, hang: 0 } }; };
-test('Backstab: 32, a sure crit on a part busy with a tell (charging, compiling, sealing, recording); Pivot +25%', () => {
-  const s = noArmor(start('phantom'));
-  big(s, 'pulse'); part(s, 'encryptor').attack = null;
-  busy(s, 'pulse', 'cast');
+// Its attack lands this cycle (Backstab's sure crit).
+const attacking = (s, id) => { part(s, id).attack = { name: 'Surge', effect: 'damage', amount: 1, interval: 9, due: s.encounter.cycle }; };
+test('Backstab: 32, a sure crit on a part whose attack lands this cycle; Pivot +25%', () => {
+  const s = noArmor(quiet(start('phantom')));
+  big(s, 'pulse'); attacking(s, 'pulse');
   act(s, 'backstab pulse');
   assert.equal(lost(s, 'pulse'), 48, '32 × 1.5');
-  const d = noArmor(start('phantom'));
-  big(d, 'pulse'); part(d, 'encryptor').attack = null;
+  const d = noArmor(quiet(start('phantom')));
+  big(d, 'pulse'); busy(d, 'pulse', 'cast');
   act(d, 'backstab pulse');
-  assert.equal(lost(d, 'pulse'), 32, 'nothing on it: no crit');
+  assert.equal(lost(d, 'pulse'), 32, 'a tell alone: no crit');
   const r = noArmor(quiet(start('phantom', { talents: ['pivot'] })));
-  big(r, 'pulse'); busy(r, 'pulse');
+  big(r, 'pulse'); attacking(r, 'pulse');
   act(r, 'backstab pulse');
   assert.equal(lost(r, 'pulse'), Math.floor(32 * 1.25 * 1.5));
 });
@@ -443,10 +449,13 @@ test('Phantom tier 1 and 2: Web Beacon, Fast Hands, Timing Attack', () => {
     act(w, 'tag pulse');
     assert.ok(!w.encounter.weakHit.pulse, 'Tag makes it fresh again');
   });
-  const t = quiet(start('phantom', { talents: ['timing-attack'] }));
-  t.loadout.equipped.infiltrator = ['opening'];
+  const t = noArmor(quiet(start('phantom', { talents: ['timing-attack'] })));
+  t.loadout.equipped.infiltrator = ['opening', 'backstab'];
   fxAnswer(t, part(t, 'pulse'));
-  assert.ok(procOpen(t, 'slipped'), 'answering a tell lights Opening');
+  assert.ok(!procOpen(t, 'slipped'), 'an answered tell lights nothing');
+  big(t, 'pulse'); attacking(t, 'pulse');
+  act(t, 'backstab pulse');
+  assert.ok(procOpen(t, 'slipped'), 'a Backstab crit lights Opening');
 });
 
 test('Phantom tier 3 and 4: Onion Routing, Log Rotation, Data Leak', () => {
