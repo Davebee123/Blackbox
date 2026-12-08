@@ -380,6 +380,7 @@ and `style.test.mjs` the tooltip grammar.
 | [`docs/kits.md`](docs/kits.md), [`docs/subclasses/`](docs/subclasses/) | Class kits and the eight subclasses. |
 | [`docs/guides/`](docs/guides/) | Player guides for each class: skills, rotations, answers to tells, talent builds, gear, a starter program. |
 | [`docs/tell-audit.md`](docs/tell-audit.md) | Tells answered by interrupts only: the decided change to every skill and talent that answered one. |
+| [`docs/priority-grid.md`](docs/priority-grid.md) | What each virus family leans on (armor, bulk, width, spikes, ramp, regrowth, statuses, kind rules) and which skill climbs in each kit. |
 | [`docs/class-page.md`](docs/class-page.md) | Loadout → Skills and talents and the Toolkit: the design and its states. |
 | [`docs/routines.md`](docs/routines.md) | Routines. |
 | [`docs/progression.md`](docs/progression.md), [`docs/economy.md`](docs/economy.md), [`docs/content.md`](docs/content.md), [`docs/variety-plan.md`](docs/variety-plan.md) | Pacing, the economy, activities and variety. |
