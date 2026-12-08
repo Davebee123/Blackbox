@@ -152,6 +152,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     chips and spoils rows overshoot and settle; a figure never does); the turn's beat stays as it was;
   - a fight's words: the *Home* (each word rises off the thing it names: CRACKED off the ◆, a tell's word off its chip,
     OFFLINE off its key; feel.mjs floatHome); *Stack* and *One word* were the alternatives;
+  - the statuses on you: the *Squares* (a glyph centred in a 26px square, the cycles left or its size on the corner, like a
+    part's chips; name and rule in the tooltip; view.mjs statusChip); *Icon + name* and *Icon + number* were the alternatives;
   - a fight's opening read: the *Sweep* (after the boot the playhead runs once from Now to +3, each chip ringing, a tell
     red with a lock-on and its name; callouts.mjs playSweep); *Hold* and *Lock-on* were the alternatives;
   - the winning break: the *Husks* (a broken part leaves its bits dim where it stood; the winning break takes the whole

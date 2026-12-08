@@ -483,11 +483,11 @@ export function raidMarks(s, st) {
   if (!r) return [];
   const who = whoOf(st), fx = r.fx[who] || { stress: 0, dots: [], absorb: 0 }, out = [];
   const them = who === 'you' ? 'you' : who;
-  if (fx.stress) out.push({ name: `Stress ×${fx.stress}`, kind: 'hot', tip: `${who === 'you' ? 'You carry' : `${who} carries`} ${fx.stress} ${fx.stress === 1 ? 'stack' : 'stacks'} of Thermal Stress and ${who === 'you' ? 'take' : 'takes'} ${Math.round(fx.stress * RAID.stress * 100)}% more damage. Purge clears it.` });
-  for (const d of fx.dots) out.push({ name: d.name, kind: 'hot', tip: `${d.name} burns ${them} for ${d.amount} every cycle ${d.left >= 20 ? 'until it is cleansed' : `for ${d.left} more ${d.left === 1 ? 'cycle' : 'cycles'}`}.${d.spread ? ` It spreads to someone else in ${Math.max(0, d.spreadAt - s.encounter.cycle)}.` : ''} Patch, Scrub or Purge cleanses it.` });
-  if (fx.absorb) out.push({ name: `Sectors ${fx.absorb}`, kind: 'hot', tip: `Encrypted sectors eat the next ${fx.absorb} healing on ${them}. Scrub clears them.` });
-  for (const [id, m] of Object.entries(r.mechs)) if (m.told && (m.who || []).includes(who)) out.push({ name: `Marked: ${mechDef(s, id).name}`, kind: 'hot', tip: `${mechDef(s, id).name} lands on ${who === 'you' ? 'you' : who} in ${m.next - s.encounter.cycle}.` });
-  if (aggroOf(s) === st && playersOf(s).length > 1) out.push({ name: 'Aggro', kind: 'you', tip: `The boss is aiming at ${them}, so its busters land on ${who === 'you' ? 'you' : 'them'}.` });
+  if (fx.stress) out.push({ name: `Stress ×${fx.stress}`, kind: 'hot', g: 'st-stress', n: fx.stress, tip: `${who === 'you' ? 'You carry' : `${who} carries`} ${fx.stress} ${fx.stress === 1 ? 'stack' : 'stacks'} of Thermal Stress and ${who === 'you' ? 'take' : 'takes'} ${Math.round(fx.stress * RAID.stress * 100)}% more damage. Purge clears it.` });
+  for (const d of fx.dots) out.push({ name: d.name, kind: 'hot', g: 'st-poisoned', n: d.left >= 20 ? 0 : d.left, tip: `${d.name} burns ${them} for ${d.amount} every cycle ${d.left >= 20 ? 'until it is cleansed' : `for ${d.left} more ${d.left === 1 ? 'cycle' : 'cycles'}`}.${d.spread ? ` It spreads to someone else in ${Math.max(0, d.spreadAt - s.encounter.cycle)}.` : ''} Patch, Scrub or Purge cleanses it.` });
+  if (fx.absorb) out.push({ name: `Sectors ${fx.absorb}`, kind: 'hot', g: 'cipher', n: fx.absorb, tip: `Encrypted sectors eat the next ${fx.absorb} healing on ${them}. Scrub clears them.` });
+  for (const [id, m] of Object.entries(r.mechs)) if (m.told && (m.who || []).includes(who)) out.push({ name: `Marked by ${mechDef(s, id).name}`, kind: 'hot', g: 'target', n: Math.max(0, m.next - s.encounter.cycle), tip: `${mechDef(s, id).name} lands on ${who === 'you' ? 'you' : who} in ${m.next - s.encounter.cycle}.` });
+  if (aggroOf(s) === st && playersOf(s).length > 1) out.push({ name: 'Aggro', kind: 'you', g: 'tracer', tip: `The boss is aiming at ${them}, so its busters land on ${who === 'you' ? 'you' : 'them'}.` });
   return out;
 }
 
