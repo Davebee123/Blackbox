@@ -178,7 +178,7 @@ function joinPart(s, spec, near, seat = null) {
   if (sat) { near = v.parts[v.parts.indexOf(sat) - 1] || null; v.parts.splice(v.parts.indexOf(sat), 1); }
   const max = Math.max(1, Math.round(spec.integrity * (v.hpPower || 1) * (B.hp || 1) * (v.long ? B.long?.hp || 1 : 1)));
   const p = { id: spec.id, name: spec.name, kind: 'system', integrity: max, max, armor: spec.armor || 0, maxArmor: spec.armor || 0, patchAt: null, veiled: !!spec.veiled, loot: spec.loot || null, special: false,
-    ward: spec.ward || null, twin: spec.twin || null, fallback: (!spec.attack && spec.ward) || null, exposedUntil: 0, lastDamaged: 0, boosted: false, ticks: null, ...(spec.role ? { role: spec.role } : {}), ...(spec.noTicks ? { noTicks: true } : {}) };
+    ward: spec.ward || null, twin: spec.twin || null, exposedUntil: 0, lastDamaged: 0, boosted: false, ticks: null, ...(spec.role ? { role: spec.role } : {}), ...(spec.noTicks ? { noTicks: true } : {}) };
   if (spec.attack) p.attack = { ...spec.attack, amount: Math.max(1, Math.round(spec.attack.amount * (v.power || 1) * (B.dmg || 1) * (v.long ? B.long?.dmg || 1 : 1))), due: e.cycle + 2, n: 0 };
   v.parts.splice(near ? v.parts.indexOf(near) + 1 : 0, 0, p);
   return p;

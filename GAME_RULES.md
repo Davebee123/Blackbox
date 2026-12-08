@@ -458,7 +458,7 @@ Two part rules run on many viruses:
   rest hits for.
 - **Fallback**: a part with no attack of its own (or one that doesn't hit you) takes over its partner's attack when the
   partner breaks first (*FALLBACK*), on its own clock: the Keyring takes the Gate's Ram, the Patcher the Surge, the
-  Cooler the Hash, the Crawler's Brood bites with each spawn, a Lockbox or Pool Lock its warded part's. A
+  Cooler the Hash, the Crawler's Brood bites with each spawn, a Lockbox or Pool Lock its warded part's (not CENTRIFUGE's buyer Lockbox). A
   *fallback* tag and tether show it.
 
 ### Strains and grades
