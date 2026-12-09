@@ -456,11 +456,11 @@ test('bots: a Warden crewmate pulls the fire and sends it back; a Sysop crewmate
   const [bot] = matesOf(s);
   crewSurge(s, 20);
   bot.encounter.readyAt = {};
+  for (const p of s.encounter.virus.parts) Object.assign(p, { armor: 0, maxArmor: 0, integrity: 999, max: 999 }); // nothing to finish first
   assert.match(planner(bot), /^(bulkhead|firewall)$/);
   bot.encounter.ledger = 60;
   bot.encounter.buffs.sinkhole = bot.encounter.cycle + 1;
   hush(s);
-  for (const p of s.encounter.virus.parts) Object.assign(p, { armor: 0, maxArmor: 0, integrity: 999, max: 999 }); // nothing to finish first
   assert.match(planner(bot), /^blowback /, 'and spends a full ledger');
   // A Sysop bot heals you when you're low, and Multicasts when two are hurt.
   const t = crewFight(null, 'sysop breaker');
