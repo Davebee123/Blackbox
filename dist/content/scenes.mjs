@@ -27,7 +27,7 @@ export default {
   'first-server': {
     who: 'wick', from: 'LOWLIGHT',
     nodes: {
-      start: { lines: ['you traced a server. {server}, level {level}.', 'you should check it out. servers have dangers, but they also hold powerful code.'], ask: ['how', 'vault', 'show', 'later'] },
+      start: { lines: ['you traced a server. {server}.', 'you should check it out. servers have dangers, but they also hold powerful code.'], ask: ['how', 'vault', 'show', 'later'] },
       how: { q: 'How does a run work?', lines: ['hit connect on the map. you come up in the first room.', 'jack out any time to bank what you carry. go down in there and you lose the warm cache.'], ask: ['vault', 'show', 'later'] },
       vault: { q: "What's in the vault?", lines: ['its files. your first vault always has a protocol in it.', "an elite holds the key. or force the lock, if you've got integrity to burn."], ask: ['how', 'show', 'later'] },
       show: { q: 'Show me.', end: 'map:{id}' },
