@@ -63,7 +63,7 @@ import { collectionRestore, homeOfUnique, logGo } from './collection.mjs';
 import { researchOf, gainResearch, knows as knowsAt, masteryDmg, masteryDrop, TIER, researchAt } from './research.mjs';
 import { PARTS, heatOf } from './parts.mjs';
 import { crewOf, factionAuthor, AUTHORS } from './authors.mjs';
-import { noteUse, earnedTier, masterable } from './mastery.mjs';
+import { noteUse, earnedTier, masterable, MASTERY } from './mastery.mjs';
 import { markEvent, markOnce } from './timeline.mjs';
 import { nativeVerb, NATIVE_VERBS, nativeCycle, nativeTaken, remHit, hotfixBroke, nativeLand } from './nativeacts.mjs';
 import { fightNet, noteKill, nativeRoll, biasCode, richMult, networkRestore, networkCommand, lairUniques, lairFell, mine, netOf, isNative, named, nameOf, nameNative, openLair } from './network.mjs';
@@ -3980,7 +3980,7 @@ function useAbility(s, intent, auto = false) {
   // What a set bonus compares after the skill (sets.mjs SET_HOOKS.used): your shield, the parts' jams and timers, the
   // helpers and burns already out, and the crew's Integrity and shields. Only with a set piece loaded.
   const before = sxOf(s) ? { shield: e.shield || 0, parts: Object.fromEntries(livingParts(s).map((p) => [p.id, { jam: p.jammedUntil || 0, due: p.attack?.due }])), burns: new Set(e.burns), helpers: new Set(e.helpers), allies: alliesOf(s).map((a) => ({ who: a.who, st: a.st, integrity: defender(a.st)?.integrity || 0, shield: a.st.encounter?.shield || 0 })) } : null;
-  const tierWas = !s.who && auto !== 'daemon' && masterable(id, classOf(s)) ? earnedTier(s, classOf(s), id) : 0;
+  const tierWas = MASTERY.on && !s.who && auto !== 'daemon' && masterable(id, classOf(s)) ? earnedTier(s, classOf(s), id) : 0;
   e.metrics.actions[id] = (e.metrics.actions[id] || 0) + 1;
   noteUse(s, id, auto, classOf(s)); // ability mastery (mastery.mjs): yours, not a daemon's or a crewmate's
   // Its next tier, as it comes: a quiet line in the log, and the fight card's last row (the picked *On the card*).

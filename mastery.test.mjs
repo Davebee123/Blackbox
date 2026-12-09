@@ -9,6 +9,16 @@ import { fresh, command, resolveCycle, active, restore, selectEncounter, livingP
 import { play } from './dist/run.mjs';
 import { ABILITIES, ARCHETYPES, SUBS, SPIKE, isRunSkill } from './dist/data.mjs';
 import { MASTERY, TIERS_N, thresholdsOf, masteryList, masterable, kitOf, usesOf, earnedTier, tierOf, noteUse, progressOf, masteryLine, masteredN, keyOnesN, kitBest } from './dist/mastery.mjs';
+
+// Switched off for now (MASTERY.on): off, every effect plays tier 1 and no line shows; uses still count.
+test("mastery switched off: tier 1 effects, no line, uses still counted", () => {
+  const s = fresh(); const cls = Object.keys(s.hackers)[0], id = masteryList(cls)[0];
+  (s.mastery ||= {}).uses = { [cls]: { [id]: 1e6 } };
+  assert.equal(earnedTier(s, cls, id), 3, "the uses still count");
+  assert.equal(tierOf(s, cls, id), 1, "the effect plays tier 1");
+  assert.equal(masteryLine(s, cls, id), "", "no line");
+});
+test("switch it on for the rest of this file", () => { MASTERY.on = true; });
 import { RECIPES, keyFor, tierRecipe } from './dist/abilityfx.mjs';
 import { trayMarkup, loadoutMarkup, toolkitMarkup } from './dist/view.mjs';
 import { achievements, achById, tickAchievements, earned, bannersOf } from './dist/achievements.mjs';

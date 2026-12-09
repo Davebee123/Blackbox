@@ -52,7 +52,7 @@ import { createHitFx } from './hitfx.mjs';
 import { flourishKey, FIN_LAND } from './abilitysound-all.mjs';
 import { PICKED as SOUND_STYLE, hasSound } from './abilitysound.mjs';
 import { createAbilityFx, keyFor, tickKey, recipeOf, originOf, idOfName, winningBreak, slowAt, SLOW, levelOf as afxLevel } from './abilityfx.mjs';
-import { tierOf as masteryTier, masteryList, earnedTier } from './mastery.mjs';
+import { tierOf as masteryTier, masteryList, earnedTier, MASTERY } from './mastery.mjs';
 import { plan as dmgPlan, queueAfter, absorbOf, armorFloat, missFloat } from './dmgfx.mjs';
 import { warmLostMarkup, keptMarkup, foldMarkup, reconnectTip } from './recap.mjs';
 import { WARM, warmOf, heldOf } from './visit.mjs';
@@ -5112,7 +5112,7 @@ const masteryNow = () => Object.fromEntries(masteryList(classOf(campaign)).map((
 function masteryTick() {
   const was = masteryWas, now = masteryNow();
   masteryWas = now;
-  if (!was) return;
+  if (!was || !MASTERY.on) return;
   const up = Object.keys(now).map((id) => (now[id] > (was[id] ?? now[id]) ? now[id] : 0)), top = Math.max(0, ...up);
   if (top >= 2) { feel.beat(2600); feel.add(top >= 3 ? 'earned' : 'fresh', null); feel.beat(0); }
 }

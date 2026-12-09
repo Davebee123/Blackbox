@@ -23,6 +23,7 @@ import { RECIPES } from './abilityfx-table.mjs';
 export const TIERS_N = 3;
 // [tier 2, tier 3] uses, by the ability's cooldown (cycles); key 1 with the staples.
 export const MASTERY = {
+  on: false, // off for now (the designer, December 2026): every effect plays tier 1 and no tier shows; uses still count
   bands: [
     { upTo: 2, at: [100, 1000] }, // key 1, the lit skills and the 2-cycle staples (Crack, Exploit, Reject…)
     { upTo: 5, at: [75, 750] }, // the main rotation (Overload, Inject, Purge, Botnet…)
@@ -69,6 +70,7 @@ export function earnedTier(s, cls, id) {
 }
 // The tier it plays at: the one you chose, if you still have it, else the highest you've reached.
 export function tierOf(s, cls, id) {
+  if (!MASTERY.on) return 1;
   const top = earnedTier(s, cls, id), pick = s?.mastery?.pick?.[cls]?.[id];
   return pick >= 1 && pick <= top ? pick : top;
 }
@@ -86,7 +88,7 @@ export function progressOf(s, cls, id) {
 }
 // Its line in WoW tooltip grammar: "Mastery 2 · 340/1000" (on its way to the next tier), "Mastery 3 · mastered".
 export function masteryLine(s, cls, id) {
-  if (!masterable(id, cls)) return '';
+  if (!MASTERY.on || !masterable(id, cls)) return '';
   const p = progressOf(s, cls, id);
   return `Mastery ${p.tier} · ${p.next ? `${Math.min(p.uses, p.next)}/${p.next}` : 'mastered'}`;
 }
@@ -119,6 +121,7 @@ export function findSkill(cls, words) {
 export const skillName = (id, cls) => (id === 'spike' ? spikeOf(cls).name : ABILITIES[id]?.name || id);
 export function masteryCommand(s, text, { emit, warn, classOf }) {
   const words = String(text).trim().split(/\s+/).slice(1);
+  if (!MASTERY.on) return warn(s, 'Mastery is switched off for now.');
   let cls = classOf(s);
   if (ARCHETYPES[words[0]]) cls = words.shift();
   const last = words[words.length - 1], tier = /^[123]$/.test(last || '') ? Number(words.pop()) : null;

@@ -314,7 +314,17 @@ function giverOf(s) {
   const faction = off ? 'glassjaw' : others.length && rand(s) < MAIL.factionShare ? pick(s, others) : 'halcyon';
   return { faction, off, theirs: faction !== 'halcyon' && faction !== 'glassjaw' };
 }
+// What makes two jobs the same: the kind and what it names (a family, strain, material, puzzle, server). The board
+// never posts one you hold or that's already on it.
+export const jobKey = (j) => `${j.type}:${j.family || j.virus || j.strain || j.material || j.kind || ''}:${j.loc || ''}:${j.room || ''}`;
+const heldKeys = (s) => new Set([...openContracts(s), ...offers(s)].filter((c) => !c.waits).map(jobKey));
+// A new offer, or null when every draw repeats one you hold or one on the board.
 export function offer(s, at = now()) {
+  const keys = heldKeys(s);
+  for (let i = 0; i < 12; i++) { const o = draft(s, at); if (!keys.has(jobKey(o))) { s.mail.offers.push(o); return o; } }
+  return null;
+}
+function draft(s, at) {
   const L = hackerLevel(s);
   // One engine, five givers (docs/factions-plan.md 4): every faction posts every kind your level opens, at the same
   // odds. A giver differs in its voice, its targets (its rivals' servers) and its pay (GLASSJAW's premium).
@@ -376,7 +386,6 @@ export function offer(s, at = now()) {
   const o = { id: s.mail.next++, from, got: 0, at, level: L, expiresAt: at + between(s, MAIL.offerLife), ...j };
   if (off) o.offBooks = true;
   o.faction = faction;
-  s.mail.offers.push(o);
   return o;
 }
 
@@ -965,11 +974,13 @@ export function tickMail(s, at = now()) {
   // Offers nobody took run out.
   const before = m.offers.length;
   m.offers = m.offers.filter((o) => (o.waits ? roomJobOk(s, o) : o.expiresAt > at && bountyOk(s, o))); // a room contract waits (while its target stands)
+  const seen = new Set(openContracts(s).map(jobKey)); // a repeat of one you hold, or of an earlier offer, goes (older saves)
+  m.offers = m.offers.filter((o) => { if (o.waits) return true; const k = jobKey(o); if (seen.has(k)) return false; seen.add(k); return true; });
   const onBoard = () => m.offers.filter((o) => !o.waits).length;
   let added = 0;
   if (m.nextOfferAt == null) m.nextOfferAt = at;
   while (onBoard() < MAIL.offers && at >= m.nextOfferAt && added < MAIL.offers) {
-    offer(s, at);
+    if (!offer(s, at)) { m.nextOfferAt = at + gap(s); break; }
     added++;
     m.nextOfferAt = rand(s) < MAIL.burst ? m.nextOfferAt : at + gap(s);
   }

@@ -5260,7 +5260,7 @@ button.cls-ab:hover .cls-fr, button.cls-ab:focus-visible .cls-fr { border-color:
 .tk-kick { margin: 0; font: var(--kicker); letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--dim); }
 .tk-none { margin: 0; color: var(--dim); }
 .tk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
-.tk-i { display: flex; align-items: center; gap: 6px; border-radius: var(--r-btn); }
+.tk-i { position: relative; display: flex; align-items: center; gap: 6px; border-radius: var(--r-btn); }
 .tk-b { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 6px; border: 1px solid transparent; border-radius: var(--r-btn); background: none; color: inherit; font: inherit; text-align: left; cursor: help; }
 button.tk-b { cursor: grab; }
 button.tk-b:hover, button.tk-b:focus-visible { border-color: var(--line); }
@@ -5272,8 +5272,11 @@ button.tk-b:hover, button.tk-b:focus-visible { border-color: var(--line); }
 .tk-b small { align-self: start; font: 500 11px var(--mono); color: var(--dim); }
 .tk-i.lock .tk-fr { border-style: dashed; border-color: var(--line); color: var(--dim); }
 .tk-i.lock b { color: var(--dim); }
-.tk-mt { display: flex; gap: 3px; }
-.tk-tier { width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-tag); background: none; color: var(--muted); font: 600 10px var(--mono); cursor: pointer; }
+/* the tier keys sit inside the card, at the Tier bar's end */
+.tk-mt { position: absolute; right: 7px; bottom: 5px; display: flex; gap: 3px; }
+.tk-i:has(.tk-mt) .tk-tb { padding-right: 66px; }
+.tk-i:has(.tk-mt) .tk-tb span { flex: 1 1 auto; max-width: 110px; }
+.tk-tier { width: 18px; height: 18px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-tag); background: none; color: var(--muted); font: 600 10px var(--mono); cursor: pointer; }
 .tk-tier.on { border-color: var(--you); color: var(--you); cursor: default; }
 .tk-tier.locked { border-style: dashed; color: var(--dim); cursor: default; }
 .tk-dock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--inset); border-radius: 0 0 6px 6px; }

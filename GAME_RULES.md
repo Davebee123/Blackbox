@@ -1649,6 +1649,10 @@ nearly full.
 
 ### Ability mastery (mastery.mjs)
 
+**Switched off for now** (`MASTERY.on`, December 2026): every effect plays tier 1, and no tier, bar, picker, log
+line or card row shows; `mastery` says it's off. Uses still count, and the two Mastery 3 achievements still read them.
+The rules below are what it does when on.
+
 An ability's effect evolves as you use it: three tiers, cosmetic only (never a number). Every command you fire in a
 fight counts, per class and ability, once it fires (typed, from the tray, auto-repeat, your routine's); a daemon's or
 crewmate's never does.
@@ -2661,7 +2665,7 @@ wins. A recovery points at a server you've found (its name in the contract's, *S
 a takeover at one, or at an **unknown server** one hop past one: you trace it to find it.
 
 **The board** opens with the turf letter (the storyline's fourth), or once you've held the claimjack or turf job for an
-hour. Up to ten offers sit on it; a new one arrives every 1 to 3 minutes, and an untaken offer is gone after 15. Its kind
+hour. Up to ten offers sit on it, never two alike (the same kind naming the same family, strain, material, puzzle or server) and never one like a contract you hold; a new one arrives every 1 to 3 minutes, and an untaken offer is gone after 15. Its kind
 is drawn from what your level opens. You hold six at a time (`mail accept <n>`, `mail drop <n>`). Pay at your level L:
 kill 30 + 5L credits, strain and bounty 40 + 6L, materials, rooms and the activity kinds 35 + 6L, recovery 50 +
 8L, map and takeover 60 + 10L, plus XP and +5 rep with whoever posted it (+6 recovery, +7 map, +8 takeover). One

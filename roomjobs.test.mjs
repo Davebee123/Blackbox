@@ -402,7 +402,7 @@ test('a fight room is named by the virus in it: on its card and its tooltip, its
 test('bounties: the board marks an elite or a ★ rare spawn already on a traced server near your level, and its kill fills it', () => {
   const { s, loc } = setup();
   loc.level = 12;
-  const bounty = () => { for (let i = 0; i < 200; i++) { s.mail.offers = []; const o = offer(s, clock); if (o.type === 'bounty') return o; } return null; };
+  const bounty = () => { for (let i = 0; i < 200; i++) { s.mail.offers = []; const o = offer(s, clock); if (o?.type === 'bounty') return o; } return null; };
   let o = bounty();
   assert.ok(o && o.loc === loc.id && o.addr && !o.rare, 'an elite on your server');
   const g = roomsFor(s, loc).graph;
