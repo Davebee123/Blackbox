@@ -3,6 +3,8 @@
 // flickering as it goes; then a scan line runs down that room's chip as you load into it. Short, and it never holds up
 // a click. The hunter's step, when you see it (in sight before or after it), travels its trace in red: a glitching red
 // head drags a lit trace behind it, with no scan line. Yours and the hunter's play at once.
+// Into a room a live virus holds, the *Split* as the scan line starts: two red copies of the room jump out either side
+// and snap back in 200 ms (transform and opacity only), as the Hum swells under the step (cues.mjs step).
 // The effect is drawn into the map's svg (both of them: the wide and the tall map) and put back if a redraw replaces
 // the svg midway. Screen effects off, Motion off or reduced motion: none (app.js doesn't call it).
 const NS = 'http://www.w3.org/2000/svg';
@@ -72,14 +74,15 @@ function build(who, path) {
 }
 
 // Walk the trace from one room into the next: paths is { wide, tall }, each stepPath's result for that map (or null).
-// who: you or the hunter; a new step of theirs replaces the one still playing.
-export function playTravel(paths, who = 'you') {
+// who: you or the hunter; a new step of theirs replaces the one still playing. virus: the room's id when a live virus
+// holds it (the Split).
+export function playTravel(paths, who = 'you', { virus = null } = {}) {
   const key = who;
   stopTravel(key);
   const fx = {};
   for (const k of ['wide', 'tall']) if (paths[k]) fx[k] = build(who, paths[k]);
   const end = Math.max(0, ...Object.values(fx).map((f) => f.end)), t0 = performance.now();
-  const me = (runs[key] = { raf: 0, fx });
+  const me = (runs[key] = { raf: 0, fx, split: new Set() }), splitAt = DUR[who] * 0.82;
   const tick = () => {
     if (runs[key] !== me) return;
     const t = performance.now() - t0;
@@ -91,6 +94,7 @@ export function playTravel(paths, who = 'you') {
       if (f.g.parentNode !== svg) svg.insertBefore(f.g, svg.querySelector('.fp-room'));
       if (f.top && f.top.parentNode !== svg) svg.append(f.top);
       f.draw(t);
+      if (virus && t >= splitAt && !me.split.has(svg)) { me.split.add(svg); splitRoom(svg, virus, me); }
     }
     me.raf = requestAnimationFrame(tick);
   };
@@ -101,5 +105,26 @@ export function stopTravel(key = 'you') {
   if (!run) return;
   cancelAnimationFrame(run.raf);
   for (const f of Object.values(run.fx)) { f.g.remove(); f.top?.remove(); }
+  for (const a of run.anims || []) a.cancel();
+  for (const n of run.ghosts || []) n.remove();
   delete runs[key];
+}
+
+// The Split: the room's chip copied twice in the threat's red, each jumping out to one side and back, the chip itself
+// shaking 2 px. Held steps, no flash.
+const SPLIT = 200;
+function splitRoom(svg, id, me) {
+  const room = svg.querySelector(`.fp-room[data-room="${CSS.escape(id)}"]`);
+  if (!room) return;
+  const steps = (pts) => pts.map(([offset, v]) => ({ ...v, offset, easing: 'steps(1, end)' }));
+  const anims = (me.anims ||= []), ghosts = (me.ghosts ||= []);
+  for (const [dx, dy] of [[-9, 2], [10, -2]]) {
+    const c = room.cloneNode(true);
+    c.removeAttribute('data-room'); c.classList.add('fp-split'); c.setAttribute('aria-hidden', 'true');
+    room.after(c); ghosts.push(c);
+    const a = c.animate(steps([[0, { transform: `translate(${dx}px, ${dy}px)`, opacity: 0.85 }], [0.25, { transform: `translate(${-dx * 0.6}px, 0)`, opacity: 0.6 }], [0.5, { transform: `translate(${dx * 0.4}px, ${-dy}px)`, opacity: 0.5 }], [0.75, { transform: 'none', opacity: 0 }], [1, { transform: 'none', opacity: 0 }]]), { duration: SPLIT, fill: 'both' });
+    a.onfinish = () => c.remove();
+    anims.push(a);
+  }
+  anims.push(room.animate(steps([[0, { transform: 'translateX(2px)' }], [0.3, { transform: 'translateX(-2px)' }], [0.6, { transform: 'none' }], [1, { transform: 'none' }]]), { duration: SPLIT }));
 }

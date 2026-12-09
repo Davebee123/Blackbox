@@ -42,6 +42,7 @@ YOURS after the opening Sweep, and a first launch's home track after the Trailer
 | A world event lands | A Ring: a squelch and two pips, across the room (the numbers station no longer plays) | −31 |
 | A floor change on the map | B Plumb | −25 (floor 2) to −30 (floor 8) |
 | A step into a room | C Line, the floor's material | −36 |
+| A step into a live virus's room | the Line, then the *Hum* on its touch-down: the virus's low buzz swells half a second | the Line's, the Hum −8 |
 | Enter | Latch | −31 |
 | A completion taken (Tab, →) | a key's top without its bottom (the tick) | under a key |
 | Start on the class pick (First light) | B Badge: the commit in the class's rhythm over the weight; the flight to the Level chip, its seat, SPRAWL-00's ping | commit −10, flight and seat −6 |
