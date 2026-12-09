@@ -3362,6 +3362,7 @@ function renderMeters() {
   $('tab-net').hidden = !campaign.run || !!campaign.run.rooms;
   document.body.classList.toggle('rooms-page', !!campaign.rooms && module === 'rooms'); // its notices pop up mid-screen
   $('tab-rooms').hidden = !campaign.rooms;
+  for (const id of ['tab-net', 'tab-rooms']) { const t = $(id); t.classList.toggle('away', !t.hidden && module !== t.dataset.module && module !== 'combat'); } // still on a run, looking elsewhere: the tab breathes
   { const rig = document.querySelector('.modules [data-module="rig"]'), on = isOpen(campaign, 'rig'); if (rig && rig.hidden === on) rig.hidden = !on; } // a new character: from the first achievement (progression.mjs)
   $('tab-rooms').textContent = campaign.roomsPlay ? 'Server' : 'Run'; // on the network a server's rooms are your run (the Server tab is your home server)
   $('tab-rooms').dataset.tt = campaign.roomsPlay ? "Server: The rooms of the server you're connected to." : 'Run: The rooms of your run.';

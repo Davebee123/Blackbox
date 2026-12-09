@@ -216,7 +216,7 @@ short vibration on phones that have it.
 - **The top bar** (the *Two ends*): the pages on the left, each with a one-line tooltip; on the right your handle · class · level with
   the class's XP as a thin bar, the people button (a phone's strip: the pager's lamp), then Integrity (a server tower that drains),
   Signal (five bars) and credits, each with its **+**; one gap between. It tightens only when it would wrap (`fitTopbar`'s steps),
-  never by the screen's width.
+  never by the screen's width. On a run, on another page, the Run tab breathes a teal ring (`.ctx.away`; steady with Motion off).
 - **The map** shows one floor at a time. A server (the *Glyph*, `view.mjs` serverIcon) is its kind's glyph on a dark
   plate, a bar under it filling as you clear it, and a ring round one you haven't been into, a pulse going out from it;
   amber, gray when done, teal where you are and what's yours, yellow for a contract's. Its kind's rule is the glyph's
