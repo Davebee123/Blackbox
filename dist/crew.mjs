@@ -25,7 +25,7 @@ import { runnerOf, levelOf as runnerLevel, sigOf as runnerSig, setSig as setRunn
 
 export const CREW = {
   max: 3, // crewmates besides you
-  hpPer: 0.3, // enemy Integrity: +30% per extra player: a party makes normal fights easier (MMO-style), long enough for their mechanics to show. At +50% a runner a level or two under you, in worse gear, added less than the virus grew, and every hit still lands on you in full: a fight with them was harder than alone
+  hpPer: 0.2, // enemy Integrity: +20% per extra player: a party makes normal fights easier (MMO-style), long enough for their mechanics to show. At +50% a runner a level or two under you, in worse gear, added less than the virus grew, and every hit still lands on you in full: a fight with them was harder than alone
   bossPer: 0.8, // a boss grows more with the party than an ordinary fight (a crew of four made RELAY-KING trivial at +50%)
   elitePer: 0.05, // elites are built for a crew of four: they barely grow with it (0.15 made a full crew lose 8 in 20 at level 18)
   dmgPer: 0, // enemy damage per extra player (0: each player takes each hit at its solo size)
