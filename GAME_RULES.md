@@ -1649,8 +1649,8 @@ nearly full.
 ### Ability mastery (mastery.mjs)
 
 **Switched off for now** (`MASTERY.on`, December 2026): every effect plays tier 1, and no tier, bar, picker, log
-line or card row shows; `mastery` says it's off. Uses still count, and the two Mastery 3 achievements still read them.
-The rules below are what it does when on.
+line or card row shows; `mastery` says it's off. Uses still count. The Mastery achievements and the Virtuoso title
+are hidden and can't be earned (an earned title stays). The rules below are what it does when on.
 
 An ability's effect evolves as you use it: three tiers, cosmetic only (never a number). Every command you fire in a
 fight counts, per class and ability, once it fires (typed, from the tray, auto-repeat, your routine's); a daemon's or

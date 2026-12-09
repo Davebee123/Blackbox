@@ -27,7 +27,7 @@ import EARN from './content/earned.mjs';
 // An earned set (earned.mjs): its count is its goal already, so it gets no find-every-piece achievement of its own.
 const earnedSet = (x) => (x.pieces || []).every((p) => EARN[p]);
 import { titleById, myProfile } from './profile.mjs';
-import { masteredN, keyOnesN, kitBest, kitOf } from './mastery.mjs';
+import { masteredN, keyOnesN, kitBest, kitOf, MASTERY } from './mastery.mjs';
 import { FURNITURE, furnitureFrom } from './content/furniture.mjs';
 
 const clock = () => hooks.now?.() ?? Date.now();
@@ -257,7 +257,12 @@ export const DECOR_REWARDS = {
 const DISTRICT_NAMES = { backhaul: 'Backhaul', stacks: 'The Stacks', coldline: 'Coldline', tarbeach: 'Tar Beach' };
 const PROP_NAMES = { mug: 'coffee mug', duck: 'rubber duck', keycard: 'keycard', cactus: 'cactus', floppies: 'floppy stack', die: 'lucky die' };
 let DECORATED = null;
-export const achievements = () => (DECORATED ||= listed().map((a) => (DECOR_REWARDS[a.id] ? { ...a, reward: { ...a.reward, ...DECOR_REWARDS[a.id] } } : a)));
+let SHOWN = null;
+// The Mastery group stays out while mastery is switched off (MASTERY.on): not listed, not earned.
+export const achievements = () => {
+  const all = (DECORATED ||= listed().map((a) => (DECOR_REWARDS[a.id] ? { ...a, reward: { ...a.reward, ...DECOR_REWARDS[a.id] } } : a)));
+  return MASTERY.on ? all : (SHOWN ||= all.filter((a) => a.group !== 'Mastery'));
+};
 
 // ---------- what this build can pay ----------
 // The floor or level an achievement can't be earned before, read from the data it counts: { floor, level }. The demo

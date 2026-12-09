@@ -16,6 +16,8 @@ import { systemMarkup, rigMarkup } from './dist/view.mjs';
 import { profileMarkup } from './dist/profile-view.mjs';
 import { logComms } from './dist/comms.mjs';
 import { tickChannel, channelOf } from './dist/channel.mjs';
+import { MASTERY } from './dist/mastery.mjs';
+MASTERY.on = true; // the whole catalog, the Mastery group with it (it is switched off for now)
 
 const me = () => { const s = fresh(); s.tutorialCompleted = true; s.profile = { handle: 'dana', pwLen: 6, since: 1_700_000_000_000 }; s.hackers = { breaker: { level: 12, xp: 0 } }; return s; };
 const got = (s) => Object.keys(achOf(s).got);

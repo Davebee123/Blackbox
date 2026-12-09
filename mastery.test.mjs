@@ -18,6 +18,14 @@ test("mastery switched off: tier 1 effects, no line, uses still counted", () => 
   assert.equal(tierOf(s, cls, id), 1, "the effect plays tier 1");
   assert.equal(masteryLine(s, cls, id), "", "no line");
 });
+test("mastery switched off: its achievements and the Virtuoso title stay out", async () => {
+  const { achievements } = await import('./dist/achievements.mjs');
+  const { titleById } = await import('./dist/profile.mjs');
+  assert.ok(!achievements().some((x) => x.group === 'Mastery'), 'no Mastery achievements');
+  const s = fresh(); const cls = Object.keys(s.hackers)[0];
+  (s.mastery ||= {}).uses = { [cls]: Object.fromEntries(masteryList(cls).map((id) => [id, 1e6])) };
+  assert.equal(titleById('virtuoso').has(s), false, 'the Virtuoso stays unearned');
+});
 test("switch it on for the rest of this file", () => { MASTERY.on = true; });
 import { RECIPES, keyFor, tierRecipe } from './dist/abilityfx.mjs';
 import { trayMarkup, loadoutMarkup, toolkitMarkup } from './dist/view.mjs';
