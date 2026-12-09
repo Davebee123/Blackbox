@@ -15,7 +15,7 @@ import EARN from './content/earned.mjs';
 import { profileOf as simOf, online, peopleOn, isPerson, whereText } from './presence.mjs';
 import { uniqueItem, seeded } from './gear.mjs';
 import { tickAchievements, rewardStickers, bannersOf, pointsOf, shownAchievements, achievements, DEED_STICKERS } from './achievements.mjs';
-import { masteredN } from './mastery.mjs';
+import { masteredN, MASTERY } from './mastery.mjs';
 import { syncSlots } from './collection.mjs';
 import { tickHouse } from './house.mjs';
 
@@ -185,7 +185,7 @@ export const titles = () => (TITLE_LIST ||= [
   { id: 'collector', name: 'Collector', rule: 'Find 25 uniques.', lv: 16, has: (s) => Object.keys(s.collection || {}).filter((k) => UNIQUES[k]).length >= 25 },
   { id: 'thorough', name: 'the Thorough', rule: 'Fill an entry in the collection log.', lv: 12, has: (s) => Object.keys(s.collection || {}).some((k) => k.startsWith('full:')) },
   { id: 'deepwalker', name: 'Deepwalker', rule: 'Reach floor 5.', lv: 20, has: (s) => (s.floors?.reached || 1) >= 5 },
-  { id: 'virtuoso', name: 'the Virtuoso', rule: 'Reach Mastery 3 with 5 abilities.', lv: 40, has: (s) => masteredN(s) >= 5 },
+  { id: 'virtuoso', name: 'the Virtuoso', rule: 'Reach Mastery 3 with 5 abilities.', lv: 40, mastery: true, has: (s) => MASTERY.on && masteredN(s) >= 5 }, // off with mastery
   ...FACTION_IDS.map((f) => ({ id: 'of-' + f, name: `of ${FACTIONS[f].short}`, rule: `Reach ${FACTIONS[f].tiers[3]} with ${FACTIONS[f].name}.`, lv: 16, faction: f, has: (s) => (s.standing?.[f] ?? -1) >= REP_TIERS[3] })),
   ...Object.keys(CLASS_TITLE).map((c) => ({ id: 'max-' + c, name: CLASS_TITLE[c], rule: `Take a ${ARCHETYPES[c].name} to level 50.`, lv: 50, cls: c, has: (s) => (s.hackers?.[c]?.level || 0) >= 50 })),
 ]);

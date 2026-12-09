@@ -10,6 +10,7 @@ import { fingerOf, BANNERS, BANNER_IDS, titles, myProfile, shownTitle, PROFILE, 
 import { online, simOn, peopleOn, runnersOn, isFriend } from './presence.mjs';
 import { achievements, totalPoints, bannersOf } from './achievements.mjs';
 import { REWARD_BANNERS, REWARD_BANNER_IDS } from './profile.mjs';
+import { MASTERY } from './mastery.mjs';
 
 const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // [Item] in a line: a unique's name in its gold, the rest as written.
@@ -101,7 +102,7 @@ function editor(s, tab, draft, err) {
       <div class="pf-draw-row">${err ? `<span class="pf-err">${esc(err)}</span>` : '<span></span>'}<button type="button" class="btn small primary" data-pf-draw>Use this</button></div></div>`;
   }
   if (tab === 'title') {
-    const all = titles(), got = all.filter((t) => p.titles.includes(t.id)), not = all.filter((t) => !p.titles.includes(t.id));
+    const all = titles(), got = all.filter((t) => p.titles.includes(t.id)), not = all.filter((t) => !p.titles.includes(t.id) && !(t.mastery && !MASTERY.on));
     body = `<ul class="pf-titles">${got.map((t) => `<li><button type="button" class="pf-tl" data-run="title ${t.id}" aria-pressed="${shown?.id === t.id}" title="${esc(t.rule)}">${esc(t.name)}</button></li>`).join('')}<li><button type="button" class="pf-tl none" data-run="title off" aria-pressed="${!shown}">No title</button></li>${not.map((t) => `<li><span class="pf-tl locked" title="${esc(t.rule)}">${glyph('lock')}${esc(t.name)}</span></li>`).join('')}</ul>`;
   }
   if (tab === 'plan') body = `<form class="pf-planform" data-pf-plan><input id="pf-plan-in" maxlength="${PROFILE.plan}" value="${esc(p.plan)}" placeholder="One line, ${PROFILE.plan} characters" spellcheck="false" autocomplete="off"><button type="submit" class="btn small primary">Save</button></form>`;

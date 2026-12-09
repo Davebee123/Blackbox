@@ -9,6 +9,8 @@ import { goalsOf, refreshGoals, pinKeys } from './dist/goals.mjs';
 import { EARNED } from './dist/earned.mjs';
 import { graphOf, serverSlot } from './dist/floors.mjs';
 import { roomsFor } from './dist/netrooms.mjs';
+import { MASTERY } from './dist/mastery.mjs';
+MASTERY.on = true; // the whole catalog, the Mastery group with it (it is switched off for now)
 
 const demo = (fn) => { setDemo(DEMO_BUILD); try { return fn(); } finally { setDemo(null); } };
 const OUT_ACH = ['x-hours', 'f-contracts', 'k-curator', 'x-cascade', 'x-quarantine', 'x-traced', 'd-slots', 'k-pieces', 'f-nullchoir', 'cl-ten', 'cl-mastery-kit', 'o-dropin'];
