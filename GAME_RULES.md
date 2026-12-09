@@ -224,6 +224,9 @@ What is on you sits in the HUD's Status column the same way: a 26px square each,
 left (or its size: a shield's 12, your ◆) on its corner, red for what the virus put on you, teal for your own, violet
 for helpers (view.mjs `statusChip`). Its name, kind and rule are in its tooltip. A phone's one-line HUD lists them in
 your bar's card.
+Your gear that waits on a condition leads the row as one square (view.mjs `gearSquare`): amber with a count while any
+rule holds, red while one costs you (Glass Jaw below 25%), dim while none does. Every rule is in its tooltip, live ones
+first. The virus's statuses follow it, then your own, a hairline between groups.
 
 ### After a fight
 
@@ -1163,7 +1166,7 @@ the virus's timeline so it favours no class. It holds in every fight on that ser
 | Brownout | An attack deals 30% less damage to you when your command aimed at its part that cycle (Spawn and Deploy count). |
 
 The card shows a small table under the level: **Server** (kind, specials, quirk) beside **Leaning** (one filled amber tag
-with its icon). In a fight a *Server* row under Gear counts what it has paid once it pays (damage added, or Integrity kept), lit amber
+with its icon). In a fight a *Server* row under Status counts what it has paid once it pays (damage added, or Integrity kept), lit amber
 on the cycle after it paid; that cycle the part it paid on carries an amber tag with the amount. Nothing shows ahead of
 time.
 

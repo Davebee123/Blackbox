@@ -13,7 +13,6 @@ import { AUTHORS } from './authors.mjs';
 import { ARCHETYPES, SYNC } from './data.mjs';
 import { GENES } from './genes.mjs';
 import { rivalOf, wickLine } from './rivals.mjs';
-import { ROOM_RULES } from './families.mjs';
 import { hackerLevel, loadedOn, classOf } from './combat.mjs';
 import { MAIL } from './mail.mjs';
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -94,7 +93,7 @@ export const TIPS = [
   // A server's takeover path, the first time you see each step: the vault, its key, the sealed Core.
   { id: 'room-vault', page: 'rooms', at: '.fp-room.k-vault', text: 'this is the vault, where the server keeps its files. the elite on the guard post has the key, or you force it and pay in integrity.' },
   { id: 'room-core', page: 'rooms', at: '.fp-room.k-core', text: 'this is the core, where the resident lives. it stays sealed till the vault\'s open. beat it and the server\'s yours.' },
-  { id: 'room-elite', page: 'rooms', at: '.fp-room.k-elite', text: `this is an elite room. its virus is tougher, pays triple xp, and enrages from cycle ${ROOM_RULES.enrage.elite}.` },
+  { id: 'room-elite', page: 'rooms', at: '.fp-room.k-elite', text: `this is an elite room. its virus is tougher, but pays triple xp.` },
   { id: 'room-thread', page: 'rooms', at: '.fp-quest.m-start', text: 'someone in here has work for you. walk in and talk. threads you take are tracked in mail.' },
   // Integrity running low on a run is a warning (urgent: never paced behind a calm tip).
   { id: 'run-signal', page: 'rooms', at: '.fp-sig.mid, .fp-sig.low', after: ['tour-walk'], urgent: true, text: 'your integrity\'s getting thin. at 0 you disconnect and lose your warm cache\'s xp.', more: (s) => (Object.values(s.rooms?.graph?.rooms || {}).some((r) => r.kind === 'rest') ? 'find a rest room or jack out.' : 'jack out to keep it.') },

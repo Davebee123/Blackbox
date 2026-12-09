@@ -149,6 +149,7 @@ comment saying what it does.
 | `dist/glyphs.mjs` | The game's line-drawn 16×16 icon set. |
 | `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/view.mjs` `statusPanel` | The statuses on you as squares in the HUD's Status column: each one's glyph, number and tooltip (`statusChip`). |
+| `dist/view.mjs` `gearSquare` | Your conditional gear as one amber square leading Status: the count that holds, red for a cost, every rule in its tooltip. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |
 
 ### Servers, rooms and the network
@@ -175,7 +176,7 @@ comment saying what it does.
 | `dist/sites.mjs`, `dist/sites-view.mjs` | Quest sites the director mounts on your floor, in turn: the Settlement run (a crew's rig: its lock, pay and the lock landing) the Rack pull (Kestrel's rack: its cage's components and receipts) and a runner's trade (a runner you've met: their Resident, a tier, a codebase, a lead, their stamp); their map nodes, cards and threat-rail rows. |
 | `dist/puzzles.mjs`, `dist/puzzle-view.mjs` | Puzzle rooms: eight boards that aren't fights (deeper chase and Cascade boards from floor 3), and the cryptogram's key (`s.cipher`). |
 | `dist/forensics.mjs`, `dist/logsweep.mjs` | Log sweep: a short detective puzzle in an incident file (logsweep.mjs builds the logs: a thread's process log, the Terminal room). |
-| `dist/traffic.mjs`, `dist/travelfx.mjs` | Ambient packets on the room map; the step between rooms as a train of code. |
+| `dist/traffic.mjs`, `dist/travelfx.mjs` | Ambient packets on the room map; the step between rooms as a train of code (into a live virus's room, the *Split*). |
 | `dist/roomfx.mjs` | A room's verb played over its chip: the vault's *Dial*, a cache's *Lid*, a rest's *Breathe*, files, a key, a socket's program. |
 | `dist/flowfx.mjs`, `dist/mapmotion.mjs` | Map motion the graphics card runs: flowing dashes (clipped pieces slid by a transform), the files moving on the Map, runners gliding along its roads. `.no-ambient` on a container stills them. |
 | `dist/network.mjs` | Your network's signature, rolled from its seed. |

@@ -463,8 +463,10 @@ function statusPanel(s, cp = null) {
   // them, its tooltip in the beat's words.
   const strip = cp?.col === 0 && cp.kind === 'strip' ? cp : null;
   const ghost = (x) => (strip && x.name === 'Armor' && strip.chits ? `−${strip.chits}◆` : strip && x.name === 'Shield' && strip.shield ? `−${strip.shield}` : '');
-  const chips = all.map((x) => statusChip(x, ghost(x), strip)).join('');
-  return `<div class="hud-status"><div class="bar-top"><strong>Status</strong></div><div class="st-list">${chips || '<small class="quiet">nothing on you</small>'}</div>${gearRow(s)}${leanRow(s)}</div>`;
+  const group = (xs) => xs.map((x) => statusChip(x, ghost(x), strip)).join('');
+  // Your gear first, then what the virus put on you, then your own, a hairline between groups.
+  const groups = [gearSquare(s), group(all.filter((x) => x.kind === 'hot')), group(all.filter((x) => x.kind !== 'hot'))].filter(Boolean);
+  return `<div class="hud-status"><div class="bar-top"><strong>Status</strong></div><div class="st-list">${groups.join('<i class="st-sep"></i>') || '<small class="quiet">nothing on you</small>'}</div>${leanRow(s)}</div>`;
 }
 // The server's leaning (leanings.mjs): a chip with what it has paid this fight, lit amber on the cycle it paid.
 function leanRow(s) {
@@ -473,14 +475,26 @@ function leanRow(s) {
   const lit = !!leanShown(s.encounter), paid = L.paid || 0;
   return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k">${glyph(x.glyph, 'hg-ico')}Server</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}${paid ? `<b class="lean-n">+${paid}</b>` : ''}</span></span></div>`; // its count once it has paid, never +0
 }
-// Your gear's conditional rules (fightread.mjs gearLive): a chip each, lit while its condition holds, dim while it
-// doesn't, struck through once a once-a-fight one is spent. Only what you have equipped; nothing when none wait on a
-// condition. app.js keeps a Sync Window rule lit while the bar is in the window, and flashes a chip when it fires.
-function gearRow(s) {
-  const live = gearLive(s);
-  if (!live.length) return '';
-  const chips = live.map((g) => `<span class="gfx k-${g.kind}${g.lit ? ' lit' : ''}${g.spent ? ' spent' : ''}" data-fx="${esc(g.id)}" data-if="${esc(g.cond)}" title="${esc(g.tip)}" tabindex="0">${glyph(GEAR_ICON[g.kind] || 'protocol', 'gfx-ico')}${esc(g.name)}</span>`).join('');
-  return `<div class="hud-gear" aria-label="Gear"><span class="hg-k">${glyph('protocol', 'hg-ico')}Gear</span><span class="gfx-list">${chips}</span></div>`;
+// Your gear's conditional rules (fightread.mjs gearLive) as one square first in Status: amber while any holds, its
+// count on the corner, red while one costs you, every rule in the tooltip. app.js lights it while the bar is in a
+// Sync Window for a rule that waits on one, and flashes it when a rule fires.
+function gearSquare(s) {
+  const by = new Map();
+  for (const g of gearLive(s)) { if (by.has(g.name)) by.get(g.name).push(g); else by.set(g.name, [g]); }
+  if (!by.size) return '';
+  // One square for all of it, amber (what you use): its number how many items hold now, red while one costs you.
+  // Each item's rules, and whether they hold, in its tooltip. One item's several effects (Glass Jaw's two sides) share a line.
+  const items = [...by.values()].map((gs) => ({ name: gs[0].name, good: gs.some((x) => x.lit && !x.bad), bad: gs.some((x) => x.lit && x.bad), spent: gs.every((x) => x.spent), text: gs.map((x) => x.text).join(' ') }));
+  const on = items.filter((x) => x.good || x.bad).length, bad = items.some((x) => x.bad);
+  const order = [...items.filter((x) => x.good || x.bad), ...items.filter((x) => !x.good && !x.bad)];
+  const word = (x) => (x.bad ? 'Costing you' : x.good ? 'Live' : x.spent ? 'Spent' : '');
+  const tip = order.map((x) => `${x.name}: ${x.text}${word(x) ? ` ${word(x)}.` : ''}`).join('\n'); // the plain text (a phone's sheet, a reader)
+  // The card's rows (app.js ttCardHtml, a tt-more with data-body stands in for the text): a rule a row, its name lit by
+  // its state, what it does muted under it; the live ones first.
+  const rows = order.map((x) => `<span class="gr${x.bad ? ' bad' : x.good ? ' on' : x.spent ? ' spent' : ''}"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>`).join('');
+  const ids = [...by.values()].flat();
+  const state = on ? `${bad ? 'hot' : 'amber'}|${on} of ${items.length} live` : `muted|None of ${items.length} live`;
+  return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules" data-tt-state="${esc(state)}" tabindex="0" aria-label="Gear"><template class="tt-more" data-body>${rows}</template>${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;
 }
 
 

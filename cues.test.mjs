@@ -41,7 +41,7 @@ function fakePlayer() {
   return P;
 }
 const OPTS = { drop: [{ rarity: 'stock' }, { rarity: 'tuned' }, { rarity: 'custom' }, { rarity: 'zeroday' }, { rarity: 'set' }], achievement: [{ points: 5 }, { points: 10 }, { points: 25 }, { points: 50 }],
-  lift: [{ from: 1, to: 2 }, { from: 3, to: 4 }, { from: 7, to: 8 }], step: [1, 2, 3, 4, 5, 6, 7, 8].map((floor) => ({ floor })),
+  lift: [{ from: 1, to: 2 }, { from: 3, to: 4 }, { from: 7, to: 8 }], step: [1, 2, 3, 4, 5, 6, 7, 8].flatMap((floor) => [{ floor }, { floor, virus: true }]),
   horizon: ['tube', 'spread', 'land', 'edge', 'leak', 'key'].map((part) => ({ part, i: 2 })),
   // text into space: each moment's beats (s from t), as textspace.mjs and worldfx.mjs time them
   'ts-entry': [{ wire: [0, 0.42], reads: [0.6, 0.64, 0.68], lands: [{ t: 1.6, depth: 0, x: 0.5 }, { t: 2.1, depth: 1, x: 0.2 }, { t: 2.1, depth: 1, x: 0.8 }], arrive: 2.3 }],
@@ -102,6 +102,14 @@ test('the floor lift answers later, darker and quieter the deeper the floor; the
   for (let i = 0; i < 3; i++) { const P = fakePlayer(); CUES.step(P, 1, { floor: 4 }); takes.push(P.log.plays[0]); }
   assert.ok(takes.every((x) => x.opts.ring <= 1.6 && x.t === 1), 'gone within 1.6 s');
   assert.ok(ARRIVE > 0.4 && ARRIVE < 0.5);
+  // Into a live virus's room, the Hum lands with the touch-down, at one level on every floor.
+  for (const floor of [1, 6]) {
+    const P = fakePlayer(), Q = fakePlayer();
+    CUES.step(P, 1, { floor }); CUES.step(Q, 1, { floor, virus: true });
+    assert.equal(P.log.takes.length, 0);
+    assert.deepEqual(Q.log.takes.map((x) => [x.t, x.space.level]), [[1, -8]]);
+    assert.ok(Q.ctx.starts.length > P.ctx.starts.length);
+  }
 });
 
 test('the tell\'s heartbeat quickens over its race and can be called off', () => {
