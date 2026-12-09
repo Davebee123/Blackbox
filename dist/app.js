@@ -6193,6 +6193,8 @@ function ttCardHtml(anchor, text) {
   box.innerHTML = m ? `<b>${esc(m[1])}</b>${kind}${body(m[2][0].toUpperCase() + m[2].slice(1))}` : body(text);
   // Icons the text can't carry (a contract's pay chips) ride in the element's <template class="tt-more">, before the answer.
   const more = anchor.querySelector(':scope > template.tt-more');
+  // A template with data-body is the card's whole body (view.mjs gearSquare's rows): the text stays for a reader.
+  if (more?.hasAttribute('data-body') && m) { box.innerHTML = `<b>${esc(m[1])}</b>${kind}<span class="tt-more tt-rows"></span>`; box.lastChild.append(more.content.cloneNode(true)); return box.innerHTML; }
   if (more) { const m2 = document.createElement('span'); m2.className = 'tt-more'; m2.append(more.content.cloneNode(true)); box.insertBefore(m2, box.querySelector('.tt-ans')); }
   return box.innerHTML;
 }

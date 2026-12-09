@@ -486,10 +486,15 @@ function gearSquare(s) {
   // Each item's rules, and whether they hold, in its tooltip. One item's several effects (Glass Jaw's two sides) share a line.
   const items = [...by.values()].map((gs) => ({ name: gs[0].name, good: gs.some((x) => x.lit && !x.bad), bad: gs.some((x) => x.lit && x.bad), spent: gs.every((x) => x.spent), text: gs.map((x) => x.text).join(' ') }));
   const on = items.filter((x) => x.good || x.bad).length, bad = items.some((x) => x.bad);
-  const tip = [...items.filter((x) => x.good || x.bad), ...items.filter((x) => !x.good && !x.bad)].map((x) => `${x.name}: ${x.text}${x.bad ? ' Costing you now.' : x.good ? ' Live now.' : x.spent ? ' Spent this fight.' : ''}`).join('\n');
+  const order = [...items.filter((x) => x.good || x.bad), ...items.filter((x) => !x.good && !x.bad)];
+  const word = (x) => (x.bad ? 'Costing you' : x.good ? 'Live' : x.spent ? 'Spent' : '');
+  const tip = order.map((x) => `${x.name}: ${x.text}${word(x) ? ` ${word(x)}.` : ''}`).join('\n'); // the plain text (a phone's sheet, a reader)
+  // The card's rows (app.js ttCardHtml, a tt-more with data-body stands in for the text): a rule a row, its name lit by
+  // its state and its tag on the right, what it does muted under it; the live ones first.
+  const rows = order.map((x) => `<span class="gr${x.bad ? ' bad' : x.good ? ' on' : x.spent ? ' spent' : ''}"><b>${esc(x.name)}</b>${word(x) ? `<i>${word(x)}</i>` : ''}<small>${esc(x.text)}</small></span>`).join('');
   const ids = [...by.values()].flat();
-  const state = on ? `${bad ? 'hot' : 'amber'}|${on} of ${items.length} live` : '';
-  return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules"${state ? ` data-tt-state="${esc(state)}"` : ''} tabindex="0" aria-label="Gear">${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;
+  const state = on ? `${bad ? 'hot' : 'amber'}|${on} of ${items.length} live` : `muted|None of ${items.length} live`;
+  return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules" data-tt-state="${esc(state)}" tabindex="0" aria-label="Gear"><template class="tt-more" data-body>${rows}</template>${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;
 }
 
 
