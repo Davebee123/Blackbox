@@ -902,7 +902,7 @@ pack), the ledger vault (`open` once the Foreman and the Heatsink are down) and 
 
 - Packs are elites at 2.9× Integrity. **Attrition:** your Integrity and your crew's carry from fight to fight; after the
   Foreman and the Heatsink everyone comes back up to at least 60%. A pack comes back 30 minutes after it falls, a boss 6
-  hours after; the ledger locks again when the Coldwallet is back. Walking costs a flat 3%. A farm elite that beats you
+  hours after; the ledger locks again when the Coldwallet is back. A farm elite that beats you
   stays put.
 - **Loot:** a pack drops like an elite; each boss a yellow at its level every kill, 10% a world unique, and its two
   uniques at 30% a kill, +10% a miss. Every pack kill has 1 in 40 at Dead Pool (the nest's pack 1 in 20 at Hashboard).
@@ -997,14 +997,13 @@ objective too (it pays its archive, not the bonus).
 
 ### Walking and fog
 
-- **Walking** into a room for the first time on a visit costs 3% of your max Integrity if you've been in it before, 5% if
-  you never have (seen from next door doesn't count) (4% and 6% from floor 5); the cost shows on its chip when you hover it (always on a phone). Rooms you've walked this visit and `wait` are free.
+- **Walking** between rooms and `wait` are free.
 - **Fog.** The rooms next to you are **discovered** for good: kind, virus and level. One room further (an Infiltrator's
   two) you see only an **unknown** shape, a dashed ghost chip with a ? and its address, and always the Core's chip.
 - **A room's look.** A discovered room's outline and hue say its kind: a process a red cut-corner chip, an elite a
   red bevel with a chevron rank tag, the Core red with a point at its foot, a socket orange with pins, a cache an amber rounded chip, the
   vault a gold square, the rest room a green chip with deeply rounded corners, the entry and the den white hexagons. A live process or elite shows its virus family (the codex's icon, and its name on the plate; a Cryptominer's icon is a fan), or a running Lure's; the exact virus is on its card. Cleared or used, it goes gray. A live fight wears its level on the chip's bottom-right plate, red when it's over yours.
-- **Live viruses hold their rooms:** `engage`, or `back` out: click the room you came from (the move in is spent).
+- **Live viruses hold their rooms:** `engage`, or `back` out: click the room you came from.
 - **Slip** (Infiltrator): twice a visit, `slip` past the hunter, or on out of a room a virus holds (not the Core or a
   surge). The virus stays; you can still engage it.
 - **The key walk.** The guard post sits on another branch, three or more rooms from the vault. Beat its guard and the
@@ -1094,7 +1093,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
 
 ### Visits
 
-- **Integrity** (Home) walks in as it is, spent by moves, fights, forcing a vault and bait; an invasion's chip takes it
+- **Integrity** (Home) walks in as it is, spent by fights, forcing a vault and bait; an invasion's chip takes it
   too, never below 1. A fight never leaves you with more than you walked into it with. You need a quarter to connect.
 - **Jack out** (`jack out`, or the strip's button): from any room it banks your **pack** (cache credits, the
   vault's files, kill drops; a **Banked** card, led by the Warm cache's XP filling the XP bar over its ladder, and a
@@ -1189,7 +1188,7 @@ Rooms n/N, Mapped or a no-rest job. Invasions carry the quirk too (Invasions).
 
 | Command | What it does |
 |---|---|
-| `ls` | This room and its neighbours, by address: what each is, its timer, ? for unknown, the cost to walk in |
+| `ls` | This room and its neighbours, by address: what each is, its timer, ? for unknown |
 | `cd`/`go <room>` | Move (a name, a number from `ls`, or an address; `cd ..` steps back; a wild server's folder paths work too) |
 | `map` (`tree`) | The rooms you've seen, ✓ on cleared ones, its links |
 | `wait` | Stay a move (the hunter takes its step) |
@@ -2492,7 +2491,7 @@ that server's rules and nothing else.
 | Code Siphon | light | Every fight room you clear pays 3 more of its code |
 | Cache Mill | light | Caches refill twice as fast and pay 50% more |
 | Defrag Bay | light | Its room is a rest room: 25% of your max Integrity, once a visit (a Tracker won't walk in) |
-| Tunnel | medium | Its room and the entry are one free step apart; the hunter can't use the link |
+| Tunnel | medium | Its room and the entry are one step apart; the hunter can't use the link |
 | Snare | medium | A hunter that walks into its room is held 4 of your moves, once a visit |
 | Listening Post | medium | Kills here roll for the unique you name (`listen <unique>`) twice as often; `listen` needs one somewhere |
 | Lockdown | medium | Invasions it sends come 2 levels lower |

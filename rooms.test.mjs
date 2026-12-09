@@ -98,35 +98,20 @@ test('every server is connected, sized by the table, and laid out as the doc ask
   assert.ok(FP.generate(3, { size: 'medium', kind: 'Lab', level: 10, floor: 1, author: 'lantern', hunter: 'patrol' }).den, '&hunter= forces one');
 });
 
-test('walking: a room\'s first entry on a visit costs 5% of your max Integrity if you\'ve never been in it, 3% if you have; walked rooms and wait are free', () => {
+test('walking is free: a first entry, a walked room and wait cost no Integrity', () => {
   const s = server({ hunter: null, size: 'small' }), R = s.rooms, g = R.graph;
-  const max = R.max, cost = Math.round(max * FP.ROOMS.moveNew), again = Math.round(max * FP.ROOMS.move);
   const next = FP.neighbours(g, R.at).map((id) => g.rooms[id]).find((r) => !FP.FIGHTS.includes(r.kind)) || FP.neighbours(g, R.at).map((id) => g.rooms[id])[0];
-  // Clear its fight first so we can walk through.
   if (FP.FIGHTS.includes(next.kind)) R.down[next.id] = clock;
   const was = R.signal;
   FP.go(s, next.id);
-  assert.equal(R.signal, was - cost, 'first entry into a room you have never been in: 5%');
+  assert.equal(R.at, next.id);
+  assert.equal(R.signal, was, 'a first entry: free');
   FP.go(s, g.entry);
-  assert.equal(R.signal, was - cost, 'the entry was walked: free');
-  FP.go(s, next.id);
-  assert.equal(R.signal, was - cost, 'walked this visit: free');
   FP.wait(s);
-  assert.equal(R.signal, was - cost, 'wait: free');
-  // A new visit pays again; from floor 5 it's 4%.
-  FP.jackOut(s); tick(10 * 60000); FP.connect(s);
-  const before = R.signal;
-  FP.go(s, next.id);
-  assert.equal(R.signal, before - again, 'a new visit: the walk costs again, 3% now that you know the room');
-  const deep = server({ floor: 5, size: 'small' });
-  const room = FP.neighbours(deep.rooms.graph, deep.rooms.at).map((id) => deep.rooms.graph.rooms[id])[0];
-  assert.equal(FP.moveCost(deep, room), Math.round(deep.rooms.max * FP.ROOMS.moveNewDeep), 'from floor 5: 6% unknown');
-  assert.ok(FP.known(deep, room.id), 'next to you: discovered, and still the new room\'s cost');
-  deep.rooms.been[room.id] = true;
-  assert.equal(FP.moveCost(deep, room), Math.round(deep.rooms.max * FP.ROOMS.moveDeep), 'and 4% once you\'ve been in');
+  assert.equal(R.signal, was, 'back and wait: free');
 });
 
-test('a live virus holds its room: engage or step back, and the move in is spent', () => {
+test('a live virus holds its room: engage or step back', () => {
   const s = server({ size: 'small' }), R = s.rooms;
   const fightRoom = FP.neighbours(R.graph, R.at).map((id) => R.graph.rooms[id]).find((r) => ['process', 'guard', 'elite'].includes(r.kind)) || FP.roomList(s).find((r) => r.kind === 'process');
   place(s, FP.neighbours(R.graph, fightRoom.id).find((id) => id !== fightRoom.id));
@@ -140,7 +125,7 @@ test('a live virus holds its room: engage or step back, and the move in is spent
   FP.go(s, from);
   assert.equal(R.at, from, 'clicking it steps back');
   assert.equal(R.screen, null);
-  assert.ok(R.signal < was, 'the move in stays spent');
+  assert.equal(R.signal, was, 'walking in and back costs nothing');
   FP.go(s, fightRoom.id);
   FP.act(s, 'engage');
   assert.ok(active(s) && s.encounter.rooms.room === fightRoom.id);
@@ -529,7 +514,7 @@ test('the map chips: one badge language for state, countdowns and rings that tic
   const tile = (html, id) => chipOf(wideOf(html), id);
   const tip = (html, id) => tile(html, id).match(/title="([^"]*)"/)?.[1] || '';
   let html = roomsMarkup(s);
-  // You: the only teal chip, its pulsing ring and YOU on the entry; a room you can walk into carries its cost; the
+  // You: the only teal chip, its pulsing ring and YOU on the entry; the
   // Core is SEALED.
   assert.match(tile(html, g.entry), /class="fp-room k-entry t-you here[^"]*"/);
   assert.match(tile(html, g.entry), /fp-you-ring/);
@@ -537,7 +522,6 @@ test('the map chips: one badge language for state, countdowns and rings that tic
   assert.equal((wideOf(html).match(/ t-you /g) || []).length, 1, 'only your room is teal');
   const next = FP.exits(s)[0];
   assert.match(tile(html, next.id), new RegExp(`data-rooms="go" data-arg="${next.id}"`));
-  assert.match(tile(html, next.id), new RegExp(`fp-cost[\\s\\S]*−${FP.moveCost(s, next)}<`));
   // The Core you've never been in is an unknown chip; once discovered it is SEALED, from afar.
   assert.doesNotMatch(tile(html, g.core), /SEALED|fp-icon/);
   R.seen[g.core] = 'kind';

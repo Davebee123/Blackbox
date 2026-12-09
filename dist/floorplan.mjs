@@ -11,8 +11,7 @@
 //               vault ▥, rest ☰) or an empty junction (·). The marks are the terminal's; the page draws icons. A fight room's family, author and attack set are fixed by the
 //               server's seed, so a room is a place you learn. Its mutation rerolls with each respawn, and one respawn
 //               in 25 is a rare spawn (★, two levels up, better loot: LOOT.odds.rare).
-//   moving      the first time you walk into a room on a visit costs ROOMS.move of your max Integrity (ROOMS.moveNew into one you've never been in); rooms you've walked
-//               this visit, and `wait`, are free. A live virus blocks its room: engage it, or step back.
+//   moving      walking is free. A live virus blocks its room: engage it, or step back.
 //   keys        the vault's key sits in a guard post on another branch, three or more rooms from the vault. A guard
 //               post is an elite to the player (named Elite n with the others, the elite's icon and a KEY badge): its
 //               kind stays 'guard' here, and its enemy is a guard or Kestrel ICE. Beat the
@@ -80,8 +79,6 @@ import { dealCard, cardLeave, surgeAt, surgeScreen, surgeFight, surgeWon, escort
 export const ROOMS = {
   sizes: { small: 8, medium: 12, large: 16 },
   spine: { small: 4, medium: 5, large: 6 }, // entry to /core, both counted
-  move: 0.03, moveDeep: 0.04, // a room's first entry on a visit, of your max Integrity, a room you've been in (from floor 5: 4%)
-  moveNew: 0.05, moveNewDeep: 0.06, // and one you never have: stepping into the unknown costs more
   force: 0.15, bait: 0.1, rest: 0.3, // forcing a vault, pulling bait, the rest room
   // Respawns, in minutes. A server you've Mapped or hold is a farm: at real play's 150 kills an hour (LOOT.killsPerHour)
   // a medium server's fights take about 4 minutes, so its rooms are back as you finish (respawn). Until then it keeps
@@ -829,7 +826,7 @@ function mapped(s) {
 // ---------- fog (2.6) ----------
 // A room is unknown until you've been in it. R.seen[id]:
 //   'kind'   discovered: you've stood in it or next to it (on this server, ever). Its icon, name, state and badges
-//            show from then on, from anywhere. R.been: the rooms you've stood in (a first step costs less: moveCost).
+//            show from then on, from anywhere. R.been: the rooms you've stood in.
 //   'shape'  drawn but unknown: a "?" chip, nothing about what it is. Two links off (an Infiltrator's two and three),
 //            the Core's chip, and every room once half the server is cleared.
 // What you've seen stays seen. The hunter and the Exfil show in your room, in a room next to you (an Infiltrator's
@@ -1111,14 +1108,6 @@ export function exits(s) {
   if (!R?.at || held(R) || active(s)) return [];
   return walkable(s, R.at).map((id) => R.graph.rooms[id]).filter((x) => x.kind !== 'core' || coreOpen(s));
 }
-export const moveCost = (s, room) => {
-  const R = s.rooms, deep = R.floor >= 5;
-  if (R.visit?.walked[room.id]) return 0; // walked this visit: free to cross again
-  if (tunnelLink(s, R.at, room.id)) return 0; // a Tunnel: free both ways
-  const crew = Object.values(R.graph.rooms).some((x) => x.farm); // the crew dungeon is tuned on its flat cost (its attrition carries fight to fight)
-  const k = crew || R.been?.[room.id] ? (deep ? ROOMS.moveDeep : ROOMS.move) : (deep ? ROOMS.moveNewDeep : ROOMS.moveNew);
-  return Math.max(1, Math.round(R.max * k));
-};
 // Walk into a room. opts.pause: a fight starts paused (the browser).
 export function go(s, id, opts = {}) {
   const R = s.rooms, first = s.serial;
@@ -1137,16 +1126,15 @@ export function go(s, id, opts = {}) {
   return out(s, first);
 }
 function step(s, room, opts) {
-  const R = s.rooms, cost = moveCost(s, room);
+  const R = s.rooms;
   if (R.screen?.slipped) R.screen = null; // walking on from a room you slipped into
-  if (cost) setSig(s, Math.max(1, sigOf(s) - cost));
   R.visit.back = R.at;
   R.at = room.id;
   R.inSince = nowOf();
   if (R.world && s.run) { s.run.cwd = room.path; for (const c of Object.values(s.run.crew || {})) if (c.link === 'you') c.cwd = room.path; } // the run (and your crew) where you are
   R.visit.walked[room.id] = true;
   R.visit.moves++; R.stats.moves++; vaultMove(s); // an Open vault counts your moves (runcards.mjs)
-  say(s, `→ ${room.path}${cost ? ` (−${cost} Integrity)` : ''}`, 'rooms-cmd');
+  say(s, `→ ${room.path}`, 'rooms-cmd');
   look(s);
   const h = hunterOf(s);
   if (h && !h.down && h.at === room.id) return meet(s, room, opts);
@@ -1174,7 +1162,7 @@ export function wait(s, opts = {}) {
   else { exfilMove(s); if (R.world) ask('moved', s); const line = [hunterLine(s), rivalLine(s)].filter(Boolean).join(' '); if (line) say(s, line); }
   return out(s, first);
 }
-// Step back out of a fight room you walked into (the move in is spent).
+// Step back out of a fight room you walked into.
 export function back(s, opts = {}) {
   const R = s.rooms, first = s.serial;
   settle(s);
@@ -1891,7 +1879,7 @@ export function roomsCommand(s, text) {
     const here = hereOf(s), xs = walkable(s, R.at).map((id) => R.graph.rooms[id]);
     const who = (x) => { const p = R.world ? ask('people', s, x) || [] : []; return p.length ? `  · ${p.join(', ')}` : ''; }; // who else is in there (SPRAWL-00 is shared)
     const at = addrsOf(R.graph); // every room's grid address, unknown ones too (it says where, never what)
-    const lines = [`${at[here.id]}  ${here.path}  [${here.kind}]${who(here)}`, ...xs.map((x, i) => `${i + 1}  ${at[x.id]}  ${known(s, x.id) ? x.path : '?'}  [${tagOf(s, x)}]${moveCost(s, x) ? `  −${moveCost(s, x)} Integrity` : '  walked'}${who(x)}`)]; // who's in a room next door shows, known or not (people, not what the room is)
+    const lines = [`${at[here.id]}  ${here.path}  [${here.kind}]${who(here)}`, ...xs.map((x, i) => `${i + 1}  ${at[x.id]}  ${known(s, x.id) ? x.path : '?'}  [${tagOf(s, x)}]${who(x)}`)]; // who's in a room next door shows, known or not (people, not what the room is)
     const h = hunterLine(s), exfil = exfilLine(s);
     say(s, [...lines, ...(h ? [h] : []), ...(exfil ? [exfil] : [])].join('\n'), 'rooms-out');
     return out(s, first);

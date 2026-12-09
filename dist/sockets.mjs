@@ -31,7 +31,7 @@ export const PROGRAMS = {
   siphon: { name: 'Code Siphon', weight: 'light', rule: 'Every fight room you clear on this server pays 3 more of its code.' },
   mill: { name: 'Cache Mill', weight: 'light', rule: 'Caches on this server refill twice as fast and pay 50% more.' },
   defrag: { name: 'Defrag Bay', weight: 'light', rule: 'Turns this room into a rest room: restores 25% of your max Integrity, once a visit.' },
-  tunnel: { name: 'Tunnel', weight: 'medium', rule: 'Links this room to the server\'s entry. Walking the link costs no Integrity, and the hunter can\'t use it.' },
+  tunnel: { name: 'Tunnel', weight: 'medium', rule: 'Links this room to the server\'s entry. The hunter can\'t use it.' },
   snare: { name: 'Snare', weight: 'medium', rule: 'A hunter that walks into this room is held there for 4 of your moves. Once a visit.' },
   post: { name: 'Listening Post', weight: 'medium', rule: 'Kills on this server roll for the unique you name twice as often, wherever it can drop here.' },
   // The specials' programs (docs/server-specials.md): each leans into a special or fixes its cost.
