@@ -490,8 +490,8 @@ function gearSquare(s) {
   const word = (x) => (x.bad ? 'Costing you' : x.good ? 'Live' : x.spent ? 'Spent' : '');
   const tip = order.map((x) => `${x.name}: ${x.text}${word(x) ? ` ${word(x)}.` : ''}`).join('\n'); // the plain text (a phone's sheet, a reader)
   // The card's rows (app.js ttCardHtml, a tt-more with data-body stands in for the text): a rule a row, its name lit by
-  // its state and its tag on the right, what it does muted under it; the live ones first.
-  const rows = order.map((x) => `<span class="gr${x.bad ? ' bad' : x.good ? ' on' : x.spent ? ' spent' : ''}"><b>${esc(x.name)}</b>${word(x) ? `<i>${word(x)}</i>` : ''}<small>${esc(x.text)}</small></span>`).join('');
+  // its state, what it does muted under it; the live ones first.
+  const rows = order.map((x) => `<span class="gr${x.bad ? ' bad' : x.good ? ' on' : x.spent ? ' spent' : ''}"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>`).join('');
   const ids = [...by.values()].flat();
   const state = on ? `${bad ? 'hot' : 'amber'}|${on} of ${items.length} live` : `muted|None of ${items.length} live`;
   return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules" data-tt-state="${esc(state)}" tabindex="0" aria-label="Gear"><template class="tt-more" data-body>${rows}</template>${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;

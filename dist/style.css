@@ -4088,15 +4088,13 @@ h1 .byline { font-size: 13px; vertical-align: middle; }
 .tt .tb-row .rw { padding: 1px 6px; }
 .tt .tb-chips { display: flex; gap: 4px; }
 .tt .tb-moves { flex: 1 1 100%; display: flex; flex-direction: column; gap: 5px; margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--line); }
-/* The gear square's card (view.mjs gearSquare): a rule a row, its name lit by its state, its tag right, what it does
-   muted under it, a hairline between rows. */
+/* The gear square's card (view.mjs gearSquare): a rule a row, its name lit by its state, what it does muted under it, a hairline between rows. */
 .tt .tt-rows { display: block; margin-top: 2px; }
-.tt .tt-rows .gr { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.tt .tt-rows .gr { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); }
 .tt .tt-rows .gr b { display: block; margin: 0; font: 600 calc(13px * var(--ui, 1)) var(--sans); letter-spacing: 0; color: var(--text); }
-.tt .tt-rows .gr i { align-self: center; font: normal 600 calc(10px * var(--ui, 1)) var(--mono); letter-spacing: 1px; text-transform: uppercase; }
-.tt .tt-rows .gr small { grid-column: 1 / -1; color: var(--muted); font-size: calc(12px * var(--ui, 1)); line-height: 1.4; }
-.tt .tt-rows .gr.on :is(b, i) { color: var(--amber); }
-.tt .tt-rows .gr.bad :is(b, i) { color: var(--hot); }
+.tt .tt-rows .gr small { color: var(--muted); font-size: calc(12px * var(--ui, 1)); line-height: 1.4; }
+.tt .tt-rows .gr.on b { color: var(--amber); }
+.tt .tt-rows .gr.bad b { color: var(--hot); }
 .tt .tt-rows .gr:not(.on, .bad) { opacity: 0.65; }
 .tt .tt-rows .gr.spent b { text-decoration: line-through; }
 .tt .tt-ans { display: block; margin-top: 5px; padding-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: calc(12px * var(--ui, 1)); } /* the answer line (fightread.mjs answerLine) */
