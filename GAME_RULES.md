@@ -3262,7 +3262,7 @@ Hackers who merged their servers (simulated members for now). Everyone keeps the
 Crews of up to three are hired runners (Social, above; `crew kick <name>`), or, in developer mode, `crew sim
 <classes>` adds bot crewmates from level 5 (`crew`, `crew off`). Home fights stay solo.
 
-- **A crewmate** plays its class at its own level with its own Integrity, carried fight to fight through a run; one that
+- **A crewmate** plays its class at its own level with its own Integrity (a runner in Tuned gear with their talents; a sim bot in Stock), carried fight to fight through a run; one that
   went down comes back at 25% for the next fight. The same planner the balance scripts use plays it.
 - **On a run** crewmates start **linked** (they follow you). The crew column (its ▾ folds it to a strip) shows each one's Integrity, how it moves
   (*with you*, *leading*, *solo*) and its controls: **Unlink** (`split <name|all>`: it wanders rooms nothing holds),
@@ -3273,7 +3273,7 @@ Crews of up to three are hired runners (Social, above; `crew kick <name>`), or, 
 - **A damage attack lands on everyone**, each in full (its chip says → all); encryption, scrambles and fragments stay
   on you. **Threat:** a Bastion's Firewall in a crew draws every attack for 3 cycles (→ nyx). **Healer:** `patch <name>`
   heals a crewmate.
-- **MMO, not ARPG:** a normal virus gets +50% Integrity a player (`CREW.hpPer`), a boss +80%, an elite +5%; its hits
+- **MMO, not ARPG:** a normal virus gets +30% Integrity a player (`CREW.hpPer`), a boss +80%, an elite +5%; its hits
   stay their solo size. **Kill XP is split**, plus 10% a player (`PARTY_XP`: a pair 55% each, a four 32.5%). Drops
   stay personal; rewards are yours.
 - **Elites** (tagged ELITE in a fight; a third of a Pit's rooms, and the trunk server, and every elite room): ×1.65 Integrity, ×0.62

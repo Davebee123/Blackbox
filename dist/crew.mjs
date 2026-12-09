@@ -1,6 +1,6 @@
 // Simulated crew: bot crewmates in your run fights, to try co-op before there's a server.
 // `crew sim breaker bastion` (up to 3), `crew` to list, `crew off`. Each crewmate is a full player
-// state of its own (its class at its own level, fixed when it joins, a Stock protocol in every slot unless its entry gives a rarity, its own Integrity), fighting
+// state of its own (its class at its own level, fixed when it joins, a Stock protocol in every slot unless its entry gives a rarity (a runner Tuned, with talents), its own Integrity), fighting
 // the same virus object as you on the same cycle, played by the balance planner (planner.mjs).
 //
 // Rules being tried out:
@@ -16,7 +16,8 @@
 // Crewmates live beside the save (not in it): s.crewSim holds who's in the crew.
 import { hooks, fresh, command, playerPhase, active, addItem, maxSignal, hackerLevel, classOf, emit, warn, livingParts, alive, part, classEach, presetKeys } from './combat.mjs';
 import { rollItem, seeded, protocolSlots, SLOT_KINDS, chaseStat } from './gear.mjs';
-import { ARCHETYPES, SKILLS, SUBS, SUBCLASS, defaultSub } from './data.mjs';
+import { ARCHETYPES, SKILLS, SUBS, SUBCLASS, LOADOUT, defaultSub } from './data.mjs';
+import { botTiers } from './talents.mjs';
 import { planner } from './planner.mjs';
 import { raidDef, crewHp } from './raid.mjs';
 import { playerFrom } from './coop-char.mjs';
@@ -24,7 +25,7 @@ import { runnerOf, levelOf as runnerLevel, sigOf as runnerSig, setSig as setRunn
 
 export const CREW = {
   max: 3, // crewmates besides you
-  hpPer: 0.5, // enemy Integrity: +50% per extra player: a party makes normal fights easy (MMO-style), but long enough for their mechanics to show
+  hpPer: 0.3, // enemy Integrity: +30% per extra player: a party makes normal fights easier (MMO-style), long enough for their mechanics to show. At +50% a runner a level or two under you, in worse gear, added less than the virus grew, and every hit still lands on you in full: a fight with them was harder than alone
   bossPer: 0.8, // a boss grows more with the party than an ordinary fight (a crew of four made RELAY-KING trivial at +50%)
   elitePer: 0.05, // elites are built for a crew of four: they barely grow with it (0.15 made a full crew lose 8 in 20 at level 18)
   dmgPer: 0, // enemy damage per extra player (0: each player takes each hit at its solo size)
@@ -80,7 +81,7 @@ function seatMate(host, { name, char, seat }, i) {
   m.run = { loc: 'crew', cwd: '/', integrity: maxSignal(m), max: maxSignal(m), pack: [], visited: [] };
   return m;
 }
-function makeMate(host, { cls, sub, name, guest, level: own, rarity = 'stock', char, seat, runner, helper, helpSig, preset, trade }, i) {
+function makeMate(host, { cls, sub, name, guest, level: own, rarity: given, char, seat, runner, helper, helpSig, preset, trade }, i) {
   if (char) return seatMate(host, { name, char, seat }, i);
   const m = fresh();
   if (guest) m.guest = true;
@@ -94,6 +95,14 @@ function makeMate(host, { cls, sub, name, guest, level: own, rarity = 'stock', c
   const pick = sub || (level >= SUBCLASS.from ? defaultSub(cls) : null); // a bot picks its subclass at 10: the one named, else its class's default
   if (pick) m.loadout.sub = { [cls]: pick };
   m.hackers = { [cls]: { level, xp: 0 } };
+  // A runner (hired, helped or on their trade) is a whole character at their level: Tuned gear carrying their stats,
+  // a talent in every open tier and the capstone, like the balance sims' build (bench.mjs). In Stock and no talents
+  // they added less than the +50% the virus grows for them, and a fight with one ran longer than alone.
+  const whole = runner || helper || trade, rarity = given || (whole ? 'tuned' : 'stock');
+  if (whole && pick) {
+    m.loadout.tiers = { [pick]: botTiers(level, null, pick) };
+    if (level >= LOADOUT.capstoneAt[0]) m.loadout.caps = { [pick]: 0 };
+  }
   m.rng = ((host.rng || 1) * 31 + i * 7919) >>> 0;
   // Its gear: a protocol of its rarity (Stock unless the crew entry says) in every slot, each carrying a
   // stat its subclass chases (SUBS[sub].chase) when the rarity has affixes.
