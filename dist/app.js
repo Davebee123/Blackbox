@@ -878,10 +878,10 @@ function playFirstLight(uncover, then0) {
   feel.say('firstlight', { part: 'seat' }, 770);
   const cover = document.querySelector('.first-cover');
   later(820, () => { if (cover) cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished.then(uncover, uncover); else uncover(); });
-  later(1650, () => { // SPRAWL-00 answers
+  later(1650, () => { // SPRAWL-00 answers, the ring on its hex (the node's hit circle: the whole node's box takes in its label)
     const n = [...document.querySelectorAll(`.mnode[data-select="${CONFIG.zone.id}"]`)].find((x) => x.getBoundingClientRect().width > 0);
     if (!n) return;
-    const r = n.getBoundingClientRect(), ring = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'fl-ring' }));
+    const r = (n.querySelector('.mhit') || n).getBoundingClientRect(), ring = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'fl-ring' }));
     ring.style.cssText = `left:${r.left + r.width / 2 - 20}px;top:${r.top + r.height / 2 - 20}px`;
     ring.animate([{ opacity: 0.95, transform: 'scale(0.4)' }, { opacity: 0, transform: 'scale(3)' }], { duration: 900, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove(), () => ring.remove());
     feel.say('firstlight', { part: 'ping' });
@@ -1021,7 +1021,7 @@ function practice() {
 // Screen effects (screenfx.mjs): light on the glass around the game (the backdrop, the tube's edge, the lamps, the
 // virus picture), never on it. The plain shell has none.
 const sfx = createScreenFx(document, { canMove: () => canMove() && shellOn() });
-const shell = createShell({ getState: () => campaign, isOn: shellOn, canMove: () => canMove(), tick: () => feel.key('char'), sound: (v) => { feel.add(v, null); feel.flush(); }, tear: (big) => sfx.hit(big ? 1 : SFX.big.medium, true) });
+const shell = createShell({ getState: () => campaign, isOn: shellOn, canMove: () => canMove(), tick: () => feel.key('char'), sound: (v) => { feel.add(v, null); feel.flush(); }, tear: (big) => sfx.hit(big ? 1 : SFX.big.medium, true), chime: () => feel.halcyon() }); // chime: Halcyon's line on every power-up's prompt
 shell.mount();
 const row = (id) => `.board [data-target="${id}"]`;
 const MINE = '.hud-bar.mine';

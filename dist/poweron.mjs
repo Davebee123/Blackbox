@@ -9,7 +9,8 @@
 // powerOn({ sound, reducedMotion, warm, heard }) → Promise that resolves when the player starts. warm(progress) →
 // Promise: the warm-ups, reporting 0-1 as they go (none: the outline closes at once). heard(part, opts, delayMs): the
 // Horizon's own sound (cues.mjs horizon, the Trailer) on a first launch: tube, spread, land, each side's edge, the
-// leak and the key; without it the key plays the jack-in.
+// leak and the key; without it the key plays the jack-in. chime(): Halcyon's line (the Carrier) as the prompt shows,
+// true if it played; audio the browser holds till a key plays it on the key instead.
 
 // Up from power-on to the key that starts: the game holds its sound till then (sound.mjs holdWhile; app.js).
 let up = false;
@@ -22,7 +23,7 @@ const LEAK = 1000; // ms from the light leaking out to the prompt
 const EDGE_MS = 160; // ms for the outline to draw one whole side
 
 // version: the build's number, small in the corner (the demo's, demo.mjs), or none.
-export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = null, version = '', heard = null } = {}) {
+export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = null, version = '', heard = null, chime = null } = {}) {
   up = true;
   const still = reducedMotion();
   const tap = matchMedia('(pointer: coarse)').matches;
@@ -60,8 +61,8 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
     return Math.max(0, drawn - now);
   };
   return new Promise((resolve) => {
-    let settled = still, lit = false, ready = false, closing = false, leak = 0;
-    const tryReady = () => { if (!ready && settled && lit) { ready = true; el.classList.add('ready'); } };
+    let settled = still, lit = false, ready = false, closing = false, leak = 0, chimed = false;
+    const tryReady = () => { if (!ready && settled && lit) { ready = true; el.classList.add('ready'); chimed = !!chime?.(); } };
     const settle = setTimeout(() => { settled = true; tryReady(); }, still ? 0 : SETTLE);
     const lightUp = () => { clearTimeout(leak); lit = true; tryReady(); };
     // The outline closes (the warm-ups are done, or WAIT_MAX passed); then the light leaks out and the prompt follows.
@@ -89,6 +90,7 @@ export function powerOn({ sound = () => {}, reducedMotion = () => false, warm = 
       removeEventListener('pointerdown', go, true);
       up = false; dispatchEvent(new Event('poweredon')); // the key starts the game: its sound with it (app.js draws again)
       if (heard) heard('key', {}, 0); else sound('jackin'); // the first key is also what lets the page play sound
+      if (chime && !chimed) chime();
       el.classList.add('out');
       setTimeout(() => { el.remove(); resolve(); }, still ? 0 : 520);
     };

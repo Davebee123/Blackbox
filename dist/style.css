@@ -5253,7 +5253,7 @@ button.cls-ab:hover .cls-fr, button.cls-ab:focus-visible .cls-fr { border-color:
 .tk-h { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); color: var(--amber); }
 .tk-h h2 { margin: 0; font: 600 18px var(--sans); color: var(--bright); }
 .tk-cls { font: 600 12px var(--mono); color: var(--muted); }
-.tk-x { margin-left: auto; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: var(--r-btn); background: none; color: var(--muted); font: 18px var(--sans); cursor: pointer; }
+.tk-x { margin-left: auto; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; line-height: 1; border: 1px solid var(--line); border-radius: var(--r-btn); background: none; color: var(--muted); font: 18px var(--sans); cursor: pointer; }
 .tk-spread { display: grid; grid-template-columns: 1fr 1fr; overflow-y: auto; }
 .tk-pg { display: grid; gap: 14px; align-content: start; padding: 20px 24px 24px; }
 .tk-pg + .tk-pg { border-left: 1px solid var(--line); background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent 40px); }

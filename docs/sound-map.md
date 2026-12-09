@@ -84,7 +84,7 @@ own slider); the street and rain follow the window showing.
 | Walking a floor's rooms | A Room | soundtrack.mjs ROOMS |
 | A floor's, hub's or virus's bed | A Shuffle | places.mjs grains |
 | The radio | R2 The world | soundtrack.mjs RADIO_AT |
-| Halcyon's first transmission | H1 Carrier, arriving at −28 | soundtrack.mjs halcyonCarrier |
+| Halcyon's first transmission; every later power-up's prompt (its key where audio waits for one) | H1 Carrier, arriving at −28 | soundtrack.mjs halcyonCarrier |
 | The losing hit | A Cut: the music cuts in 60 ms, silent through the static | soundtrack.mjs fightEnd |
 | Under a quarter of your bar | B Thin: the theme's top closes to 1.4 kHz, −1.5 dB | fightmusic.mjs THIN |
 | A hub | Halcyon B Actuary, GLASSJAW B Sealed bid, Kestrel B Rent roll, LANTERN A Every name, NULL CHOIR A Next floor, its bed under it | hubmusic.mjs |

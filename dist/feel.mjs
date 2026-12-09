@@ -380,7 +380,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
     fightOver(kind) { track.fightOver(kind); }, // a fight won or lost, as its event lands: the theme holds for its beat
     fightEnd(kind) { track.fightEnd(kind); }, // on its beat: won (the chord hangs) or lost (the music cuts)
     actBreak(ms, o) { track.actBreak(ms, o); }, // a boss's act break: the theme holds for the strip, then a semitone up
-    halcyon() { const c = settings().sound ? sound.context() : null; if (c?.state === 'running') halcyonCarrier(c, outputOf(c)); }, // Halcyon's first transmission (Carrier)
+    halcyon() { const c = settings().sound ? sound.context() : null; if (c?.state !== 'running') return false; halcyonCarrier(c, outputOf(c)); return true; }, // Halcyon's first transmission (Carrier), and every power-up's prompt; true if it played
     // One radio transmission now (the System page's test).
     radioTest() { track.test(); },
     // LANTERN read out a dead drop (only with Sound on).

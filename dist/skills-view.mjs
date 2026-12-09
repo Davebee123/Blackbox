@@ -223,7 +223,7 @@ export function toolkitMarkup(s, view, ui = {}) {
   }
   const foot = frozen ? '<span class="tk-busy">Between fights</span>' : presets;
   return `<div class="tk-scrim" data-tk-close></div><section class="tk" role="dialog" aria-modal="true" aria-label="Toolkit">
-    <header class="tk-h">${ico('command')}<h2>Toolkit</h2><span class="tk-cls">${esc(a.name)} · Lv ${p.lvl}</span><button type="button" class="tk-x" data-tk-close aria-label="Close">×</button></header>
+    <header class="tk-h">${ico('command')}<h2>Toolkit</h2><span class="tk-cls">${esc(a.name)} · Lv ${p.lvl}</span><button type="button" class="tk-x" data-tk-close aria-label="Close"><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></header>
     <div class="tk-spread">${left}${right}</div>
     <footer class="tk-dock">${count}${bar}${foot}</footer></section>`;
 }
