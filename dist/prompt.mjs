@@ -1,7 +1,7 @@
 // The command line off a fight (the feel pass's build 6): what the line completes (the *Ghost and column*), the help
 // card (the *Key card*), and a typo's nearest word. Pure: app.js draws them.
 import { LAYOUT_NAMES } from './view.mjs';
-import { walkable, known, moveCost, hereOf, isUp, backAt, fmtLeft, coreOpen, fightOf, WORLD } from './floorplan.mjs';
+import { walkable, known, hereOf, isUp, backAt, fmtLeft, coreOpen, fightOf, WORLD } from './floorplan.mjs';
 import { AUTHORS } from './authors.mjs';
 import { familyName } from './families.mjs';
 
@@ -66,7 +66,7 @@ export function complete(s, raw) {
 // help, as a key card: what you can type here as keys, and the fight's four keys with a word each. Each key's tooltip
 // in the game's grammar: its name, its kind, what it does.
 const LINES = {
-  go: 'Walk to a room beside yours. go elite 2 picks the second elite.', ls: 'Lists the rooms beside yours and what each costs.', map: 'Fits the server’s map to the screen.',
+  go: 'Walk to a room beside yours. go elite 2 picks the second elite.', ls: 'Lists the rooms beside yours and what holds each.', map: 'Fits the server’s map to the screen.',
   wait: 'Lets a beat pass. The hunter moves.', back: 'Walks back to the room you came from.', engage: 'Starts the fight in this room.', cat: 'Reads a file in this room.',
   pull: 'Takes the vault’s files into your pack.', open: 'Opens the vault with its key.', force: 'Forces the vault door. Costs Integrity.', rest: 'Rests once a visit, for Integrity back.',
   slip: 'Slips past the hunter.', pack: 'Lists what you carry.', 'jack out': 'Leaves the server and banks your pack. In a fight, it’s the escape.',
@@ -85,8 +85,8 @@ export function helpCard(s) {
 }
 
 // ls's tags (the *Callouts*): what ls says that a room's tile doesn't. You, then each room beside you: who holds a fight
-// room you know (a fight's name or family, a process's writer), when a downed one is back, the step's cost (0: walked),
-// and who else is in there. [{ id, you?, who, back, cost, people }]
+// room you know (a fight's name or family, a process's writer), when a downed one is back,
+// and who else is in there. [{ id, you?, who, back, people }]
 export function lsCallouts(s) {
   const R = s.rooms, here = hereOf(s);
   if (!here) return [];
@@ -97,5 +97,5 @@ export function lsCallouts(s) {
     return ['process', 'elite'].includes(x.kind) ? (AUTHORS[x.author]?.name || '').toUpperCase() || null : null;
   };
   const back = (x) => { if (!known(s, x.id) || isUp(s, x)) return null; const at = backAt(s, x); return at == null ? null : fmtLeft(at - Date.now()); };
-  return [{ id: here.id, you: true, people: people(here) }, ...walkable(s, R.at).map((id) => R.graph.rooms[id]).filter(Boolean).map((x) => ({ id: x.id, who: who(x), back: back(x), cost: moveCost(s, x), people: people(x) }))];
+  return [{ id: here.id, you: true, people: people(here) }, ...walkable(s, R.at).map((id) => R.graph.rooms[id]).filter(Boolean).map((x) => ({ id: x.id, who: who(x), back: back(x), people: people(x) }))];
 }

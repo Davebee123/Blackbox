@@ -214,7 +214,7 @@ test('the Defrag Bay: a rest room in its socket, 25% of your max Integrity, once
   assert.match(s.logs.at(-1).message, /already used this Defrag Bay/);
 });
 
-test('the Tunnel: its room and the entry are one free step apart, and the hunter never uses it', () => {
+test('the Tunnel: its room and the entry are one step apart, and the hunter never uses it', () => {
   const { s, sock } = playtest({ hunter: 'track' });
   build(s, sock, 'tunnel');
   const g = s.rooms.graph;
@@ -223,7 +223,6 @@ test('the Tunnel: its room and the entry are one free step apart, and the hunter
   assert.ok(!FP.neighbours(g, g.entry).includes(sock.id), 'not a link of the graph: the hunter walks the graph');
   place(s, g.entry);
   s.rooms.visit.walked = { [g.entry]: true };
-  assert.equal(FP.moveCost(s, sock), 0, 'free');
   FP.go(s, sock.id);
   assert.equal(s.rooms.at, sock.id);
   FP.go(s, g.entry);

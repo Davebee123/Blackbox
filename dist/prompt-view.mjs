@@ -94,7 +94,6 @@ function place(items, motion) {
     const bits = x.you ? ['<span class="you">you</span>'] : [
       x.who ? esc(x.who) : '',
       x.back ? `<span class="mut" title="Back up in ${esc(x.back)}.">↻ ${esc(x.back)}</span>` : '',
-      x.cost ? `<span class="mut" title="Costs ${x.cost} Integrity to enter.">−${x.cost} ▤</span>` : '<span class="mut" title="Walked this visit: Free to cross again.">walked</span>',
     ];
     if (x.people?.length) bits.push(`<span class="ppl">${esc(x.people.join(', '))}</span>`);
     const tag = document.createElement('span');
