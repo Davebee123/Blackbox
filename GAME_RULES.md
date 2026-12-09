@@ -3270,7 +3270,7 @@ Crews of up to three are hired runners (Social, above; `crew kick <name>`), or, 
 - **A damage attack lands on everyone**, each in full (its chip says → all); encryption, scrambles and fragments stay
   on you. **Threat:** a Bastion's Firewall in a crew draws every attack for 3 cycles (→ nyx). **Healer:** `patch <name>`
   heals a crewmate.
-- **MMO, not ARPG:** a normal virus gets +30% Integrity a player (`CREW.hpPer`), a boss +80%, an elite +5%; its hits
+- **MMO, not ARPG:** a normal virus gets +20% Integrity a player (`CREW.hpPer`), a boss +80%, an elite +5%; its hits
   stay their solo size. **Kill XP is split**, plus 10% a player (`PARTY_XP`: a pair 55% each, a four 32.5%). Drops
   stay personal; rewards are yours.
 - **Elites** (tagged ELITE in a fight; a third of a Pit's rooms, and the trunk server, and every elite room): ×1.65 Integrity, ×0.62
