@@ -311,11 +311,11 @@ export function mechRead(s, p, atk = '') {
 // The statuses on you, for the board's strip (view.mjs statusSpans): { name, until, title, value }.
 export function youMarks(s) {
   const e = s.encounter, c = e.cycle, out = [];
-  if (e.exposedHit) out.push({ name: 'Exposed', until: c, title: `Your next incoming hit deals ${pct(MECH.exposed.mult - 1)} more, then it clears.`, value: `+${pct(MECH.exposed.mult - 1)}` });
-  if (e.lagUntil >= c) out.push({ name: 'Lag', until: e.lagUntil, title: 'Your command lands after the virus acts this cycle.' });
-  if (e.leakUntil >= c) out.push({ name: 'Leak', until: e.leakUntil, title: `Each command you fire costs ${shareOf(s, MECH.leak.share)}. Holding is free.`, value: `−${shareOf(s, MECH.leak.share)}` });
-  if (e.sandboxUntil >= c) out.push({ name: 'Sandboxed', until: e.sandboxUntil, title: 'Only quiet commands fire: strips, burns, helpers, shields and buffs. Direct hits don\'t.' });
-  if (e.stunned >= c) out.push({ name: 'Stunned', until: e.stunned, title: 'Your command does not fire that cycle.' });
-  if (e.junk) out.push({ name: 'Junk process', until: c, title: `A junk process holds ${ABILITIES[e.junk]?.name || e.junk}. Fire that key to clear it.` });
+  if (e.exposedHit) out.push({ name: 'Exposed', g: 'crit', until: c, title: `Increases the damage of the next hit on you by ${pct(MECH.exposed.mult - 1)}. Then it clears.`, value: `+${pct(MECH.exposed.mult - 1)}` });
+  if (e.lagUntil >= c) out.push({ name: 'Lag', g: 'clock', until: e.lagUntil, title: 'Makes your command land after the virus acts.' });
+  if (e.leakUntil >= c) out.push({ name: 'Leak', g: 'tap', until: e.leakUntil, title: `Costs you ${shareOf(s, MECH.leak.share)} Integrity for each command you fire. Holding is free.`, value: `−${shareOf(s, MECH.leak.share)}` });
+  if (e.sandboxUntil >= c) out.push({ name: 'Sandboxed', g: 'sandbox', until: e.sandboxUntil, title: 'Lets only strips, burns, helpers, shields and buffs fire. Direct hits don\'t.' });
+  if (e.stunned >= c) out.push({ name: 'Stunned', g: 'stun', until: e.stunned, title: 'Stops your command from firing this cycle.' });
+  if (e.junk) out.push({ name: 'Junk process', g: 'scrap', until: c, title: `Holds your ${ABILITIES[e.junk]?.name || e.junk} key.\n▸ Fire that key to clear it.` });
   return out;
 }

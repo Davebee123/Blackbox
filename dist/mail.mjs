@@ -330,7 +330,7 @@ export function offer(s, at = now()) {
   // Strain contracts (RuneScape Slayer): once strains are open at your level, a quarter of the board.
   const strainsOpen = Object.keys(STRAINS).filter((k) => STRAINS[k].from <= L && L >= CONFIG.zone.maxLevel + 2);
   const type = strainsOpen.length && rand(s) < 0.25 ? 'strain' : pick(s, kinds);
-  const fam = pick(s, Object.keys(CREWS));
+  const fam = pick(s, Object.keys(CREWS).filter((k) => (FAMILIES[k]?.opens?.level || 1) <= L)); // only a family your level meets
   const pay = (base, per) => Math.round((base + per * L) * (off ? MAIL.offBooksPay : theirs ? MAIL.factionPay : 1));
   const repFor = (n) => ({ rep: n }); // rep with whoever posted it
   const T = CONTRACT_TEXT;

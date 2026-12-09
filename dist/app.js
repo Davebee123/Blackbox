@@ -1757,7 +1757,11 @@ function placeRoomsPop() {
   const c = zr(box.getBoundingClientRect()), t = { l: tile.left - c.left, t: tile.top - c.top, r: tile.right - c.left, b: tile.bottom - c.top };
   pop.style.maxHeight = '';
   const w = pop.offsetWidth, h = pop.offsetHeight;
-  const key = [id, Math.round(c.width), Math.round(c.height), Math.round(t.l), Math.round(t.t), w, h].join('|');
+  // Every room drawn (a ? too) and the map's own furniture (Contracts, ⤢): the card keeps off them all.
+  const rel = (r) => ({ l: r.left - c.left, t: r.top - c.top, r: r.right - c.left, b: r.bottom - c.top });
+  const tiles = [...box.querySelectorAll('.fp-room .fp-body')].map((x) => zr(x.getBoundingClientRect())).filter((r) => r.width > 0).map(rel);
+  const furniture = [...box.querySelectorAll(':scope > .fp-ctrack, :scope > .fp-zoom')].map((x) => zr(x.getBoundingClientRect())).filter((r) => r.width > 0).map(rel);
+  const key = [id, Math.round(c.width), Math.round(c.height), Math.round(t.l), Math.round(t.t), w, h, tiles.length].join('|');
   if (fpPopAt?.key === key) { pop.style.left = fpPopAt.left; pop.style.top = fpPopAt.top; pop.style.maxHeight = fpPopAt.maxHeight; pop.style.visibility = 'visible'; return; }
   const m = 8, gap = 12, W = c.width, H = c.height;
   // What you can see of the map: on a phone the strip sticks over its top and the prompt over its bottom.
@@ -1770,10 +1774,12 @@ function placeRoomsPop() {
     { left: t.l - gap - w, top: clampY(t.t - 10, lo, hi), ok: t.l - gap - w >= m && h <= hi - lo },
     { left: clampX((t.l + t.r) / 2 - w / 2), top: t.b + gap, ok: t.b + gap + h <= hi },
     { left: clampX((t.l + t.r) / 2 - w / 2), top: t.t - gap - h, ok: t.t - gap - h >= lo },
+    // Failing those, the map's corners: the card docks in open ground, away from the room (right first).
+    ...[[W - w - m, Math.max(lo, ...furniture.filter((r) => r.l > W / 2 && r.t < H / 2).map((r) => r.b + gap))], [W - w - m, hi - h], [m, hi - h], [m, lo]].map(([left, top]) => ({ left, top, ok: top >= lo && top + h <= hi })),
   ];
-  // Of the sides that fit, the one that hides the fewest other rooms you've seen (ties: right, left, below, above).
-  const tiles = [...box.querySelectorAll('.fp-room:not(.shape) .fp-body')].map((x) => zr(x.getBoundingClientRect())).filter((r) => r.width > 0).map((r) => ({ l: r.left - c.left, t: r.top - c.top, r: r.right - c.left, b: r.bottom - c.top }));
-  const hides = (x) => tiles.filter((r) => !(x.left + w <= r.l || x.left >= r.r || x.top + h <= r.t || x.top >= r.b)).length;
+  // Of the places that fit, the one that hides the fewest rooms (ties: right, left, below, above, then the corners).
+  const over = (x, r) => !(x.left + w <= r.l || x.left >= r.r || x.top + h <= r.t || x.top >= r.b);
+  const hides = (x) => tiles.filter((r) => over(x, r)).length + 9 * furniture.filter((r) => over(x, r)).length;
   const best = (list) => list.filter((x) => x.ok).map((x) => ({ ...x, n: hides(x) })).sort((p, q) => p.n - q.n)[0];
   let at = best(sides(seeTop, seeBot)) || best(sides(m, H - m));
   if (!at) { // no side holds it whole: the roomiest of below and above, and the card scrolls
@@ -1790,10 +1796,13 @@ function placeRoomsPop() {
 addEventListener('resize', () => { if (module === 'rooms') { applyFpZoom(); placeRoomsPop(); } });
 // The room map zooms and pans like the network map: the wheel zooms around the cursor (up to 4×), a drag pans, a
 // double-click on the map's background (or ⤢) fits the server again. One zoom for each way the map stands (wide and
-// tall); kept here, not on the save, and put back after every redraw.
-const fpZoom = { wide: { k: 1, cx: 0, cy: 0 }, tall: { k: 1, cx: 0, cy: 0 } };
+// tall); kept here, not on the save, and put back after every redraw. A new visit (another server, or this one again)
+// opens on the Fit.
+const fpZoom = { wide: { k: 1, cx: 0, cy: 0 }, tall: { k: 1, cx: 0, cy: 0 }, visit: null };
 const fpZoomOf = (svg) => fpZoom[svg.classList.contains('tall') ? 'tall' : 'wide'];
 function applyFpZoom() {
+  const R = campaign.rooms, visit = R ? `${R.id}:${R.visits}` : null;
+  if (visit !== fpZoom.visit) { fpZoom.visit = visit; fpZoom.wide.k = 1; fpZoom.tall.k = 1; }
   for (const svg of $('page-view')?.querySelectorAll('.fp-svg') || []) {
     const z = fpZoomOf(svg), [x, y, w, h] = baseVb(svg);
     if (z.k <= 1) { z.k = 1; svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); svg.classList.remove('zoomed'); continue; }
@@ -2498,7 +2507,7 @@ function react(events) {
     if (typeof e.floor === 'number' && ['floor', 'info', 'located'].includes(e.type)) { mapFloor = e.floor; mapZoom.k = 1; } // floors.mjs: the floor you went to, or asked the map for
     // A conditional rule of your gear that fired (combat.mjs: e.gear): its chip on the HUD flashes, and its name floats
     // off what it touched, the part it hit or your bar, on the event's own beat.
-    if (e.gear?.length && !e.who) e.gear.forEach((g) => feel.add('gear', `#hud .gfx[data-fx="${CSS.escape(g.id)}"]`, null)); // the gear's chips light: that is the word
+    if (e.gear?.length && !e.who) e.gear.forEach((g) => feel.add('gear', `#hud .st.gear[data-fx~="${CSS.escape(g.id)}"]`, null)); // the gear's chips light: that is the word
   }
   feel.beat(0);
   const after = barWas();
@@ -3646,8 +3655,9 @@ function render(force = false) {
     const was = fpWas.visit === visit ? fpWas : {}, play = module === 'rooms' && canMove() && fxLevel() !== 'minimal';
     const paths = (a, b) => ({ wide: stepPath(campaign, a, b, false), tall: stepPath(campaign, a, b, true) });
     if (at && was.at && at !== was.at && stepPath(campaign, was.at, at, false)) traceHop(campaign, was.at, at); // the traceroute (floorplan-view.mjs)
-    if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1 }); // the step: the Line, in the floor's material
-    if (play && at && was.at && at !== was.at) playTravel(paths(was.at, at));
+    const liveAt = at && was.at && at !== was.at && FP.isUp(campaign, FP.hereOf(campaign)) ? at : null; // a live virus in the room you stepped into: the Hum and the Split
+    if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1, virus: !!liveAt }); // the step: the Line, in the floor's material
+    if (play && at && was.at && at !== was.at) playTravel(paths(was.at, at), 'you', { virus: liveAt });
     if (play && hAt && was.hAt && hAt !== was.hAt && (hSeen || was.hSeen) && FP.seenOf(campaign, hAt) && FP.seenOf(campaign, was.hAt)) playTravel(paths(was.hAt, hAt), 'hunter');
     // Rooms you've just seen or just discovered resolve on the map (floorplan.css .resolve), never the map you connect to.
     const seen = R ? { ...R.seen } : {};
@@ -4150,7 +4160,7 @@ function tickUi() {
     if (live !== sw.classList.contains('live')) { sw.classList.toggle('live', live); if (live) feel.key('click'); }
     if (board && live !== board.classList.contains('sync-live')) board.classList.toggle('sync-live', live);
     // A gear rule that holds in a Sync Window (fightread.mjs gearLive) is lit while the bar is in it.
-    for (const g of document.querySelectorAll('#hud .gfx[data-if="synced"]:not(.spent)')) g.classList.toggle('lit', live || !!s.encounter.synced);
+    for (const g of document.querySelectorAll('#hud .st.gear[data-if~="synced"]')) g.classList.toggle('synced', live || !!s.encounter.synced);
   } else if (board?.classList.contains('sync-live')) board.classList.remove('sync-live');
   ttTapTick();
   { const first = s.serial, k = `${s.encounter.cycle}:${first}`; if (s === campaign && tickUi.exc !== k) { tickUi.exc = k; if (noteExceptions(s)) { react(s.logs.filter((x) => x.id > first)); markDirty(); } } } // an exception the moment it is on the board (checked when the fight changes)
@@ -4357,9 +4367,9 @@ const statusFlying = new Set();
 function flyStatuses(s) {
   const fight = s.encounter?.virus?.id;
   const chips = [...document.querySelectorAll('#hud .hud-status .st')];
-  for (const c of chips) if (statusFlying.has(c.textContent)) c.style.visibility = 'hidden'; // still on its way
-  const names = new Set(chips.map((c) => c.textContent));
-  const fresh = statusSeen.fight === fight ? chips.filter((c) => !statusSeen.names.has(c.textContent)) : [];
+  for (const c of chips) if (statusFlying.has(c.dataset.name)) c.style.visibility = 'hidden'; // still on its way
+  const names = new Set(chips.map((c) => c.dataset.name));
+  const fresh = statusSeen.fight === fight ? chips.filter((c) => !statusSeen.names.has(c.dataset.name)) : [];
   statusSeen = { fight, names };
   if (!fresh.length || !canMove()) return;
   const board = $('board')?.getBoundingClientRect();
@@ -4367,12 +4377,12 @@ function flyStatuses(s) {
   fresh.forEach((chip, i) => {
     const to = chip.getBoundingClientRect();
     const fly = chip.cloneNode(true);
-    fly.removeAttribute('tabindex'); fly.removeAttribute('data-tip');
+    fly.removeAttribute('tabindex'); fly.removeAttribute('title'); delete fly.dataset.tt;
     fly.classList.add('st-fly');
     Object.assign(fly.style, { left: to.left + 'px', top: to.top + 'px', width: to.width + 'px' });
     document.body.appendChild(fly);
     chip.style.visibility = 'hidden';
-    statusFlying.add(chip.textContent);
+    statusFlying.add(chip.dataset.name);
     const dx = board.left + board.width / 2 - (to.left + to.width / 2), dy = board.top + board.height * 0.42 - (to.top + to.height / 2);
     const anim = fly.animate([
       { transform: `translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0 },
@@ -4380,7 +4390,7 @@ function flyStatuses(s) {
       { transform: `translate(${dx}px, ${dy}px) scale(2.2)`, opacity: 1, offset: 0.5 },
       { transform: 'translate(0, 0) scale(1)', opacity: 1 },
     ], { duration: 950, delay: i * 140, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' });
-    anim.onfinish = () => { fly.remove(); statusFlying.delete(chip.textContent); const now = [...document.querySelectorAll('#hud .hud-status .st')].find((c) => c.textContent === chip.textContent); if (now) { now.style.visibility = ''; now.classList.add('st-land'); setTimeout(() => now.classList.remove('st-land'), 500); } };
+    anim.onfinish = () => { fly.remove(); statusFlying.delete(chip.dataset.name); const now = [...document.querySelectorAll('#hud .hud-status .st')].find((c) => c.dataset.name === chip.dataset.name); if (now) { now.style.visibility = ''; now.classList.add('st-land'); setTimeout(() => now.classList.remove('st-land'), 500); } };
   });
 }
 
@@ -4541,7 +4551,7 @@ function frame(now) {
     if (active(campaign) && !e.paused && !e.steps) e.elapsedMs = Math.min(cycleLength(campaign) - 1, (e.elapsedMs || 0) + delta);
   } else if (active(campaign)) {
     campaign.restAt = wall;
-    const events = advance(campaign, wall < actHold ? 0 : delta); // a boss's act break holds the clock
+    const events = advance(campaign, wall < actHold || acking || buffered ? 0 : delta); // a boss's act break holds the clock, and so does a press waiting to go in (else the cycle could end on auto-repeat and the press fire straight after it)
     if (events.length) { react(events); save(); }
   } else {
     // Resting between fights, plus any Self-healing filter, by the wall clock: a hidden tab or a closed
@@ -5247,8 +5257,8 @@ function phHudCards() {
   const tags = [...en.querySelectorAll('.clock-line .tag')].map(txt).filter(Boolean);
   en.dataset.ttKind = [meta, by && `by ${by}`].filter(Boolean).join(' · ');
   en.dataset.tt = `${name}: Integrity ${hp}.${armorMax ? ` Armor ${armor} of ${armorMax} ◆.` : ''}${tags.length ? `\n${tags.join(' · ')}` : ''}${rules.length ? `\nRules: ${rules.join(', ')}.` : ''}`;
-  const st = [...document.querySelectorAll('#hud .hud-status .st')].map((x) => `${txt(x)} (${tip(x).split('\n')[0]})`);
-  const gear = [...document.querySelectorAll('#hud .hud-status .gfx')].map((x) => `${txt(x)}${x.classList.contains('lit') ? ' (live)' : ''}`);
+  const st = [...document.querySelectorAll('#hud .hud-status .st:not(.gear)')].map((x) => `${x.dataset.name} (${(x.dataset.ttState || '').split('\n')[0].split('|')[1] || x.dataset.ttKind.toLowerCase()})`); // the squares' names and how long, as their tooltips say
+  const gear = (document.querySelector('#hud .hud-status .st.gear')?.dataset.gear || '').split(', ').filter(Boolean);
   const mine = txt(me.querySelector('.bar-top strong')) || 'Your server', mhp = txt(me.querySelector('.bar-top > span:last-child'));
   delete me.dataset.ttKind;
   me.dataset.tt = `${mine}: ${mhp}.${st.length ? `\nOn you: ${st.join(', ')}.` : '\nNothing on you.'}${gear.length ? `\nGear: ${gear.join(', ')}.` : ''}`;
@@ -6183,6 +6193,8 @@ function ttCardHtml(anchor, text) {
   box.innerHTML = m ? `<b>${esc(m[1])}</b>${kind}${body(m[2][0].toUpperCase() + m[2].slice(1))}` : body(text);
   // Icons the text can't carry (a contract's pay chips) ride in the element's <template class="tt-more">, before the answer.
   const more = anchor.querySelector(':scope > template.tt-more');
+  // A template with data-body is the card's whole body (view.mjs gearSquare's rows): the text stays for a reader.
+  if (more?.hasAttribute('data-body') && m) { box.innerHTML = `<b>${esc(m[1])}</b>${kind}<span class="tt-more tt-rows"></span>`; box.lastChild.append(more.content.cloneNode(true)); return box.innerHTML; }
   if (more) { const m2 = document.createElement('span'); m2.className = 'tt-more'; m2.append(more.content.cloneNode(true)); box.insertBefore(m2, box.querySelector('.tt-ans')); }
   return box.innerHTML;
 }

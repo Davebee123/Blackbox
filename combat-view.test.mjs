@@ -193,7 +193,41 @@ test('Status in the HUD: timed effects on you with the cycles they have left (Mo
   const spans = statusSpans(s);
   assert.deepEqual(spans.map((x) => [x.name, x.cycles, x.kind]), [['Momentum', 2, 'you'], ['Scrambled', 3, 'hot']]);
   assert.equal(spans[0].value, '+20% ×2');
-  assert.match(hudMarkup(s), /class="st you" data-tip="\+20% ×2 · 2 cycles left[^"]*"[^>]*>Momentum<\/span>/, 'the name, the rest in the tooltip');
+  assert.match(hudMarkup(s), /class="st sq you" data-name="Momentum" title="Momentum: Increases your damage by 20%\.[^"]*" data-tt-kind="Buff" data-tt-state="you\|\+20% ×2 · 2 cycles left"[^>]*><svg class="glyph"[^]*?<i class="st-n">2<\/i><\/span>/, 'a square: the glyph and the cycles left, the name and rule in the tooltip');
+});
+
+// The statuses on you as squares (the designer's pick B): every one has a glyph from the set, its number on the corner,
+// and a WoW tooltip (its name the title, a verb first).
+test('Status in the HUD: each status on you is a glyph square with its number, its rule in the tooltip', async () => {
+  const { statusSpans, hudMarkup } = await import('./dist/view.mjs');
+  const { GLYPHS } = await import('./dist/glyphs.mjs');
+  const { fresh, selectEncounter, command } = await import('./dist/combat.mjs');
+  const s = fresh();
+  s.loadout.archetype = 'breaker';
+  selectEncounter(s, 'cryptjack', 7, { level: 3 });
+  command(s, 'engage');
+  const e = s.encounter, c = e.cycle;
+  Object.assign(e, { corrupt: { name: 'Rot', amount: 6, left: 3 }, hung: c, throttledUntil: c, locked: { spike: c + 1 }, lockArmed: true, exposedHit: true, lagUntil: c, leakUntil: c + 1, sandboxUntil: c, stunned: c, junk: 'spike', scrambleUntil: c + 2, encrypt: 4, shield: 12, chits: 2, badBlock: { name: 'Bad block', left: 5 }, momentum: { stacks: 1, until: c } });
+  e.buffs = { 'null-route': c, sinkhole: c };
+  const spans = statusSpans(s);
+  assert.ok(spans.length >= 14, spans.map((x) => x.name).join());
+  for (const x of spans) assert.ok(GLYPHS[x.g], `${x.name}: a glyph from the set (${x.g})`);
+  const html = hudMarkup(s);
+  const chips = [...html.matchAll(/<span class="st sq (\w+)[^"]*" data-name="([^"]+)" title="([^"]+)"[^>]*>(<svg[^]*?<\/svg>)(?:<i class="st-n">(\d+)<\/i>)?/g)];
+  assert.equal(chips.length, spans.length + 4, 'every status a square: the timed ones, then Encrypted, Armor, Shield and Cracked');
+  for (const [, kind, name, title, svg] of chips) {
+    assert.ok(['you', 'hot', 'daemon'].includes(kind), name);
+    assert.ok(title.startsWith(`${name}: `), `${name}: the name is the title`);
+    assert.match(title.slice(name.length + 2), /^[A-Z][a-z]+s\b/, `${name}: a third-person verb first: ${title}`);
+    assert.doesNotMatch(svg, /<rect x="3" y="3" width="10" height="10" rx="1.5"\/>/, `${name}: not the fallback square`);
+    assert.ok(title.split(/[.!?]\s/).every((w) => w.split(/\s+/).length <= 25), `${name}: sentences of 25 words or fewer`);
+  }
+  const byName = Object.fromEntries(chips.map((m) => [m[2], m]));
+  assert.equal(byName.Corrupted[1], 'hot', 'a debuff on you is threat red');
+  assert.equal(byName.Corrupted[5], '3', 'the cycles left on the corner');
+  assert.equal(byName.Shield[1], 'you', 'your own shield is teal');
+  assert.equal(byName.Shield[5], '12', 'a standing effect shows its size');
+  assert.equal(byName.Armor[5], '2');
 });
 
 test('the forecast: what your command will cost a part, and what the virus will cost you, before the cycle resolves', async () => {
@@ -317,7 +351,7 @@ test('Turbo shows on a crewmate\'s bar', async () => {
   selectEncounter(s, 'cryptjack', 7, { level: 6 }); command(s, 'engage');
   s.encounter.turbo = { until: s.encounter.cycle + 2, dealt: 1.3, taken: 1.2, who: 'Ada' };
   const x = statusSpans(s).find((y) => y.name === 'Turbo');
-  assert.ok(x && x.value === '+30% · +20% taken' && x.cycles === 3 && /Buff from Ada's Turbo Boost/.test(x.title) && /30% more damage and take 20% more/.test(x.title), JSON.stringify(x));
+  assert.ok(x && x.value === '+30% · +20% taken' && x.cycles === 3 && /from Ada's Turbo Boost/.test(x.title) && /damage by 30% and the damage you take by 20%/.test(x.title), JSON.stringify(x));
 });
 
 test('a fight on a server shows a red Jack out key that sends the emergency jack out; none at home', async () => {

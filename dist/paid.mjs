@@ -127,6 +127,8 @@ export function createPaid({ meterEl, matEl, calm, motion, say, go }) {
     const el = document.createElement('div');
     el.className = 'plate'; el.setAttribute('role', 'status'); el.innerHTML = plateMarkup(p);
     if (p.go) { el.classList.add('go'); el.title = `${p.name}\n${p.kick}\n${p.num} points. Click to open it.`; el.addEventListener('click', () => { go(p.go); gone(); }); }
+    const x = Object.assign(document.createElement('button'), { type: 'button', className: 'pl-x', textContent: '×', title: 'Dismiss' });
+    x.setAttribute('aria-label', 'Dismiss'); x.addEventListener('click', (ev) => { ev.stopPropagation(); gone(); }); el.append(x);
     box.append(el); up = { el, p, until: 0, paused: false };
     el.addEventListener('pointerenter', () => { up && (up.paused = true); });
     el.addEventListener('pointerleave', () => { if (up) { up.paused = false; up.until = Math.max(up.until, Date.now() + 1200); } });

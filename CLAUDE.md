@@ -152,6 +152,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     chips and spoils rows overshoot and settle; a figure never does); the turn's beat stays as it was;
   - a fight's words: the *Home* (each word rises off the thing it names: CRACKED off the ◆, a tell's word off its chip,
     OFFLINE off its key; feel.mjs floatHome); *Stack* and *One word* were the alternatives;
+  - the statuses on you: the *Squares* (a glyph centred in a 26px square, the cycles left or its size on the corner, like a
+    part's chips; name and rule in the tooltip; view.mjs statusChip); *Icon + name* and *Icon + number* were the alternatives;
   - a fight's opening read: the *Sweep* (after the boot the playhead runs once from Now to +3, each chip ringing, a tell
     red with a lock-on and its name; callouts.mjs playSweep); *Hold* and *Lock-on* were the alternatives;
   - the winning break: the *Husks* (a broken part leaves its bits dim where it stood; the winning break takes the whole
@@ -177,6 +179,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     part, the files fly to your Pack a note higher; *Seal* and *Count* were the alternatives); a cache the *Lid* (the
     lid tips up, kept inside the chip; *Spill* was the alternative); a rest *Breathe* (*Power-nap* was the alternative);
     bait, entry files, a key and a socket's program as first shown;
+  - a step into a live virus's room: the *Split* (two red copies of your room jump out either side and snap back in
+    200 ms as the scan line starts; travelfx.mjs) over the *Hum* (the virus's low buzz on the Line's touch-down; cues.mjs
+    step); *Tear*, *Roll*, *Snag* and *Drop-out* were the alternatives;
   - a mid-fight jack out: the *Snap* (round 11: the fight torn up and off toward you, up 18% to 1.14 in 160 ms, as the
     map lurches up, overshoots 4 px and settles; HOME rings teal; a relay over a whoosh, a plate thud as it lands, the
     Latch; then the Jacked out card: the Warm cache's bar, what banked as chips, a red row for the virus that holds the

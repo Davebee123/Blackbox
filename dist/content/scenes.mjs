@@ -58,7 +58,7 @@ export default {
   'first-jackout': {
     who: 'wick', from: 'LOWLIGHT',
     nodes: {
-      start: { lines: ["pack's banked. that's yours now, whatever happens next.", 'the net keeps moving while you\'re out of it. small things turn up and go again.'], ask: ['what', 'ok'] },
+      start: { lines: ["the things you find in these servers are successfully banked when you jack out.", 'the net keeps moving while you\'re out of it. small things turn up and go again.'], ask: ['what', 'ok'] },
       what: { q: 'What turns up?', lines: ['a cache in a room you cleared. a rare stray worth the walk.', "they spark on the map for a few minutes, then they're gone."], ask: ['ok'] },
       ok: { q: 'Got it.', end: true },
     },

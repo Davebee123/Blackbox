@@ -11,9 +11,8 @@ export default {
       "from": "wick",
       "subject": "you're in. mostly.",
       "body": [
-        "the job, in writing, so halcyon has it on file.",
         "SPRAWL-00 is a rogue server crawling with stray processes. delete three of them.",
-        "other runners work it too. help one now and then. they remember who did."
+        "you'll notice other runners on that server with similar jobs. up to you whether to make their lives easier or not."
       ],
       "job": {
         "type": "kill",

@@ -1,6 +1,6 @@
 /* Pay between fights (paid.mjs): the *Plate*, the coins' *Flight*, the meter's *Count up* and the Log's chips. */
 .plates { position: fixed; z-index: 48; zoom: var(--ui, 1); left: calc(50vw / var(--ui, 1)); transform: translateX(-50%); width: min(340px, calc((100vw - 32px) / var(--ui, 1))); display: grid; pointer-events: none; }
-.plate { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 14px 10px 10px; overflow: hidden; pointer-events: auto;
+.plate { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 30px 10px 10px; overflow: hidden; pointer-events: auto;
   background: linear-gradient(180deg, rgba(23, 16, 6, .98), rgba(12, 8, 4, .98)); border: 1px solid var(--line-strong); border-top: 2px solid var(--amber); box-shadow: 0 8px 24px rgba(0, 0, 0, .6), 0 0 28px rgba(241, 185, 47, .1); }
 .plate.go { cursor: pointer; }
 .pl-sq { display: grid; justify-items: center; align-content: center; gap: 1px; height: 52px; color: var(--amber); border: 1px solid var(--amber-deep); background: var(--amber-wash); border-radius: 3px; font: 600 14px var(--mono); font-variant-numeric: tabular-nums; }
@@ -10,6 +10,8 @@
 .pl-name { font: 600 16px var(--sans); color: var(--bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-what { font: 400 12px var(--sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pl-rw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.pl-x { position: absolute; top: 4px; right: 4px; z-index: 1; width: 22px; height: 22px; padding: 0; display: grid; place-items: center; font: 400 16px/1 var(--mono); color: var(--muted); background: none; border: 1px solid transparent; border-radius: 3px; cursor: pointer; }
+.pl-x:hover, .pl-x:focus-visible { color: var(--bright); border-color: var(--amber-deep); }
 .pl-sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 228, 165, .16) 50%, transparent 70%); transform: translateX(-100%); }
 /* reward chips on the Plate and the Log (style.css .rw, a step smaller): a faction's rep in its colour, a title dashed */
 :is(.pl-rw, .pchips) .rw { height: 20px; padding: 0 6px; gap: 4px; white-space: nowrap; }

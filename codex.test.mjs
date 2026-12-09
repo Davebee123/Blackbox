@@ -240,7 +240,7 @@ test('save: the Codex record survives a reload; an older save starts it empty an
 test('the first-time tip points at the tab once you decode your first part, and never mid-fight', () => {
   const tip = TIPS.find((t) => t.id === 'codex');
   assert.ok(tip && tip.text.length <= 200 && tip.at === '.modules [data-module="codex"]');
-  assert.ok((tip.text.match(/[.!?](\s|$)/g) || []).length <= 2, 'one or two sentences');
+  assert.ok((tip.text.match(/[.!?](\s|$)/g) || []).length <= 3, 'three sentences at most (the designer\'s wording)');
   const s = fresh();
   for (const t of TIPS) if (t.id !== 'codex') (s.settings.seen ||= {})[t.id] = 1;
   const visible = (sel) => sel === tip.at;

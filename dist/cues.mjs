@@ -666,7 +666,16 @@ const TOUCH = {
 };
 const STEP_LEVEL = { 1: -2.9, 2: 0.2, 3: 0, 4: 0.8, 5: -0.2, 6: 4.5, 7: 7.2, 8: -0.7 };
 const turn = {};
-function step(P, t, { floor = 1 } = {}) {
+// Into a room a live virus holds (opts.virus), the *Hum* on the touch-down: the virus's low buzz swells a beat, red,
+// gone in half a second, with a slow relay under it. Its level holds on every floor.
+const HUM_LEVEL = -8;
+function hum(K, o, t) {
+  const lp = K.f('lowpass', 900, 1.2, o.dry);
+  for (const det of [-14, 9]) K.tone(lp, t + 0.02, { type: 'sawtooth', f0: 55, f1: 52, glide: 0.5, a: 0.12, hold: 0.08, d: 0.32, peak: 0.12, detune: det });
+  K.ring(lp, t + 0.05, { fc: 330, fmod: 57, d: 0.38, peak: 0.04 });
+  K.S(o.dry, t + 0.02, 'relay', { gain: 0.12, rate: 0.55, lp: 1800 });
+}
+function step(P, t, { floor = 1, virus = false } = {}) {
   const f = TOUCH[floor] ? floor : 1, v = turn[f] ?? 0;
   turn[f] = (v + 1) % 3; // a take that never repeats twice running
   const sp = STEP_SPACE[f], space = sp && P.space(`step${f}`, { ...sp, wet: 0.5 });
@@ -677,6 +686,7 @@ function step(P, t, { floor = 1 } = {}) {
     TOUCH[f](K, o.dry, t + ARRIVE, v, 0.75);
     if ([2, 5, 8].includes(f)) K.boom(K.g(1, o.dry), t + ARRIVE, { f0: 90, f1: 48, glide: 0.05, d: 0.1, peak: 0.06, body: 0.25 }); // weight only on the heavy floors
   }, { gain: db(STEP_LEVEL[f]), send: sp ? 0.06 : 0, more: 0, hall: sp ? 0.35 : 0, far: 0, space, ring: 1.6 });
+  if (virus) P.take((K, o) => hum(K, o, t + ARRIVE), t, {}, { room: 0.15, hall: 0.2, level: HUM_LEVEL });
 }
 
 // ---------- Enter: Latch ----------

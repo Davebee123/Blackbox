@@ -78,7 +78,7 @@ factor (`length.drawn`). Adds (fragments, Packages, Droppers), breaches and crew
 | Patch | A part with no chits left patches one back 5 cycles later (`CONFIG.patchDelay`), unless it breaks first. The timeline shows the patch (◆ patch). |
 | Veiled | Ghostroot and the Sentinel hide a part's timers while it still has armor. Strip it, or Tag it, to see them. |
 | Stakes | Damage is the only threat: your Integrity (0 on a run: a disconnect, home at 1 with the Warm cache and its held XP lost; at home it stops at 1: Home). Nothing takes your credits or files. Ransomware encrypts (a stack that hits you every cycle until the Encryptor breaks), Worm spawns fragments that gnaw every cycle, Ghostroot's Scrambler hits and scrambles you. |
-| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter waits (its key lit teal, queued), the last one kept, and goes in the moment it has. A fight's rules count cycles, so it plays the same at any speed; the world's clocks (invasions, sites, the market, the retainer) run in real time. No attack lands on cycle 1. |
+| Time | One command a cycle; entering it turns the cycle at once. A command is typed, or keyed: a skill's number arms it at the part it hits with none named (the row lit; its key plays the skill's brew), ↑ ↓ or Tab move it through the parts, and Enter or its number again fires it (another number swaps the skill, kept on that part). Or clicked: a skill, then a part, and a part picked first fires the skill picked after. Typed nothing, a cycle lasts 12 s (`speed relaxed`; normal 8 s, fast 5 s; the top bar's button). Enter on an empty line or `now` resolves it now. One entry a turn: until the last turn has played out (the virus's answer, its numbers landed: 0.45–1.5 s), another order or empty Enter waits (its key lit teal, queued), the last one kept, and goes in the moment it has. The cycle's clock holds while a press waits, so a press late in a cycle is that cycle's order, never an extra one after auto-repeat. A fight's rules count cycles, so it plays the same at any speed; the world's clocks (invasions, sites, the market, the retainer) run in real time. No attack lands on cycle 1. |
 | Order | Your command (or your routine's) → your daemons → burns → helpers → heals over time → encryption → attacks due → patches. |
 | Crits | Any hit you land that does damage can crit for +50% (5% base, plus Crit and Crit Damage). Enemy damage attacks crit 10% of the time from enemy level 3. Timeline numbers show the normal hit, after your Block. |
 | Misses | Your damaging skills miss 5% of the time against a same-level enemy, +1% a level it's above you, −1% a level below, less your Accuracy; the HUD shows *you miss N%*. A miss spends the cooldown. Enemy attacks miss you the same way, plus your Evasion (up to 20%). Burns, helpers and utility skills never miss. |
@@ -219,6 +219,14 @@ On the board every status you put on a part is a 20px chip under its bar, the cy
 orange, a helper violet (`part-status.mjs`). Its name and rule are in its tooltip. The subclass statuses (Rotting,
 Wired, Revoked, Unmasked and the rest) show the same way. Above the bar the part's name stands alone, its ◆ and
 Integrity on one line under it.
+
+What is on you sits in the HUD's Status column the same way: a 26px square each, its glyph centred and its cycles
+left (or its size: a shield's 12, your ◆) on its corner, red for what the virus put on you, teal for your own, violet
+for helpers (view.mjs `statusChip`). Its name, kind and rule are in its tooltip. A phone's one-line HUD lists them in
+your bar's card.
+Your gear that waits on a condition leads the row as one square (view.mjs `gearSquare`): amber with a count while any
+rule holds, red while one costs you (Glass Jaw below 25%), dim while none does. Every rule is in its tooltip, live ones
+first. The virus's statuses follow it, then your own, a hairline between groups.
 
 ### After a fight
 
@@ -1158,7 +1166,7 @@ the virus's timeline so it favours no class. It holds in every fight on that ser
 | Brownout | An attack deals 30% less damage to you when your command aimed at its part that cycle (Spawn and Deploy count). |
 
 The card shows a small table under the level: **Server** (kind, specials, quirk) beside **Leaning** (one filled amber tag
-with its icon). In a fight a *Server* row under Gear counts what it has paid once it pays (damage added, or Integrity kept), lit amber
+with its icon). In a fight a *Server* row under Status counts what it has paid once it pays (damage added, or Integrity kept), lit amber
 on the cycle after it paid; that cycle the part it paid on carries an amber tag with the amount. Nothing shows ahead of
 time.
 
@@ -2298,7 +2306,7 @@ contracts): run caches a bit over half, contracts about a third, the Halcyon ret
 kills. `node econ.mjs` measures it.
 
 - **Pay between fights** (paid.mjs): a supply order filled, a sale's transfer landing, a cage's pay and an achievement
-  come up as a **Plate** under the top bar for five seconds (hover holds it; an achievement's opens it), at the next
+  come up as a **Plate** under the top bar for five seconds (hover holds it, × dismisses it; an achievement's opens it), at the next
   calm moment, like the level-up. The pay counts in its square while the coins fly to the credits meter (Coins), or
   the components to Materials; an achievement's plate names what you did under its name; the rest are chips: each faction moved in its colour, an achievement's title and
   rewards and the house floor its points opened. The **credits meter** counts up with **+N** rising off it (one coin);
@@ -2613,7 +2621,7 @@ large; `SIZE`), times the **level curve** at the level it was posted (`MAIL.xp`:
 
 | Type | Done when | From level |
 |---|---|---:|
-| Kill | N kills of a family anywhere (or anything in SPRAWL-00), no more than 4 levels under the level it was posted at; a protocol it pays rolls at the kills' average level | — |
+| Kill | N kills of a family anywhere (one open at your level: Botnet from 8, Cryptominer 9, Logic Bomb 12, Wiper 19; or anything in SPRAWL-00), no more than 4 levels under the level it was posted at; a protocol it pays rolls at the kills' average level | — |
 | Grind | Many kills of one family (12, +2 every 5 levels) | 3 |
 | Bounty | Kill the virus in one room on a traced server within 3 levels of yours: an elite room, or a room holding a ★ rare spawn (one comes first when standing; 60 + 9L credits, +7 rep and an item). Nothing is spawned for it: the room is marked on the map, and a taken bounty waits through a reboot. A rare one's offer goes if the rare does. The story's (claimjack, *Page nine*) are a named process in SPRAWL-00 | — |
 | Strain | N kills of one strain at your level. Every fifth strain contract in a row pays double and rolls for its trophy; dropping one resets the streak (RuneScape's Slayer); its card shows the streak as five pips, Drop the reset | 7 |
@@ -3535,6 +3543,8 @@ stone and ledger figures of Bedrock. The place acts on the virus without touchin
 - **The rooms map** has the floor's material under it, faint and clear of every room and link: window dots, sleepers,
   racks, swell, grating, the plane's dots, sediment, stone grain. The floor's light pools round the room you're in, its
   material lit inside the pool, each floor's pool its own shape; step and it fades up where you arrive.
+  The map draws to the panel's edges; the Fit only sets its scale. A room's card sits beside its room on a side that
+  hides no room, else in an open corner of the map.
 - **BLACKBOX reads a server onto the map.** The first time in, the Carrier's circle opens on the server as text: its
   tree printed at your room (rooms you haven't seen as ?), each branch swinging out to its room (if a fight or a
   transmission takes the connect, the first time the room map is up). Every room you find as you go swings out from

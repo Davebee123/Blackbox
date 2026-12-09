@@ -522,3 +522,12 @@ test('Halcyon\'s board offers are signed by the voice they are written in: the C
   }
   assert.ok(n > 20, `${n} Halcyon offers`);
 });
+
+test('a kill contract names only a family open at your level', () => {
+  const s = contractor();
+  s.hackers = { breaker: { level: 3, xp: 0 } };
+  const fams = new Set();
+  for (let i = 0; i < 400; i++) { const o = offer(s, T0); if (o.type === 'kill' && o.family) fams.add(o.family); }
+  assert.ok(fams.size, 'kill contracts posted');
+  for (const f of fams) assert.ok(['ransomware', 'worm', 'ghostroot'].includes(f), `${f} is not open at level 3`);
+});
