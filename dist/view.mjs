@@ -471,16 +471,24 @@ function leanRow(s) {
   const L = s.encounter?.leaning, x = L && LEANINGS[L.id];
   if (!x) return '';
   const lit = !!leanShown(s.encounter), paid = L.paid || 0;
-  return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k">${glyph(x.glyph, 'hg-ico')}Server</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}${paid ? `<b class="lean-n">+${paid}</b>` : ''}</span></span></div>`; // its count once it has paid, never +0
+  return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k" title="Server">${glyph(x.glyph, 'hg-ico')}</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}${paid ? `<b class="lean-n">+${paid}</b>` : ''}</span></span></div>`; // its count once it has paid, never +0
 }
 // Your gear's conditional rules (fightread.mjs gearLive): a chip each, lit while its condition holds, dim while it
 // doesn't, struck through once a once-a-fight one is spent. Only what you have equipped; nothing when none wait on a
 // condition. app.js keeps a Sync Window rule lit while the bar is in the window, and flashes a chip when it fires.
 function gearRow(s) {
-  const live = gearLive(s);
-  if (!live.length) return '';
-  const chips = live.map((g) => `<span class="gfx k-${g.kind}${g.lit ? ' lit' : ''}${g.spent ? ' spent' : ''}" data-fx="${esc(g.id)}" data-if="${esc(g.cond)}" title="${esc(g.tip)}" tabindex="0">${glyph(GEAR_ICON[g.kind] || 'protocol', 'gfx-ico')}${esc(g.name)}</span>`).join('');
-  return `<div class="hud-gear" aria-label="Gear"><span class="hg-k">${glyph('protocol', 'hg-ico')}Gear</span><span class="gfx-list">${chips}</span></div>`;
+  // One chip an item: an item's several effects (Glass Jaw's up and down side) share its name and its chip.
+  const by = new Map();
+  for (const g of gearLive(s)) { const k = g.name; if (by.has(k)) by.get(k).push(g); else by.set(k, [g]); }
+  if (!by.size) return '';
+  // Lit, a chip reads its name (teal, red for a down side); idle, it folds to its icon, the name in its tooltip.
+  const chips = [...by.values()].map((gs) => {
+    const g = gs[0], good = gs.some((x) => x.lit && !x.bad), bad = gs.some((x) => x.lit && x.bad), spent = gs.every((x) => x.spent);
+    const tip = gs.length > 1 ? `${g.name}: ${gs.map((x) => x.text).join(' ')}${good || bad ? `\n${bad ? 'Costing you now.' : 'Live now.'}` : spent ? '\nSpent this fight.' : ''}` : g.tip;
+    const on = good || bad;
+    return `<span class="gfx k-${g.kind}${good ? ' lit' : ''}${bad ? ' bad' : ''}${spent ? ' spent' : ''}${on ? '' : ' sq'}" data-fx="${esc(gs.map((x) => x.id).join(' '))}" data-if="${esc(gs.map((x) => x.cond).join(' '))}" title="${esc(tip)}" tabindex="0" aria-label="${esc(g.name)}">${glyph(GEAR_ICON[g.kind] || 'protocol', 'gfx-ico')}${on ? `<span class="gfx-n">${esc(g.name)}</span>` : ''}</span>`;
+  }).join('');
+  return `<div class="hud-gear" aria-label="Gear"><span class="hg-k" title="Gear">${glyph('protocol', 'hg-ico')}</span><span class="gfx-list">${chips}</span></div>`;
 }
 
 

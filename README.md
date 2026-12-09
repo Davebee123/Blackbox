@@ -149,6 +149,7 @@ comment saying what it does.
 | `dist/glyphs.mjs` | The game's line-drawn 16×16 icon set. |
 | `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/view.mjs` `statusPanel` | The statuses on you as squares in the HUD's Status column: each one's glyph, number and tooltip (`statusChip`). |
+| `dist/view.mjs` `gearRow` | Your conditional gear under Status: a chip an item, named while lit (red for a cost), a square while idle, two lines at most. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |
 
 ### Servers, rooms and the network

@@ -224,6 +224,9 @@ What is on you sits in the HUD's Status column the same way: a 26px square each,
 left (or its size: a shield's 12, your ◆) on its corner, red for what the virus put on you, teal for your own, violet
 for helpers (view.mjs `statusChip`). Its name, kind and rule are in its tooltip. A phone's one-line HUD lists them in
 your bar's card.
+Under them, your gear that waits on a condition (view.mjs `gearRow`): one chip an item, its effects merged (Glass Jaw's
+two sides). While a condition holds the chip reads its name, teal, or red for a cost (Glass Jaw below 25%); idle, it
+folds to its icon. The row holds two lines at most.
 
 ### After a fight
 

@@ -4452,14 +4452,19 @@ body.no-motion .recap { animation: none; }
 .srv-tags > :nth-child(even) { padding-left: var(--s5); border-left: 1px solid var(--line); align-self: stretch; } /* Leaning: a rule between the columns */
 .srv-tags .tagline { margin: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; } /* a tag a line, never wrapped */
 .srv-tags .tag { white-space: nowrap; }
-.hud-gear { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3); margin-top: var(--s3); min-width: 0; }
+.hud-gear { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: var(--s3); margin-top: var(--s3); min-width: 0; }
 .hg-k { display: inline-flex; align-items: center; gap: var(--s1); flex: none; height: var(--h-chip); font: var(--label); letter-spacing: var(--label-track); text-transform: uppercase; color: var(--dim); }
 .hg-k .glyph { width: 11px; height: 11px; margin: 0; }
-.gfx-list { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.gfx-list { display: flex; flex: 1; flex-wrap: wrap; gap: 5px; min-width: 0; max-height: calc(var(--h-chip) * 2 + 5px); overflow: hidden; } /* two lines at most: idle gear folds to squares, only what holds now reads its name */
 .gfx { display: inline-flex; align-items: center; gap: 4px; height: var(--h-chip); padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--inset); color: var(--dim); font: 600 11px/1 var(--sans); max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s; }
+.gfx { flex: none; }
+.gfx:not(.sq) { max-width: 10em; }
+.gfx.sq { justify-content: center; width: var(--h-chip); padding: 0; }
+.gfx .gfx-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gfx .gfx-ico { flex: none; width: 11px; height: 11px; margin: 0; opacity: 0.7; }
 .gfx.lit { color: var(--you); border-color: rgba(127, 209, 199, 0.75); background: rgba(127, 209, 199, 0.12); box-shadow: 0 0 8px rgba(127, 209, 199, 0.3); }
-.gfx.lit .gfx-ico { opacity: 1; }
+.gfx.bad { color: var(--hot); border-color: rgba(255, 91, 61, 0.75); background: rgba(255, 91, 61, 0.12); }
+.gfx:is(.lit, .bad) .gfx-ico { opacity: 1; }
 .gfx.spent { text-decoration: line-through; opacity: 0.6; }
 .gfx.fx-gear { animation: fx-gear 0.7s ease-out; }
 @keyframes fx-gear { 0% { background: rgba(127, 209, 199, 0.45); box-shadow: 0 0 16px rgba(127, 209, 199, 0.8); color: var(--bright); } 100% { } }
