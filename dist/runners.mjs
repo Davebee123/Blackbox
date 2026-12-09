@@ -29,7 +29,7 @@ import { DEMO } from './demo.mjs';
 export const RUNNERS = {
   cast: 8, // runners on a network at once (few enough that a floor's map stays quiet)
   stay: [2 * 3600000, 4 * 3600000], // how long a runner stays before moving on, in logged-on time (castOf)
-  band: [-4, 4], // their levels, around yours
+  band: [-2, 2], // their levels, around yours: close, so a level bracket's runners fight about the same (their gear and talents are their level's too)
   cycleMs: [6 * 60000, 14 * 60000], // one loop: hub, out, work, back
   stages: [['hub', 0.15], ['out', 0.2], ['work', 0.45], ['back', 0.2]],
   odds: { base: 0.82, perLevel: 0.07, min: 0.25, max: 0.97 }, // a job's chance, by level against the server's
