@@ -4547,7 +4547,7 @@ function frame(now) {
     if (active(campaign) && !e.paused && !e.steps) e.elapsedMs = Math.min(cycleLength(campaign) - 1, (e.elapsedMs || 0) + delta);
   } else if (active(campaign)) {
     campaign.restAt = wall;
-    const events = advance(campaign, wall < actHold ? 0 : delta); // a boss's act break holds the clock
+    const events = advance(campaign, wall < actHold || acking || buffered ? 0 : delta); // a boss's act break holds the clock, and so does a press waiting to go in (else the cycle could end on auto-repeat and the press fire straight after it)
     if (events.length) { react(events); save(); }
   } else {
     // Resting between fights, plus any Self-healing filter, by the wall clock: a hidden tab or a closed
