@@ -30,7 +30,7 @@ import { rollRogue, rogueKill } from './rogue.mjs';
 import { raidStart, raidLand, raidCycle, raidShield, raidBroke, raidTaken, raidAbsorb, noteDealt, noteHeal, cleanse, attackTarget, sigint, sigintCheck } from './raid.mjs';
 import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tellSigint, tellSigintCheck, tellOn, tellsOf, overclockMult, hotCharge } from './tells.mjs';
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
-import { actsStart, actsOf, LASH_VERBS, lashHit, lashLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
+import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
 import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
@@ -63,7 +63,7 @@ import { collectionRestore, homeOfUnique, logGo } from './collection.mjs';
 import { researchOf, gainResearch, knows as knowsAt, masteryDmg, masteryDrop, TIER, researchAt } from './research.mjs';
 import { PARTS, heatOf } from './parts.mjs';
 import { crewOf, factionAuthor, AUTHORS } from './authors.mjs';
-import { noteUse, earnedTier, masterable } from './mastery.mjs';
+import { noteUse, earnedTier, masterable, MASTERY } from './mastery.mjs';
 import { markEvent, markOnce } from './timeline.mjs';
 import { nativeVerb, NATIVE_VERBS, nativeCycle, nativeTaken, remHit, hotfixBroke, nativeLand } from './nativeacts.mjs';
 import { fightNet, noteKill, nativeRoll, biasCode, richMult, networkRestore, networkCommand, lairUniques, lairFell, mine, netOf, isNative, named, nameOf, nameNative, openLair } from './network.mjs';
@@ -2541,13 +2541,12 @@ function engage(s) {
   logFight(s, e.virus); // the Codex tab: a boss fought, a mutation and what it rode on (genome.mjs)
   prepareTicks(s); // the interrupt's ticks on every part, and a boss's rule (interrupt.mjs; not a crew boss or a breach)
   actsStart(s); // a P4 boss's beat on its part (acts.mjs)
-  { const v = s.encounter.virus, W = BOSSES[v?.boss]?.watchdog; if (W && !actsOf(v)) v.watchdog = { at: s.encounter.cycle + W.every - 1, act: 0 }; } // the Resident's Watchdog counts from the first cycle (in acts, act 2's)
   fbStart(s); // the floor 2 and 3 bosses' rules (floorbosses.mjs)
   barsSnap(s); // act bars: the board act 2 refills (acts.mjs)
   tellStart(s); // a solo fight's tells (tells.mjs)
   barsTells(s); // act bars: the tells every act deals again (acts.mjs)
   // A boss whose act 1 has a name (BOSSES acts name: the Resident's Backlash): the act break's strip names it as the fight opens.
-  { const v = s.encounter.virus, A = actsOf(v), a = A?.name && actInfo(v); if (a) emit(s, 'act-open', `ACT 1: ${A.name.toUpperCase()}. ${A.say || ''}`.trim(), { boss: v.boss, act: { ...a, name: A.name, emote: A.emote || null } }); }
+  { const v = s.encounter.virus, A = actsOf(v), a = A?.name && actInfo(v); if (a) emit(s, 'act-open', `ACT 1: ${A.name.toUpperCase()}. ${A.say || ''}`.trim(), { boss: v.boss, act: { ...a, name: A.name } }); }
   hooks.programBoot?.(s); // routines.mjs: an elite, the hunter, a feud or a bounty waits for your first move while your program is on
 }
 
@@ -3264,6 +3263,7 @@ export function hit(s, p, base, opts = {}) {
   }
   // A body's rule on every hit, before ◆ take it (families.mjs: a Logic Bomb's Payload burns its fuse). 'gone': it left the board.
   if (bodyRules(e) && hooks.bodyHit?.(s, p, base, opts) === 'gone') return { dealt: 0, overflow: 0, absorbed: true };
+  if ((opts.mine || opts.src === 'helper') && base > 0 && e.virus.rent) p.touched = true; // the Resident's Rent (acts.mjs): you've hit it, ◆ or not
   // The parts plan's rules on your own command's hit (burns, helpers, area hits and the server's go past them).
   const cmd = opts.mine && !opts.dot && !opts.by && !opts.server && base > 0;
   // Front End: while it wears ◆, a single-target command at its partner lands on it.
@@ -3274,7 +3274,6 @@ export function hit(s, p, base, opts = {}) {
   if (cmd && p.special) e.virus.idleHit = e.cycle; // the Idle Timer counts from the signature's last command hit
   // Hotspot: a command hit on it powers up the virus's next attack 2 or more cycles away (tells.mjs).
   if ((cmd || (p.exe && base > 0 && !opts.server)) && p.hotspot && p.hotAt !== e.cycle) { p.hotAt = e.cycle; hotCharge(s, p); } // a Hotspot.exe: burns and helpers too
-  if (cmd || (opts.src === 'helper' && opts.sent != null && base > 0)) lashHit(s, p, cmd ? null : opts.sent); // a P4 boss's Backlash: on its beat a part your command hits lashes back, and one a helper sent after the beat showed (acts.mjs)
   if (cmd) fbCmdHit(s, p); // NIGHT DESK: your command on a part settles its oldest pending trade (floorbosses.mjs)
   if (fbShrugs(s, p, opts, base)) return { dealt: 0, overflow: 0, absorbed: true }; // CAMSWARM's Lockout: the Hive, while a Camera stands
   if (cmd) mechCommandHit(s, p); // Thorns, a Swap passing your statuses on, the Bodyguard's target (mechanics.mjs)
@@ -3551,8 +3550,7 @@ function bossPhases(s) {
       if (act === 'twice') for (const p of livingParts(s).filter((x) => twinOf(s, x))) p.rebootMax = 2; // BACK ORIFICE's act 3: each twin reboots twice
       if (act.startsWith('seat:')) { const seat = v.parts.find((x) => x.id === act.split(':')[1]), p = v.parts.at(-1); if (seat && p !== seat) { v.parts.pop(); v.parts.splice(v.parts.indexOf(seat), 1, p); } } // the part just spawned takes that part's seat (actEven, below)
       // Each act's own rule rides on the virus, so the next act's refill takes it away (acts.mjs barsTurn).
-      if (act === 'watchdog' && BOSSES[v.boss]?.watchdog) v.watchdog = { at: e.cycle + BOSSES[v.boss].watchdog.every, act: v.phases.filter((x) => x.done).length }; // the Resident's act 2: counted from the act's first cycle
-      if (LASH_VERBS[act]) v[act] = true; // the Resident's act 3, its family's: Outbreak, Lockdown, Haunt, Horde, Overclock, Short Fuse (acts.mjs lashMore)
+      if (act === 'repairs') v.repairs = true; // the Resident's act 2: Rent puts a ◆ on the part you've hurt least (acts.mjs rentLand)
       if (act === 'hop') v.hop = true; // RELAY-KING: the ♛ hops at its 50% tick (crownHop)
       if (act === 'flood') v.flood = true; // RELAY-KING: a Broadcast that lands hatches on every part (liensPaid)
       if (act === 'repossess') v.repo = true; // REPO MAN: a Collection that lands puts a ◆ back a Lien (liensPaid)
@@ -3570,29 +3568,12 @@ function bossPhases(s) {
     emit(s, 'phase', `PHASE ${v.phases.filter((x) => x.done).length + 1}. ${say}`, { boss: v.boss, ...(a ? { act: { ...a, part: crown.id, at: null, refill: true } } : {}) });
   }
   nativeCycle(s); // floor 2's lair bosses: the port moves, a part dozes (nativeacts.mjs)
-  watchdog(s);
   if (v.enrageAt && e.cycle === v.enrageAt - ENRAGE.warn) emit(s, 'warning', `${v.name} enrages in ${ENRAGE.warn} cycles. Then every attack lands every cycle.`);
   if (v.enrageAt && e.cycle === v.enrageAt && !v.enraged) {
     v.enraged = true;
     for (const p of attackers(s)) { p.attack.interval = 1; p.attack.due = Math.min(p.attack.due, e.cycle + 1); if (['damage', 'encrypt'].includes(p.attack.effect)) p.attack.amount = Math.round(p.attack.amount * ENRAGE.dmg); }
     emit(s, 'phase', `${v.name} ENRAGES. Every attack lands every cycle.`, { boss: v.boss, enrage: true });
   }
-}
-
-// The Resident's Watchdog (BOSSES watchdog, docs/solo-bosses.md "Working the ♛"): every `every` cycles its ♛ stands
-// above its next tick, every other part patches a ◆ (up to its full). Each act restarts the count; past its last tick
-// there is none.
-export const watchdogIn = (s) => { const v = s.encounter?.virus, c = v?.watchdog && livingParts(s).find((x) => x.core); return c && (c.ticks ? c.ticks.some((t) => (s.encounter.actBars || t.phase != null) && !t.spent) : s.encounter.actBars) ? Math.max(0, v.watchdog.at - s.encounter.cycle) : null; }; // a refilled ♛ arms its ticks on its first hit
-function watchdog(s) {
-  const e = s.encounter, v = e.virus, W = BOSSES[v.boss]?.watchdog;
-  if (!W || (actsOf(v) && !v.watchdog)) return; // in acts, act 2 only
-  const done = (v.phases || []).filter((x) => x.done).length;
-  if (!v.watchdog || v.watchdog.act !== done) v.watchdog = { at: e.cycle + W.every, act: done };
-  if (watchdogIn(s) !== 0) return;
-  v.watchdog.at = e.cycle + W.every;
-  const got = livingParts(s).filter((p) => !p.core && p.kind === 'system' && p.armor < p.maxArmor);
-  for (const p of got) { p.armor++; p.patchAt = null; }
-  emit(s, got.length ? 'patch' : 'blocked', got.length ? `WATCHDOG. The ♛ still stands above its tick: ${got.map((p) => `the ${p.name}`).join(', ')} ${got.length === 1 ? 'patches' : 'patch'} a ◆.` : 'WATCHDOG. No part has a ◆ to patch.', { boss: v.boss, watchdog: true, ...(got[0] ? { target: got[0].id } : {}) });
 }
 
 // RELAY-KING's Crown Hop (act 2): as its ♛ crosses its 50% tick (interrupt.mjs onHit, after any cut), the ♛ hops to the
@@ -3999,7 +3980,7 @@ function useAbility(s, intent, auto = false) {
   // What a set bonus compares after the skill (sets.mjs SET_HOOKS.used): your shield, the parts' jams and timers, the
   // helpers and burns already out, and the crew's Integrity and shields. Only with a set piece loaded.
   const before = sxOf(s) ? { shield: e.shield || 0, parts: Object.fromEntries(livingParts(s).map((p) => [p.id, { jam: p.jammedUntil || 0, due: p.attack?.due }])), burns: new Set(e.burns), helpers: new Set(e.helpers), allies: alliesOf(s).map((a) => ({ who: a.who, st: a.st, integrity: defender(a.st)?.integrity || 0, shield: a.st.encounter?.shield || 0 })) } : null;
-  const tierWas = !s.who && auto !== 'daemon' && masterable(id, classOf(s)) ? earnedTier(s, classOf(s), id) : 0;
+  const tierWas = MASTERY.on && !s.who && auto !== 'daemon' && masterable(id, classOf(s)) ? earnedTier(s, classOf(s), id) : 0;
   e.metrics.actions[id] = (e.metrics.actions[id] || 0) + 1;
   noteUse(s, id, auto, classOf(s)); // ability mastery (mastery.mjs): yours, not a daemon's or a crewmate's
   // Its next tier, as it comes: a quiet line in the log, and the fight card's last row (the picked *On the card*).
@@ -5298,7 +5279,7 @@ function lagCycle(s, first) {
 function endCycle(s, first) {
   if (cycleStart(s)) return since(s, first);
   // 2. Enemy attacks due this cycle (a P4 boss's Backlash first: acts.mjs).
-  if (lashLand(s) || nativeLand(s)) return since(s, first); // and an Alarm a wake sounded (nativeacts.mjs)
+  if (rentLand(s) || nativeLand(s)) return since(s, first); // and an Alarm a wake sounded (nativeacts.mjs)
   let landed = 0;
   for (const p of dueNow(s)) {
     if (p.attack?.due > s.encounter.cycle) continue;
@@ -5440,7 +5421,7 @@ export function intents(s, columns = 4) {
   // A Cold Store's thaw and a Spare's boot (the parts plan's P2): on the cycle each joins the fight.
   for (const p of livingParts(s)) if (p.frozen && !p.thawed && p.thawAt - e.cycle >= 0 && p.thawAt - e.cycle < columns) out.push({ source: p.id, name: 'Thaw', effect: 'thaw', amount: p.chill ? attackAmount({ ...p, attack: p.chill }) : 0, col: p.thawAt - e.cycle, hidden: false, kind: p.kind });
   for (const p of livingParts(s)) if (asleep(p) && p.bootAt && p.bootAt - e.cycle >= 0 && p.bootAt - e.cycle < columns) out.push({ source: p.id, name: 'Boot', effect: 'boot', amount: Math.round((p.bootFrom?.max || 0) * p.spare.at), col: p.bootAt - e.cycle, hidden: false, kind: p.kind });
-  out.push(...actIntents(s, columns)); // a P4 boss's Backlash (acts.mjs)
+  out.push(...actIntents(s, columns)); // the Resident's Rent (acts.mjs)
   out.push(...fbIntents(s, columns)); // SHAKEDOWN's leak (floorbosses.mjs)
   out.push(...told);
   if (bodyRules(e) && hooks.roomIntents) out.push(...hooks.roomIntents(s, columns)); // a room body's other moves (families.mjs: a Courier's deliveries)

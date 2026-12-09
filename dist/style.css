@@ -951,8 +951,7 @@ body.no-motion .pmark, body.no-motion .pmark.m-exposed::after { animation: none;
   .intent.tell .tl-win { display: inline; } /* (the NOW word stays, its name gone for the code) */
   #board .intent.tell .tl-kick { flex-wrap: wrap; row-gap: 0; padding-left: 4px; padding-right: 4px; letter-spacing: 0; } /* its timing wraps under the kind before it is cut */
   .intent.tell .tl-what { flex: none; } /* a puzzle can't hide the price: the code stands in for the name, and the timing and the price stay */
-  .intent.lash small { display: none; } /* a Return chip keeps its whole number */
-  .intent.lash b { flex: none; overflow: visible; }
+  .intent.rent b { flex: none; overflow: visible; } /* the Rent chip keeps its whole number */
   .bnow { grid-template-columns: 1fr !important; gap: 2px; }
   .bhead .countdown { font-size: 15px; }
   .hud-bar .bar-top { flex-wrap: wrap; }
@@ -5023,14 +5022,15 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .intent.bend.veiled b.bend-to { color: var(--muted); }
 .intent.bend.now { background: var(--hot-soft); }
 /* A boss's Backlash (view.mjs lashChip): the Return chip, hatched and pointing back at you. */
-.intent.lash { padding-left: 14px; border: 1px solid var(--hot); color: var(--hot); background: repeating-linear-gradient(135deg, var(--hot-soft) 0 4px, transparent 4px 8px); clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
-.intent.lash .lash-ar { flex: none; font-weight: 700; }
-.intent.lash b { color: var(--hot); font-weight: 700; }
-.intent.lash.now { background-color: var(--hot-soft); }
+/* The Resident's Rent (acts.mjs): on its ♛'s row, red, brighter the more parts are untouched. */
+.intent.rent { gap: 6px; border: 1px solid var(--hot); color: var(--bright); background: linear-gradient(90deg, color-mix(in srgb, var(--hot) 24%, transparent), var(--hot-soft)); }
+.intent.rent .rent-ic { flex: none; color: var(--hot); }
+.intent.rent b { color: var(--hot); font-weight: 700; }
+.intent.rent.big { outline: 1px solid var(--hot); }
 /* The jack out's count on your row (view.mjs leaveChip): teal, pointing up and out. */
 .intent.leave { gap: 4px; border: 1px dashed var(--you); color: var(--you); background: transparent; }
 .intent.leave .leave-ar { font-weight: 700; }
-/* A boss's act break (actbreak.mjs): its card over the board's strip, the emote under its bar, the bits off its ♛'s tick. */
+/* A boss's act break (actbreak.mjs): its card over the board's strip, the bits off its ♛'s tick. */
 .phase-strip.act-on { position: relative; }
 .phase-strip.act-on > :not(.act-card) { visibility: hidden; }
 .act-card { position: absolute; inset: 0; white-space: nowrap; color: var(--hot); background: var(--panel, transparent); pointer-events: none; }
@@ -5065,10 +5065,6 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .ab-line { position: absolute; top: -1px; left: 0; right: 0; height: 1px; pointer-events: none; }
 .ab-ghost .part-bar { visibility: hidden; }
 .ab-ghost *, .ab-ghost *::before, .ab-ghost *::after { animation: none !important; transition: none !important; }
-.hud-bar.enemy.act-emoting { position: relative; }
-.hud-bar.enemy.act-emoting .gene-line { visibility: hidden; } /* held open: the emote types over its place, so the HUD never grows */
-.act-emote { position: absolute; z-index: 6; margin: 0; padding: 5px 10px; width: max-content; max-width: 100%; border: 1px solid color-mix(in srgb, var(--hot) 55%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--hot) 8%, var(--inset)); font: 13px var(--mono); color: var(--text); }
-.act-emote b { margin-right: 8px; color: var(--hot); letter-spacing: 0.12em; }
 .act-bit { position: fixed; z-index: 60; pointer-events: none; font: 700 13px var(--mono); color: var(--hot); text-shadow: 0 0 6px var(--hot); }
 .ptick.act-flare { box-shadow: 0 0 12px 3px var(--hot); }
 /* NIGHT DESK's attacks open trades (view.mjs tradeChip): dashed, like every chip that lands only if you let it. */
@@ -5257,14 +5253,14 @@ button.cls-ab:hover .cls-fr, button.cls-ab:focus-visible .cls-fr { border-color:
 .tk-h { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); color: var(--amber); }
 .tk-h h2 { margin: 0; font: 600 18px var(--sans); color: var(--bright); }
 .tk-cls { font: 600 12px var(--mono); color: var(--muted); }
-.tk-x { margin-left: auto; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: var(--r-btn); background: none; color: var(--muted); font: 18px var(--sans); cursor: pointer; }
+.tk-x { margin-left: auto; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; line-height: 1; border: 1px solid var(--line); border-radius: var(--r-btn); background: none; color: var(--muted); font: 18px var(--sans); cursor: pointer; }
 .tk-spread { display: grid; grid-template-columns: 1fr 1fr; overflow-y: auto; }
 .tk-pg { display: grid; gap: 14px; align-content: start; padding: 20px 24px 24px; }
 .tk-pg + .tk-pg { border-left: 1px solid var(--line); background: linear-gradient(90deg, rgba(0, 0, 0, 0.25), transparent 40px); }
 .tk-kick { margin: 0; font: var(--kicker); letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--dim); }
 .tk-none { margin: 0; color: var(--dim); }
 .tk-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
-.tk-i { display: flex; align-items: center; gap: 6px; border-radius: var(--r-btn); }
+.tk-i { position: relative; display: flex; align-items: center; gap: 6px; border-radius: var(--r-btn); }
 .tk-b { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 6px; border: 1px solid transparent; border-radius: var(--r-btn); background: none; color: inherit; font: inherit; text-align: left; cursor: help; }
 button.tk-b { cursor: grab; }
 button.tk-b:hover, button.tk-b:focus-visible { border-color: var(--line); }
@@ -5276,8 +5272,11 @@ button.tk-b:hover, button.tk-b:focus-visible { border-color: var(--line); }
 .tk-b small { align-self: start; font: 500 11px var(--mono); color: var(--dim); }
 .tk-i.lock .tk-fr { border-style: dashed; border-color: var(--line); color: var(--dim); }
 .tk-i.lock b { color: var(--dim); }
-.tk-mt { display: flex; gap: 3px; }
-.tk-tier { width: 20px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-tag); background: none; color: var(--muted); font: 600 10px var(--mono); cursor: pointer; }
+/* the tier keys sit inside the card, at the Tier bar's end */
+.tk-mt { position: absolute; right: 7px; bottom: 5px; display: flex; gap: 3px; }
+.tk-i:has(.tk-mt) .tk-tb { padding-right: 66px; }
+.tk-i:has(.tk-mt) .tk-tb span { flex: 1 1 auto; max-width: 110px; }
+.tk-tier { width: 18px; height: 18px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-tag); background: none; color: var(--muted); font: 600 10px var(--mono); cursor: pointer; }
 .tk-tier.on { border-color: var(--you); color: var(--you); cursor: default; }
 .tk-tier.locked { border-style: dashed; color: var(--dim); cursor: default; }
 .tk-dock { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 14px 22px; border-top: 1px solid var(--line); background: var(--inset); border-radius: 0 0 6px 6px; }

@@ -52,7 +52,7 @@ import { createHitFx } from './hitfx.mjs';
 import { flourishKey, FIN_LAND } from './abilitysound-all.mjs';
 import { PICKED as SOUND_STYLE, hasSound } from './abilitysound.mjs';
 import { createAbilityFx, keyFor, tickKey, recipeOf, originOf, idOfName, winningBreak, slowAt, SLOW, levelOf as afxLevel } from './abilityfx.mjs';
-import { tierOf as masteryTier, masteryList, earnedTier } from './mastery.mjs';
+import { tierOf as masteryTier, masteryList, earnedTier, MASTERY } from './mastery.mjs';
 import { plan as dmgPlan, queueAfter, absorbOf, armorFloat, missFloat } from './dmgfx.mjs';
 import { warmLostMarkup, keptMarkup, foldMarkup, reconnectTip } from './recap.mjs';
 import { WARM, warmOf, heldOf } from './visit.mjs';
@@ -640,7 +640,7 @@ let dyingUntil = 0;
 let winLands = 0; // when a won fight's winning number lands (performance.now ms): the board holds as it was until then
 const SLOW_LOST = 350; // about what slowmo (abilityfx.mjs SLOW) adds to the dissolve under it
 function whenStill(fn) { const left = dyingUntil - Date.now(); if (left > 0) setTimeout(() => whenStill(fn), left + 100); else fn(); }
-const cutTo = (fn, cut) => (cut ? fn() : whenStill(fn)); // cut: the winning break's spoils don't wait for the dissolve
+const cutTo = (fn, cut) => (cut ? fn() : whenStill(fn)); // cut: a boss's spoils come up in its Blackout without waiting for the dissolve
 
 // The floor's stage in the render (stage.mjs): the fight's floor, as its palette is up (screenFx sets stageFloor).
 let stageFloor = null;
@@ -878,10 +878,10 @@ function playFirstLight(uncover, then0) {
   feel.say('firstlight', { part: 'seat' }, 770);
   const cover = document.querySelector('.first-cover');
   later(820, () => { if (cover) cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).finished.then(uncover, uncover); else uncover(); });
-  later(1650, () => { // SPRAWL-00 answers
+  later(1650, () => { // SPRAWL-00 answers, the ring on its hex (the node's hit circle: the whole node's box takes in its label)
     const n = [...document.querySelectorAll(`.mnode[data-select="${CONFIG.zone.id}"]`)].find((x) => x.getBoundingClientRect().width > 0);
     if (!n) return;
-    const r = n.getBoundingClientRect(), ring = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'fl-ring' }));
+    const r = (n.querySelector('.mhit') || n).getBoundingClientRect(), ring = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'fl-ring' }));
     ring.style.cssText = `left:${r.left + r.width / 2 - 20}px;top:${r.top + r.height / 2 - 20}px`;
     ring.animate([{ opacity: 0.95, transform: 'scale(0.4)' }, { opacity: 0, transform: 'scale(3)' }], { duration: 900, easing: 'ease-out', fill: 'forwards' }).finished.then(() => ring.remove(), () => ring.remove());
     feel.say('firstlight', { part: 'ping' });
@@ -1021,7 +1021,7 @@ function practice() {
 // Screen effects (screenfx.mjs): light on the glass around the game (the backdrop, the tube's edge, the lamps, the
 // virus picture), never on it. The plain shell has none.
 const sfx = createScreenFx(document, { canMove: () => canMove() && shellOn() });
-const shell = createShell({ getState: () => campaign, isOn: shellOn, canMove: () => canMove(), tick: () => feel.key('char'), sound: (v) => { feel.add(v, null); feel.flush(); }, tear: (big) => sfx.hit(big ? 1 : SFX.big.medium, true) });
+const shell = createShell({ getState: () => campaign, isOn: shellOn, canMove: () => canMove(), tick: () => feel.key('char'), sound: (v) => { feel.add(v, null); feel.flush(); }, tear: (big) => sfx.hit(big ? 1 : SFX.big.medium, true), chime: () => feel.halcyon() }); // chime: Halcyon's line on every power-up's prompt
 shell.mount();
 const row = (id) => `.board [data-target="${id}"]`;
 const MINE = '.hud-bar.mine';
@@ -2067,7 +2067,7 @@ function blackout() {
 }
 const blackoutMs = () => RESOLVE.breakers.at(-1) * 1000 + BLACKOUT.card;
 function blackoutOff() { blackTimers.forEach(clearTimeout); blackTimers = []; document.body.classList.remove('bd-1', 'bd-2', 'bd-3', 'bd-4', 'bd-card'); }
-// Cut to spoils: what the winning hit still has in flight (its Slam, BROKEN, the strike layer's bits) is clipped to the
+// Cut to spoils: what the winning hit still has in flight (its Slam, the strike layer's bits) is clipped to the
 // board's last box and fades with it as the log takes the pane (the parts' bits on #hitfx by CSS) (CUT_FADE ms; the log comes in over the same time).
 const CUT_FADE = 320;
 function cutHitFx() {
@@ -2169,7 +2169,7 @@ function bossEntrance(boot, held) {
     const keep = { gap: ACT_BREAK.gap, hold: ACT_BREAK.hold, fade: ACT_BREAK.fade };
     Object.assign(ACT_BREAK, { gap: ENTRANCE.gap, hold: ENTRANCE.hold, fade: ENTRANCE.fade });
     actHold = Date.now() + ENTRANCE.hold + ENTRANCE.fade;
-    actBreak.play({ n: 1, of: info.of, name: named, emote: null, part: null, at: null, refill: false }, v.name);
+    actBreak.play({ n: 1, of: info.of, name: named, part: null, at: null, refill: false }, v.name);
     feel.actBreak(ENTRANCE.hold + ENTRANCE.fade, { open: true, tail: ENTRANCE.fade / 1000 }); // the theme holds through it, then bar 1
     setTimeout(() => Object.assign(ACT_BREAK, keep), ENTRANCE.hold + ENTRANCE.fade + 300);
   }, ENTRANCE.strip + lock);
@@ -2206,7 +2206,7 @@ function react(events) {
   // and the bar hold at 0 from this batch until they fill with the parts.
   const actEnd = module === 'combat' && events.some((x) => x.type === 'phase' && x.act?.refill && !x.enrage) ? events.filter((x) => x.type === 'broken').at(-1) || null : null;
   if (actEnd) actBreak.prime();
-  if (last) feel.wordless(true); // Cut to spoils: numbers and BROKEN only
+  if (last) feel.wordless(true); // Cut to spoils: numbers only
   const bossFall = !!(won && last && BOSSES[campaign.encounter?.virus?.boss] && !last.who); // a boss going down: Resolve and the Blackout
   // The wall stopping a weak invasion is quiet: a log line and a pager entry, no sound or float (invasion.mjs).
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
@@ -2223,7 +2223,8 @@ function react(events) {
   }, { stagger: !stack, start: Math.max(queueAfter(cueAt - performance.now()), stack ? 0 : afxLead(events)) }); // an ability's effect travels from its key first (afxLead)
   // The virus's attacks in this batch (virusvoice.mjs): which play their own sound, and how long the numbers wait so
   // each lands on its strike's impact. Every beat below reads delay().
-  const incoming = module === 'combat' && active(campaign) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
+  const lost = events.some((e) => e.type === 'disconnected'); // the blow that takes you out still strikes before NO CARRIER
+  const incoming = module === 'combat' && (active(campaign) || lost) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
   if (split.count && !stack) { cueAt = performance.now() + split.total + incoming.shift; landedBy = Math.min(cueAt, performance.now() + TURN_CAP); }
   if (!stack) stepBars(events, delay, (e) => delay(e) + (lashing && e.type !== 'encrypted' ? LASH_TRAVEL : 0)); // the bars drop with the numbers, one hit at a time
   if (won && !stack && module === 'combat') { const at = delay(won); winLands = performance.now() + at; if (at > 0) setTimeout(markDirty, at + 20); } // the board holds till the winning number lands (render: frozen)
@@ -2232,7 +2233,7 @@ function react(events) {
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
   // ...and for the last part bar's Trail to drain to its end (partTrail: up to TRAIL_MAX after its number).
   const drained = Math.max(0, ...events.filter((e) => e.type === 'damage' && e.target && e.hp != null).map((e) => delay(e) + TRAIL_MAX));
-  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) { cutHitFx(); document.body.classList.add('fight-over'); } if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs(), drained) : Math.max(Math.max(delay(won), split.total) + SLOW.dur, drained)); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
+  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) { cutHitFx(); document.body.classList.add('fight-over'); } if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs(), drained) : Math.max(Math.max(delay(won), split.total) + SLOW.dur, drained)); } // Cut to spoils: the card once the slow motion ends and the last part's 1s and 0s are gone, so the board's fold never moves them mid-flight
   const artHit = (id, kind, o) => feel.add(() => calmFx.recoil(id, kind, o) && art.hit(id, kind, o)); // the render reacts on the event's beat (calm.mjs: the program's small hit leaves it still)
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
@@ -2312,12 +2313,10 @@ function react(events) {
         if (e === last) pendingStrikes.push(() => later(wait, winSound)); // your class's flourish over the break's voice
       }
         // The winning break takes the whole virus (virus-art.mjs Husks); a boss's plays Resolve and its blackout.
-        artHit(e.target, e === last ? 'win' : 'break', e === actEnd ? { quake: ACT_END.quake, quakeMs: ACT_END.quakeMs } : undefined); feel.add(() => flash(e.message));
-        { // BROKEN rises off the part's name (the Slam; a phone's one-line HUD would cover your figure too)
-          const at = { floatAt: [`${row(e.target)} .part-name`, `${row(e.target)} .bname`, row(e.target)], home: 'part' };
-          if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', 'BROKEN', { voice: 'boss-fall', ...at }); feel.add(() => blackout()); }
-          else feel.add('break', '.hud-bar.enemy', 'BROKEN', at);
-        }
+        artHit(e.target, e === last ? 'win' : 'break', e === actEnd ? { quake: ACT_END.quake, quakeMs: ACT_END.quakeMs } : undefined);
+        // The break's flash and voice, no word: the part dissolving into bits says it.
+        if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', null, { voice: 'boss-fall' }); feel.add(() => blackout()); }
+        else feel.add('break', '.hud-bar.enemy', null);
         if (selected === e.target) selected = null; break;
       case 'server-hit': {
         artHit(e.source, 'attack');
@@ -2380,7 +2379,7 @@ function react(events) {
       case 'fast-kill': feel.add('bonus', null); break;
       case 'fresh': feel.add('bonus', null, `FRESH +${e.amount}`); break; // stepping away from fighting paid half again
       // Part research reaching a tier (research.mjs), the picked *On the row* (callouts.mjs): the part's name holds a beat
-      // and its tag punches in on it, with News (DECODED, RULE) or Earned (★ MASTERED). BROKEN keeps the virus's bar.
+      // and its tag punches in on it, with News (DECODED, RULE) or Earned (★ MASTERED).
       case 'codex': case 'research': case 'mastered': { const tag = researchTag(e); if (!tag) break; feel.beat(delay(e) + RT.tag); feel.add(tag.voice, null); feel.add(() => playResearchTag({ nameEl: document.querySelector(`${row(e.target)} .part-name`), tag, name: part(campaign, e.target)?.name || '', breaking: events.some((x) => x.type === 'broken' && x.target === e.target), codexTab: F.isPhone() ? null : document.querySelector('.modules [data-module="codex"]'), reduced: !canMove(), dissolve: canMove() ? (el) => hitfx.dissolve(el) : null })); break; }
       // What the level brings on every track, and the next level that brings something (levelup-ui.mjs): it waits for
       // the fight's end, and its own sound plays when it comes up.
@@ -2497,9 +2496,12 @@ function react(events) {
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
       case 'tick-wasted': feel.add('chip', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, '−tick'); break;
       case 'disconnected': // the board holds on the hit, the screen drops to NO CARRIER, the map comes up under it, your server reboots, then the card (no tip over it)
-        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; fightTipOff(); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
-        lossHold = true;
-        noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) });
+      { // NO CARRIER waits for the batch's last blow to land (its strike, lash and number), then holds on it
+        const landed = Math.max(0, ...events.map((x) => delay(x) + (lashing && x.type !== 'encrypted' ? LASH_TRAVEL : 0)));
+        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(landed); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; fightTipOff(); tipWait = performance.now() + landed + NC.done + REBOOT.done + 3400;
+        lossHold = true; holdScenes(landed + 3000);
+        later(landed, () => noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) }));
+      }
         e.banked ||= events.find((x) => x.type === 'info' && x.gains?.length && /^Banked: /.test(x.message || ''))?.gains || null; // what the pack banked: No carrier's kept line
         break;
     }
@@ -5093,7 +5095,7 @@ function tellBeats(events, delay) {
   }
 }
 // NO CARRIER's static (cues.mjs, the Snow): it comes up after the board's hold and narrows as the static clears.
-function snow() { const t = campaign.settings.motion !== false ? NC : NC.still; feel.say('static', { clear: (t.clear - t.hold) / 1000, gone: (t.done - t.hold) / 1000 }, t.hold); }
+function snow(after = 0) { const t = campaign.settings.motion !== false ? NC : NC.still; feel.say('static', { clear: (t.clear - t.hold) / 1000, gone: (t.done - t.hold) / 1000 }, after + t.hold); }
 // The sound map's moments with no event of their own (docs/sound-map.md):
 // a kill that moves a contract on (1/3 to 2/3): Ack. Ready has its own page.
 let contractGot = null;
@@ -5108,7 +5110,7 @@ const masteryNow = () => Object.fromEntries(masteryList(classOf(campaign)).map((
 function masteryTick() {
   const was = masteryWas, now = masteryNow();
   masteryWas = now;
-  if (!was) return;
+  if (!was || !MASTERY.on) return;
   const up = Object.keys(now).map((id) => (now[id] > (was[id] ?? now[id]) ? now[id] : 0)), top = Math.max(0, ...up);
   if (top >= 2) { feel.beat(2600); feel.add(top >= 3 ? 'earned' : 'fresh', null); feel.beat(0); }
 }

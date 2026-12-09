@@ -172,6 +172,17 @@ called off, the big key on the beat) something specific.
 Each session sets its bosses' `bar` so their acts run 15 to 20 cycles for the planner (`node genesim.mjs`'s
 actLengths), and leaves the bands to the designer's play.
 
+## The Resident: the Landlord (December 2026)
+
+The Backlash, the Watchdog and each family's act 3 were cut as too confusing. The Resident now has one idea: it owns the
+server and charges **Rent** from its ♛ every 4 cycles, 10% of your max for each part you haven't hit this act (`RENT`; the
+prototype's 4% base plus 5% a part killed the bots on the botnet's Zombies and never separated a reader). Act 2
+**Repairs** (a Rent that lands puts a ◆ on the part you've hurt least), act 3 **Eviction** (every 3 cycles). Every family
+plays it. The planner, reading, hits a part it hasn't touched in the two cycles before Rent (planner.mjs heedActs).
+Measured at 12 (4 seeds, read / misread / blind): worm 75/72/69, ransomware 63/47/66, ghostroot 38/41/38, botnet
+44/50/25, cryptominer 56/59/50, logic bomb 72/69/44. The reader barely beats the blind bot on the worm, ransomware and
+ghostroot: the band test waits on the designer's play.
+
 ## Built: the three solo bosses
 
 | Boss | Its part | Act 1 | Act 2 | Act 3 | The read |

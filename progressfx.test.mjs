@@ -7,7 +7,7 @@ import { spoilsOf } from './dist/view.mjs';
 import { shortWhen } from './dist/daemons-view.mjs';
 import { daemonOf, faceOf } from './dist/daemonfx.mjs';
 import { fresh, selectEncounter, command, resolveCycle } from './dist/combat.mjs';
-import { thresholdsOf } from './dist/mastery.mjs';
+import { thresholdsOf, MASTERY } from './dist/mastery.mjs';
 
 test('an ability\'s next tier is the fight card\'s last row; a daemon caught leads it', () => {
   const rows = spoilsOf([
@@ -23,7 +23,7 @@ test('an ability\'s next tier is the fight card\'s last row; a daemon caught lea
 });
 
 test('a tier reached in a fight is a quiet event', () => {
-  const s = fresh();
+  const s = fresh(); MASTERY.on = true; // switched off for now; the event when it's on
   selectEncounter(s, 'random', 3, { level: 3 });
   command(s, 'engage');
   s.mastery = { uses: { [s.loadout.archetype]: { spike: thresholdsOf('spike')[2] - 1 } }, pick: {} };

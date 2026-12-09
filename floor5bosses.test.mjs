@@ -39,7 +39,7 @@ test('the floor 5 bosses: own parts, a ♛, every part with ticks at 50% and 25%
     assert.equal(v.phases.length, 2);
     assert.equal(tellsOf(s)?.list.length || 0, tells, `${id} deals no tells of its own: its charges are its rule's`);
     assert.ok(BOSSES[id].guide.open.length && BOSSES[id].guide.phases.length === 2, `${id}'s Codex guide`);
-    for (const ph of BOSSES[id].phases) assert.ok(ph.name && ph.emote, ph.say);
+    for (const ph of BOSSES[id].phases) assert.ok(ph.name, ph.say);
   }
 });
 

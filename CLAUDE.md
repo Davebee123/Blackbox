@@ -117,18 +117,18 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     hired runner's bar picked from their *Presets* (a tile each: name and how it plays, keys in its tooltip);
   - a boss's loot page: *Grouped* (every kill, its uniques, its set piece, each with the next kill's odds as a bar);
   - a boss's act break: the *Strip* (after a breath the board's strip flares in with the act's name, holds about 4 s
-    and fades out blurred; the boss's emote types under its bar; the parts come back in with it, top to bottom, the
-    boss's bar and figure filling with them; the clock holds; the *Tritone*: a heavy break, then a low G against its
+    and fades out blurred (the boss's emote was cut, December 2026); the parts come back in with it, top to bottom, the
+    boss's bar and figure filling with them; the clock holds; the *Tritone*: a low thump (its glass cut, December 2026), then a low G against its
     tritone droning under the strip), led in by *Act goes dark* (round 10: the act's last break quakes the picture 28 px
     in slow motion, the act's segment thumps and flashes dark, the figure holds at 0 through the breath);
-  - the winning break: *Cut to spoils* (round 10: its numbers and BROKEN only; the card as the slow motion ends, the
+  - the winning break: *Cut to spoils* (round 10: its numbers only; the card once the slow motion ends and the last part's 1s and 0s are gone, the
     Husks still going behind it); a phone's hit the *Weighted* (round 10: the flash by the hit's share, the whole row
     from a third of the part, a big number held at its peak);
   - weight in a fight (round 10): your hit the *Recoil* (the picture knocked away from the board by the hit's share,
     springing back, held through the hit-stop); a blow on you the *Heavy* (its tear, a shake along the strike's line and
     its contact sound go up with its number; 35% of your bar or more prints 2.3, shakes 1.5 times as far, holds 1.5 s; a
     soak stops the lash at a teal ring); a damage number the *Slam* (popped by the part's share, 45% or more dropped onto
-    the part; the breaking hit at least 2.1; BROKEN off the part's name; the ◆ jelly); contact timing stays as it was;
+    the part; the breaking hit at least 2.1; no BROKEN word, the dissolve says it (December 2026); the ◆ jelly); contact timing stays as it was;
     a part's bar, hit, the *Trail* (round 11: its lost chunk holds white, then drains into the bar's new end, by the
     hit's size; an overlay scaled by transform, the bar's value at once); all of these under *Fit the cycle*;
   - away (round 13): the auto jack-out's card the *Card* (*While you were away*: fights the program won, Integrity with
@@ -361,10 +361,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     comes apart into rising 1s and 0s, its components into Materials with +N; no card), a set's *Read* (▲ 2/4 on the row,
     the bonus on the datasheet) and *Count* (each piece's count ticks up with a note, the bonus slides into Set bonuses);
   - the whole-game pass (December 2026): the left column's *Fit* (the rooms map and the network map fit right of the hot
-    strain, the threat rail and Contracts, their ground running on under it); the winning hit *Clipped* (its Slam, BROKEN
+    strain, the threat rail and Contracts, their ground running on under it); the winning hit *Clipped* (its Slam
     and the Husks' bits held to the board's box, fading with it as the log takes the pane); lashes at Fast *Queued* (a
-    heavy one waits behind the one in flight, two at most); a boss's emote *Over the HUD* (typed over it, taking no
-    height; a phone's across its one line); your Integrity teal until it turns red, MAPPED paper-white; the auto
+    heavy one waits behind the one in flight, two at most); your Integrity teal until it turns red, MAPPED paper-white; the auto
     jack-out's card counts the fight it left (*left*); the Back card's red last row for an invader at HOME, its chip so
     far; a hub's label *Before the menu*; sounds on one moment *A beat apart* (the later waits 250 ms, cues.mjs `BEAT`:
     a threat's step after your Line, the pager after a world event, a win or Coins, Pack after Hang-up, Mapped's voices

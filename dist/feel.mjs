@@ -266,7 +266,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
     else if (home === 'chip') { left = r.left + 4; top = r.top - 20 - m * 17; }
     else if (home === 'key') { left = r.left + 8; top = r.top - 20 - m * 17; }
     else if (home === 'status') { top = r.top - 2 + m * 17; }
-    else if (home === 'part') { top = r.top - 24 - m * 20; } // BROKEN off the part's name
+    else if (home === 'part') { top = r.top - 24 - m * 20; } // a word off the part's name
     // Near the right edge it hangs leftward off the same point, so it never leaves the screen (no read after the write).
     if (left > innerWidth * 0.78) { f.style.right = `${Math.max(4, innerWidth - left - 40)}px`; f.style.left = 'auto'; }
     else f.style.left = `${left}px`;
@@ -334,7 +334,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
   return {
     // kind: a key of SIGNS; target: a CSS selector or element; label: floating text
     add(kind, target, label, detail) { if (wordless && label && typeof kind === 'string' && kind !== 'break' && !/\d/.test(label)) return; queue.push({ kind, target, label, detail, at: beatMs, mute: muting }); queued(); }, // queued: the page's tick wakes to flush it
-    // The winning break's batch (Cut to spoils): its numbers and BROKEN only; its other words (CALLED OFF, SYNCED) stay
+    // The winning break's batch (Cut to spoils): its numbers only; its other words (CALLED OFF, SYNCED) stay
     // off it (the log has them), until this turn of the event loop is over.
     wordless(on) { wordless = !!on; if (on) queueMicrotask(() => { wordless = false; }); },
     pending: () => queue.length,
@@ -380,7 +380,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
     fightOver(kind) { track.fightOver(kind); }, // a fight won or lost, as its event lands: the theme holds for its beat
     fightEnd(kind) { track.fightEnd(kind); }, // on its beat: won (the chord hangs) or lost (the music cuts)
     actBreak(ms, o) { track.actBreak(ms, o); }, // a boss's act break: the theme holds for the strip, then a semitone up
-    halcyon() { const c = settings().sound ? sound.context() : null; if (c?.state === 'running') halcyonCarrier(c, outputOf(c)); }, // Halcyon's first transmission (Carrier)
+    halcyon() { const c = settings().sound ? sound.context() : null; if (c?.state !== 'running') return false; halcyonCarrier(c, outputOf(c)); return true; }, // Halcyon's first transmission (Carrier), and every power-up's prompt; true if it played
     // One radio transmission now (the System page's test).
     radioTest() { track.test(); },
     // LANTERN read out a dead drop (only with Sound on).

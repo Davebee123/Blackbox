@@ -1,9 +1,9 @@
 // Working the ♛ (docs/solo-bosses.md, GAME_RULES.md "Solo bosses" and "Floor bosses"): a ♛'s share of its boss, the
-// Resident's Watchdog, HOLLOW CHOIR's second voice, CENTRIFUGE's Sold, SHAKEDOWN's Leverage, and the parts an act
+// HOLLOW CHOIR's second voice, CENTRIFUGE's Sold, SHAKEDOWN's Leverage, and the parts an act
 // brings back (RECURSION's frames, NIGHT DESK's Night Clerk, BYZANTINE's fork, CAMSWARM's re-infection).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, command, selectEncounter, resolveCycle, livingParts, attackers, hit, watchdogIn } from './dist/combat.mjs';
+import { fresh, command, selectEncounter, resolveCycle, livingParts, attackers, hit } from './dist/combat.mjs';
 import { CONFIG, BOSSES, createVirus } from './dist/data.mjs';
 import { tellsOf } from './dist/tells.mjs';
 import { boardMarkup } from './dist/view.mjs';
@@ -43,32 +43,6 @@ test('a worked ♛ holds its share of the boss, taken from the other parts: the 
   // SHOULDER SURFER's Logger, in its own numbers: half the boss.
   const ss = BOSSES.shouldersurfer.extra, sum = ss.reduce((n, p) => n + p.integrity, 0);
   assert.equal(ss.find((p) => p.id === 'logger').integrity / sum, 0.5);
-});
-
-test("the Resident's Watchdog, in act 2: every 5 cycles its ♛ stands above its next tick, every other part patches a ◆", () => {
-  const s = boss('resident', { family: 'ransomware' }), v = s.encounter.virus;
-  for (const p of v.parts) p.integrity = 0;
-  hold(s);
-  assert.equal(v.phases.filter((x) => x.done).length, 1, 'act 2');
-  const c = crown(s), rest = livingParts(s).filter((p) => !p.core && p.maxArmor > 0);
-  for (const p of livingParts(s).filter((x) => x.attack)) p.attack.due = 999;
-  assert.ok(rest.length);
-  assert.equal(watchdogIn(s), BOSSES.resident.watchdog.every - 1, 'counted from the act\'s first cycle');
-  assert.match(boardMarkup(s), /Watchdog\nBoss rule/);
-  for (const p of rest) p.armor = 0;
-  c.armor = 0;
-  for (let i = 0; i < 4; i++) hold(s);
-  assert.ok(rest.every((p) => p.armor === 0), 'nothing before the fifth cycle');
-  const ev = hold(s);
-  assert.ok(ev.some((x) => x.watchdog), 'it says so');
-  assert.ok(rest.every((p) => p.armor === 1), 'a ◆ each');
-  assert.equal(c.armor, 0, 'never the ♛');
-  // Past its ♛'s last tick there is no Watchdog.
-  c.integrity = Math.floor(0.5 * c.max) + 1;
-  for (const p of livingParts(s)) { p.ward = null; p.wardsToo = null; } // a ward is another rule
-  hitServer(s, c, c.integrity - Math.floor(0.2 * c.max));
-  assert.equal(watchdogIn(s), null);
-  assert.doesNotMatch(boardMarkup(s), /Watchdog\nBoss rule/);
 });
 
 test("HOLLOW CHOIR's second voice takes the Pulse Node's seat, at its size", () => {

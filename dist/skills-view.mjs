@@ -25,7 +25,7 @@ import { glyph } from './glyphs.mjs';
 import { SKILL_TEXT } from './lore.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
 import { scaledText } from './view.mjs';
-import { masterable, progressOf, masteryLine } from './mastery.mjs';
+import { masterable, progressOf, masteryLine, MASTERY } from './mastery.mjs';
 
 const fmt = (n) => Number(n).toLocaleString('en-GB');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -195,7 +195,7 @@ export function toolkitMarkup(s, view, ui = {}) {
     const key = own ? p.keyOf[x] : undefined;
     const name = cantrip ? cantripsOf(id).find((c) => c.id === x).name : skillName(x);
     const moves = own && !isRunSkill(x) && !frozen; // Spike and SIGINT move too
-    const m = own && masterable(x, id) ? progressOf(s, id, x) : null;
+    const m = MASTERY.on && own && masterable(x, id) ? progressOf(s, id, x) : null;
     const tiers = m && m.tier > 1 ? `<span class="tk-mt" role="group" aria-label="Its effect plays at">${[1, 2, 3].map((t) => { const open = t <= m.tier, on = t === m.pick; return `<button type="button" class="tk-tier${on ? ' on' : open ? '' : ' locked'}" ${open && !on ? `data-command="mastery ${id} ${x} ${t}"` : 'disabled'} aria-pressed="${on}" title="${esc(!open ? `Tier ${t}: at ${m.at[t]} uses.` : on ? `Tier ${t}: its effect plays at this tier.` : `Tier ${t}: play its effect at this tier.`)}">${t}</button>`; }).join('')}</span>` : '';
     const sub2 = own ? kindOf(p, x) : `Level ${at}`;
     // The Tier bar (the picked *On the card*): its tier, and a bar to the next (none at the top).
@@ -223,7 +223,7 @@ export function toolkitMarkup(s, view, ui = {}) {
   }
   const foot = frozen ? '<span class="tk-busy">Between fights</span>' : presets;
   return `<div class="tk-scrim" data-tk-close></div><section class="tk" role="dialog" aria-modal="true" aria-label="Toolkit">
-    <header class="tk-h">${ico('command')}<h2>Toolkit</h2><span class="tk-cls">${esc(a.name)} · Lv ${p.lvl}</span><button type="button" class="tk-x" data-tk-close aria-label="Close">×</button></header>
+    <header class="tk-h">${ico('command')}<h2>Toolkit</h2><span class="tk-cls">${esc(a.name)} · Lv ${p.lvl}</span><button type="button" class="tk-x" data-tk-close aria-label="Close"><svg viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button></header>
     <div class="tk-spread">${left}${right}</div>
     <footer class="tk-dock">${count}${bar}${foot}</footer></section>`;
 }

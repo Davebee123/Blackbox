@@ -11,7 +11,7 @@ import { ignores, GENES, GENE_BOTS } from './genes.mjs';
 import { heatOf } from './parts.mjs';
 import { interruptMove, saveTick, toCross } from './interrupt.mjs';
 import { loudWins, blastPays, cashIn } from './order.mjs';
-import { actsOf, lashOn } from './acts.mjs';
+import { actsOf, nextBeat, unhit } from './acts.mjs';
 import { copyKind, tellOn } from './tells.mjs';
 import { legend } from './combat.mjs';
 import { insured, topFrame, canCall, callingNow, FB, pendingOf, tradeOf, nodesOf, fragsOf, camerasOf, parentOf, leverLeft } from './floorbosses.mjs';
@@ -58,8 +58,11 @@ const leverNow = (s) => (!ignores('ward') && cashIn(s)?.part) || (!ignores('trip
 const restOf = (v) => { const r = v.parts.filter((p) => p.kind === 'system' && !p.core && !p.noTicks); return r.reduce((n, p) => n + p.integrity, 0) / Math.max(1, r.reduce((n, p) => n + p.max, 0)); };
 const crownNow = (s) => { const v = s.encounter.virus, W = BOSSES[v.boss]?.work, c = W?.lead != null && answers() && livingParts(s).find((p) => p.core); return c && c.ticks?.some((t) => !t.spent) && others(s, c) && reachable(s, c) && c.integrity / c.max > restOf(v) + W.lead ? c : null; };
 const order = (s, p) => (p.core && p.ticks?.some((t) => !t.spent && t.phase != null) && livingParts(s).some((x) => x !== p && x.attack) && !(actsOf(s.encounter.virus) && ignores('leave')) ? 0.4 : p.deadman && !ignores('tripwire') && others(s, p) ? 0.05 : p.fuse && !ignores('zipbomb') && others(s, p) ? 0.05 : p.hotspot && !ignores('hotspot') && others(s, p) ? 0.3 : p.command && !ignores('c2') && livingParts(s).filter((x) => x.kind === 'fragment').length >= 2 ? 4 : 1);
+// The Resident's Rent (acts.mjs), read only: a part you haven't hit adds to it, so the reader touches it first.
+const rentTouch = (s, p) => { const v = s.encounter.virus, at = answers() && !ignores('rent') && v.rent && unhit(p) && livingParts(s).some((x) => x.core) && nextBeat(s); return at && at - s.encounter.cycle <= RENT_TOUCH.within ? RENT_TOUCH.k : 1; };
+const RENT_TOUCH = { within: 2, k: 50 }; // the cycles before Rent lands, and how much it outweighs the rest
 const robinShut = (s, p) => { const k = answers() && s.encounter.virus.robin; return k && p.kind === 'system' && p.id !== k.open ? NATIVE.robin.shut : 1; }; // BACK ORIFICE's Round robin: a shut part takes half (nativeacts.mjs)
-export const mostThreat = (s) => livingParts(s).filter((p) => reachable(s, p)).map((p) => ({ p, k: (threatOf(p) * invested(s, p) * order(s, p) * robinShut(s, p)) / (p.integrity + 10 * (p.armor || 0)) })).sort((a, b) => b.k - a.k || dueOf(s, a.p) - dueOf(s, b.p))[0]?.p || soonest(s);
+export const mostThreat = (s) => livingParts(s).filter((p) => reachable(s, p)).map((p) => ({ p, k: (threatOf(p) * invested(s, p) * order(s, p) * robinShut(s, p) * rentTouch(s, p)) / (p.integrity + 10 * (p.armor || 0)) })).sort((a, b) => b.k - a.k || dueOf(s, a.p) - dueOf(s, b.p))[0]?.p || soonest(s);
 const bare = (p) => alive(p) && !p.armor;
 // A Trojan's Package while its Loader lives (families.mjs): any damage unpacks it, so a player leaves it alone.
 // A Botnet (families.mjs): an area kit farms its Zombies while its Integrity holds; any other kit, or one under half its
@@ -128,7 +131,7 @@ export function plannerWithout(s, no) {
 // program's rotation (routines.mjs), and solved.mjs's kit player. read: genes it reads after all (a routine's beat
 // chip fires the rotation on a beat: the chip is the reading, so it goes quiet on it).
 const TELL_GENES = Object.keys(GENES).filter((g) => GENES[g].cat === 'tell');
-const UNREAD = new Set([...Object.keys(GENES), 'buffer', 'backlash', 'leave']); // a P4 boss's beat and its ♛ (acts.mjs)
+const UNREAD = new Set([...Object.keys(GENES), 'buffer', 'rent', 'leave']); // a P4 boss's beat and its ♛ (acts.mjs)
 export function kitPlanner(s, no = null, read = null) {
   const answer = TELL.bots.answer, ignore = GENE_BOTS.ignore;
   const unread = read?.includes('tells') ? [...read, ...TELL_GENES] : read; // 'tells' (a routine's tell chip): every tell's gene read too
@@ -303,17 +306,20 @@ function heedActs(s, move) {
   const v = s.encounter?.virus;
   if (!actsOf(v) || !move || move === 'hold') return move;
   const [id] = String(move).split(' '), it = toIntent(s, move), aim = it && !it.error ? part(s, it.target) : null;
+  // The Resident's Rent (acts.mjs), read only: in the cycles before it lands, a hit on a part already touched goes to one
+  // you haven't hit instead, unless it breaks its part.
+  const rentSoon = answers() && !ignores('rent') && v.rent && livingParts(s).some((x) => x.core) && nextBeat(s) - s.encounter.cycle <= RENT_TOUCH.within;
   const bad = (p, k = id) => {
     if (!p) return false;
     const breaks = !(p.armor > 0 && !ignoresArmor(s, k)) && previewDamage(s, k, p) >= p.integrity;
     if (breaks) return false;
-    if (answers() && !ignores('backlash') && lashOn(s, p)) return true;
-    return false;
+    return !!rentSoon && !unhit(p) && livingParts(s).some((x) => unhit(x) && reachable(s, x));
   };
   const dec = mirrorOn(s), to = (p) => { const b = dec && p && !(dec.unmaskUntil >= s.encounter.cycle) && !(s.encounter.buffs?.sudo >= s.encounter.cycle) && bends(s, id, bendOf(s, dec)?.to) ? bendOf(s, dec).to : null; return b && b !== dec ? b : p; }; // a Decoy on its beat sends it on
   const hit = AREA.has(id) ? livingParts(s) : aim ? [to(aim)] : [];
   if (!hit.some((p) => bad(p))) return move;
-  if (!AREA.has(id)) { const alt = livingParts(s).filter((x) => x !== aim && !frozenNow(s, x)).sort((a, b) => dueOf(s, a) - dueOf(s, b)).map((x) => `${id} ${x.id}`).find((t) => ok(s, t) && !bad(to(part(s, t.split(' ')[1])))); if (alt) return alt; }
+  if (AREA.has(id) && rentSoon) return move; // an area hit touches every part
+  if (!AREA.has(id)) { const alt = livingParts(s).filter((x) => x !== aim && !frozenNow(s, x)).sort((a, b) => (rentSoon ? unhit(b) - unhit(a) : 0) || dueOf(s, a) - dueOf(s, b)).map((x) => `${id} ${x.id}`).find((t) => ok(s, t) && !bad(to(part(s, t.split(' ')[1])))); if (alt) return alt; }
   return first(s, quietOf(s).filter((q) => !AREA.has(q))) || 'hold';
 }
 // The Decoy (docs/puzzle-levers.md 3.8): on its beat a command at one part goes to the part it points at (combat.mjs

@@ -130,9 +130,6 @@
 [data-form='phone'] body.ph-fight .hud .hud-bar.enemy .bar-top > span:last-child { grid-column: 3; grid-row: 1; }
 [data-form='phone'] body.ph-fight .hud .hud-bar.enemy .bigbar { grid-column: 1 / -1; grid-row: 2; }
 [data-form='phone'] body.ph-fight .hud :is(.vname, .gene-line, .hud-status) { display: none; }
-/* A boss's emote (actbreak.mjs) types across the HUD's one line, clear of the picture, taking no height. */
-[data-form='phone'] body.ph-fight .hud .hud-bar.enemy.act-emoting { position: static; }
-[data-form='phone'] body.ph-fight .hud .act-emote { inset: 5px calc(var(--ph-win) + 14px) 5px 8px; width: auto; max-width: none; display: flex; align-items: center; overflow: hidden; white-space: nowrap; font-size: 12px; }
 [data-form='phone'] body.ph-fight .hud .bar-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 0; }
 [data-form='phone'] body.ph-fight .hud .bar-top > span:last-child { flex: none; font-size: var(--ph-small); line-height: 1; }
 [data-form='phone'] body.ph-fight .hud .mine .bar-top strong { font-size: 0; } /* its icon says server or Signal */

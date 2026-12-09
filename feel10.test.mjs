@@ -41,12 +41,12 @@ test('the Heavy: a blow reads by its share on to half your bar, and 35% or more 
   assert.match(src('style.css'), /\.fx-soak \{[^}]*var\(--you\)/, 'its ring is the player\'s teal');
 });
 
-test('the Slam: a big number drops on the part, the breaking hit prints at least 2.1, BROKEN off the part\'s name', () => {
+test('the Slam: a big number drops on the part, the breaking hit prints at least 2.1, no BROKEN word', () => {
   const app = src('app.js'), feel = src('feel.mjs'), css = src('style.css');
   assert.match(app, /if \(breaking\) size = Math\.max\(size, 2\.1\)/);
   assert.match(feel, /k >= 0\.45 \? 'pop-big' : 'pop-small'/, 'big at 45% of the part or more');
   assert.match(css, /@keyframes fx-slam \{ 0% \{ opacity: 1;/, 'visible from its first frame');
-  assert.match(app, /home: 'part' \}/, 'BROKEN off the part');
+  assert.doesNotMatch(app, /'BROKEN'/, 'the dissolve says it: no BROKEN word');
   assert.match(app, /jelly\(e\.target, 'break'\)/);
   assert.match(app, /jelly\(e\.target, 'patch'\)/);
   assert.match(app, /const k = 1\.6;/, 'the ◆ jelly 1.6 times as hard');
@@ -135,12 +135,12 @@ test('Act goes dark: a 28 px quake in slow motion, the segment flares dark, the 
   assert.match(app, /actBreak\.rehold\(\);/, 'a render mid-hold puts the held figure back');
 });
 
-test('Cut to spoils: the winning break shows its numbers and BROKEN only, the card as the slow motion ends', () => {
+test('Cut to spoils: the winning break shows its numbers only, the card once the slow motion and the dissolve end', () => {
   const app = src('app.js'), feel = src('feel.mjs');
   assert.match(app, /if \(last\) feel\.wordless\(true\);/);
   assert.match(feel, /if \(wordless && label && typeof kind === 'string' && kind !== 'break' && !\/\\d\/\.test\(label\)\) return;/);
   assert.match(app, /: Math\.max\(Math\.max\(delay\(won\), split\.total\) \+ SLOW\.dur, drained\)\); \}/, 'no 900 ms pad; and never before the last bar has drained');
-  assert.match(app, /cutTo\(\(\) => \{[^]*?\}, !bossFall\)/, 'over the Husks still going (a boss keeps its Blackout)');
+  assert.match(app, /cutTo\(\(\) => \{[^]*?\}, bossFall\)/, 'the card waits for the last part\'s bits to finish (a boss keeps its Blackout)');
 });
 
 test('a phone\'s Weighted hit: the flash by the share, the whole row from a third, a big number held at its peak', () => {

@@ -2,8 +2,8 @@
 // A boss with a beat (BOSSES[id].acts, by family for the Resident) deals one more of its tells an act, and each act
 // brings its own rule (BOSSES phases).
 //
-//   the beat     one move on a fixed rhythm, always on the board: the Backlash (on its beat, a part your command hits
-//                that doesn't break lashes back: its own attack lands at once, doubled), the Mimic's copy (HOLLOW CHOIR),
+//   the beat     one move on a fixed rhythm, always on the board: the Resident's Rent (from its ♛, bigger for each part
+//                you haven't touched), the Mimic's copy (HOLLOW CHOIR),
 //                the Decoy's bend, or a part's own attack (RELAY-KING's Broadcast, REPO MAN's Collection). What you fire
 //                on the beat, and where, is the puzzle.
 //   the acts     act n deals tell n (charge, cast, then the third); a phase's every quickens the beat. An act ends when its last part breaks (act bars, below).
@@ -11,7 +11,7 @@ import { BOSSES, STRAINS, TELLS } from './data.mjs';
 import { emit, alive, part, livingParts, strikeWith, attackAmount, landingsOf, hatch, active, defender, hooks } from './combat.mjs';
 import { tellsOf, findSource } from './tells.mjs';
 
-export const ACTS = { lash: 2, max: 0.2 }; // the Backlash: its part's attack doubled, at least a fifth of your max Integrity
+export const RENT = { base: 0, per: 0.1 }; // the Resident's Rent: this share of your max Integrity, and this much more for each part you haven't hit
 
 // The boss's acts (its family's, for the Resident), or null: not a P4 boss.
 export function actsOf(v) {
@@ -22,11 +22,11 @@ export function actsOf(v) {
 // The act now: 1 from the start, one more for each phase done.
 export const actOf = (v) => 1 + (v?.phases || []).filter((x) => x.done).length;
 // The act a boss is in, for the board (view.mjs actTag, the act break in actbreak.mjs): its number, of how many, and
-// the name and emote of the phase that started it (BOSSES phases). null: not a boss with phases.
+// the name of the phase that started it (BOSSES phases). null: not a boss with phases.
 export function actInfo(v) {
   if (!v?.boss || !v.phases?.length || BOSSES[v.boss]?.raid) return null;
   const last = v.phases.filter((x) => x.done).at(-1);
-  return { n: actOf(v), of: v.phases.length + 1, name: last?.name || null, emote: last?.emote || null };
+  return { n: actOf(v), of: v.phases.length + 1, name: last?.name || null };
 }
 const core = (s) => livingParts(s).find((x) => x.core) || null;
 
@@ -35,7 +35,7 @@ const core = (s) => livingParts(s).find((x) => x.core) || null;
 export function beatOf(s) {
   const v = s.encounter?.virus, A = actsOf(v);
   if (!A) return null;
-  if (A.beat === 'backlash') return v.backlash ? { part: core(s), kind: 'backlash', at: (c) => lashBeat(v, c) } : null;
+  if (A.beat === 'rent') { const c = core(s); return v.rent && c ? { part: c, kind: 'rent', at: (n) => rentBeat(v, n) } : null; }
   if (A.beat === 'copy') { const t = tellsOf(s)?.list.find((x) => x.kind === 'mimic'), p = t && part(s, t.part); return alive(p) && p.mimic ? { part: p, kind: 'copy', at: (c) => c >= t.first && (c - t.first) % t.every === 0 } : null; }
   // A part's own attack (RELAY-KING's Broadcast, REPO MAN's Collection): the cycles it played, then the ones it lands on.
   if (A.beat === 'broadcast' || A.beat === 'collect') { const p = livingParts(s).find((x) => (A.beat === 'broadcast' ? x.broadcast : x.lien) && x.attack); return p ? { part: p, kind: A.beat, at: (c) => (c < s.encounter.cycle ? (p.played || []).includes(c) : landingsOf(p, c + 1).includes(c)) } : null; }
@@ -44,9 +44,12 @@ export function beatOf(s) {
   if (A.beat === 'bend') { const d = livingParts(s).find((x) => x.reflect); return d ? { part: d, kind: 'bend', at: (c) => (c + (d.reflectOff || 0)) % d.reflect === 0 } : null; }
   return null;
 }
-export const lashBeat = (v, c) => !!v?.backlash && c >= v.backlash.first && (c - v.backlash.first) % v.backlash.every === 0;
-// The Backlash is on now for this part: a command hit on it this cycle lashes back (a part with an attack).
-export const lashOn = (s, p, c = s.encounter?.cycle) => alive(p) && !!p.attack && lashBeat(s.encounter.virus, c);
+// The Resident's Rent (the Landlord): every `every` cycles its ♛ charges you, more for each part you haven't hit this act.
+export const rentBeat = (v, c) => !!v?.rent && c >= v.rent.first && (c - v.rent.first) % v.rent.every === 0;
+export const rented = (p) => p.kind !== 'fragment' && !p.zombie; // a part Rent counts: a fragment or a Zombie never
+export const unhit = (p) => rented(p) && !p.touched; // not hit by you this act (combat.mjs hit; each act's board comes back untouched)
+export const untouched = (s) => livingParts(s).filter(unhit);
+export const rentAmount = (s) => Math.max(1, Math.round((defender(s)?.max || 0) * (RENT.base + RENT.per * untouched(s).length)));
 // The next cycle the beat falls on, from this one (null: none on the way).
 export function nextBeat(s, from = s.encounter.cycle) { const b = beatOf(s); if (!b) return null; for (let c = from; c < from + 12; c++) if (b.at(c)) return c; return null; }
 
@@ -56,7 +59,7 @@ export function actsStart(s) {
   const e = s.encounter, v = e?.virus, A = actsOf(v);
   if (!A) return;
   e.actFrom = 1;
-  if (A.beat === 'backlash') v.backlash = { every: A.every, first: A.first };
+  if (A.beat === 'rent') v.rent = { every: A.every, first: e.cycle + A.first - 1 };
   if (A.beat === 'bend') { const d = v.parts.find((x) => x.reflect); if (d) { d.sings = true; if (A.every) { d.reflect = A.every; d.reflectOff = (A.every - (A.first % A.every)) % A.every; } } } // the Choir's Decoy: every bend bounces
 }
 // The act each tell belongs to (tells.mjs plannedTells): the n-th tell is act n's.
@@ -66,83 +69,35 @@ export function actBegins(s, ph) {
   const e = s.encounter, v = e.virus, A = actsOf(v);
   if (!A) return;
   e.actFrom = e.cycle + 1;
+  if (A.beat === 'rent') v.rent = { every: ph.every || A.every, first: e.cycle + (ph.every || A.every) }; // each act's Rent counts from its start
   const every = (ph.every ?? null);
   if (!every) return;
   const first = e.cycle + every;
-  if (v.backlash) v.backlash = { every, first };
   const t = tellsOf(s)?.list.find((x) => x.kind === 'mimic');
   if (t && A.beat === 'copy') { t.every = every; t.first = first; if (t.told && t.next > first) { t.told = false; t.next = null; } }
   const d = A.beat === 'bend' && livingParts(s).find((x) => x.reflect);
   if (d) { d.reflect = every; d.reflectOff = (every - (first % every)) % every; }
 }
-// A hit from your command on a part (combat.mjs hit): on the Backlash's beat, it lashes back this cycle unless it breaks.
-// A helper's hit counts when your command sent it this cycle, on the beat (docs/puzzle-fights.md 3.2; sent: its cycle).
-export function lashHit(s, p, sent = null) {
-  const e = s.encounter;
-  if (!lashOn(s, p) || p.lashAt === e.cycle || (sent != null && sent < e.cycle)) return;
-  p.lashAt = e.cycle;
-}
-// What a lash lands: a hit of the part's attack doubled
-// (an Encrypt, a Replicate or a Scramble counts its hit, and does its own thing once on top: lashLand).
-export function lashAttack(s, p) {
-  const a = p.attack, n = a.effect === 'damage' ? attackAmount(p) : a.hit || 0;
-  const d = defender(s), amount = Math.max(1, Math.round(n * ACTS.lash), Math.round((d?.max || 0) * ACTS.max));
-  return { name: 'Backlash', effect: 'damage', amount, interval: a.interval, noCrit: true };
-}
-// The Resident's act 3 on top of a lash (BOSSES actPhases), its family's nature, while the part that does it stands:
-// the worm's Outbreak hatches a fragment, the ransomware's Lockdown encrypts you, the ghostroot's Haunt scrambles you,
-// the botnet's Horde fires the C&C's Volley, the cryptominer's Overclock lands the Rig's Hash (and it climbs), the logic
-// bomb's Short Fuse burns the Payload's fuse (BODY.fuse.tick, a tick's worth).
-const FUSE_BURN = 2; // Short Fuse: what a lash takes off the Payload's fuse (families.mjs BODY.fuse.tick)
-export const LASH_VERBS = {
-  outbreak: { name: 'Outbreak', plus: 'hatches a fragment', by: (x) => x.attack?.effect === 'replicate', rule: 'Each Backlash also hatches a fragment.', answer: 'Stay off the beat.' },
-  lockdown: { name: 'Lockdown', plus: 'encrypts you', by: (x) => x.attack?.effect === 'encrypt', rule: 'Each Backlash also encrypts you while the Encryptor stands.', answer: 'Stay off the beat, or break the Encryptor first.' },
-  haunt: { name: 'Haunt', plus: 'scrambles you', by: (x) => x.attack?.effect === 'scramble', rule: 'Each Backlash also Scrambles you while the Scrambler stands.', answer: 'Stay off the beat, or break the Scrambler first.' },
-  horde: { name: 'Horde', plus: 'fires the Volley', by: (x) => !!x.cnc && !!x.attack, rule: 'Each Backlash also fires the C&C\'s Volley while it stands.', answer: 'Stay off the beat, or break the C&C first.' },
-  overclock: { name: 'Overclock', plus: 'lands the Hash', by: (x) => !!x.hash && !!x.attack, rule: 'Each Backlash also lands the Rig\'s Hash, and the Hash climbs.', answer: 'Stay off the beat, or break the Rig first.' },
-  shortfuse: { name: 'Short Fuse', plus: 'burns the fuse', by: (x) => !!x.payload && !x.detonated, rule: `Each Backlash also burns ${FUSE_BURN} off the Payload's fuse.`, answer: 'Stay off the beat, or blow the Payload when you can take it.' },
-};
-export const lashVerb = (v) => Object.keys(LASH_VERBS).find((k) => v?.[k]) || null; // the act-3 rule on now, or null
-// The act-3 part a lash from p sets off (the worm's needs none: the lashing part hatches), or null.
-function lashBy(s, p) {
-  const k = lashVerb(s.encounter.virus);
-  if (!k) return null;
-  if (k === 'outbreak') return p.attack?.effect !== 'replicate' ? p : null;
-  const q = livingParts(s).find(LASH_VERBS[k].by);
-  return q && q !== p ? q : null;
-}
-export function lashPlus(s, p) { const q = lashBy(s, p); return q ? LASH_VERBS[lashVerb(s.encounter.virus)].plus : null; }
-// The act-3 rule on top of a lash. True if the fight ended.
-function lashMore(s, p) {
-  const v = s.encounter.virus, k = lashVerb(v), q = lashBy(s, p);
-  if (!q) return false;
-  if (k === 'outbreak') { hatch(s, p, `the ${p.name}'s lash`); return false; }
-  if (k === 'shortfuse') { hooks.burnFuse?.(s, q, FUSE_BURN); return !active(s); }
-  const { name } = LASH_VERBS[k];
-  const hitOnly = k === 'lockdown' || k === 'haunt'; // its effect, not its hit: the lash was the hit
-  const done = strikeWith(s, q, { ...q.attack, name, ...(hitOnly ? { hit: 0 } : {}), noCrit: true });
-  if (k === 'overclock' && q.attack?.ramp) q.attack.step = (q.attack.step || 0) + 1;
-  return done;
-}
-// The virus's half (combat.mjs endCycle, before its attacks due): each lash lands. True if the fight ended.
-export function lashLand(s) {
-  const e = s.encounter;
-  for (const p of livingParts(s).filter((x) => x.lashAt === e.cycle && x.attack)) {
-    p.lashAt = null;
-    const plus = lashPlus(s, p);
-    emit(s, 'telegraph', `BACKLASH: you hit the ${p.name} on the beat. It lashes back${plus ? ` and ${plus}` : ''}.`, { source: p.id, tell: 'backlash', kind: 'backlash', at: e.cycle, name: 'BACKLASH' });
-    if (strikeWith(s, p, lashAttack(s, p))) return true;
-    if (p.attack.effect !== 'damage' && strikeWith(s, p, { ...p.attack, name: p.attack.name, hit: 0 })) return true;
-    if (plus && lashMore(s, p)) return true;
-    if (!active(s)) return true;
+// The virus's half (combat.mjs endCycle, before its attacks due): Rent lands from the ♛. Act 2's Repairs put a ◆ on the
+// part you've hurt least. True if the fight ended.
+export function rentLand(s) {
+  const e = s.encounter, v = e.virus, c = core(s);
+  if (!c || !rentBeat(v, e.cycle)) return false;
+  const n = untouched(s).length;
+  emit(s, 'telegraph', `RENT: ${n === 1 ? 'one part' : `${n} parts`} untouched.`, { source: c.id, tell: 'rent', kind: 'rent', at: e.cycle, name: 'RENT' });
+  if (strikeWith(s, c, { name: 'Rent', effect: 'damage', amount: rentAmount(s), interval: v.rent.every, noCrit: true })) return true;
+  if (!active(s)) return true;
+  if (v.repairs) {
+    const q = livingParts(s).filter(rented).sort((a, b) => b.integrity / b.max - a.integrity / a.max)[0];
+    if (q) { q.armor = (q.armor || 0) + 1; q.maxArmor = Math.max(q.maxArmor || 0, q.armor); q.patchAt = null; emit(s, 'patch', `REPAIRS: the ${q.name} gains a ◆.`, { boss: v.boss, target: q.id, repairs: true }); }
   }
   return false;
 }
-// The beat's chips on the board (combat.mjs intents): the Backlash on each column it falls in.
+// The beat's chips on the board (combat.mjs intents): Rent on the ♛, on each column it falls in.
 export function actIntents(s, columns) {
-  const e = s.encounter, out = [], v = e.virus;
-  if (!v.backlash) return out;
-  for (let col = 0; col < columns; col++) if (lashBeat(v, e.cycle + col)) for (const p of livingParts(s).filter((x) => x.attack)) { out.push({ source: p.id, name: 'Backlash', effect: 'backlash', amount: lashAttack(s, p).amount, also: p.attack.effect !== 'damage' ? p.attack.name : null, plus: lashPlus(s, p), col, hidden: false, kind: p.kind }); }
+  const e = s.encounter, out = [], v = e.virus, c = core(s);
+  if (!v.rent || !c) return out;
+  for (let col = 0; col < columns; col++) if (rentBeat(v, e.cycle + col)) out.push({ source: c.id, name: 'Rent', effect: 'rent', amount: rentAmount(s), untouched: untouched(s).length, every: v.rent.every, repairs: !!v.repairs, col });
   return out;
 }
 // ---------- act bars (docs/solo-bosses.md "The shape") ----------

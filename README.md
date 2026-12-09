@@ -116,8 +116,8 @@ comment saying what it does.
 | `dist/tells.mjs` | Solo tells: the big moves a part announces ahead (charges, casts, seals), Scareware's bluffs (`bluffed`), and an elite's two clocks (`twoClocks`). |
 | `dist/interrupt.mjs` | The interrupt: crossing a part's 50% or 25% tick on its due cycle cancels its move. |
 | `dist/order.mjs` | The order levers: parts whose right moment to break depends on the board. |
-| `dist/acts.mjs` | Boss acts: a boss's three acts as act bars (each a fresh board from act 1's board, rules and tells), their pacing (`ACT_BARS`: Integrity, hits, rounds and enrage an act), and its beat (the Backlash, a Mimic, a Decoy; the Resident's act 3, its family's, rides the Backlash: `LASH_VERBS`). |
-| `dist/actbreak.mjs` | Presentation only: the act break as a boss starts its next act (the strip, the emote typed over the HUD, the board's parts coming back with it; *Act goes dark*, `ACT_END`: the boss's figure held at 0 through the breath, `figureAt`, and the done segment's flare). |
+| `dist/acts.mjs` | Boss acts: a boss's three acts as act bars (each a fresh board from act 1's board, rules and tells), their pacing (`ACT_BARS`: Integrity, hits, rounds and enrage an act), and its beat (the Resident's Rent: `RENT`, `rentLand`; a Mimic, a Decoy). |
+| `dist/actbreak.mjs` | Presentation only: the act break as a boss starts its next act (the strip, the board's parts coming back with it; *Act goes dark*, `ACT_END`: the boss's figure held at 0 through the breath, `figureAt`, and the done segment's flare). |
 | `dist/floorbosses.mjs` | The floor 1 to 5 bosses' rules (PAGE NINE's Premium Paid, CENTRIFUGE's Bidding, SHAKEDOWN's Ransom Clock, SHOULDER SURFER's Replay, RECURSION's Call, NIGHT DESK's No Timeout, BYZANTINE's Vote, CAMSWARM's Telnet Sweep, GRACE PERIOD's Grace, EXIT NODE's Rollback), their phase verbs, and their uniques' hooks. |
 | `dist/nativeacts.mjs` | Floor 2's lair bosses' act rules (DEADBOLT's Tumblers, BACK ORIFICE's Round robin, PATCH TUESDAY's Out of band and Hotfix, SLEEPWALKER's REM and Night Terror, MIRRORSHADE's Shatter), their board numbers, and each act 2's own cast (`ruleCast`: a tell on its own rhythm that never waits for a slot; the planner keeps SIGINT for it). |
 | `dist/mechanics.mjs` | The mechanics list: twenty third parts built lean, each rule's hooks in one place. Eleven strains and the eleven mutated ones are built from them (`STRAINS`). |
@@ -128,7 +128,7 @@ comment saying what it does.
 | `dist/finish.mjs` | The finish card after a big finish: what finished, what it paid, the next goal. |
 | `dist/goals.mjs` | The map's Goals: pins, then the earned pieces and achievements nearest done (the demo's own only: achievements.mjs `inBuild`); picked at calm moments, folded or pinned from the tracker. |
 | `dist/progression.mjs` | What each level brings on every track, what opens when (`OPENS`: a new character's event triggers; `opens.test.mjs`), the play clock, and old saves' progression migrations. |
-| `dist/mastery.mjs` | Ability mastery: use evolves an ability's effect through three tiers. Cosmetic only. |
+| `dist/mastery.mjs` | Ability mastery: use evolves an ability's effect through three tiers. Cosmetic only. Switched off for now (`MASTERY.on`). |
 
 ### Gear, loot and daemons
 

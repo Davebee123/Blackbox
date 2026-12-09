@@ -9,7 +9,7 @@ Design plans live in `docs/`; the code map is README.md.
 
 A browser's first new game opens with a card on how the game was made (with Claude); **I understand** goes on, and it never shows again in that browser. Every session opens with the power-up (the Horizon): the monitor comes on, a line of light spreads across it, the
 black box stands on it, its outline draws itself round while the game loads its sounds (the *Trace*), then its light
-leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). The game is silent behind it (no music, room tone or effects; a first launch hears only the Horizon's own sound) until that key. A key
+leaks round the edges, BLACKBOX settles low on the screen, and **Press any key** waits (a tap on a phone). The game is silent behind it (no music, room tone or effects; a first launch hears only the Horizon's own sound) until that key. A returning session's prompt opens Halcyon's line (the *Carrier*), or its key does where the browser holds audio till a key. A key
 while it's coming on lands the picture at once; the prompt waits for the outline, never more than 6 s. A new game first plays the cold open (about
 55 s; any key or tap skips it; it plays with Motion off too): KESSLER's clearing house over fifty years, its process table
 filling until the frame sticks and NETWORK OFFLINE, then a colder machine recovering. It is someone else's machine, so
@@ -152,7 +152,7 @@ Backfire, Bastion Quarantine, Infiltrator Fuzz, Operator Reroute). Talents never
 - **Ignoring hurts** (`TELL.tiers`): a charge or cast that gets through knocks your last skill **Offline** for a cycle
   (from level 7; never key 1 or SIGINT), and leaves you **Corrupted** (3% of your max a cycle for 3 cycles at 10–16,
   4% from 17; Purge, Scrub or Rollback cleanses it).
-- **A boss's beat** (Boss acts): the Backlash, RELAY-KING's Broadcast, REPO MAN's Collection and HOLLOW CHOIR's Mimic.
+- **A boss's beat** (Boss acts): the Resident's Rent, RELAY-KING's Broadcast, REPO MAN's Collection and HOLLOW CHOIR's Mimic.
 - **Helpers count** (docs/puzzle-fights.md 3.2). A helper's hit is your hit on every lever: it can set off a Tripwire,
   cut a part's move or boot a Spare, and on the Mimic's beat each helper you sent onto it after the beat was
   said is played back at its own size (`caughtHelpers`). Helpers never cut a tell on their own. On the board each
@@ -594,7 +594,7 @@ meet often is decoded in about two fights, gives up its rule in about eight and 
 
 Each tier says so once, in the log and on the part's row (`callouts.mjs`): its name holds a beat where it stood (a breaking
 row keeps its place, dark, until the name goes) and a tag punches in on it: *DECODED* as its ? drops, *RULE*, which flies
-to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned; BROKEN rises off the part's name.
+to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned. A broken part dissolves into 1s and 0s, with no word.
 A word in a fight rises off the thing it names (`feel.mjs` home): CRACKED and ◆ ABSORBED off the part's ◆, a mark off its
 tag, a tell's name and CALLED OFF off its chip, SYNCED off the Sync Window, OFFLINE off its key, EVADED off your bar; gear
 that fires lights its chip in place of a word. A fight's opening read waits for the boot: then the playhead sweeps the board once from
@@ -662,20 +662,12 @@ enrage cycle (24 cycles into each act) every attack lands every cycle, a quarter
 before. A phase change flashes on screen.
 
 **The Resident.** Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
-the server's family (all three parts) at the server's level, 1.4× Integrity (1.1× on your first server). Its phase
-re-arms every part. Its ♛ runs a **Watchdog**: every 5 cycles it stands above its next tick, every other part patches a
-◆ (up to its full); past its ♛'s last tick there is none. *watchdog n* on its ♛. A Resident of a floor 1–2 family plays
-in acts instead (below), 1.1× Integrity, its ♛ half each act's (taken from its other parts): act 1 the **Backlash**, act 2
-the **Watchdog**, act 3 its family's nature on every lash, while the part that does it stands:
-
-| Family | Act 3 | A lash also |
-|---|---|---|
-| Worm | **Outbreak** | hatches a fragment |
-| Ransomware | **Lockdown** | encrypts you (the Encryptor) |
-| Ghostroot | **Haunt** | Scrambles you (the Scrambler) |
-| Botnet | **Horde** | fires the C&C's Volley |
-| Cryptominer | **Overclock** | lands the Rig's Hash, which climbs |
-| Logic bomb | **Short Fuse** | burns 2 off the Payload's fuse |
+the server's family (all three parts) at the server's level, 1.1× Integrity, its ♛ half each act's (taken from its
+other parts). It is the **Landlord**, in acts (below): it charges **Rent** from its ♛ every 4 cycles, 10% of your max
+Integrity for each of its parts you haven't hit this act, a hit a ◆ absorbs included (a ⌂ marks each; *⌂ n* on its ♛
+counts them; a fragment or a Zombie never counts). Act 2, **Repairs**: each
+Rent that lands puts a ◆ on the part you've hurt least. Act 3, **Eviction**: Rent every 3 cycles. Break the ♛ and it
+charges nothing.
 
 Its name is on its ♛. Beat it and the server is **taken over**: yours, teal on the map, its Core
 quiet for good. Lose and you're disconnected; it stays as it was.
@@ -750,10 +742,9 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
   part's: it interrupts, and crossing it starts no act. No order is forced, and no order is punished.
 - **The act break** (actbreak.mjs). The act's last break quakes the picture 28 px in slow motion and the act's
   segment thumps and flashes as it goes dark; the boss's figure and bar hold at 0 through the breath (*Act goes dark*).
-  Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds, and the boss's emote (its
-  phase's `emote`) types out over the HUD under its bar, taking no room (a phone's across its one line); the parts come back with it, top to bottom, each fading in from a blur as its
+  Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds; the parts come back with it, top to bottom, each fading in from a blur as its
   bar fills, the boss's bar and figure filling with them. The fight's clock holds for all of it. Its sound is the
-  *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
+  *Tritone*: a low thump, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
 - **The entrance** (the *Act 1*). A boss comes in on the boot with the *Toll* in the channel's place (the boot's cut, the
   picture decoding to the hit's pieces, and as it lands a slam, low brass, a long boom and the boss's chord; −12.5
@@ -768,21 +759,20 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
 - **The bar** is the *Segments*: the boss's bar in one segment an act, the acts done dark, the act now draining, the
   acts to come full and dim.
 - **A tell an act.** Act 1 deals the boss's first tell (its charge), act 2 its cast as well, act 3 its third.
-- **The beat** repeats, always on the board. Acts 2 and 3 bring the boss's mechanics (a Resident's: the Watchdog,
-  then its family's act 3).
+- **The beat** repeats, always on the board. Acts 2 and 3 bring the boss's mechanics (a Resident's: Repairs, then
+  Eviction).
 - **Nothing is farmed twice.** A part broken again in a later act gives no research, components or .exe drop.
 
 | Boss | The beat | Every | What answers it |
 |---|---|---|---|
-| Resident (floor 1–2 families) | **Backlash**: a part with an attack that your command hits on the beat lashes back for its attack doubled, at least a fifth of your max Integrity, and an Encrypt, Replicate or Scramble does its own thing once on top. A hit that breaks it doesn't lash, nor do burns or helpers sent before. | 4 | A shield, a buff or hold, a part with no attack (the Lockbox), or a hit that breaks its part |
+| Resident | **Rent**: from its ♛, 10% of your max for each part you haven't hit this act | 4, 3 in act 3 | Hurt every part, a ◆ on you, or break the ♛ |
 | RELAY-KING | **Broadcast**: its Relay's attack, bigger for each fragment | 4, 3 from act 3 | Clear the fragments, cut it, or a ◆ on you |
 | REPO MAN | **Collection**: its Ledger's attack, bigger for each Lien; each act calls one 3 cycles out | 5 | Few Liens, a cut, or a ◆ on you |
 | HOLLOW CHOIR | **Copy**: its Mimic copies what you fire and turns it on you (a second voice from act 2) | 4 | What costs least to have copied, hold, or break a voice |
 | The floor bosses | Its own part's attack: the Gavel's Surge, the Demand's Deadline, the Logger's Dump, main()'s Surge | its own | Their rules (above) |
 
-The Backlash's chips (*↩ −N if hit*, hatched and pointing back at you) sit on every part with an attack, in the
-columns the beat falls in. The Resident's fight opens with act 1's strip, *ACT 1 / 3 · BACKLASH*, and wick's tip on
-the first.
+Rent's chip (*⌂ Rent −N*, its size now) sits on the ♛'s row in the columns it falls in. The Resident's fight opens with
+act 1's strip, *ACT 1 / 3 · RENT*, and wick's tip on the first.
 
 **Loot.** A boss always drops one item at its level (`bossLoot`): a blue, or a yellow one time in ten; its first kill's
 is a yellow (D2's quest kill). The Resident rolls like an elite instead (one is met on every takeover). Each boss has **two
@@ -1073,7 +1063,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes once the winning break's slow motion ends and its 1s and 0s are gone (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, and that break shows its numbers only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -1657,6 +1647,10 @@ nearly full.
 | Hijacker | Puppet Master (Takeover lasts 1 · 2 cycles longer) or Dead Air (Jammed parts deal 25% · 50% less to you) |
 
 ### Ability mastery (mastery.mjs)
+
+**Switched off for now** (`MASTERY.on`, December 2026): every effect plays tier 1, and no tier, bar, picker, log
+line or card row shows; `mastery` says it's off. Uses still count, and the two Mastery 3 achievements still read them.
+The rules below are what it does when on.
 
 An ability's effect evolves as you use it: three tiers, cosmetic only (never a number). Every command you fire in a
 fight counts, per class and ability, once it fires (typed, from the tray, auto-repeat, your routine's); a daemon's or
@@ -2670,7 +2664,7 @@ wins. A recovery points at a server you've found (its name in the contract's, *S
 a takeover at one, or at an **unknown server** one hop past one: you trace it to find it.
 
 **The board** opens with the turf letter (the storyline's fourth), or once you've held the claimjack or turf job for an
-hour. Up to ten offers sit on it; a new one arrives every 1 to 3 minutes, and an untaken offer is gone after 15. Its kind
+hour. Up to ten offers sit on it, never two alike (the same kind naming the same family, strain, material, puzzle or server) and never one like a contract you hold; a new one arrives every 1 to 3 minutes, and an untaken offer is gone after 15. Its kind
 is drawn from what your level opens. You hold six at a time (`mail accept <n>`, `mail drop <n>`). Pay at your level L:
 kill 30 + 5L credits, strain and bounty 40 + 6L, materials, rooms and the activity kinds 35 + 6L, recovery 50 +
 8L, map and takeover 60 + 10L, plus XP and +5 rep with whoever posted it (+6 recovery, +7 map, +8 takeover). One

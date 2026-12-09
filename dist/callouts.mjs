@@ -1,6 +1,6 @@
 // Research on the row (the picked *On the row*): as a part breaks, its name holds a beat where it stood and a tag punches
 // in on it. DECODED (its ? drops, the tag fades), RULE (then flies to the Codex tab, which glints), or ★ MASTERED in amber
-// (the word fades, the ★ stays until the name goes). BROKEN keeps the virus's bar to itself. Transform and opacity only;
+// (the word fades, the ★ stays until the name goes). Transform and opacity only;
 // every piece is removed when it is done, so nothing runs idle.
 import { TIER, tierLine } from './research.mjs';
 import { glyph } from './glyphs.mjs';

@@ -180,8 +180,8 @@ test('the board: offers arrive at uneven times up to ten and expire; take six, c
   tickMail(s2, first.expiresAt + 1);
   assert.ok(!offers(s2).includes(first), 'an untaken offer runs out');
   // taking
-  const s3 = contractor();
-  for (let i = 0; i < MAIL.take + 2; i++) offer(s3, T0);
+  const s3 = contractor(); s3.hackers = { breaker: { level: 10, xp: 0 } };
+  for (let i = 0; i < 60 && offers(s3).length < MAIL.take + 2; i++) offer(s3, T0);
   const kill = offers(s3).find((o) => o.type === 'kill') || offer(s3, T0);
   s3.zone = null;
   for (const o of [...offers(s3)].filter((x) => x.type !== 'side').slice(0, MAIL.take)) command(s3, `mail accept ${o.id}`);
@@ -225,7 +225,7 @@ test('GLASSJAW pays for the risk (2.5x credits, 1.5x XP, a protocol) and its own
   const s = contractor();
   s.standing.halcyon = 40;
   let o, h;
-  for (let i = 0; i < 400 && !(o && h); i++) { const x = offer(s, T0); if (x.type === 'materials') { if (x.offBooks) o ||= x; else if (!x.faction || x.faction === 'halcyon') h ||= x; } }
+  for (let i = 0; i < 400 && !(o && h); i++) { s.mail.offers = []; const x = offer(s, T0); if (x.type === 'materials') { if (x.offBooks) o ||= x; else if (!x.faction || x.faction === 'halcyon') h ||= x; } }
   assert.ok(o && h);
   assert.ok(o.reward.credits >= h.reward.credits * 2.4, `${o.reward.credits} vs ${h.reward.credits}`);
   assert.ok(o.reward.xp > h.reward.xp);
@@ -418,7 +418,7 @@ test('contract XP: its kind\'s baseline, times its size, times the level curve, 
   s.hackers = { breaker: { level: 20, xp: 0 } };
   addLocation(s, 'worm', 20); // a traced server: invasions come from it
   const by = {};
-  for (let i = 0; i < 400; i++) { const o = offer(s, T0); if (!o.offBooks && o.faction === 'halcyon') by[o.type] ||= o; }
+  for (let i = 0; i < 400; i++) { s.mail.offers = []; const o = offer(s, T0); if (!o.offBooks && o.faction === 'halcyon') by[o.type] ||= o; }
   for (const o of Object.values(by)) {
     assert.ok(o.xpFixed, o.type);
     assert.equal(o.reward.xp, Math.round(killXp(20) * BASE[o.type] * SIZE.mult[sizeOf(o)] * along(MAIL.xp, 20) * (o.type === 'sweep' && o.size === 'medium' ? 1.3 : 1)), `${o.type}: baseline × size × level`);
@@ -443,7 +443,7 @@ test('contract XP: its kind\'s baseline, times its size, times the level curve, 
 
 test('activity contracts: each from its level, and each counts what it wraps', async () => {
   const { contractDid, contractKill, ACTIVITY } = await import('./dist/mail.mjs');
-  const kinds = (level) => { const s = contractor(); s.hackers = { breaker: { level, xp: 0 } }; const seen = new Set(); for (let i = 0; i < 600; i++) seen.add(offer(s, T0).type); return seen; };
+  const kinds = (level) => { const s = contractor(); s.hackers = { breaker: { level, xp: 0 } }; const seen = new Set(); for (let i = 0; i < 600; i++) { s.mail.offers = []; seen.add(offer(s, T0).type); }; return seen; };
   const at9 = kinds(9), at12 = kinds(12);
   assert.ok(!at9.has('interrupt') && at12.has('interrupt'), 'Interrupt from level 10, with SIGINT');
   for (const k of ['grind', 'decode', 'solve']) assert.ok(at12.has(k), `${k} at 12`);
@@ -515,7 +515,7 @@ test('Halcyon\'s board offers are signed by the voice they are written in: the C
   const s = contractor();
   let n = 0;
   for (let i = 0; i < 300; i++) {
-    const o = offer(s, T0);
+    s.mail.offers = []; const o = offer(s, T0);
     if (o.offBooks || o.faction !== 'halcyon') continue;
     n++;
     assert.equal(o.from, 'Halcyon Mutual · Claims', `${o.type}: ${o.subject}`);
@@ -527,7 +527,21 @@ test('a kill contract names only a family open at your level', () => {
   const s = contractor();
   s.hackers = { breaker: { level: 3, xp: 0 } };
   const fams = new Set();
-  for (let i = 0; i < 400; i++) { const o = offer(s, T0); if (o.type === 'kill' && o.family) fams.add(o.family); }
+  for (let i = 0; i < 400; i++) { s.mail.offers = []; const o = offer(s, T0); if (o.type === 'kill' && o.family) fams.add(o.family); }
   assert.ok(fams.size, 'kill contracts posted');
   for (const f of fams) assert.ok(['ransomware', 'worm', 'ghostroot'].includes(f), `${f} is not open at level 3`);
+});
+
+import { jobKey } from './dist/mail.mjs';
+test('the board never repeats a contract you hold or one already on it', () => {
+  const s = contractor();
+  s.mail.jobs.push({ id: 900, type: 'decode', count: 2, got: 0, level: 5, reward: { credits: 10 } });
+  for (let i = 0; i < 200; i++) offer(s, T0);
+  const keys = [...openContracts(s), ...offers(s)].filter((c) => !c.waits).map(jobKey);
+  assert.equal(new Set(keys).size, keys.length, 'no two alike');
+  assert.ok(!offers(s).some((o) => o.type === 'decode'), 'no second Decode while one is held');
+  // An old save's repeats go at the next tick.
+  s.mail.offers.push({ ...s.mail.jobs.at(-1), id: 901, expiresAt: T0 + 1e9 });
+  tickMail(s, T0);
+  assert.ok(!offers(s).some((o) => o.type === 'decode'));
 });

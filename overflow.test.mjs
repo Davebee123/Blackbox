@@ -160,7 +160,7 @@ test('a contract\'s protocol and a strain streak\'s trophy wait', () => {
   const s = full(12);
   s.mail.story = STORY_LENGTH; s.mail.jobs = []; s.standing.halcyon = 40; s.mail.nextOfferAt = 1_000_000;
   let o;
-  for (let i = 0; i < 400 && !o; i++) { const x = offer(s, 1_000_000); if (x.type === 'materials' && x.offBooks) o = x; }
+  for (let i = 0; i < 400 && !o; i++) { s.mail.offers = []; const x = offer(s, 1_000_000); if (x.type === 'materials' && x.offBooks) o = x; }
   s.mail.offers = [o];
   command(s, `mail accept ${o.id}`);
   s.materials[o.material] = 99;
