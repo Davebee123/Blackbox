@@ -2507,7 +2507,7 @@ function react(events) {
     if (typeof e.floor === 'number' && ['floor', 'info', 'located'].includes(e.type)) { mapFloor = e.floor; mapZoom.k = 1; } // floors.mjs: the floor you went to, or asked the map for
     // A conditional rule of your gear that fired (combat.mjs: e.gear): its chip on the HUD flashes, and its name floats
     // off what it touched, the part it hit or your bar, on the event's own beat.
-    if (e.gear?.length && !e.who) e.gear.forEach((g) => feel.add('gear', `#hud .gfx[data-fx~="${CSS.escape(g.id)}"]`, null)); // the gear's chips light: that is the word
+    if (e.gear?.length && !e.who) e.gear.forEach((g) => feel.add('gear', `#hud .st.gear[data-fx~="${CSS.escape(g.id)}"]`, null)); // the gear's chips light: that is the word
   }
   feel.beat(0);
   const after = barWas();
@@ -4160,7 +4160,7 @@ function tickUi() {
     if (live !== sw.classList.contains('live')) { sw.classList.toggle('live', live); if (live) feel.key('click'); }
     if (board && live !== board.classList.contains('sync-live')) board.classList.toggle('sync-live', live);
     // A gear rule that holds in a Sync Window (fightread.mjs gearLive) is lit while the bar is in it.
-    for (const g of document.querySelectorAll('#hud .gfx[data-if~="synced"]:not(.spent)')) g.classList.toggle('lit', live || !!s.encounter.synced);
+    for (const g of document.querySelectorAll('#hud .st.gear[data-if~="synced"]')) g.classList.toggle('synced', live || !!s.encounter.synced);
   } else if (board?.classList.contains('sync-live')) board.classList.remove('sync-live');
   ttTapTick();
   { const first = s.serial, k = `${s.encounter.cycle}:${first}`; if (s === campaign && tickUi.exc !== k) { tickUi.exc = k; if (noteExceptions(s)) { react(s.logs.filter((x) => x.id > first)); markDirty(); } } } // an exception the moment it is on the board (checked when the fight changes)
@@ -5257,8 +5257,8 @@ function phHudCards() {
   const tags = [...en.querySelectorAll('.clock-line .tag')].map(txt).filter(Boolean);
   en.dataset.ttKind = [meta, by && `by ${by}`].filter(Boolean).join(' · ');
   en.dataset.tt = `${name}: Integrity ${hp}.${armorMax ? ` Armor ${armor} of ${armorMax} ◆.` : ''}${tags.length ? `\n${tags.join(' · ')}` : ''}${rules.length ? `\nRules: ${rules.join(', ')}.` : ''}`;
-  const st = [...document.querySelectorAll('#hud .hud-status .st')].map((x) => `${x.dataset.name} (${(x.dataset.ttState || '').split('\n')[0].split('|')[1] || x.dataset.ttKind.toLowerCase()})`); // the squares' names and how long, as their tooltips say
-  const gear = [...document.querySelectorAll('#hud .hud-status .gfx')].map((x) => `${x.getAttribute('aria-label') || txt(x)}${x.classList.contains('lit') ? ' (live)' : x.classList.contains('bad') ? ' (costing you)' : ''}`);
+  const st = [...document.querySelectorAll('#hud .hud-status .st:not(.gear)')].map((x) => `${x.dataset.name} (${(x.dataset.ttState || '').split('\n')[0].split('|')[1] || x.dataset.ttKind.toLowerCase()})`); // the squares' names and how long, as their tooltips say
+  const gear = (document.querySelector('#hud .hud-status .st.gear')?.dataset.gear || '').split(', ').filter(Boolean);
   const mine = txt(me.querySelector('.bar-top strong')) || 'Your server', mhp = txt(me.querySelector('.bar-top > span:last-child'));
   delete me.dataset.ttKind;
   me.dataset.tt = `${mine}: ${mhp}.${st.length ? `\nOn you: ${st.join(', ')}.` : '\nNothing on you.'}${gear.length ? `\nGear: ${gear.join(', ')}.` : ''}`;

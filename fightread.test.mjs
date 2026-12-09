@@ -92,9 +92,8 @@ test('the gear row: only your equipped rules that wait on a condition, each lit 
   assert.match(g('clock-skew').tip, /^Clock Skew: Increases your critical strike chance by \d+% when the cycle is odd\.\nLive now\.$/);
   command(s, 'hold'); resolveCycle(s);
   assert.ok(!g('clock-skew').lit, 'even cycle: dim');
-  assert.match(hudMarkup(s), /class="gfx k-cycle sq" data-fx="rule:clock-skew"/);
   command(s, 'hold'); resolveCycle(s);
-  assert.match(hudMarkup(s), /class="gfx k-cycle lit" data-fx="rule:clock-skew"/);
+  assert.ok(g('clock-skew').lit);
   // Interrupt Handler: dim with no tell, lit on the part winding one up.
   for (const t of tellsOf(s).list) t.told = false;
   assert.ok(!g('interrupt-handler').lit);
@@ -123,23 +122,24 @@ test('the gear row: only your equipped rules that wait on a condition, each lit 
   assert.deepEqual(gearLive(u), [], 'a rule that waits on nothing is not on the row');
 });
 
-test('the gear row: one chip an item, its down side red, idle gear a square', async () => {
+test('the gear square: first in Status, one line an item, amber while a rule holds, red while one costs you', async () => {
   const { withImplicit } = await import('./dist/gear.mjs');
   const s = at();
   wear(s, withImplicit({ ...rule('null-deref'), group: 'exploit' }, 'glassjaw'));
   engage(s);
   const jaw = gearLive(s).filter((x) => x.name === 'Glass Jaw');
-  assert.equal(jaw.length, 2, 'Glass Jaw has an up side and a down side');
-  assert.deepEqual(jaw.map((x) => x.bad), [false, true]);
-  const chips = () => hudMarkup(s).match(/<span class="gfx [^"]*"[^>]*aria-label="Glass Jaw"/g) || [];
-  assert.equal(chips().length, 1, 'one chip for both sides');
-  assert.match(chips()[0], /data-fx="implicit:glassjaw implicit:glassjaw:1"/);
-  s.server.integrity = s.server.max; // above 75%: the up side, teal
-  assert.match(chips()[0], /class="gfx k-\w+ lit"/);
-  s.server.integrity = Math.floor(s.server.max * 0.2); // below 25%: the down side, red
-  assert.match(chips()[0], /class="gfx k-\w+ bad"/);
-  s.server.integrity = Math.floor(s.server.max * 0.5); // between: idle, a square
-  assert.match(chips()[0], /class="gfx k-\w+ sq"/);
+  assert.deepEqual(jaw.map((x) => x.bad), [false, true], 'Glass Jaw has an up side and a down side');
+  const sq = () => hudMarkup(s).match(/<div class="st-list">(<span class="st sq gear[^"]*"[^>]*>)/)?.[1] || '';
+  assert.match(sq(), /data-fx="rule:null-deref implicit:glassjaw implicit:glassjaw:1"/, 'first in the list, every rule on it');
+  assert.equal((sq().match(/title="[^"]*"/)[0].match(/Glass Jaw:/g) || []).length, 1, 'one line for both sides');
+  for (const p of livingParts(s)) p.armor = 1; // Null Deref waits on a bare part
+  s.server.integrity = s.server.max; // above 75%: the up side
+  assert.match(sq(), /class="st sq gear lit"/);
+  s.server.integrity = Math.floor(s.server.max * 0.2); // below 25%: the down side
+  assert.match(sq(), /class="st sq gear lit bad"/);
+  s.server.integrity = Math.floor(s.server.max * 0.5); // between: nothing holds
+  assert.match(sq(), /class="st sq gear"/);
+  assert.doesNotMatch(hudMarkup(fight()), /st sq gear/, 'no conditional gear, no square');
 });
 
 test('the gear row: a Sync Window effect lights when you fire in the window, health conditions on your health, and a once-a-fight rule shows spent', () => {
@@ -152,7 +152,7 @@ test('the gear row: a Sync Window effect lights when you fire in the window, hea
   assert.ok(!g('logger-spool').lit);
   s.encounter.synced = true;
   assert.ok(g('logger-spool').lit, 'fired in the window');
-  assert.match(hudMarkup(s), /data-if="synced"/, 'app.js lights it while the bar is in the window');
+  assert.match(hudMarkup(s), /class="st sq gear[^"]*"[^>]*data-if="[^"]*\bsynced\b/, 'app.js lights it while the bar is in the window');
   assert.ok(!g('safe-mode').lit, 'at full health');
   s.server.integrity = 100;
   assert.ok(g('safe-mode').lit, 'below half');

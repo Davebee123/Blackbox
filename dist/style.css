@@ -2290,6 +2290,15 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .st.sq { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; box-sizing: border-box; }
 .st.sq .glyph { width: 15px; height: 15px; margin: 0; vertical-align: 0; }
 .st.you { --c: var(--you); background: rgba(127, 209, 199, 0.09); } .st.hot { --c: var(--hot); background: rgba(255, 91, 61, 0.09); } .st.daemon { --c: var(--daemon); background: rgba(195, 166, 255, 0.09); }
+/* Your gear (view.mjs gearSquare): amber, what you use; dim while nothing holds, lit with a count while some does,
+   red while one costs you. A hairline between it, the virus's and yours. */
+.st.gear { --c: var(--amber); color: var(--dim); border-color: var(--line-strong); }
+.st.gear:is(.lit, .synced) { color: var(--amber); border-color: rgba(241, 185, 47, 0.6); background: rgba(241, 185, 47, 0.1); }
+.st.gear.bad { --c: var(--hot); color: var(--hot); border-color: rgba(255, 91, 61, 0.55); background: rgba(255, 91, 61, 0.09); }
+.st.gear.fx-gear { animation: fx-gear-sq 0.7s ease-out; }
+@keyframes fx-gear-sq { 0% { transform: scale(1.15); background: rgba(241, 185, 47, 0.4); color: var(--bright); } 100% { } }
+@media (prefers-reduced-motion: reduce) { .st.gear.fx-gear { animation: none; } }
+.st-sep { align-self: stretch; width: 1px; background: var(--line-strong); }
 .st .st-n { position: absolute; right: -5px; bottom: -5px; min-width: 11px; height: 11px; padding: 0 2px; box-sizing: border-box; display: grid; place-items: center; border-radius: 2px; font: normal 700 9px/1 var(--mono); font-variant-numeric: tabular-nums; color: #0b0906; background: var(--c, var(--text)); }
 
 /* The virus's name on its bar (no separate title). */
@@ -4452,19 +4461,14 @@ body.no-motion .recap { animation: none; }
 .srv-tags > :nth-child(even) { padding-left: var(--s5); border-left: 1px solid var(--line); align-self: stretch; } /* Leaning: a rule between the columns */
 .srv-tags .tagline { margin: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; } /* a tag a line, never wrapped */
 .srv-tags .tag { white-space: nowrap; }
-.hud-gear { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: var(--s3); margin-top: var(--s3); min-width: 0; }
+.hud-gear { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s3); margin-top: var(--s3); min-width: 0; }
 .hg-k { display: inline-flex; align-items: center; gap: var(--s1); flex: none; height: var(--h-chip); font: var(--label); letter-spacing: var(--label-track); text-transform: uppercase; color: var(--dim); }
 .hg-k .glyph { width: 11px; height: 11px; margin: 0; }
-.gfx-list { display: flex; flex: 1; flex-wrap: wrap; gap: 5px; min-width: 0; max-height: calc(var(--h-chip) * 2 + 5px); overflow: hidden; } /* two lines at most: idle gear folds to squares, only what holds now reads its name */
+.gfx-list { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
 .gfx { display: inline-flex; align-items: center; gap: 4px; height: var(--h-chip); padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--inset); color: var(--dim); font: 600 11px/1 var(--sans); max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: help; transition: color 0.15s, border-color 0.15s, background 0.15s, box-shadow 0.15s; }
-.gfx { flex: none; }
-.gfx:not(.sq) { max-width: 10em; }
-.gfx.sq { justify-content: center; width: var(--h-chip); padding: 0; }
-.gfx .gfx-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gfx .gfx-ico { flex: none; width: 11px; height: 11px; margin: 0; opacity: 0.7; }
 .gfx.lit { color: var(--you); border-color: rgba(127, 209, 199, 0.75); background: rgba(127, 209, 199, 0.12); box-shadow: 0 0 8px rgba(127, 209, 199, 0.3); }
-.gfx.bad { color: var(--hot); border-color: rgba(255, 91, 61, 0.75); background: rgba(255, 91, 61, 0.12); }
-.gfx:is(.lit, .bad) .gfx-ico { opacity: 1; }
+.gfx.lit .gfx-ico { opacity: 1; }
 .gfx.spent { text-decoration: line-through; opacity: 0.6; }
 .gfx.fx-gear { animation: fx-gear 0.7s ease-out; }
 @keyframes fx-gear { 0% { background: rgba(127, 209, 199, 0.45); box-shadow: 0 0 16px rgba(127, 209, 199, 0.8); color: var(--bright); } 100% { } }

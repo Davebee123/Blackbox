@@ -463,32 +463,33 @@ function statusPanel(s, cp = null) {
   // them, its tooltip in the beat's words.
   const strip = cp?.col === 0 && cp.kind === 'strip' ? cp : null;
   const ghost = (x) => (strip && x.name === 'Armor' && strip.chits ? `−${strip.chits}◆` : strip && x.name === 'Shield' && strip.shield ? `−${strip.shield}` : '');
-  const chips = all.map((x) => statusChip(x, ghost(x), strip)).join('');
-  return `<div class="hud-status"><div class="bar-top"><strong>Status</strong></div><div class="st-list">${chips || '<small class="quiet">nothing on you</small>'}</div>${gearRow(s)}${leanRow(s)}</div>`;
+  const group = (xs) => xs.map((x) => statusChip(x, ghost(x), strip)).join('');
+  // Your gear first, then what the virus put on you, then your own, a hairline between groups.
+  const groups = [gearSquare(s), group(all.filter((x) => x.kind === 'hot')), group(all.filter((x) => x.kind !== 'hot'))].filter(Boolean);
+  return `<div class="hud-status"><div class="bar-top"><strong>Status</strong></div><div class="st-list">${groups.join('<i class="st-sep"></i>') || '<small class="quiet">nothing on you</small>'}</div>${leanRow(s)}</div>`;
 }
 // The server's leaning (leanings.mjs): a chip with what it has paid this fight, lit amber on the cycle it paid.
 function leanRow(s) {
   const L = s.encounter?.leaning, x = L && LEANINGS[L.id];
   if (!x) return '';
   const lit = !!leanShown(s.encounter), paid = L.paid || 0;
-  return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k" title="Server">${glyph(x.glyph, 'hg-ico')}</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}${paid ? `<b class="lean-n">+${paid}</b>` : ''}</span></span></div>`; // its count once it has paid, never +0
+  return `<div class="hud-gear hud-lean" aria-label="Leaning"><span class="hg-k">${glyph(x.glyph, 'hg-ico')}Server</span><span class="gfx-list"><span class="gfx lean${lit ? ' lit' : ''}" title="${esc(`${x.name}: Server leaning.\n${x.rule}\n▸ ${x.answer}`)}" tabindex="0"><template class="tt-more"><span class="rw" title="${x.paid === 'signal' ? 'Integrity kept this fight' : 'Damage dealt this fight'}">${glyph(x.paid)}<b>+${paid}</b></span></template>${esc(x.name)}${paid ? `<b class="lean-n">+${paid}</b>` : ''}</span></span></div>`; // its count once it has paid, never +0
 }
-// Your gear's conditional rules (fightread.mjs gearLive): a chip each, lit while its condition holds, dim while it
-// doesn't, struck through once a once-a-fight one is spent. Only what you have equipped; nothing when none wait on a
-// condition. app.js keeps a Sync Window rule lit while the bar is in the window, and flashes a chip when it fires.
-function gearRow(s) {
-  // One chip an item: an item's several effects (Glass Jaw's up and down side) share its name and its chip.
+// Your gear's conditional rules (fightread.mjs gearLive) as one square first in Status: amber while any holds, its
+// count on the corner, red while one costs you, every rule in the tooltip. app.js lights it while the bar is in a
+// Sync Window for a rule that waits on one, and flashes it when a rule fires.
+function gearSquare(s) {
   const by = new Map();
-  for (const g of gearLive(s)) { const k = g.name; if (by.has(k)) by.get(k).push(g); else by.set(k, [g]); }
+  for (const g of gearLive(s)) { if (by.has(g.name)) by.get(g.name).push(g); else by.set(g.name, [g]); }
   if (!by.size) return '';
-  // Lit, a chip reads its name (teal, red for a down side); idle, it folds to its icon, the name in its tooltip.
-  const chips = [...by.values()].map((gs) => {
-    const g = gs[0], good = gs.some((x) => x.lit && !x.bad), bad = gs.some((x) => x.lit && x.bad), spent = gs.every((x) => x.spent);
-    const tip = gs.length > 1 ? `${g.name}: ${gs.map((x) => x.text).join(' ')}${good || bad ? `\n${bad ? 'Costing you now.' : 'Live now.'}` : spent ? '\nSpent this fight.' : ''}` : g.tip;
-    const on = good || bad;
-    return `<span class="gfx k-${g.kind}${good ? ' lit' : ''}${bad ? ' bad' : ''}${spent ? ' spent' : ''}${on ? '' : ' sq'}" data-fx="${esc(gs.map((x) => x.id).join(' '))}" data-if="${esc(gs.map((x) => x.cond).join(' '))}" title="${esc(tip)}" tabindex="0" aria-label="${esc(g.name)}">${glyph(GEAR_ICON[g.kind] || 'protocol', 'gfx-ico')}${on ? `<span class="gfx-n">${esc(g.name)}</span>` : ''}</span>`;
-  }).join('');
-  return `<div class="hud-gear" aria-label="Gear"><span class="hg-k" title="Gear">${glyph('protocol', 'hg-ico')}</span><span class="gfx-list">${chips}</span></div>`;
+  // One square for all of it, amber (what you use): its number how many items hold now, red while one costs you.
+  // Each item's rules, and whether they hold, in its tooltip. One item's several effects (Glass Jaw's two sides) share a line.
+  const items = [...by.values()].map((gs) => ({ name: gs[0].name, good: gs.some((x) => x.lit && !x.bad), bad: gs.some((x) => x.lit && x.bad), spent: gs.every((x) => x.spent), text: gs.map((x) => x.text).join(' ') }));
+  const on = items.filter((x) => x.good || x.bad).length, bad = items.some((x) => x.bad);
+  const tip = [...items.filter((x) => x.good || x.bad), ...items.filter((x) => !x.good && !x.bad)].map((x) => `${x.name}: ${x.text}${x.bad ? ' Costing you now.' : x.good ? ' Live now.' : x.spent ? ' Spent this fight.' : ''}`).join('\n');
+  const ids = [...by.values()].flat();
+  const state = on ? `${bad ? 'hot' : 'amber'}|${on} of ${items.length} live` : '';
+  return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules"${state ? ` data-tt-state="${esc(state)}"` : ''} tabindex="0" aria-label="Gear">${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;
 }
 
 
