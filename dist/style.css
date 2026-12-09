@@ -2290,6 +2290,15 @@ body:has(.silk-stash .silk-tile[data-kind="implant"]:hover) .silk-fp[data-kind="
 .st.sq { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; box-sizing: border-box; }
 .st.sq .glyph { width: 15px; height: 15px; margin: 0; vertical-align: 0; }
 .st.you { --c: var(--you); background: rgba(127, 209, 199, 0.09); } .st.hot { --c: var(--hot); background: rgba(255, 91, 61, 0.09); } .st.daemon { --c: var(--daemon); background: rgba(195, 166, 255, 0.09); }
+/* Your gear (view.mjs gearSquare): amber, what you use; dim while nothing holds, lit with a count while some does,
+   red while one costs you. A hairline between it, the virus's and yours. */
+.st.gear { --c: var(--amber); color: var(--dim); border-color: var(--line-strong); }
+.st.gear:is(.lit, .synced) { color: var(--amber); border-color: rgba(241, 185, 47, 0.6); background: rgba(241, 185, 47, 0.1); }
+.st.gear.bad { --c: var(--hot); color: var(--hot); border-color: rgba(255, 91, 61, 0.55); background: rgba(255, 91, 61, 0.09); }
+.st.gear.fx-gear { animation: fx-gear-sq 0.7s ease-out; }
+@keyframes fx-gear-sq { 0% { transform: scale(1.15); background: rgba(241, 185, 47, 0.4); color: var(--bright); } 100% { } }
+@media (prefers-reduced-motion: reduce) { .st.gear.fx-gear { animation: none; } }
+.st-sep { align-self: stretch; width: 1px; background: var(--line-strong); }
 .st .st-n { position: absolute; right: -5px; bottom: -5px; min-width: 11px; height: 11px; padding: 0 2px; box-sizing: border-box; display: grid; place-items: center; border-radius: 2px; font: normal 700 9px/1 var(--mono); font-variant-numeric: tabular-nums; color: #0b0906; background: var(--c, var(--text)); }
 
 /* The virus's name on its bar (no separate title). */
@@ -4079,6 +4088,15 @@ h1 .byline { font-size: 13px; vertical-align: middle; }
 .tt .tb-row .rw { padding: 1px 6px; }
 .tt .tb-chips { display: flex; gap: 4px; }
 .tt .tb-moves { flex: 1 1 100%; display: flex; flex-direction: column; gap: 5px; margin-top: 3px; padding-top: 5px; border-top: 1px solid var(--line); }
+/* The gear square's card (view.mjs gearSquare): a rule a row, its name lit by its state, what it does muted under it, a hairline between rows. */
+.tt .tt-rows { display: block; margin-top: 2px; }
+.tt .tt-rows .gr { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); }
+.tt .tt-rows .gr b { display: block; margin: 0; font: 600 calc(13px * var(--ui, 1)) var(--sans); letter-spacing: 0; color: var(--text); }
+.tt .tt-rows .gr small { color: var(--muted); font-size: calc(12px * var(--ui, 1)); line-height: 1.4; }
+.tt .tt-rows .gr.on b { color: var(--amber); }
+.tt .tt-rows .gr.bad b { color: var(--hot); }
+.tt .tt-rows .gr:not(.on, .bad) { opacity: 0.65; }
+.tt .tt-rows .gr.spent b { text-decoration: line-through; }
 .tt .tt-ans { display: block; margin-top: 5px; padding-top: 4px; border-top: 1px solid var(--line); color: var(--muted); font-size: calc(12px * var(--ui, 1)); } /* the answer line (fightread.mjs answerLine) */
 @media (prefers-reduced-motion: reduce) { .tt { animation: none; } }
 

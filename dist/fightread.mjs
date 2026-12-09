@@ -115,6 +115,8 @@ const KIND = { 'odd-cycle': 'cycle', 'even-cycle': 'cycle', synced: 'sync', 'bel
 export const GEAR_ICON = { cycle: 'clock', sync: 'sync', you: 'shield', tell: 'signal', target: 'crit', moment: 'buff', answer: 'counter' };
 const nameOf = (x) => x.name || x.it?.name || x.id;
 const lineOf = (x) => fxText(x.fx);
+// An effect that costs you while it holds (GLASSJAW's Glass Jaw below 25%): its chip lights red.
+const DRAWBACK = new Set(['glass-taken%']);
 // Your equipped effects that wait on a condition, each with whether it holds now:
 // [{ id, name, kind, cond, lit, spent, parts (ids it holds on, for a part's condition), text, tip }].
 export function gearLive(s) {
@@ -134,7 +136,7 @@ export function gearLive(s) {
     else lit = fxHolds(s, fx, {});
     lit = lit && !spent;
     const now = spent ? 'Spent this fight.' : !lit ? '' : parts.length ? `Live now on the ${join(parts.map((id) => part(s, id)?.name || id))}.` : 'Live now.';
-    out.push({ id: x.id, name: nameOf(x), kind, cond, lit, spent, parts, text: lineOf(x), tip: `${nameOf(x)}: ${lineOf(x)}${now ? '\n' + now : ''}` });
+    out.push({ id: x.id, name: nameOf(x), kind, cond, lit, spent, parts, bad: DRAWBACK.has(fx.do), text: lineOf(x), tip: `${nameOf(x)}: ${lineOf(x)}${now ? '\n' + now : ''}` });
   }
   return out;
 }
