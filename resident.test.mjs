@@ -88,7 +88,7 @@ test('a boss enrages: from its cycle every attack lands every cycle', () => {
   toCore(s);
   const v = s.encounter.virus;
   s.run.integrity = s.run.max = 1e6;
-  for (const p of v.parts) { p.max = p.integrity = 1e6; p.armor = 0; }
+  for (const p of v.parts) { p.max = p.integrity = 1e6; p.armor = 0; p.touched = true; } // hit, so its Rent stays small (acts.mjs)
   for (let i = 0; i < v.enrageAt + 1 && active(s); i++) { command(s, 'hold'); resolveCycle(s); }
   assert.ok(v.enraged);
   assert.ok(v.parts.filter((p) => p.attack).every((p) => p.attack.interval === 1));

@@ -153,8 +153,8 @@ export const TIPS = [
   { id: 'fight-patch', page: 'combat', pause: true, at: '.board .intent.patch', under: '#board', clear: CLEAR_FIGHT, text: 'a part with no ◆ left grows one back five cycles later, unless you break it first.' },
   // Bosses: the ♛ part carries the boss's rule; an act ends when every part breaks (interrupt.mjs, Acts on bars).
   { id: 'fight-crown', page: 'combat', pause: true, at: '.board .tag.crown', under: '#board', text: 'the ♛ part carries the boss\'s rule. break every part and its next act starts, all of them back at full.' },
-  // The Resident's act 1 (acts.mjs backlash): the Return chip, on your first Resident.
-  { id: 'fight-backlash', page: 'combat', pause: true, at: '.board .intent.lash', under: '#board', text: 'see the ↩? that\'s the resident\'s beat. hit a part on that cycle and it hits you back. shield up then, or hit something with no attack.' },
+  // The Resident's Rent (acts.mjs), on your first Resident.
+  { id: 'fight-rent', page: 'combat', pause: true, at: '.board .intent.rent', under: '#board', text: 'that\'s the resident\'s rent. every part you haven\'t touched wears a ⌂ and makes it bigger. spread your hits before it lands.' },
   // Levers (docs/puzzle-levers.md): an elite's clash, then a plain fight's one lever, from level 6.
   { id: 'fight-clash', page: 'combat', pause: true, at: '.board .tag.clash', under: '#board', text: 'this elite\'s two rules pull against each other, so answering one makes the other harder. hover ⇄ for the pull and the answer.' },
   { id: 'fight-lever', page: 'combat', pause: true, at: '.board .bpart.lever', under: '#board', text: 'this part has a rule that makes your usual move the wrong one. read the red tag on its row before you hit.' },

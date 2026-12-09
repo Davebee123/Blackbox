@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { fresh, command, resolveCycle, selectEncounter, part, livingParts, intents, defender, virusIntegrity, active } from './dist/combat.mjs';
 import { player } from './genesim.mjs';
 import { tellsOf } from './dist/tells.mjs';
-import { actsOf, actOf, lashOn, beatOf, nextBeat, actBar } from './dist/acts.mjs';
+import { actsOf, actOf, beatOf, nextBeat, actBar, rentAmount, RENT } from './dist/acts.mjs';
 import { BOSSES, CONFIG } from './dist/data.mjs';
 
 CONFIG.misses = false; // the rules, not the dice
@@ -22,45 +22,49 @@ function boss(id, family = BOSSES[id].family, level = 12, seed = 3) {
 const core = (s) => livingParts(s).find((p) => p.core);
 const to = (s, c) => { while (s.encounter.cycle < c) { command(s, 'hold'); resolveCycle(s); } };
 
-test('every floor 1–2 family\'s Resident and the three solo bosses are P4 bosses; a deeper family\'s Resident is not', () => {
-  for (const fam of ['worm', 'ransomware', 'ghostroot', 'botnet', 'cryptominer', 'logicbomb']) assert.ok(actsOf(boss('resident', fam, 14).encounter.virus), fam);
+test('every family\'s Resident and the three solo bosses are P4 bosses', () => {
+  for (const fam of ['worm', 'ransomware', 'ghostroot', 'botnet', 'cryptominer', 'logicbomb', 'wiper']) assert.ok(actsOf(boss('resident', fam, 14).encounter.virus), fam);
   for (const id of ['relayking', 'repoman', 'choir']) assert.ok(actsOf(boss(id).encounter.virus), id);
-  assert.equal(actsOf(boss('resident', 'wiper', 20).encounter.virus), null);
 });
 
 test('the Resident names its act 1 as the fight opens (the act break\'s strip); a boss with no act 1 name does not', () => {
   for (const fam of ['worm', 'ransomware']) {
     const ev = boss('resident', fam).logs.filter((l) => l.type === 'act-open');
     assert.equal(ev.length, 1, fam);
-    assert.deepEqual([ev[0].act.n, ev[0].act.of, ev[0].act.name], [1, 3, 'Backlash'], fam);
+    assert.deepEqual([ev[0].act.n, ev[0].act.of, ev[0].act.name], [1, 3, 'Rent'], fam);
   }
   assert.equal(boss('repoman').logs.filter((l) => l.type === 'act-open').length, 0);
 });
 
-test('Backlash: on the beat, a part your command hits lashes back unless the hit breaks it', () => {
-  const s = boss('resident', 'ransomware'), v = s.encounter.virus, pulse = part(s, 'pulse');
-  assert.ok(intents(s).some((i) => i.effect === 'backlash' && i.source === 'pulse'), 'the beat is on the board');
-  to(s, v.backlash.first);
-  assert.ok(lashOn(s, pulse));
-  Object.assign(pulse, { armor: 0, integrity: 500, max: 500 });
-  pulse.attack.due = s.encounter.cycle + 3;
-  const was = defender(s).integrity;
-  command(s, 'spike pulse');
-  const ev = resolveCycle(s);
-  assert.ok(ev.some((x) => x.tell === 'backlash'), 'it lashes back');
-  const lash = ev.find((x) => x.type === 'server-hit' && /Backlash/.test(x.message));
-  assert.ok(lash && was > 0, 'and lands');
-  // Off the beat: no lash.
-  command(s, 'spike pulse');
-  assert.ok(!resolveCycle(s).some((x) => x.tell === 'backlash'));
-});
-
-test('a hit that breaks the part on the beat is safe', () => {
-  const s = boss('resident', 'ransomware'), v = s.encounter.virus, pulse = part(s, 'pulse');
-  to(s, v.backlash.first);
-  Object.assign(pulse, { armor: 0, integrity: 1 });
-  command(s, 'spike pulse');
-  assert.ok(!resolveCycle(s).some((x) => x.tell === 'backlash'));
+// The Resident's Rent (the Landlord): from its ♛ every 4 cycles, bigger for each part at full Integrity.
+test('Rent: every 4 cycles from the ♛, its share of your max and more for each untouched part', async () => {
+  const { boardMarkup } = await import('./dist/view.mjs');
+  const s = boss('resident', 'ransomware'), v = s.encounter.virus, d = defender(s);
+  d.integrity = d.max = 1000;
+  const n = livingParts(s).length;
+  assert.equal(beatOf(s).kind, 'rent');
+  assert.equal(beatOf(s).part, core(s), 'it comes from the ♛');
+  assert.equal(nextBeat(s), 4);
+  assert.equal(rentAmount(s), Math.round(1000 * (RENT.base + RENT.per * n)), 'every part untouched');
+  const m = boardMarkup(s);
+  assert.match(m, /intent rent/, 'its chip is on the board');
+  assert.equal((m.match(/tag hot untouched/g) || []).length, n, 'a ⌂ on each untouched part');
+  assert.match(m, /Rent\nBoss rule/, 'its ♛ wears the rule');
+  const hit1 = livingParts(s)[0];
+  command(s, `spike ${hit1.id}`); resolveCycle(s);
+  assert.ok(hit1.touched, 'a hit touches it, ◆ or not');
+  assert.equal(rentAmount(s), Math.max(1, Math.round(1000 * (RENT.base + RENT.per * (n - 1)))));
+  assert.equal((boardMarkup(s).match(/tag hot untouched/g) || []).length, n - 1);
+  for (const p of livingParts(s)) p.touched = true;
+  assert.equal(rentAmount(s), Math.max(1, Math.round(1000 * RENT.base)));
+  for (const p of livingParts(s).filter((x) => x.attack)) p.attack.due = 999;
+  const evs = []; for (let c = 2; c <= 4; c++) { command(s, 'hold'); evs.push(resolveCycle(s)); }
+  assert.ok(!evs.slice(0, 2).some((ev) => ev.some((x) => x.tell === 'rent')), 'nothing before cycle 4');
+  assert.ok(evs[2].some((x) => x.tell === 'rent'), 'Rent on cycle 4');
+  assert.ok(evs[2].some((x) => x.type === 'server-hit'), 'and it lands');
+  // Break the ♛ and it charges nothing.
+  core(s).integrity = 0;
+  assert.equal(beatOf(s), null);
 });
 
 // Act bars (acts.mjs): every part broken ends the act; at the cycle's end the board comes back at full.
@@ -115,67 +119,26 @@ test('each act deals its own tell: act 1 its first, the rest wait', () => {
   assert.ok(T.list.some((t) => t.act === 1 && (t.told || t.count)), 'act 1\'s is');
 });
 
-// A lash on the Pulse Node: on the beat, a hit it outlives.
-function lash(s) {
-  const v = s.encounter.virus, pulse = part(s, 'pulse');
-  while (!lashOn(s, pulse)) { command(s, 'hold'); resolveCycle(s); }
-  Object.assign(pulse, { armor: 0, integrity: 500, max: 500 });
-  pulse.attack.due = s.encounter.cycle + 3;
-  defender(s).integrity = defender(s).max = 1e6;
-  command(s, 'spike pulse');
-  return resolveCycle(s);
-}
-
-test("the Resident's acts: the Watchdog in act 2 only; in act 3 the worm's lash hatches and the ransomware's encrypts", async () => {
-  const { watchdogIn } = await import('./dist/combat.mjs');
-  const { boardMarkup } = await import('./dist/view.mjs');
+test("the Resident's acts: act 2's Repairs put a ◆ on the part you've hurt least; act 3's Eviction charges every 3 cycles", () => {
   const s = boss('resident', 'worm'), v = s.encounter.virus;
-  assert.equal(watchdogIn(s), null, 'no Watchdog in act 1');
+  defender(s).integrity = defender(s).max = 1e6;
+  assert.ok(!v.repairs, 'no Repairs in act 1');
   breakAll(s);
   assert.equal(actOf(v), 2);
-  assert.equal(watchdogIn(s), BOSSES.resident.watchdog.every - 1, 'act 2 brings it, counted from its first cycle');
+  assert.ok(v.repairs);
+  assert.equal(v.rent.every, 4);
+  const ps = livingParts(s).filter((p) => p.kind !== 'fragment');
+  for (const p of ps) p.attack && (p.attack.due = 999);
+  ps.forEach((p, i) => { p.integrity = Math.round(p.max * (i === 1 ? 1 : 0.5)); });
+  const least = ps[1], was = least.armor || 0;
+  let ev = [];
+  while (!ev.some((x) => x.tell === 'rent')) { command(s, 'hold'); ev = resolveCycle(s); }
+  assert.equal(least.armor, was + 1, 'the least-hurt part gained a ◆');
+  assert.ok(ev.some((x) => x.repairs), 'it says so');
   breakAll(s);
-  assert.equal(watchdogIn(s), null, 'it leaves with act 2');
-  assert.match(boardMarkup(s), /Outbreak\nBoss rule/);
-  const frags = () => livingParts(s).filter((p) => p.kind === 'fragment').length, was = frags();
-  const ev = lash(s);
-  assert.ok(ev.some((x) => x.tell === 'backlash'));
-  assert.equal(frags(), was + 1, 'Outbreak: the lash hatched a fragment');
-  // The ransomware's Lockdown: a lash encrypts you.
-  const r = boss('resident', 'ransomware');
-  breakAll(r); breakAll(r);
-  assert.ok(intents(r).some((i) => i.effect === 'backlash' && i.plus === 'encrypts you'), 'the lash chip says so');
-  r.encounter.encrypt = 0;
-  lash(r);
-  assert.ok(r.encounter.encrypt > 0, 'Lockdown: the lash encrypted you');
-});
-
-test('the Backlash lands at least a fifth of your max, whatever its part\'s attack', async () => {
-  const { lashAttack, ACTS } = await import('./dist/acts.mjs');
-  const s = boss('resident', 'worm'), p = part(s, 'pulse');
-  p.attack.amount = 1;
-  assert.equal(lashAttack(s, p).amount, Math.round(defender(s).max * ACTS.max));
-});
-
-test("the floor 2 families' act 3 on each lash: Haunt scrambles you, Horde fires the Volley, Overclock lands the Hash, Short Fuse burns the fuse", async () => {
-  const { boardMarkup } = await import('./dist/view.mjs');
-  const act3 = (fam) => { const s = boss('resident', fam, 14); breakAll(s); breakAll(s); return s; };
-  const g = act3('ghostroot');
-  assert.match(boardMarkup(g), /Haunt\nBoss rule/, 'its ♛ wears the rule');
-  assert.ok(intents(g).some((i) => i.effect === 'backlash' && i.plus === 'scrambles you'), 'the lash chip says so');
-  lash(g);
-  assert.ok(g.encounter.scrambleUntil >= g.encounter.cycle, 'Haunt: the lash scrambled you');
-  const b = act3('botnet');
-  assert.ok(intents(b).some((i) => i.effect === 'backlash' && i.plus === 'fires the Volley'));
-  assert.ok(lash(b).some((x) => x.type === 'server-hit' && x.atk === 'Horde'), 'Horde: the C&C fired its Volley');
-  const c = act3('cryptominer'), rig = part(c, 'rig');
-  rig.attack.due = 999; // its own Hash waits, so only the lash's lands
-  const step = rig.attack.step || 0;
-  assert.ok(lash(c).some((x) => x.type === 'server-hit' && x.atk === 'Overclock'), 'Overclock: the Rig hashed');
-  assert.equal(rig.attack.step, step + 1, 'and the Hash climbed');
-  const l = act3('logicbomb'), pay = livingParts(l).find((x) => x.payload), left = pay.fuseLeft ?? 8;
-  lash(l);
-  assert.equal(pay.fuseLeft, left - 2, 'Short Fuse: the lash burned 2 off the fuse');
+  assert.equal(actOf(v), 3);
+  assert.ok(!v.repairs, 'Repairs leave with act 2');
+  assert.equal(v.rent.every, 3, 'Eviction: every 3 cycles');
 });
 
 test("the solo bosses' beats are their own parts' (docs/solo-bosses.md): the Relay's Broadcast, the Ledger's Collection, the Mimic", () => {

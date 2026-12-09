@@ -152,7 +152,7 @@ Backfire, Bastion Quarantine, Infiltrator Fuzz, Operator Reroute). Talents never
 - **Ignoring hurts** (`TELL.tiers`): a charge or cast that gets through knocks your last skill **Offline** for a cycle
   (from level 7; never key 1 or SIGINT), and leaves you **Corrupted** (3% of your max a cycle for 3 cycles at 10–16,
   4% from 17; Purge, Scrub or Rollback cleanses it).
-- **A boss's beat** (Boss acts): the Backlash, RELAY-KING's Broadcast, REPO MAN's Collection and HOLLOW CHOIR's Mimic.
+- **A boss's beat** (Boss acts): the Resident's Rent, RELAY-KING's Broadcast, REPO MAN's Collection and HOLLOW CHOIR's Mimic.
 - **Helpers count** (docs/puzzle-fights.md 3.2). A helper's hit is your hit on every lever: it can set off a Tripwire,
   cut a part's move or boot a Spare, and on the Mimic's beat each helper you sent onto it after the beat was
   said is played back at its own size (`caughtHelpers`). Helpers never cut a tell on their own. On the board each
@@ -662,20 +662,12 @@ enrage cycle (24 cycles into each act) every attack lands every cycle, a quarter
 before. A phase change flashes on screen.
 
 **The Resident.** Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
-the server's family (all three parts) at the server's level, 1.4× Integrity (1.1× on your first server). Its phase
-re-arms every part. Its ♛ runs a **Watchdog**: every 5 cycles it stands above its next tick, every other part patches a
-◆ (up to its full); past its ♛'s last tick there is none. *watchdog n* on its ♛. A Resident of a floor 1–2 family plays
-in acts instead (below), 1.1× Integrity, its ♛ half each act's (taken from its other parts): act 1 the **Backlash**, act 2
-the **Watchdog**, act 3 its family's nature on every lash, while the part that does it stands:
-
-| Family | Act 3 | A lash also |
-|---|---|---|
-| Worm | **Outbreak** | hatches a fragment |
-| Ransomware | **Lockdown** | encrypts you (the Encryptor) |
-| Ghostroot | **Haunt** | Scrambles you (the Scrambler) |
-| Botnet | **Horde** | fires the C&C's Volley |
-| Cryptominer | **Overclock** | lands the Rig's Hash, which climbs |
-| Logic bomb | **Short Fuse** | burns 2 off the Payload's fuse |
+the server's family (all three parts) at the server's level, 1.1× Integrity, its ♛ half each act's (taken from its
+other parts). It is the **Landlord**, in acts (below): it charges **Rent** from its ♛ every 4 cycles, 10% of your max
+Integrity for each of its parts you haven't hit this act, a hit a ◆ absorbs included (a ⌂ marks each; *⌂ n* on its ♛
+counts them; a fragment or a Zombie never counts). Act 2, **Repairs**: each
+Rent that lands puts a ◆ on the part you've hurt least. Act 3, **Eviction**: Rent every 3 cycles. Break the ♛ and it
+charges nothing.
 
 Its name is on its ♛. Beat it and the server is **taken over**: yours, teal on the map, its Core
 quiet for good. Lose and you're disconnected; it stays as it was.
@@ -767,21 +759,20 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
 - **The bar** is the *Segments*: the boss's bar in one segment an act, the acts done dark, the act now draining, the
   acts to come full and dim.
 - **A tell an act.** Act 1 deals the boss's first tell (its charge), act 2 its cast as well, act 3 its third.
-- **The beat** repeats, always on the board. Acts 2 and 3 bring the boss's mechanics (a Resident's: the Watchdog,
-  then its family's act 3).
+- **The beat** repeats, always on the board. Acts 2 and 3 bring the boss's mechanics (a Resident's: Repairs, then
+  Eviction).
 - **Nothing is farmed twice.** A part broken again in a later act gives no research, components or .exe drop.
 
 | Boss | The beat | Every | What answers it |
 |---|---|---|---|
-| Resident (floor 1–2 families) | **Backlash**: a part with an attack that your command hits on the beat lashes back for its attack doubled, at least a fifth of your max Integrity, and an Encrypt, Replicate or Scramble does its own thing once on top. A hit that breaks it doesn't lash, nor do burns or helpers sent before. | 4 | A shield, a buff or hold, a part with no attack (the Lockbox), or a hit that breaks its part |
+| Resident | **Rent**: from its ♛, 10% of your max for each part you haven't hit this act | 4, 3 in act 3 | Hurt every part, a ◆ on you, or break the ♛ |
 | RELAY-KING | **Broadcast**: its Relay's attack, bigger for each fragment | 4, 3 from act 3 | Clear the fragments, cut it, or a ◆ on you |
 | REPO MAN | **Collection**: its Ledger's attack, bigger for each Lien; each act calls one 3 cycles out | 5 | Few Liens, a cut, or a ◆ on you |
 | HOLLOW CHOIR | **Copy**: its Mimic copies what you fire and turns it on you (a second voice from act 2) | 4 | What costs least to have copied, hold, or break a voice |
 | The floor bosses | Its own part's attack: the Gavel's Surge, the Demand's Deadline, the Logger's Dump, main()'s Surge | its own | Their rules (above) |
 
-The Backlash's chips (*↩ −N if hit*, hatched and pointing back at you) sit on every part with an attack, in the
-columns the beat falls in. The Resident's fight opens with act 1's strip, *ACT 1 / 3 · BACKLASH*, and wick's tip on
-the first.
+Rent's chip (*⌂ Rent −N*, its size now) sits on the ♛'s row in the columns it falls in. The Resident's fight opens with
+act 1's strip, *ACT 1 / 3 · RENT*, and wick's tip on the first.
 
 **Loot.** A boss always drops one item at its level (`bossLoot`): a blue, or a yellow one time in ten; its first kill's
 is a yellow (D2's quest kill). The Resident rolls like an elite instead (one is met on every takeover). Each boss has **two

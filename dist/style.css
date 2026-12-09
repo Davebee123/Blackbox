@@ -951,8 +951,7 @@ body.no-motion .pmark, body.no-motion .pmark.m-exposed::after { animation: none;
   .intent.tell .tl-win { display: inline; } /* (the NOW word stays, its name gone for the code) */
   #board .intent.tell .tl-kick { flex-wrap: wrap; row-gap: 0; padding-left: 4px; padding-right: 4px; letter-spacing: 0; } /* its timing wraps under the kind before it is cut */
   .intent.tell .tl-what { flex: none; } /* a puzzle can't hide the price: the code stands in for the name, and the timing and the price stay */
-  .intent.lash small { display: none; } /* a Return chip keeps its whole number */
-  .intent.lash b { flex: none; overflow: visible; }
+  .intent.rent b { flex: none; overflow: visible; } /* the Rent chip keeps its whole number */
   .bnow { grid-template-columns: 1fr !important; gap: 2px; }
   .bhead .countdown { font-size: 15px; }
   .hud-bar .bar-top { flex-wrap: wrap; }
@@ -5023,10 +5022,11 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .intent.bend.veiled b.bend-to { color: var(--muted); }
 .intent.bend.now { background: var(--hot-soft); }
 /* A boss's Backlash (view.mjs lashChip): the Return chip, hatched and pointing back at you. */
-.intent.lash { padding-left: 14px; border: 1px solid var(--hot); color: var(--hot); background: repeating-linear-gradient(135deg, var(--hot-soft) 0 4px, transparent 4px 8px); clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); }
-.intent.lash .lash-ar { flex: none; font-weight: 700; }
-.intent.lash b { color: var(--hot); font-weight: 700; }
-.intent.lash.now { background-color: var(--hot-soft); }
+/* The Resident's Rent (acts.mjs): on its ♛'s row, red, brighter the more parts are untouched. */
+.intent.rent { gap: 6px; border: 1px solid var(--hot); color: var(--bright); background: linear-gradient(90deg, color-mix(in srgb, var(--hot) 24%, transparent), var(--hot-soft)); }
+.intent.rent .rent-ic { flex: none; color: var(--hot); }
+.intent.rent b { color: var(--hot); font-weight: 700; }
+.intent.rent.big { outline: 1px solid var(--hot); }
 /* The jack out's count on your row (view.mjs leaveChip): teal, pointing up and out. */
 .intent.leave { gap: 4px; border: 1px dashed var(--you); color: var(--you); background: transparent; }
 .intent.leave .leave-ar { font-weight: 700; }

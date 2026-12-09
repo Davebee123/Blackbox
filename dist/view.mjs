@@ -9,7 +9,7 @@ import { entries as codexEntries } from './codex.mjs';
 import { glyph } from './glyphs.mjs';
 import { statusChips, partStatuses } from './part-status.mjs';
 import { TELL_ICON } from './recap.mjs';
-import { actInfo, actBar, lashVerb, LASH_VERBS } from './acts.mjs';
+import { actInfo, actBar, RENT, unhit } from './acts.mjs';
 import { robinOpen, robinIn, dozer, NATIVE } from './nativeacts.mjs';
 import { FB, BUYER, nextBuyer, insuredAt, dumpOf, topFrame, canCall, frames, leakOf, depthOf, pendingOf, tradeOf, voteOf, forkOf, nodesOf, camerasOf, hatchers, parentOf, leverLeft, rollTo } from './floorbosses.mjs';
 import { glyphMarkup } from './protocol-glyphs.mjs';
@@ -84,7 +84,7 @@ import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
-import { usable, hooks, watchdogIn } from './combat.mjs';
+import { usable, hooks } from './combat.mjs';
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
 import { daemonText } from './daemons.mjs';
@@ -567,10 +567,11 @@ function adChip(i, c, k = '') {
     : `Capped\nAd Spawner\nSpawns nothing ${when}, since one Ad of each kind is alive.${answerLine('Pop one to free its turn.')}`;
   return `<div class="intent ad ${i.effect}${cls}" ${at} title="${esc(tip)}"><b>${esc(i.effect === 'adspawn' ? `+ ${name.toUpperCase()}` : 'capped')}</b></div>`;
 }
-function lashChip(i, c, k = '') {
-  const tip = `Backlash, ${bendWhen(c)}. If you hit this part with a command on that beat, it ${andList([`lashes back for ${i.amount}`, i.also && `uses its ${i.also}`, i.plus].filter(Boolean))}. A hit that breaks it does not.${answerLine('Then hit a part with no attack, break one, or shield or buff.')}`;
-  // The *Return chip*: hatched, pointing back at you, so it never reads as one of the part's attacks.
-  return `<div class="intent lash${c === 0 ? ' now' : c === 1 ? ' next' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tip)}"><span class="lash-ar" aria-hidden="true">↩</span><b>−${i.amount}</b><small>if hit</small></div>`;
+// The Resident's Rent (acts.mjs), on its ♛: its size now, by how many parts are untouched.
+function rentChip(i, c, k = '') {
+  const every = i.every || 4, pct = (x) => Math.round(x * 100);
+  const tip = `Rent\nThe Resident's beat, every ${every} cycles\nDeals ${RENT.base ? `${pct(RENT.base)}% of your max Integrity, plus ${pct(RENT.per)}%` : `${pct(RENT.per)}% of your max Integrity`} for each part you haven't hit this act. ${i.untouched === 1 ? 'One is' : `${i.untouched} are`} untouched now.${i.repairs ? ' When it lands, the part you\'ve hurt least gains a ◆.' : ''}${answerLine('Hurt every part, or raise a ◆.')}`;
+  return `<div class="intent rent${c === 0 ? ' now' : c === 1 ? ' next' : ''}${i.untouched >= 3 ? ' big' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(tip)}"><span class="rent-ic" aria-hidden="true">⌂</span>Rent <b>−${i.amount}</b></div>`;
 }
 // NIGHT DESK's attacks (floorbosses.mjs holdTrade): none lands, each opens a pending trade. Marked here (trade), and the
 // one that fills the table, or the Desk's Margin Call (act 3), carries what settles (full).
@@ -600,7 +601,7 @@ const ruleChip = (i) => !!(i.vote || i.sweep || i.leak || i.rollback);
 function attackChip(i, c, k = '', to = null) {
   if (i.trade) return tradeChip(i, c, k);
   if (i.effect === 'mirror') return bendChip(i, c, k);
-  if (i.effect === 'backlash') return lashChip(i, c, k);
+  if (i.effect === 'rent') return rentChip(i, c, k);
   if (['adpop', 'adflat', 'adspawn', 'adcap'].includes(i.effect)) return adChip(i, c, k);
   if (i.packed) i = { ...i, syn: false, scrape: false, bad: false, taps: 0 };
   return `<div class="intent ${c === 0 ? 'now' : c === 1 ? 'next' : ''}${i.held ? ' held' : ''}${chipCls(i)}${i.bk ? ' to-bk' : ''}" ${k ? `data-k="${esc(k)}"` : ''} title="${esc(i.name)}: ${effectLabel(i)} ${i.bk ? 'to the Backup' : to ? `at ${esc(to)}` : i.packed && !['damage', 'fuse'].includes(i.effect) ? '' : effectTarget[i.effect] || ''}${heldTip(i)}${esc(i.packed ? '' : chipTip(i))}">${i.bk ? glyph('backup', 'bk-ico') : `<span class="ico" ${icon(ICON[i.effect])}></span>`}${heldMark(i)}<b${longChip(i) ? ' class="long"' : ''}>${esc(i.name)}</b><i class="code${longChip(i) ? ' long' : ''}">${esc(attackCode(i.name))}</i><small>${effectLabel(i)}</small>${i.syn ? '<em class="synmark">SYN</em>' : ''}${i.scrape ? `<em class="scrapemark" title="Takes your buffs">${glyph('scraper')}</em>` : ''}${i.bad ? '<em class="badmark" title="Cracks your next heals">▦</em>' : ''}${i.taps ? `<em class="tapmark">${i.tap}/${i.taps}</em>` : ''}${to ? `<small class="at">→ ${esc(to)}</small>` : ''}</div>`;
@@ -773,7 +774,15 @@ function partTags(s, p) {
   // The act rules on the board (combat.mjs bossPhases): RELAY-KING's Crown Hop and Flood, the Resident's act 3.
   if (p.core && p.integrity > 0 && v.hop === true) tags.push(`<span class="tag hot" title="${esc(`Crown Hop\nBoss rule\nWhen the ${p.name} crosses half, the ♛ hops to the healthiest other part, and the two swap how full they are. Once this act.${answerLine('Bring the other parts down first, so the swap gives little back.')}`)}">${glyph('relay')}hop</span>`);
   if (p.broadcast && p.integrity > 0 && v.flood) tags.push(`<span class="tag hot" title="${esc(`Flood\nBoss rule\nEach ${p.attack?.name || 'Broadcast'} that lands hatches a fragment on every part, up to ${CONFIG.fragmentCap} on the board.${answerLine('Cut the Broadcast, or break parts before it lands.')}`)}">flood</span>`);
-  { const k = p.core && p.integrity > 0 && lashVerb(v), L = k && LASH_VERBS[k]; if (L) tags.push(`<span class="tag hot" title="${esc(`${L.name}\nBoss rule\n${L.rule}${answerLine(L.answer)}`)}">${L.name.toLowerCase()}</span>`); } // the Resident's act 3, its family's (acts.mjs)
+  // The Resident's Rent (acts.mjs): a ⌂ on each part you haven't hit this act, and their count on its ♛.
+  if (v.rent && p.integrity > 0 && livingParts(s).some((x) => x.core)) {
+    if (unhit(p)) tags.push(`<span class="tag hot untouched" title="${esc(`Untouched
+Not hit this act
+It adds ${Math.round(RENT.per * 100)}% of your max to the next Rent.${answerLine('Hit it once.')}`)}">⌂</span>`);
+    if (p.core) { const n = livingParts(s).filter(unhit).length; tags.push(`<span class="tag hot deed" title="${esc(`Rent
+Boss rule
+The ${p.name} charges Rent every ${v.rent.every} cycles, more for each part you haven't hit this act. ${n === 1 ? 'One is' : `${n} are`} untouched now.${answerLine('Leave no part untouched.')}`)}">⌂ ${n}</span>`); }
+  }
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
   if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection clears all Liens when it lands or is cut.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Break ◆ with strips, burns or helpers. Cut the Collection.')}`)}">§${n}</span>`); }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
@@ -843,9 +852,6 @@ function floorTags(s, p) {
     const k = p.attack.interval, who = BUYER[nextBuyer(v)], spec = BOSSES[v.boss].buyers[nextBuyer(v)];
     tag(k <= FB.bid.fast ? 'hot bid' : 'bid', `Bidding\nBoss rule\nThe ${p.name}'s Surge comes every ${k} cycles, and each one that lands spins it faster. A Surge at every 2 sells to ${who}: its ${spec.name} joins the fight${v.bid.lots > 1 ? ', with a second buyer' : ''}. ${v.bid.reserve ? 'A delay or Throttle steps it back one.' : 'A delay or Throttle takes it back to every 4.'} Each sale heals the Rotor ${Math.round(FB.bid.heal * 100)}% of its max and makes the Surge ${Math.round(FB.bid.sold * 100)}% harder for the act${v.bid.sold ? ` (${v.bid.sold} so far)` : ''}. Each command you aim at the Gavel while the Rotor stands is a bid: it spins one faster.${answerLine('Leave the Gavel for last. Delay, Throttle or SIGINT it at every 2.')}`, `${glyph('clock')}${k} · ${esc(who)}`);
   }
-  // The Resident's Watchdog, on its ♛ (combat.mjs watchdog).
-  const wd = p.core ? watchdogIn(s) : null;
-  if (wd != null) tag(wd <= 1 ? 'hot' : '', `Watchdog\nBoss rule\nWhile the ${p.name} stands above its next tick, every other part patches a ◆ every ${BOSSES[v.boss].watchdog.every} cycles: ${when(wd)}. Crossing a tick restarts the count.${answerLine(`Take the ${p.name} across its tick.`)}`, `${glyph('clock')}watchdog ${wd}`);
   if (p.buyer) tag('', `${p.name}\nBought by ${BUYER[p.buyer]}\nIt joined when the Gavel sold.`, esc(BUYER[p.buyer]));
   if (p.core && v.ransom) {
     const L = v.ransom.left, k = leakOf(v), n = Math.round(defender(s).max * k);
@@ -1103,10 +1109,10 @@ export function boardMarkup(s, selected, preview = null) {
       // A tell shows whatever the part hides (tells.mjs): nothing big lands unannounced.
       const told = mine.filter((i) => i.tell && i.col === c).map((i) => tellChip(s, i.tell === 'mimic' ? { ...i, copy: cp } : i, c, `tell:${p.id}:${i.id}@${e.cycle + c}`, crew.length && i.effect === 'damage' ? sink || 'all' : null)).join('')
         + mine.filter((i) => i.tell && i.winFrom != null && c >= i.winFrom && c < i.col).map((i) => tellSpan(s, i, c)).join(''); // a window longer than a cycle (tells.mjs)
-      const lash = mine.filter((i) => i.col === c && i.effect === 'backlash').map((i) => lashChip(i, c, `lash:${p.id}@${e.cycle + c}`)).join(''); // a P4 boss's beat (acts.mjs), beside what lands
+      const lash = mine.filter((i) => i.col === c && i.effect === 'rent').map((i) => rentChip(i, c, `rent:${p.id}@${e.cycle + c}`)).join(''); // the Resident's Rent (acts.mjs), beside what lands
       const rule = mine.filter((i) => i.col === c && ruleChip(i)).map((i) => attackChip(i, c, `rule:${p.id}@${e.cycle + c}`)).join(''); // a vote, a sweep or a leak: beside the part's own attack
       if (timersHidden(s, p) && p.attack) return `<div class="bcell">${cryptChip}${escChip}${told || '<div class="intent hidden">?</div>'}${rule}${lash}${c === 0 ? progOnPart(s, p) : ''}${patchChip}${pipCell(p, c)}</div>`;
-      const hit = mine.find((i) => i.col === c && !i.tell && i.effect !== 'backlash' && !ruleChip(i));
+      const hit = mine.find((i) => i.col === c && !i.tell && i.effect !== 'rent' && !ruleChip(i));
       // With a crew, a damage attack lands on everyone, or on whoever is drawing fire; a crew boss's part with a
       // target rule (raid.mjs) on the one player it's aiming at.
       const aimed = crew.length && hit?.effect === 'damage' && !sink && p.attack.target ? attackTarget(s, p) : null;

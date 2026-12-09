@@ -1056,33 +1056,27 @@ const STRAIN_BOSS_LATE = [[8, 1], [10, 0.8], [18, 1.1], [30, 1.45]];
 // HASHLORD's own step, flatter and longer: its Pulse Node carried the fight (a Surge took half your Integrity at 30), and a
 // charge on top of a plain hit that big went past the spike cap (docs/genome.md rule 5). More Integrity, smaller hits.
 const HASHLORD_LATE = [[8, 1], [10, 0.8], [18, 0.95], [30, 1.1]];
-// The Resident's act 2, the same for every family (combat.mjs watchdog).
-const WATCHDOG = { at: 0.5, do: ['watchdog'], name: 'Watchdog', say: 'The Resident arms its Watchdog. While its ♛ stands above its next tick, every other part patches a ◆ every 5 cycles.' };
-// The Resident's act 1, named as the fight opens (combat.mjs engage, the act break's strip): name, say (the log).
-const LASH_OPEN = { name: 'Backlash', say: 'Hit a part on the Resident\'s beat and it lashes back.' };
+// The Resident (the Landlord, December 2026): it owns the server and charges Rent from its ♛ (acts.mjs rent). Act 2
+// Repairs, act 3 Eviction, the same for every family.
+const RENT_OPEN = { name: 'Rent', say: 'The Resident charges Rent every 4 cycles, for each of its parts you have not hit.' };
+const RENT_ACTS = [
+  { at: 0.5, do: ['repairs'], name: 'Repairs', say: 'Repairs. Each Rent that lands puts a ◆ on the part you have hurt least.' },
+  { at: 0.25, do: [], every: 3, name: 'Eviction', say: 'Eviction. Rent comes every 3 cycles.' },
+];
+// Each family's Resident: its Rent's rhythm, its size and how long its acts run (bar, acts.mjs ACT_BARS).
+const RENT_BAR = { worm: 0.6, ransomware: 1.08, ghostroot: 0.9, botnet: 1.15, cryptominer: 1.3, logicbomb: 0.92, wiper: 1 };
 export const BOSSES = {
   // The Resident (run.mjs /core): about two wins in three for a geared player at its level.
   // bar: how long its acts run against the rest (acts.mjs ACT_BARS: each act 15 to 20 cycles for the planner); the Resident's
   // by family, in its acts.
   // work (docs/solo-bosses.md "Working the ♛"): share, the ♛'s part of the boss's Integrity (createVirus moves it from the
   // other parts; the total stays); lead, how far ahead of the rest the planner works the ♛ (planner.mjs crownNow).
-  // watchdog: every that many cycles the ♛ stands above its next tick, every other part patches a ◆ (combat.mjs): all
-  // fight for a Resident not in acts, act 2 only for one in acts.
   // P4 (acts.mjs, docs/puzzle-fights.md 7): a P4 boss plays in three acts, each from a tick on its ♛ part. acts: its beat
-  // (backlash, copy, bend, broadcast or collect), every and first its rhythm; a phase's every quickens it. The Resident's are by family, for
-  // every family a floor 1–2 server can have; a family without (floor 3 and down) keeps the old phase.
-  resident: { long: { hp: 1.6, dmg: 0.54, enrageAt: 36 }, name: 'Resident', hp: 1.4, dmg: 1, enrageAt: 18, work: { share: 0.5 }, watchdog: { every: 5 }, phases: [{ at: 0.5, do: ['rearm'], say: 'The Resident re-arms every part.' }],
-    acts: { worm: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.6, ...LASH_OPEN }, ransomware: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.08, ...LASH_OPEN },
-      ghostroot: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.9, ...LASH_OPEN }, botnet: { beat: 'backlash', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar: 1.15, ...LASH_OPEN },
-      cryptominer: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 1.3, ...LASH_OPEN }, logicbomb: { beat: 'backlash', every: 4, first: 3, hp: 1.1, enrageAt: 24, bar: 0.92, ...LASH_OPEN } },
-    // Its acts by family (docs/solo-bosses.md "The act-bars redesign"): act 2 the Watchdog, act 3 its family's nature on
-    // each Backlash (acts.mjs LASH_VERBS).
-    actPhases: { worm: [WATCHDOG, { at: 0.25, do: ['outbreak'], name: 'Outbreak', say: 'The Resident breaks out. Each Backlash hatches a fragment.' }],
-      ransomware: [WATCHDOG, { at: 0.25, do: ['lockdown'], name: 'Lockdown', say: 'The Resident locks down. Each Backlash encrypts you while the Encryptor stands.' }],
-      ghostroot: [WATCHDOG, { at: 0.25, do: ['haunt'], name: 'Haunt', say: 'The Resident haunts its handlers. Each Backlash scrambles you while the Scrambler stands.' }],
-      botnet: [WATCHDOG, { at: 0.25, do: ['horde'], name: 'Horde', say: 'The Resident calls the horde. Each Backlash fires the C&C\'s Volley while it stands.' }],
-      cryptominer: [WATCHDOG, { at: 0.25, do: ['overclock'], name: 'Overclock', say: 'The Resident overclocks the Rig. Each Backlash lands its Hash, and the Hash climbs.' }],
-      logicbomb: [WATCHDOG, { at: 0.25, do: ['shortfuse'], name: 'Short Fuse', say: 'The Resident shortens the fuse. Each Backlash burns the Payload\'s fuse by 2.' }] } },
+  // (rent, copy, bend, broadcast or collect), every and first its rhythm; a phase's every quickens it. The Resident's are by
+  // family (its bar).
+  resident: { long: { hp: 1.6, dmg: 0.54, enrageAt: 36 }, name: 'Resident', hp: 1.4, dmg: 1, enrageAt: 18, work: { share: 0.5 }, phases: RENT_ACTS,
+    acts: Object.fromEntries(Object.entries(RENT_BAR).map(([f, bar]) => [f, { beat: 'rent', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar, ...RENT_OPEN }])),
+    actPhases: Object.fromEntries(Object.keys(RENT_BAR).map((f) => [f, RENT_ACTS])) },
   // The three solo bosses (docs/solo-bosses.md) play in acts too: each has a part and a rule of its own, its beat on that
   // part (acts.mjs), and a mechanic an act, from its ♛ part's ticks (combat.mjs bossPhases).
   // RELAY-KING (run.mjs): a worm boss in SPRAWL-00's /net from level 3, back every half hour. Its Relay's Broadcast grows
