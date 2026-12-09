@@ -2169,7 +2169,7 @@ function bossEntrance(boot, held) {
     const keep = { gap: ACT_BREAK.gap, hold: ACT_BREAK.hold, fade: ACT_BREAK.fade };
     Object.assign(ACT_BREAK, { gap: ENTRANCE.gap, hold: ENTRANCE.hold, fade: ENTRANCE.fade });
     actHold = Date.now() + ENTRANCE.hold + ENTRANCE.fade;
-    actBreak.play({ n: 1, of: info.of, name: named, emote: null, part: null, at: null, refill: false }, v.name);
+    actBreak.play({ n: 1, of: info.of, name: named, part: null, at: null, refill: false }, v.name);
     feel.actBreak(ENTRANCE.hold + ENTRANCE.fade, { open: true, tail: ENTRANCE.fade / 1000 }); // the theme holds through it, then bar 1
     setTimeout(() => Object.assign(ACT_BREAK, keep), ENTRANCE.hold + ENTRANCE.fade + 300);
   }, ENTRANCE.strip + lock);
@@ -2223,7 +2223,8 @@ function react(events) {
   }, { stagger: !stack, start: Math.max(queueAfter(cueAt - performance.now()), stack ? 0 : afxLead(events)) }); // an ability's effect travels from its key first (afxLead)
   // The virus's attacks in this batch (virusvoice.mjs): which play their own sound, and how long the numbers wait so
   // each lands on its strike's impact. Every beat below reads delay().
-  const incoming = module === 'combat' && active(campaign) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
+  const lost = events.some((e) => e.type === 'disconnected'); // the blow that takes you out still strikes before NO CARRIER
+  const incoming = module === 'combat' && (active(campaign) || lost) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
   if (split.count && !stack) { cueAt = performance.now() + split.total + incoming.shift; landedBy = Math.min(cueAt, performance.now() + TURN_CAP); }
   if (!stack) stepBars(events, delay, (e) => delay(e) + (lashing && e.type !== 'encrypted' ? LASH_TRAVEL : 0)); // the bars drop with the numbers, one hit at a time
   if (won && !stack && module === 'combat') { const at = delay(won); winLands = performance.now() + at; if (at > 0) setTimeout(markDirty, at + 20); } // the board holds till the winning number lands (render: frozen)
@@ -2497,9 +2498,12 @@ function react(events) {
       case 'floor': flash(`FLOOR ${e.floor}`); notice(e.message); break; // floors.mjs: you took an exit
       case 'tick-wasted': feel.add('chip', e.target ? `#board .bpart[data-target="${CSS.escape(e.target)}"]` : null, '−tick'); break;
       case 'disconnected': // the board holds on the hit, the screen drops to NO CARRIER, the map comes up under it, your server reboots, then the card (no tip over it)
-        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; fightTipOff(); tipWait = performance.now() + NC.done + REBOOT.done + 3400;
-        lossHold = true;
-        noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) });
+      { // NO CARRIER waits for the batch's last blow to land (its strike, lash and number), then holds on it
+        const landed = Math.max(0, ...events.map((x) => delay(x) + (lashing && x.type !== 'encrypted' ? LASH_TRAVEL : 0)));
+        feel.fightOver('loss'); feel.add('lose', null); feel.add(() => feel.fightEnd('loss')); snow(landed); relockAt = e.relockMs ? Date.now() + e.relockMs : 0; fightTipOff(); tipWait = performance.now() + landed + NC.done + REBOOT.done + 3400;
+        lossHold = true; holdScenes(landed + 3000);
+        later(landed, () => noCarrier($('app'), { where: e.where || '', motion: campaign.settings.motion !== false, onSwap: () => { lossHold = false; go('map'); }, onDone: () => reboot(e) }));
+      }
         e.banked ||= events.find((x) => x.type === 'info' && x.gains?.length && /^Banked: /.test(x.message || ''))?.gains || null; // what the pack banked: No carrier's kept line
         break;
     }
@@ -5093,7 +5097,7 @@ function tellBeats(events, delay) {
   }
 }
 // NO CARRIER's static (cues.mjs, the Snow): it comes up after the board's hold and narrows as the static clears.
-function snow() { const t = campaign.settings.motion !== false ? NC : NC.still; feel.say('static', { clear: (t.clear - t.hold) / 1000, gone: (t.done - t.hold) / 1000 }, t.hold); }
+function snow(after = 0) { const t = campaign.settings.motion !== false ? NC : NC.still; feel.say('static', { clear: (t.clear - t.hold) / 1000, gone: (t.done - t.hold) / 1000 }, after + t.hold); }
 // The sound map's moments with no event of their own (docs/sound-map.md):
 // a kill that moves a contract on (1/3 to 2/3): Ack. Ready has its own page.
 let contractGot = null;

@@ -2,13 +2,13 @@
 // bossPhases' phase event, its act): its last part broken (act bars, acts.mjs), or its ♛ across an act tick, when that
 // tick bursts into red bits as the hit crosses it. Then, after a
 // breath the board's strip flares red and names the act, its letters pulling in from a blur, and fades out the same
-// way, over a drone (sound.mjs actdrone); the boss's emote types out under its bar; with act bars the parts come back in
+// way, over a drone (sound.mjs actdrone); with act bars the parts come back in
 // (refill). The fight's clock holds for all of it (app.js). Each frame re-applies
 // it, so the board's own redraws never wipe it.
 // Everything that moves is a transform or an opacity, run by the graphics card (docs/performance-plan.md): each look is
 // sampled once into keyframes, every one on the same clock (`clock`: the time since play, so a node a redraw replaces
 // picks up where it was). The blur is a blurred copy cross-faded by opacity, the glow and the red a layer's opacity.
-export const ACT_BREAK = { gap: 1700, hold: 4200, fade: 700, emote: 1800, type: 30, bits: 34, row: 140, fill: 650 }; // row, fill: act bars' refill (each part's start after the last, its fill)
+export const ACT_BREAK = { gap: 1700, hold: 4200, fade: 700, bits: 34, row: 140, fill: 650 }; // row, fill: act bars' refill (each part's start after the last, its fill)
 // Act goes dark (round 10): the act's last break quakes the picture 28 px for 600 ms in slow motion, the act's segment
 // thumps and flashes as it goes dark, and the parts come back with the Strip (from its 120 ms), the boss's bar filling
 // with them over four rows' time; its figure reads 0 through the breath, then the fill.
@@ -103,7 +103,7 @@ export function createActBreak({ motion, say = () => {} }) {
     }
     return el;
   }
-  // The strip: its card over the board's own strip (hidden under it), and the emote under the boss's bar.
+  // The strip: its card over the board's own strip (hidden under it).
   function frame(act, t, moving) {
     const { hold, fade } = ACT_BREAK;
     const strip = document.querySelector('#board .phase-strip');
@@ -112,25 +112,7 @@ export function createActBreak({ motion, say = () => {} }) {
       const el = had || card(strip, act, t, moving);
       if (!moving) el.classList.toggle('ac-off', t >= hold);
     } else if (strip) { strip.classList.remove('act-on'); had?.remove(); }
-    // The emote: the boss's own line, typed out, gone a moment after the strip.
     const hud = document.querySelector('.hud-bar.enemy');
-    let em = hud?.querySelector('.act-emote');
-    if (hud && act.emote && t < hold + ACT_BREAK.emote) {
-      if (!em) {
-        // It types over the HUD and takes no height: in the gene line's place (held open, hidden), or on a phone (no gene
-        // line) across the HUD's one line (phone.css). Read before any write.
-        const gl = hud.querySelector('.gene-line'), hb = hud.getBoundingClientRect(), gr = gl?.getBoundingClientRect(), k = hb.width / (hud.offsetWidth || 1) || 1;
-        const at = gr?.height ? { top: `${(gr.top - hb.top) / k}px`, left: `${(gr.left - hb.left) / k}px` } : null;
-        hud.classList.add('act-emoting');
-        hud.insertAdjacentHTML('beforeend', `<p class="act-emote"><b>${esc(act.boss || '')}</b><span></span></p>`);
-        em = hud.querySelector('.act-emote');
-        if (at) Object.assign(em.style, at);
-        drive(em, sampled(steps(500), 0, 500, (ms) => ({ opacity: 1 - ease(ms / 500) })), hold + ACT_BREAK.emote - 500, 500);
-      }
-      const typed = moving ? act.emote.slice(0, Math.max(0, Math.floor((t - 250) / ACT_BREAK.type))) : act.emote;
-      const span = em.querySelector('span');
-      if (span.textContent !== typed) span.textContent = typed;
-    } else if (hud) { hud.classList.remove('act-emoting'); em?.remove(); }
     // The desktop's haptic: the boss's bar thumps once as the strip comes in, taller and brighter (a dodge layer over it:
     // what brightness(1 + 0.7 bump) does to its colours).
     const bar = hud?.querySelector('.bigbar');
@@ -147,7 +129,7 @@ export function createActBreak({ motion, say = () => {} }) {
         drive(lit, sampled(steps(260, 20), 0, 260, (ms) => ({ opacity: bump(ms, 260) })), 0, 260).finished.then(() => lit.remove(), () => lit.remove());
       }
     }
-    return refill(act, t, moving) || t < hold + Math.max(fade, ACT_BREAK.emote);
+    return refill(act, t, moving) || t < hold + fade;
   }
   let thumped = new WeakSet(), filled = new Map(), holding = null; // holding: 'primed' (its batch is in) or 'live' (playing), until the bar is full
   // The boss's figure, held: write it (only when it changes), and its segment at 0 until the fill takes it.
@@ -213,11 +195,11 @@ export function createActBreak({ motion, say = () => {} }) {
     filled = new Map();
     if (!holding) for (const seg of document.querySelectorAll('#hud .act-segs > * > span')) if (seg.style.transform) seg.style.transform = '';
   }
-  // act: the phase event's act ({ n, of, name, emote, part, at }), boss: its name.
+  // act: the phase event's act ({ n, of, name, part, at }), boss: its name.
   function play(act, boss) {
     const id = ++run, moving = motion(), a = { ...act, boss };
-    document.querySelectorAll('.act-card, .act-emote').forEach((el) => el.remove()); // an act break still playing gives way
-    document.querySelectorAll('.act-on, .act-emoting').forEach((el) => el.classList.remove('act-on', 'act-emoting'));
+    document.querySelectorAll('.act-card').forEach((el) => el.remove()); // an act break still playing gives way
+    document.querySelectorAll('.act-on').forEach((el) => el.classList.remove('act-on'));
     clear();
     thumped = new WeakSet();
     t0 = performance.now() + ACT_BREAK.gap;

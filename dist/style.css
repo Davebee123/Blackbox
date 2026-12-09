@@ -5012,7 +5012,7 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 /* The jack out's count on your row (view.mjs leaveChip): teal, pointing up and out. */
 .intent.leave { gap: 4px; border: 1px dashed var(--you); color: var(--you); background: transparent; }
 .intent.leave .leave-ar { font-weight: 700; }
-/* A boss's act break (actbreak.mjs): its card over the board's strip, the emote under its bar, the bits off its ♛'s tick. */
+/* A boss's act break (actbreak.mjs): its card over the board's strip, the bits off its ♛'s tick. */
 .phase-strip.act-on { position: relative; }
 .phase-strip.act-on > :not(.act-card) { visibility: hidden; }
 .act-card { position: absolute; inset: 0; white-space: nowrap; color: var(--hot); background: var(--panel, transparent); pointer-events: none; }
@@ -5047,10 +5047,6 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .ab-line { position: absolute; top: -1px; left: 0; right: 0; height: 1px; pointer-events: none; }
 .ab-ghost .part-bar { visibility: hidden; }
 .ab-ghost *, .ab-ghost *::before, .ab-ghost *::after { animation: none !important; transition: none !important; }
-.hud-bar.enemy.act-emoting { position: relative; }
-.hud-bar.enemy.act-emoting .gene-line { visibility: hidden; } /* held open: the emote types over its place, so the HUD never grows */
-.act-emote { position: absolute; z-index: 6; margin: 0; padding: 5px 10px; width: max-content; max-width: 100%; border: 1px solid color-mix(in srgb, var(--hot) 55%, transparent); border-radius: 2px; background: color-mix(in srgb, var(--hot) 8%, var(--inset)); font: 13px var(--mono); color: var(--text); }
-.act-emote b { margin-right: 8px; color: var(--hot); letter-spacing: 0.12em; }
 .act-bit { position: fixed; z-index: 60; pointer-events: none; font: 700 13px var(--mono); color: var(--hot); text-shadow: 0 0 6px var(--hot); }
 .ptick.act-flare { box-shadow: 0 0 12px 3px var(--hot); }
 /* NIGHT DESK's attacks open trades (view.mjs tradeChip): dashed, like every chip that lands only if you let it. */
