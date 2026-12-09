@@ -449,7 +449,7 @@ function clockMeter(s) {
 export const ST_KIND = { you: 'Buff', hot: 'Debuff', daemon: 'Helpers' };
 export function statusChip(x, g = '', strip = null) {
   const state = [x.state ? `${x.kind === 'hot' ? 'hot' : x.kind === 'daemon' ? 'muted' : 'you'}|${x.state}` : '', g ? `hot|The Mimic's Beat copies your ${strip.name} this cycle.` : ''].filter(Boolean).join('\n');
-  return `<span class="st sq ${x.kind}${g ? ' ghosted' : ''}" data-name="${esc(x.name)}" title="${esc(`${x.name}: ${x.tip}`)}" data-tt-kind="${ST_KIND[x.kind] || 'Status'}"${state ? ` data-tt-state="${esc(state)}"` : ''} tabindex="0" aria-label="${esc(x.name)}">${glyph(x.g || 'debuff')}${x.n ? `<i class="st-n">${x.n}</i>` : ''}${g ? `<b class="st-ghost">${esc(g)}</b>` : ''}</span>`;
+  return `<span class="st sq ${x.kind}${g ? ' ghosted' : ''}" data-name="${esc(x.name)}" title="${esc(`${x.name}: ${x.tip}`)}" data-tt-kind="${ST_KIND[x.kind] || 'Status'}"${state ? `` : ''} tabindex="0" aria-label="${esc(x.name)}">${glyph(x.g || 'debuff')}${x.n ? `<i class="st-n">${x.n}</i>` : ''}${g ? `<b class="st-ghost">${esc(g)}</b>` : ''}</span>`;
 }
 // Everything on you right now, between your bar and the virus's: timed effects (with the cycles
 // they have left) and standing ones (encryption, shield, armor, Clock Speed, …). Was a row on the
@@ -493,8 +493,7 @@ function gearSquare(s) {
   // its state, what it does muted under it; the live ones first.
   const rows = order.map((x) => `<span class="gr${x.bad ? ' bad' : x.good ? ' on' : x.spent ? ' spent' : ''}"><b>${esc(x.name)}</b><small>${esc(x.text)}</small></span>`).join('');
   const ids = [...by.values()].flat();
-  const state = on ? `${bad ? 'hot' : 'amber'}|${on} of ${items.length} live` : `muted|None of ${items.length} live`;
-  return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules" data-tt-state="${esc(state)}" tabindex="0" aria-label="Gear"><template class="tt-more" data-body>${rows}</template>${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;
+  return `<span class="st sq gear${on ? ' lit' : ''}${bad ? ' bad' : ''}" data-name="Gear" data-fx="${esc(ids.map((x) => x.id).join(' '))}" data-if="${esc(ids.map((x) => x.cond).join(' '))}" data-gear="${esc(items.map((x) => `${x.name}${x.bad ? ' (costing you)' : x.good ? ' (live)' : ''}`).join(', '))}" title="${esc(`Gear: ${tip}`)}" data-tt-kind="Equipped rules" tabindex="0" aria-label="Gear"><template class="tt-more" data-body>${rows}</template>${glyph('protocol')}${on ? `<i class="st-n">${on}</i>` : ''}</span>`;
 }
 
 
