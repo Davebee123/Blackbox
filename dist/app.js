@@ -1796,10 +1796,13 @@ function placeRoomsPop() {
 addEventListener('resize', () => { if (module === 'rooms') { applyFpZoom(); placeRoomsPop(); } });
 // The room map zooms and pans like the network map: the wheel zooms around the cursor (up to 4×), a drag pans, a
 // double-click on the map's background (or ⤢) fits the server again. One zoom for each way the map stands (wide and
-// tall); kept here, not on the save, and put back after every redraw.
-const fpZoom = { wide: { k: 1, cx: 0, cy: 0 }, tall: { k: 1, cx: 0, cy: 0 } };
+// tall); kept here, not on the save, and put back after every redraw. A new visit (another server, or this one again)
+// opens on the Fit.
+const fpZoom = { wide: { k: 1, cx: 0, cy: 0 }, tall: { k: 1, cx: 0, cy: 0 }, visit: null };
 const fpZoomOf = (svg) => fpZoom[svg.classList.contains('tall') ? 'tall' : 'wide'];
 function applyFpZoom() {
+  const R = campaign.rooms, visit = R ? `${R.id}:${R.visits}` : null;
+  if (visit !== fpZoom.visit) { fpZoom.visit = visit; fpZoom.wide.k = 1; fpZoom.tall.k = 1; }
   for (const svg of $('page-view')?.querySelectorAll('.fp-svg') || []) {
     const z = fpZoomOf(svg), [x, y, w, h] = baseVb(svg);
     if (z.k <= 1) { z.k = 1; svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); svg.classList.remove('zoomed'); continue; }
@@ -3652,8 +3655,9 @@ function render(force = false) {
     const was = fpWas.visit === visit ? fpWas : {}, play = module === 'rooms' && canMove() && fxLevel() !== 'minimal';
     const paths = (a, b) => ({ wide: stepPath(campaign, a, b, false), tall: stepPath(campaign, a, b, true) });
     if (at && was.at && at !== was.at && stepPath(campaign, was.at, at, false)) traceHop(campaign, was.at, at); // the traceroute (floorplan-view.mjs)
-    if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1 }); // the step: the Line, in the floor's material
-    if (play && at && was.at && at !== was.at) playTravel(paths(was.at, at));
+    const liveAt = at && was.at && at !== was.at && FP.isUp(campaign, FP.hereOf(campaign)) ? at : null; // a live virus in the room you stepped into: the Hum and the Split
+    if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1, virus: !!liveAt }); // the step: the Line, in the floor's material
+    if (play && at && was.at && at !== was.at) playTravel(paths(was.at, at), 'you', { virus: liveAt });
     if (play && hAt && was.hAt && hAt !== was.hAt && (hSeen || was.hSeen) && FP.seenOf(campaign, hAt) && FP.seenOf(campaign, was.hAt)) playTravel(paths(was.hAt, hAt), 'hunter');
     // Rooms you've just seen or just discovered resolve on the map (floorplan.css .resolve), never the map you connect to.
     const seen = R ? { ...R.seen } : {};

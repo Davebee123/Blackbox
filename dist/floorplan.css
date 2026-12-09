@@ -823,3 +823,5 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-door .fp-in { color: var(--you); border-color: color-mix(in srgb, var(--you) 60%, transparent); }
 .sp-row.k-left .sp-ico, .sp-row.k-left .sp-qty { color: var(--muted); } /* the fight the auto jack-out left (away.mjs) */
 .sp-row:is(.k-stop, .k-home) { border-left-color: var(--hot); } .sp-row:is(.k-stop, .k-home) :is(.sp-ico, .sp-t) { color: var(--hot); } .sp-row.k-home .sp-qty { color: var(--hot); } /* k-home: an invader at HOME on the Back card */
+.fp-room.fp-split { --you: var(--hot); --t: var(--hot); pointer-events: none; } /* the Split (travelfx.mjs): your room copied in the threat's red */
+.fp-room.fp-split .fp-body { fill: url(#fp-g-hot); }
