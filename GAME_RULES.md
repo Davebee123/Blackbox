@@ -3096,7 +3096,7 @@ no attaching, detaching or memory pips.
   new game has its own. They rotate on logged-on time: each stays 2–4 hours, then the next in their slot's queue takes
   over, and they come back later as the same person, standing kept (`castOf`, `leavesAt`). A hire stays while they're
   with you. Known runners who are away drop off the Rail until they're back. Each has a handle, a class
-  (and subclass from 10), a level 4 below to 4 above yours, a faction, a temperament (Careful, Steady, Bold), one to
+  (and subclass from 10), a level 2 below to 2 above yours, a faction, a temperament (Careful, Steady, Bold), one to
   four traits (shown on their cards; only Known face and Haggler in play yet, and the demo rolls only those) and a trade: a payment frozen on a floor
   one to three below where they work. Rivals, and the runners feuds, defence calls and counter-raids send, are runners
   by handle (R3); one hunting you is the one red (see Rivals).
