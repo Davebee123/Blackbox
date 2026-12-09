@@ -199,7 +199,7 @@ short vibration on phones that have it.
 | You hit a part | its row flashes gold, damage floats up, a punch with a sub thump |
 | You break an armor chit | −◆ floats up, a clink of plate; a bare part shows faint cracks until it patches |
 | A part patches a chit | its row pulses red, +◆, a rising re-lock |
-| A part breaks | a bright flash, BROKEN, metal giving way, glass scattering |
+| A part breaks | a bright flash, its row dissolving into 1s and 0s, metal giving way, glass scattering |
 | You get hit | the lash into your bar, a heavy body blow |
 | A delay | the row glows teal, DELAYED; an attack already delayed keeps a teal pause mark |
 | A cycle ends | the timeline turns over (chips slide a column left), the Now band flashes, a clock-relay tick |

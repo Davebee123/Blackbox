@@ -640,7 +640,7 @@ let dyingUntil = 0;
 let winLands = 0; // when a won fight's winning number lands (performance.now ms): the board holds as it was until then
 const SLOW_LOST = 350; // about what slowmo (abilityfx.mjs SLOW) adds to the dissolve under it
 function whenStill(fn) { const left = dyingUntil - Date.now(); if (left > 0) setTimeout(() => whenStill(fn), left + 100); else fn(); }
-const cutTo = (fn, cut) => (cut ? fn() : whenStill(fn)); // cut: the winning break's spoils don't wait for the dissolve
+const cutTo = (fn, cut) => (cut ? fn() : whenStill(fn)); // cut: a boss's spoils come up in its Blackout without waiting for the dissolve
 
 // The floor's stage in the render (stage.mjs): the fight's floor, as its palette is up (screenFx sets stageFloor).
 let stageFloor = null;
@@ -2067,7 +2067,7 @@ function blackout() {
 }
 const blackoutMs = () => RESOLVE.breakers.at(-1) * 1000 + BLACKOUT.card;
 function blackoutOff() { blackTimers.forEach(clearTimeout); blackTimers = []; document.body.classList.remove('bd-1', 'bd-2', 'bd-3', 'bd-4', 'bd-card'); }
-// Cut to spoils: what the winning hit still has in flight (its Slam, BROKEN, the strike layer's bits) is clipped to the
+// Cut to spoils: what the winning hit still has in flight (its Slam, the strike layer's bits) is clipped to the
 // board's last box and fades with it as the log takes the pane (the parts' bits on #hitfx by CSS) (CUT_FADE ms; the log comes in over the same time).
 const CUT_FADE = 320;
 function cutHitFx() {
@@ -2206,7 +2206,7 @@ function react(events) {
   // and the bar hold at 0 from this batch until they fill with the parts.
   const actEnd = module === 'combat' && events.some((x) => x.type === 'phase' && x.act?.refill && !x.enrage) ? events.filter((x) => x.type === 'broken').at(-1) || null : null;
   if (actEnd) actBreak.prime();
-  if (last) feel.wordless(true); // Cut to spoils: numbers and BROKEN only
+  if (last) feel.wordless(true); // Cut to spoils: numbers only
   const bossFall = !!(won && last && BOSSES[campaign.encounter?.virus?.boss] && !last.who); // a boss going down: Resolve and the Blackout
   // The wall stopping a weak invasion is quiet: a log line and a pager entry, no sound or float (invasion.mjs).
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
@@ -2233,7 +2233,7 @@ function react(events) {
   // A boss's spoils come up in the dark after its last breaker, the board still up beside them (a phone folds it as ever).
   // ...and for the last part bar's Trail to drain to its end (partTrail: up to TRAIL_MAX after its number).
   const drained = Math.max(0, ...events.filter((e) => e.type === 'damage' && e.target && e.hp != null).map((e) => delay(e) + TRAIL_MAX));
-  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) { cutHitFx(); document.body.classList.add('fight-over'); } if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, !bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs(), drained) : Math.max(Math.max(delay(won), split.total) + SLOW.dur, drained)); } // Cut to spoils: the card as the slow motion ends, over the Husks still going
+  if (won) { const batch = wonBatch; setTimeout(() => cutTo(() => { if (ended) { if (!bossFall || F.isPhone()) { cutHitFx(); document.body.classList.add('fight-over'); } if (bossFall) document.body.classList.add('bd-card'); showSpoils(batch); } }, bossFall), bossFall ? Math.max(delay(won), delay(last) + blackoutMs(), drained) : Math.max(Math.max(delay(won), split.total) + SLOW.dur, drained)); } // Cut to spoils: the card once the slow motion ends and the last part's 1s and 0s are gone, so the board's fold never moves them mid-flight
   const artHit = (id, kind, o) => feel.add(() => calmFx.recoil(id, kind, o) && art.hit(id, kind, o)); // the render reacts on the event's beat (calm.mjs: the program's small hit leaves it still)
   // Crewmates' events (crew.mjs). Their turns play a beat apart, so their hits sound like yours.
   // When the virus hits everyone at once, the hits show on each row, and only one of them sounds.
@@ -2314,11 +2314,9 @@ function react(events) {
       }
         // The winning break takes the whole virus (virus-art.mjs Husks); a boss's plays Resolve and its blackout.
         artHit(e.target, e === last ? 'win' : 'break', e === actEnd ? { quake: ACT_END.quake, quakeMs: ACT_END.quakeMs } : undefined); feel.add(() => flash(e.message));
-        { // BROKEN rises off the part's name (the Slam; a phone's one-line HUD would cover your figure too)
-          const at = { floatAt: [`${row(e.target)} .part-name`, `${row(e.target)} .bname`, row(e.target)], home: 'part' };
-          if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', 'BROKEN', { voice: 'boss-fall', ...at }); feel.add(() => blackout()); }
-          else feel.add('break', '.hud-bar.enemy', 'BROKEN', at);
-        }
+        // The break's flash and voice, no word: the part dissolving into bits says it.
+        if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', null, { voice: 'boss-fall' }); feel.add(() => blackout()); }
+        else feel.add('break', '.hud-bar.enemy', null);
         if (selected === e.target) selected = null; break;
       case 'server-hit': {
         artHit(e.source, 'attack');
@@ -2381,7 +2379,7 @@ function react(events) {
       case 'fast-kill': feel.add('bonus', null); break;
       case 'fresh': feel.add('bonus', null, `FRESH +${e.amount}`); break; // stepping away from fighting paid half again
       // Part research reaching a tier (research.mjs), the picked *On the row* (callouts.mjs): the part's name holds a beat
-      // and its tag punches in on it, with News (DECODED, RULE) or Earned (★ MASTERED). BROKEN keeps the virus's bar.
+      // and its tag punches in on it, with News (DECODED, RULE) or Earned (★ MASTERED).
       case 'codex': case 'research': case 'mastered': { const tag = researchTag(e); if (!tag) break; feel.beat(delay(e) + RT.tag); feel.add(tag.voice, null); feel.add(() => playResearchTag({ nameEl: document.querySelector(`${row(e.target)} .part-name`), tag, name: part(campaign, e.target)?.name || '', breaking: events.some((x) => x.type === 'broken' && x.target === e.target), codexTab: F.isPhone() ? null : document.querySelector('.modules [data-module="codex"]'), reduced: !canMove(), dissolve: canMove() ? (el) => hitfx.dissolve(el) : null })); break; }
       // What the level brings on every track, and the next level that brings something (levelup-ui.mjs): it waits for
       // the fight's end, and its own sound plays when it comes up.
