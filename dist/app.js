@@ -2313,7 +2313,7 @@ function react(events) {
         if (e === last) pendingStrikes.push(() => later(wait, winSound)); // your class's flourish over the break's voice
       }
         // The winning break takes the whole virus (virus-art.mjs Husks); a boss's plays Resolve and its blackout.
-        artHit(e.target, e === last ? 'win' : 'break', e === actEnd ? { quake: ACT_END.quake, quakeMs: ACT_END.quakeMs } : undefined); feel.add(() => flash(e.message));
+        artHit(e.target, e === last ? 'win' : 'break', e === actEnd ? { quake: ACT_END.quake, quakeMs: ACT_END.quakeMs } : undefined);
         // The break's flash and voice, no word: the part dissolving into bits says it.
         if (e === last && bossFall) { feel.add('break', '.hud-bar.enemy', null, { voice: 'boss-fall' }); feel.add(() => blackout()); }
         else feel.add('break', '.hud-bar.enemy', null);
