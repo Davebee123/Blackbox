@@ -34,7 +34,7 @@ const hereKind = (s) => s.rooms?.at && s.rooms.graph.rooms[s.rooms.at]?.kind;
 const movesOf = (s) => s.rooms?.stats?.moves || 0;
 const TOUR_STEPS = [
   { id: 'tour-walk', at: '.fp-room.reach', clear: '.fp-room.reach, .fp-room.here', when: (s) => !!visitOf(s) && !s.rooms.screen, mark: movesOf, done: (s, m) => movesOf(s) > m,
-    text: 'click a room beside yours to walk there. the number on its corner is the integrity it costs.' },
+    text: 'click a room beside yours to walk there.' },
   { id: 'tour-engage', at: '#fp-pop [data-rooms="engage"], #fp-pop [data-rooms="assist"]', also: '.fp-room.reach', after: ['tour-walk'], when: (s) => s.rooms?.screen?.kind === 'virus', done: (s) => s.rooms?.screen?.kind !== 'virus',
     text: 'something\'s living in there. engage, or click the room you came from to back out.' },
   { id: 'tour-cache', aside: true, at: '#fp-pop [data-rooms="pull"]', also: '#fp-pop [data-fp-pop-close]', after: ['tour-walk'], when: (s) => hereKind(s) === 'cache' && !s.rooms.screen,

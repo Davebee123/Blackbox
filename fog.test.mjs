@@ -31,14 +31,13 @@ const tile = (s, id, ui) => chipOf(wideOf(roomsMarkup(s, ui)), id);
 const pop = (html) => html.match(/<div class="map-pop fp-pop"[\s\S]*$/)?.[0] || '';
 const UNKNOWN_CHIP = /fp-icon|fp-name|fp-plate|fp-tag|fp-live|fp-respawn|fp-hair/;
 
-test('the rooms next to you are discovered, at their first-walk cost; one further, a ? chip with nothing else', () => {
+test('the rooms next to you are discovered; one further, a ? chip with nothing else', () => {
   const s = server({ hunter: 'patrol' }), R = s.rooms, g = R.graph;
   const exits = FP.exits(s);
   assert.ok(exits.length >= 2);
   for (const x of exits) {
     assert.ok(FP.known(s, x.id), `${x.id}: discovered from next door`);
     assert.ok(!R.been[x.id], 'never been in');
-    assert.equal(FP.moveCost(s, x), Math.round(R.max * FP.ROOMS.moveNew), 'still the new room\'s cost');
     const chip = tile(s, x.id);
     assert.doesNotMatch(chip, /k-fog/, 'its kind shows');
     assert.match(chip, new RegExp(`data-rooms="go" data-arg="${x.id}"`), 'one click walks in');
@@ -56,12 +55,11 @@ test('the rooms next to you are discovered, at their first-walk cost; one furthe
   assert.doesNotMatch(roomsMarkup(s), /undefined|NaN/);
 });
 
-test('a room out of reach you have never been in: clickable for its card, which has no cost; the Core is an unknown chip too', () => {
+test('a room out of reach you have never been in: clickable for its card; the Core is an unknown chip too', () => {
   const s = server(), R = s.rooms, g = R.graph, ui = { sel: null, selAt: null, closed: null };
   const far = FP.roomList(s).find((x) => FP.seenOf(s, x.id) && !FP.exits(s).some((e) => e.id === x.id) && x.id !== R.at);
   assert.ok(far);
   assert.match(tile(s, far.id), new RegExp(`data-fp-sel="${far.id}"`));
-  assert.doesNotMatch(tile(s, far.id), /fp-cost/);
   pickRoom(s, far.id, ui);
   const card = pop(roomsMarkup(s, ui));
   assert.match(card, /<h1>Unknown room<\/h1>/);
@@ -113,12 +111,12 @@ test('a discovered room keeps its icon, name, badges, live light and ring from a
   for (const x of unknown) assert.ok(!map.includes(x.path + ' ') && !map.endsWith(x.path), `${x.path}: never named`);
 });
 
-test('ls: the rooms next to you by name and tag, with their cost', () => {
+test('ls: the rooms next to you by name and tag', () => {
   const s = server();
   const ls = FP.roomsCommand(s, 'ls').find((e) => e.type === 'rooms-out').message;
   const lines = ls.split('\n').slice(1).filter((l) => /^\d+ /.test(l));
   assert.equal(lines.length, FP.exits(s).length);
-  for (const x of FP.exits(s)) assert.match(ls, new RegExp(`${x.path}  \\[[^\\]]+\\]  −\\d+ Integrity`), `${x.path}: named, its tag, its cost`);
+  for (const x of FP.exits(s)) assert.match(ls, new RegExp(`${x.path}  \\[[^\\]]+\\]`), `${x.path}: named, its tag`);
 });
 
 test('the hunter: its skull shows in a room next to you and in a discovered room; deeper in the fog it is out of sight', () => {

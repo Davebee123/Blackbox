@@ -200,14 +200,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-tag.elite rect { stroke: var(--t); } .fp-tag.elite use { color: var(--t); }
 .fp-tag.rare rect { stroke: var(--next); } .fp-tag.rare text { fill: var(--next); font-size: 10px; }
 .fp-tag.lvup text { font-size: 10px; font-weight: 700; } .fp-tag.lvup.con-orange rect { stroke: #ff9a3d; } .fp-tag.lvup.con-orange text { fill: #ff9a3d; } .fp-tag.lvup.con-red rect { stroke: #ff5b3d; } .fp-tag.lvup.con-red text { fill: #ff5b3d; }
-.fp-cost rect { fill: #0a0703; stroke: var(--amber); stroke-width: 1; }
-.fp-cost text { font-size: 10px; fill: var(--amber); font-variant-numeric: tabular-nums; }
-/* A step's Signal cost shows on hover or focus only, like SCAN; on a phone's map (no hover) it always shows (the
-   designer's call, November 2026). */
-.fp-cost { opacity: 0; transition: opacity 0.12s; }
-.fp-room:hover .fp-cost, .fp-room:focus-within .fp-cost, .fp-svg.tall .fp-cost { opacity: 1; }
-.fp-svg:has(.fp-room.reach.tip-target) .fp-room.reach .fp-cost { opacity: 1; } /* the tour's first step names the number on its corner */
-@media (hover: none) { .fp-cost { opacity: 1; } }
 .fp-you-tab rect { fill: var(--you); }
 .fp-you-tab text { font-size: 10px; font-weight: 700; letter-spacing: 1px; fill: #06100e; }
 .fp-live { fill: var(--hot); }
