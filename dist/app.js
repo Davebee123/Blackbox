@@ -1796,10 +1796,13 @@ function placeRoomsPop() {
 addEventListener('resize', () => { if (module === 'rooms') { applyFpZoom(); placeRoomsPop(); } });
 // The room map zooms and pans like the network map: the wheel zooms around the cursor (up to 4×), a drag pans, a
 // double-click on the map's background (or ⤢) fits the server again. One zoom for each way the map stands (wide and
-// tall); kept here, not on the save, and put back after every redraw.
-const fpZoom = { wide: { k: 1, cx: 0, cy: 0 }, tall: { k: 1, cx: 0, cy: 0 } };
+// tall); kept here, not on the save, and put back after every redraw. A new visit (another server, or this one again)
+// opens on the Fit.
+const fpZoom = { wide: { k: 1, cx: 0, cy: 0 }, tall: { k: 1, cx: 0, cy: 0 }, visit: null };
 const fpZoomOf = (svg) => fpZoom[svg.classList.contains('tall') ? 'tall' : 'wide'];
 function applyFpZoom() {
+  const R = campaign.rooms, visit = R ? `${R.id}:${R.visits}` : null;
+  if (visit !== fpZoom.visit) { fpZoom.visit = visit; fpZoom.wide.k = 1; fpZoom.tall.k = 1; }
   for (const svg of $('page-view')?.querySelectorAll('.fp-svg') || []) {
     const z = fpZoomOf(svg), [x, y, w, h] = baseVb(svg);
     if (z.k <= 1) { z.k = 1; svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`); svg.classList.remove('zoomed'); continue; }
