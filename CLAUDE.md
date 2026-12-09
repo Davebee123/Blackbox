@@ -117,8 +117,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     hired runner's bar picked from their *Presets* (a tile each: name and how it plays, keys in its tooltip);
   - a boss's loot page: *Grouped* (every kill, its uniques, its set piece, each with the next kill's odds as a bar);
   - a boss's act break: the *Strip* (after a breath the board's strip flares in with the act's name, holds about 4 s
-    and fades out blurred; the boss's emote types under its bar; the parts come back in with it, top to bottom, the
-    boss's bar and figure filling with them; the clock holds; the *Tritone*: a heavy break, then a low G against its
+    and fades out blurred (the boss's emote was cut, December 2026); the parts come back in with it, top to bottom, the
+    boss's bar and figure filling with them; the clock holds; the *Tritone*: a low thump (its glass cut, December 2026), then a low G against its
     tritone droning under the strip), led in by *Act goes dark* (round 10: the act's last break quakes the picture 28 px
     in slow motion, the act's segment thumps and flashes dark, the figure holds at 0 through the breath);
   - the winning break: *Cut to spoils* (round 10: its numbers and BROKEN only; the card as the slow motion ends, the
@@ -363,8 +363,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - the whole-game pass (December 2026): the left column's *Fit* (the rooms map and the network map fit right of the hot
     strain, the threat rail and Contracts, their ground running on under it); the winning hit *Clipped* (its Slam, BROKEN
     and the Husks' bits held to the board's box, fading with it as the log takes the pane); lashes at Fast *Queued* (a
-    heavy one waits behind the one in flight, two at most); a boss's emote *Over the HUD* (typed over it, taking no
-    height; a phone's across its one line); your Integrity teal until it turns red, MAPPED paper-white; the auto
+    heavy one waits behind the one in flight, two at most); your Integrity teal until it turns red, MAPPED paper-white; the auto
     jack-out's card counts the fight it left (*left*); the Back card's red last row for an invader at HOME, its chip so
     far; a hub's label *Before the menu*; sounds on one moment *A beat apart* (the later waits 250 ms, cues.mjs `BEAT`:
     a threat's step after your Line, the pager after a world event, a win or Coins, Pack after Hang-up, Mapped's voices

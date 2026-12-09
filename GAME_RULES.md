@@ -750,10 +750,9 @@ three solo bosses, the floor 1–5 bosses and the natives. A crew boss keeps its
   part's: it interrupts, and crossing it starts no act. No order is forced, and no order is punished.
 - **The act break** (actbreak.mjs). The act's last break quakes the picture 28 px in slow motion and the act's
   segment thumps and flashes as it goes dark; the boss's figure and bar hold at 0 through the breath (*Act goes dark*).
-  Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds, and the boss's emote (its
-  phase's `emote`) types out over the HUD under its bar, taking no room (a phone's across its one line); the parts come back with it, top to bottom, each fading in from a blur as its
+  Then the board's strip flares red with the act, *ACT 2 / 3 · TRAITOR*, for about 4 seconds; the parts come back with it, top to bottom, each fading in from a blur as its
   bar fills, the boss's bar and figure filling with them. The fight's clock holds for all of it. Its sound is the
-  *Tritone*: a heavy break, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
+  *Tritone*: a low thump, then a low G against its tritone, droning under the strip. Phones buzz twice short, once
   long; on a desktop the boss's bar thumps.
 - **The entrance** (the *Act 1*). A boss comes in on the boot with the *Toll* in the channel's place (the boot's cut, the
   picture decoding to the hit's pieces, and as it lands a slam, low brass, a long boom and the boss's chord; −12.5

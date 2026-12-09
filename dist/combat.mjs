@@ -2547,7 +2547,7 @@ function engage(s) {
   tellStart(s); // a solo fight's tells (tells.mjs)
   barsTells(s); // act bars: the tells every act deals again (acts.mjs)
   // A boss whose act 1 has a name (BOSSES acts name: the Resident's Backlash): the act break's strip names it as the fight opens.
-  { const v = s.encounter.virus, A = actsOf(v), a = A?.name && actInfo(v); if (a) emit(s, 'act-open', `ACT 1: ${A.name.toUpperCase()}. ${A.say || ''}`.trim(), { boss: v.boss, act: { ...a, name: A.name, emote: A.emote || null } }); }
+  { const v = s.encounter.virus, A = actsOf(v), a = A?.name && actInfo(v); if (a) emit(s, 'act-open', `ACT 1: ${A.name.toUpperCase()}. ${A.say || ''}`.trim(), { boss: v.boss, act: { ...a, name: A.name } }); }
   hooks.programBoot?.(s); // routines.mjs: an elite, the hunter, a feud or a bounty waits for your first move while your program is on
 }
 

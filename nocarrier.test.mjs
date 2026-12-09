@@ -55,7 +55,9 @@ test('a click or a key during the static skips to the card, once', async (t) => 
 
 test('app.js: a disconnect plays NO CARRIER, holds the screen on the board, and nothing else jumps to the map first', () => {
   const app = readFileSync('dist/app.js', 'utf8');
-  assert.match(app, /case 'disconnected':[\s\S]{0,400}lossHold = true;\s*noCarrier\(/);
+  assert.match(app, /case 'disconnected':[\s\S]{0,900}lossHold = true;[^\n]*\n\s*later\(landed, \(\) => noCarrier\(/, 'NO CARRIER waits for the last blow to land');
+  assert.match(app, /const landed = Math\.max\(0, \.\.\.events\.map\(\(x\) => delay\(x\)/);
+  assert.match(app, /active\(campaign\) \|\| lost\) \? attackVoices\(/, 'the killing blow still strikes');
   assert.match(app, /onSwap: \(\) => \{ lossHold = false; go\('map'\); \}, onDone: \(\) => reboot\(e\)/);
   assert.match(app, /function reboot\(e\) \{\n  if \(!dialFx\(\) \|\| module !== 'map'\) return lossCard\(e\);/, 'your server reboots on the map, then the card; no effects: the card at once');
   assert.match(app, /playReboot\([^\n]*\(\) => lossCard\(e\)\);/);

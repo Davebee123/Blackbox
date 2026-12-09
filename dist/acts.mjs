@@ -26,7 +26,7 @@ export const actOf = (v) => 1 + (v?.phases || []).filter((x) => x.done).length;
 export function actInfo(v) {
   if (!v?.boss || !v.phases?.length || BOSSES[v.boss]?.raid) return null;
   const last = v.phases.filter((x) => x.done).at(-1);
-  return { n: actOf(v), of: v.phases.length + 1, name: last?.name || null, emote: last?.emote || null };
+  return { n: actOf(v), of: v.phases.length + 1, name: last?.name || null };
 }
 const core = (s) => livingParts(s).find((x) => x.core) || null;
 
