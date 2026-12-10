@@ -19,8 +19,7 @@ test('a research tier becomes its tag and voice: News, News, Earned', () => {
 test('the words of a fight rise off what they name', () => {
   const app = readFileSync(new URL('./dist/app.js', import.meta.url), 'utf8');
   for (const home of ['pips', 'tag', 'chip', 'key', 'sync', 'bar', 'status']) assert.match(app, new RegExp(`home: '${home}'`), home);
-  assert.doesNotMatch(app, /'\.hud-bar\.enemy', 'DECODED'/, 'DECODED no longer shares the virus\'s bar with BROKEN');
-  assert.match(app, /floatAt: \[`\$\{row\(e\.target\)\} \.part-name`[^\]]*\], home: 'part' \}/, 'BROKEN rises off the part\'s name (the Slam)');
+  assert.doesNotMatch(app, /'\.hud-bar\.enemy', 'DECODED'/, 'DECODED rises off its part, not the virus\'s bar');
   const feel = readFileSync(new URL('./dist/feel.mjs', import.meta.url), 'utf8');
   assert.match(feel, /function floatHome/);
   const view = readFileSync(new URL('./dist/view.mjs', import.meta.url), 'utf8');

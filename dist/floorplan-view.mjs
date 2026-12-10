@@ -3,7 +3,7 @@
 // the rest. A pop-up card, like the network map's, sits beside a room:
 // it opens by itself on the room you're in when something there wants a decision (a live virus, a stocked cache, a
 // locked vault, the rest room, the Core, the hunter on you), and on any room on the map when you click it. A room you
-// can walk into walks on one click; its cost is on its chip. There is no exits list (the lit traces are the exits)
+// can walk into walks on one click. There is no exits list (the lit traces are the exits)
 // and no tty: what happens goes up as a notice, and the prompt still takes every verb.
 //
 // The map is "Schematic HD": the server drawn as a circuit. Each room is a chip (cut corners, a dark depth gradient,
@@ -58,7 +58,7 @@ import { meetingOf, meetingsOf, deadOf, runnerOf, gainOf } from './runners.mjs';
 import { roomRunner, runnerRow, tierBar } from './runners-view.mjs';
 import { matesOf, mateSignal } from './crew.mjs';
 import { maxSignal as maxSig } from './combat.mjs';
-import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, distances, paceOf, moveCost, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
+import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, distances, paceOf, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
 import { puzzlePanel } from './puzzle-view.mjs';
 import { PROGRAMS, SOCKET, programCost, buildBlock, codebasesOf, costLine as programCostLine } from './sockets.mjs';
 import { materialsOf } from './combat.mjs';
@@ -252,10 +252,10 @@ function tileTip(s, room, marks = net(s, 'marks') || {}) {
   const h = hunterOf(s), hunted = hunterSeen(s) && h.at === room.id, x = exfilShown(s)?.at === room.id ? exfilShown(s) : null;
   const job = marks[room.id]; // the address is on the chip itself: the tooltip says the job, once
   if (!known(s, room.id)) {
-    const cost = stepCost(s, room), th = R_th(s)[room.id];
+    const th = R_th(s)[room.id];
     if (rivalOf(s)?.at === room.id) return rivalTip(s, rivalOf(s));
     if (rivalOf(s) && room.id === s.rooms.graph.vaults[0]) return `Vault\n${rivalLine(s)}`;
-    return ['Unknown room', job ? `Contract: ${job}.` : '', th ? `${th.mark} ${th.text}` : '', cost ? `A first step in costs ${cost} Integrity.` : '', hunted ? `The ${huntName(h)} is here.` : '', x ? `${x.name}, an Exfil, is here.` : ''].filter(Boolean).join('\n');
+    return ['Unknown room', job ? `Contract: ${job}.` : '', th ? `${th.mark} ${th.text}` : '', hunted ? `The ${huntName(h)} is here.` : '', x ? `${x.name}, an Exfil, is here.` : ''].filter(Boolean).join('\n');
   }
   const rv = rivalOf(s);
   if (rv?.at === room.id) return rivalTip(s, rv);
@@ -266,8 +266,6 @@ function tileTip(s, room, marks = net(s, 'marks') || {}) {
   const body = [who, rule, job ? `Contract: ${job}.` : '', th ? `${th.mark} ${th.text}` : '', bl ? `${bl.name}: ${bl.text}` : ''].filter(Boolean).join('\n');
   return body ? `${name}: ${body}` : name;
 }
-// What a room can cost you to walk into: its badge's −N, on a room you can walk into, else 0.
-const stepCost = (s, room) => (exits(s).some((x) => x.id === room.id) ? moveCost(s, room) : 0);
 // What a room you've discovered holds, and the one rule that matters about it (the tooltip and the pop-up say the same).
 function aboutOf(s, room) {
   const R = s.rooms, g = R.graph, h = hunterOf(s);
@@ -676,10 +674,8 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
   if (th[room.id]) out += questSvg(Math.max(p.x, tx + 12), y0 - 1, th[room.id]);
   // A blip of the director's here (events.mjs: a stray cache, a ★ sighting): its spark on the chip's top-left corner.
   if (bl[room.id]) out += roomSpark(n1(x0 + 2), n1(y0 + 2), bl[room.id]);
-  // Top right: the live light, and what a first step in costs.
+  // Top right: the live light.
   if (live && !here) out += `<circle class="fp-live" cx="${n1(x0 + G.nw - 18)}" cy="${n1(y0 + 16)}" r="3.5" filter="url(#fp-glow)"/>`;
-  const cost = can ? moveCost(s, room) : 0;
-  if (cost) { const t = `−${cost}`, w = tagW(t) - 6, rx = n1(x0 + G.nw + 4 - w); out += `<g class="fp-cost"><rect x="${rx}" y="${n1(y0 - 8)}" width="${w}" height="16" rx="2"/><text x="${n1(rx + w / 2)}" y="${n1(y0 + 4)}" text-anchor="middle">${t}</text></g>`; }
   // Bottom left: a program's badge: the slot it sits in (a socket room's chip shows the program itself), or, on a held
   // server's Core, the program it runs.
   if (prog) { const k = 18, bx = n1(x0 - 4), by = n1(y0 + G.nh - k + 4); out += `<g class="fp-prog"><rect x="${bx}" y="${by}" width="${k}" height="${k}" rx="2"/><use href="#fp-i-${room.kind === 'socket' ? 'socket' : prog}" x="${n1(bx + 2)}" y="${n1(by + 2)}" width="${k - 4}" height="${k - 4}"/></g>`; }
@@ -714,7 +710,6 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
 function hudMarkup(s) {
   const R = s.rooms, sig = signalNow(s), max = R.max, f = max ? sig / max : 0, lvl = f <= 0.3 ? 'low' : f <= 0.6 ? 'mid' : 'ok';
   const prog = progressOf(s), h = hunterOf(s), K = net(s, 'kind') || KINDS[R.kind], author = (AUTHORS[R.author]?.name || R.author).toUpperCase();
-  const step = pctOf(s, R.floor >= 5 ? ROOMS.moveDeep : ROOMS.move), stepNew = pctOf(s, R.floor >= 5 ? ROOMS.moveNewDeep : ROOMS.moveNew);
   const hunt = R.at && h ? `<span class="fp-stat fp-hunt${h.down ? ' out' : ''}" title="${esc(`${hunterLine(s)}\n${huntName(h)}: ${HUNTERS[h.kind].text} It moves only when you walk or wait.`)}">${ic('den')}<span class="lbl">${esc(huntName(h))}</span>${huntBars(s, h)}<b>${h.down ? 'down' : h.kind === 'track' && !h.awake && !h.returning ? 'asleep' : `<span class="fp-in">moves in </span>${paceOf(s) - h.count}`}</b></span>` : '';
   const ml = R.at && exfilShown(s) ? `<span class="fp-stat fp-exfilstat" title="${esc(`Exfil: Uploading an archive. It runs a room for each of your moves.\n▸ Corner it, then break its Uplink within ${CONFIG.exfil.escape} cycles.`)}">${ic('archive')}<span class="lbl">Exfil</span><b>${exfilNext(s) ? 'running' : 'cornered'}</b></span>` : '';
   const rv = R.at ? rivalOf(s) : null, race = rv ? raceOf(s, rv) : null;
@@ -748,7 +743,7 @@ function hudMarkup(s) {
   const idTip = net(s, 'idTip') ?? `${R.name}: ${author} ${kindName(R.kind)}, level ${R.level}, floor ${R.floor}.\n${K.rule}: ${K.text}`;
   return `<header class="fp-hud" aria-label="The server">
     <span class="fp-id"${idTip ? ` title="${esc(idTip)}"` : ''}><span class="ico" ${icon('server')}></span><b>${esc(R.name)}</b><small>${esc(net(s, 'idLine') ?? `${kindName(R.kind)} · lv ${R.level} · ${K.rule}`)}</small></span>
-    <div class="fp-sig ${lvl}" title="${esc(`Integrity: Your health. It carries from fight to fight and rests back at home.\nA room's first step each visit costs ${step}, or ${stepNew} into a room you've never entered.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
+    <div class="fp-sig ${lvl}" title="${esc(`Integrity: Your health. It carries from fight to fight and rests back at home.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
     <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)}, the whole map is drawn. At ${prog.total}, the server is Mapped and pays ${listOf(mapPay(s))}. Mapped servers respawn their rooms fast.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : R.world ? `<span class="rw">${glyph('xp')}${mappedXp(s).toLocaleString('en-US')}</span>` : ''}</div>
     ${keys}${reboot}${hunt}${rival}${cardStat}${ml}${pack}${job}${drain}${R.world && s.threads ? threadHud(s) : ''}
     <span class="fp-tools">${R.world ? '' : `<span class="fp-rules" role="group" aria-label="Boss rule"><span class="lbl" title="${esc(`Boss rule: How ${BOSSES[RESIDENT].name}'s ticks work. Applies to your next fight with ${BOSSES[RESIDENT].name}.`)}">Boss</span>${rule}</span>`}
@@ -1052,12 +1047,11 @@ function exfilNote(s, room) {
   const next = exfilNext(s);
   return holder('archive', x.name, `Exfil · ${next ? 'running' : 'cornered'}`, '', 'exfil') + note(esc(next ? `It runs to ${nameOf(s, next)} on your next move. Corner it.` : `Cornered. Walk in and break its Uplink within ${CONFIG.exfil.escape} cycles.`), next ? 'dim' : '');
 }
-// A room you've never been in: unknown. Its cost if you can walk in, and the hunter or the Exfil if you can see them
+// A room you've never been in: unknown. The hunter or the Exfil if you can see them
 // there; nothing about what it is.
 function unknownCard(s, room) {
-  const h = hunterOf(s), cost = stepCost(s, room);
-  let body = cost ? note(esc(`A first step in costs ${cost} Integrity.`)) : '';
-  body += exfilNote(s, room);
+  const h = hunterOf(s);
+  let body = exfilNote(s, room);
   if (hunterSeen(s) && h.at === room.id) body += note(esc(`The ${huntName(h)} is here: walk in and you fight it.`), 'hot');
   if (s.rooms.world && s.threads) body += threadCard(s, room, false, holder, note, btn).body;
   if (!body) body = note("You haven't been in it.", 'dim');

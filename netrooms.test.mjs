@@ -48,7 +48,7 @@ test('a fresh level-1 character: connect sprawl plays SPRAWL-00 as rooms, its fo
   // A fresh visit: the entry and the rooms next to it discovered, the rest unknown; a first walk in still costs 5%.
   const next = new Set(FP.neighbours(g, g.entry));
   assert.ok(Object.values(g.rooms).every((r) => (r.id === g.entry || next.has(r.id)) === FP.known(s, r.id)), 'the entry and its neighbours');
-  assert.match(ls, /\n1  [A-Z]+\d+  Process \d  \[fight · \w+ lv \d+\]  −\d+ Integrity/); // what it is, its level, its cost
+  assert.match(ls, /\n1  [A-Z]+\d+  Process \d  \[fight · \w+ lv \d+\]/); // what it is, its level
   for (const id of Object.keys(g.rooms)) s.rooms.seen[id] ||= 'kind'; // the top arm mapped, as a walk up it would
   assert.match(play(s, 'cd net/relay').map((e) => e.message).join(' '), new RegExp(`\\w+-\\d+ holds ${net.path}`), 'what holds it stops the walk; cd still takes the folder');
   assert.equal(s.rooms.screen?.kind, 'virus', 'a virus still asks: Engage or Step back');

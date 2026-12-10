@@ -128,7 +128,7 @@ comment saying what it does.
 | `dist/finish.mjs` | The finish card after a big finish: what finished, what it paid, the next goal. |
 | `dist/goals.mjs` | The map's Goals: pins, then the earned pieces and achievements nearest done (the demo's own only: achievements.mjs `inBuild`); picked at calm moments, folded or pinned from the tracker. |
 | `dist/progression.mjs` | What each level brings on every track, what opens when (`OPENS`: a new character's event triggers; `opens.test.mjs`), the play clock, and old saves' progression migrations. |
-| `dist/mastery.mjs` | Ability mastery: use evolves an ability's effect through three tiers. Cosmetic only. |
+| `dist/mastery.mjs` | Ability mastery: use evolves an ability's effect through three tiers. Cosmetic only. Switched off for now (`MASTERY.on`). |
 
 ### Gear, loot and daemons
 

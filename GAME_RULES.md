@@ -594,7 +594,7 @@ meet often is decoded in about two fights, gives up its rule in about eight and 
 
 Each tier says so once, in the log and on the part's row (`callouts.mjs`): its name holds a beat where it stood (a breaking
 row keeps its place, dark, until the name goes) and a tag punches in on it: *DECODED* as its ? drops, *RULE*, which flies
-to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned; BROKEN rises off the part's name.
+to the Codex tab, or *★ MASTERED* in amber, the ★ staying. News, News and Earned. A broken part dissolves into 1s and 0s, with no word.
 A word in a fight rises off the thing it names (`feel.mjs` home): CRACKED and ◆ ABSORBED off the part's ◆, a mark off its
 tag, a tell's name and CALLED OFF off its chip, SYNCED off the Sync Window, OFFLINE off its key, EVADED off your bar; gear
 that fires lights its chip in place of a word. A fight's opening read waits for the boot: then the playhead sweeps the board once from
@@ -892,7 +892,7 @@ pack), the ledger vault (`open` once the Foreman and the Heatsink are down) and 
 
 - Packs are elites at 2.9× Integrity. **Attrition:** your Integrity and your crew's carry from fight to fight; after the
   Foreman and the Heatsink everyone comes back up to at least 60%. A pack comes back 30 minutes after it falls, a boss 6
-  hours after; the ledger locks again when the Coldwallet is back. Walking costs a flat 3%. A farm elite that beats you
+  hours after; the ledger locks again when the Coldwallet is back. A farm elite that beats you
   stays put.
 - **Loot:** a pack drops like an elite; each boss a yellow at its level every kill, 10% a world unique, and its two
   uniques at 30% a kill, +10% a miss. Every pack kill has 1 in 40 at Dead Pool (the nest's pack 1 in 20 at Hashboard).
@@ -987,14 +987,13 @@ objective too (it pays its archive, not the bonus).
 
 ### Walking and fog
 
-- **Walking** into a room for the first time on a visit costs 3% of your max Integrity if you've been in it before, 5% if
-  you never have (seen from next door doesn't count) (4% and 6% from floor 5); the cost shows on its chip when you hover it (always on a phone). Rooms you've walked this visit and `wait` are free.
+- **Walking** between rooms and `wait` are free.
 - **Fog.** The rooms next to you are **discovered** for good: kind, virus and level. One room further (an Infiltrator's
   two) you see only an **unknown** shape, a dashed ghost chip with a ? and its address, and always the Core's chip.
 - **A room's look.** A discovered room's outline and hue say its kind: a process a red cut-corner chip, an elite a
   red bevel with a chevron rank tag, the Core red with a point at its foot, a socket orange with pins, a cache an amber rounded chip, the
   vault a gold square, the rest room a green chip with deeply rounded corners, the entry and the den white hexagons. A live process or elite shows its virus family (the codex's icon, and its name on the plate; a Cryptominer's icon is a fan), or a running Lure's; the exact virus is on its card. Cleared or used, it goes gray. A live fight wears its level on the chip's bottom-right plate, red when it's over yours.
-- **Live viruses hold their rooms:** `engage`, or `back` out: click the room you came from (the move in is spent).
+- **Live viruses hold their rooms:** `engage`, or `back` out: click the room you came from.
 - **Slip** (Infiltrator): twice a visit, `slip` past the hunter, or on out of a room a virus holds (not the Core or a
   surge). The virus stays; you can still engage it.
 - **The key walk.** The guard post sits on another branch, three or more rooms from the vault. Beat its guard and the
@@ -1064,7 +1063,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes as the winning break's slow motion ends (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, the husks still going behind it, and that break shows its numbers and BROKEN only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes once the winning break's slow motion ends and its 1s and 0s are gone (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, and that break shows its numbers only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -1084,7 +1083,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
 
 ### Visits
 
-- **Integrity** (Home) walks in as it is, spent by moves, fights, forcing a vault and bait; an invasion's chip takes it
+- **Integrity** (Home) walks in as it is, spent by fights, forcing a vault and bait; an invasion's chip takes it
   too, never below 1. A fight never leaves you with more than you walked into it with. You need a quarter to connect.
 - **Jack out** (`jack out`, or the strip's button): from any room it banks your **pack** (cache credits, the
   vault's files, kill drops; a **Banked** card, led by the Warm cache's XP filling the XP bar over its ladder, and a
@@ -1179,7 +1178,7 @@ Rooms n/N, Mapped or a no-rest job. Invasions carry the quirk too (Invasions).
 
 | Command | What it does |
 |---|---|
-| `ls` | This room and its neighbours, by address: what each is, its timer, ? for unknown, the cost to walk in |
+| `ls` | This room and its neighbours, by address: what each is, its timer, ? for unknown |
 | `cd`/`go <room>` | Move (a name, a number from `ls`, or an address; `cd ..` steps back; a wild server's folder paths work too) |
 | `map` (`tree`) | The rooms you've seen, ✓ on cleared ones, its links |
 | `wait` | Stay a move (the hunter takes its step) |
@@ -1648,6 +1647,10 @@ nearly full.
 | Hijacker | Puppet Master (Takeover lasts 1 · 2 cycles longer) or Dead Air (Jammed parts deal 25% · 50% less to you) |
 
 ### Ability mastery (mastery.mjs)
+
+**Switched off for now** (`MASTERY.on`, December 2026): every effect plays tier 1, and no tier, bar, picker, log
+line or card row shows; `mastery` says it's off. Uses still count. The Mastery achievements and the Virtuoso title
+are hidden and can't be earned (an earned title stays). The rules below are what it does when on.
 
 An ability's effect evolves as you use it: three tiers, cosmetic only (never a number). Every command you fire in a
 fight counts, per class and ability, once it fires (typed, from the tray, auto-repeat, your routine's); a daemon's or
@@ -2482,7 +2485,7 @@ that server's rules and nothing else.
 | Code Siphon | light | Every fight room you clear pays 3 more of its code |
 | Cache Mill | light | Caches refill twice as fast and pay 50% more |
 | Defrag Bay | light | Its room is a rest room: 25% of your max Integrity, once a visit (a Tracker won't walk in) |
-| Tunnel | medium | Its room and the entry are one free step apart; the hunter can't use the link |
+| Tunnel | medium | Its room and the entry are one step apart; the hunter can't use the link |
 | Snare | medium | A hunter that walks into its room is held 4 of your moves, once a visit |
 | Listening Post | medium | Kills here roll for the unique you name (`listen <unique>`) twice as often; `listen` needs one somewhere |
 | Lockdown | medium | Invasions it sends come 2 levels lower |
@@ -2661,7 +2664,7 @@ wins. A recovery points at a server you've found (its name in the contract's, *S
 a takeover at one, or at an **unknown server** one hop past one: you trace it to find it.
 
 **The board** opens with the turf letter (the storyline's fourth), or once you've held the claimjack or turf job for an
-hour. Up to ten offers sit on it; a new one arrives every 1 to 3 minutes, and an untaken offer is gone after 15. Its kind
+hour. Up to ten offers sit on it, never two alike (the same kind naming the same family, strain, material, puzzle or server) and never one like a contract you hold; a new one arrives every 1 to 3 minutes, and an untaken offer is gone after 15. Its kind
 is drawn from what your level opens. You hold six at a time (`mail accept <n>`, `mail drop <n>`). Pay at your level L:
 kill 30 + 5L credits, strain and bounty 40 + 6L, materials, rooms and the activity kinds 35 + 6L, recovery 50 +
 8L, map and takeover 60 + 10L, plus XP and +5 rep with whoever posted it (+6 recovery, +7 map, +8 takeover). One

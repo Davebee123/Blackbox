@@ -46,14 +46,14 @@ test('the Key card: what you can type here as keys, each with its line, and the 
   assert.ok(!r.keys.some((k) => /firewall/i.test(k.tip)), 'no word of the gone firewall');
 });
 
-test('the Callouts: ls carries a tag a room, you first, then each room beside you with its step\'s cost', () => {
+test('the Callouts: ls carries a tag a room, you first, then each room beside you', () => {
   const s = fresh();
   startRooms(s, { seed: 3 }); connect(s);
   const ls = lsCallouts(s);
   assert.ok(ls.length >= 2);
   assert.equal(ls[0].you, true);
   assert.equal(ls[0].id, s.rooms.at);
-  for (const x of ls.slice(1)) assert.equal(typeof x.cost, 'number');
+  for (const x of ls.slice(1)) assert.equal(x.cost, undefined);
 });
 
 test('the Drop: NET stutters out on a loss and stays dark while the server holds you off, then blinks amber', async () => {
