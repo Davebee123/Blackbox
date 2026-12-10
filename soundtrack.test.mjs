@@ -155,3 +155,30 @@ test('a hub plays its own piece in place of the track, stops when you leave it, 
   assert.equal(oscs, left, 'left the hub: the piece is gone');
   delete globalThis.document;
 });
+
+import { FLOOR_PIECES } from './dist/floormusic.mjs';
+
+test("the Sprawl's own piece plays in place of the run track, on its floor only", async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  assert.deepEqual(Object.keys(FLOOR_PIECES), ['1']);
+  assert.equal(FLOOR_PIECES[1].name, 'Far away');
+  const c = fullCtx(); let oscs = 0; c.createOscillator = () => { oscs++; return fnode(); };
+  globalThis.document = { hidden: false, addEventListener() {} };
+  const st = createSoundtrack(() => c);
+  made.length = 0;
+  st.set({ on: true, music: true, radio: false, mood: 'run', room: 1 });
+  t.mock.timers.tick(5000);
+  assert.ok(oscs > 0, 'Far away plays on floor 1');
+  assert.ok(!made.some((el) => el.src === 'music/run.ogg' && !el.paused), 'the run track waits');
+  st.set({ mood: 'fight', family: 'ransomware' });
+  t.mock.timers.tick(5000);
+  const fight = oscs;
+  t.mock.timers.tick(10000);
+  st.set({ room: 2, mood: 'run', family: null });
+  t.mock.timers.tick(5000);
+  const deeper = oscs;
+  t.mock.timers.tick(10000);
+  assert.equal(oscs, deeper, 'floor 2: no floor piece');
+  assert.ok(fight > 0);
+  delete globalThis.document;
+});

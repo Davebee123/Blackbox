@@ -3392,7 +3392,8 @@ test, the wire, fight reports and the log (`logs` opens it).
   BLACKBOX reads onto the map (a relay's ping, the Core unsealing, a server read in) is heard quietly, under the
   fights. NO CARRIER has its static, the Reboot its own sound, the card one soft knock. A first launch's power-up is heard.
 - **Music:** a track on your server and another on a run; one that comes back picks up where it left off, and the
-  home track loops on a crossfade. On a run the track plays through its floor's room: a duct's echo on Backhaul, a
+  home track loops on a crossfade. On the Sprawl a piece of its own plays instead, synthesized live and soft: a slow arpeggio over a pad and a deep
+  bass, as if through a wall. Deeper, the run track plays through its floor's room: a duct's echo on Backhaul, a
   cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights
   have their own theme (dark, gritty industrial synthwave, synthesized live), and floors 1 to 4's bosses theirs, built
   on the boss's motif and developed act by act. The boot takes the track down as the theme swells in, its bar 1

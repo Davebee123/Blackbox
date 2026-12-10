@@ -28,7 +28,8 @@ function hallOf(ctx) {
   return halls.get(ctx);
 }
 // A clean bus: dry, the hall and a filtered delay; muff a lowpass after it all that a piece can move (a wall).
-function hubBus(ctx, dest, { wet = 0.5, delay = 0.45, fb = 0.32, dlp = 2600, lp = 7000, hp = 40, send = 0, muff = 0 } = {}) {
+// carve: a peaking cut { f, gain } where the game's effects sit, for a piece that stays under them.
+function hubBus(ctx, dest, { wet = 0.5, delay = 0.45, fb = 0.32, dlp = 2600, lp = 7000, hp = 40, send = 0, muff = 0, carve = null } = {}) {
   const fader = ctx.createGain(), dry = ctx.createGain(), pump = ctx.createGain(), rev = ctx.createGain(), del = ctx.createGain(), sum = ctx.createGain();
   const conv = ctx.createConvolver(); conv.buffer = hallOf(ctx);
   rev.connect(conv).connect(amp(ctx, wet)).connect(sum);
@@ -36,6 +37,7 @@ function hubBus(ctx, dest, { wet = 0.5, delay = 0.45, fb = 0.32, dlp = 2600, lp 
   del.connect(dl).connect(dl2).connect(f).connect(dl); dl2.connect(sum); dl2.connect(amp(ctx, 0.5)).connect(rev);
   dry.connect(sum); pump.connect(sum); if (send) dry.connect(amp(ctx, send)).connect(rev);
   let n = sum.connect(flt(ctx, 'highpass', hp)).connect(flt(ctx, 'lowpass', lp));
+  if (carve) { const c = flt(ctx, 'peaking', carve.f, 0.8); c.gain.value = carve.gain; n = n.connect(c); }
   let mf = null; if (muff) { mf = flt(ctx, 'lowpass', muff, 0.9); n = n.connect(mf); }
   n.connect(fader); fader.connect(dest);
   return { ctx, fader, dry, pump, rev, del, held: [], muff: mf };
@@ -164,8 +166,9 @@ export const HUB_PIECES = {
 };
 
 // Play a hub's piece into dest, fading in over fadeIn seconds. Returns { id, stop(fade) }, or null for a hub with none.
-export function playHub(ctx, dest, id, { fadeIn = 3, seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
-  const H = HUB_PIECES[id];
+export const playHub = (ctx, dest, id, o) => playPiece(ctx, dest, HUB_PIECES[id], id, o);
+// Any piece in HUB_PIECES' shape (a floor's too, floormusic.mjs).
+export function playPiece(ctx, dest, H, id, { fadeIn = 3, seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
   if (!H) return null;
   const s = 60 / H.bpm / H.spb, bus = hubBus(ctx, dest, H.bus), g = bus.fader.gain, t0 = ctx.currentTime + 0.05;
   g.setValueAtTime(0, t0); g.linearRampToValueAtTime(H.gain, t0 + fadeIn);
