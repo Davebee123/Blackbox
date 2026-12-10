@@ -15,7 +15,8 @@
 // while it races you (closer as it gains), a signal breaking up two rooms from the boss, a jamming burst at its door,
 // nothing through the boss fight, and LANTERN counting again after it falls.
 import { FIGHT_THEMES, playTheme, ERAS, eraChain, curve, lfo, amp } from './fightmusic.mjs';
-import { HUB_PIECES, playHub } from './hubmusic.mjs';
+import { HUB_PIECES, playHub, playPiece } from './hubmusic.mjs';
+import { FLOOR_PIECES } from './floormusic.mjs';
 import { outputOf } from './mixout.mjs';
 import { samplerOf } from './sound.mjs';
 import { STREET_OF, BEDS, BLOCK, MOVERS, FOG, fogHorn, windStart, windBlock, samplesFor } from './windowsound.mjs';
@@ -397,8 +398,12 @@ export function createSoundtrack(getCtx) {
     const should = want.on && want.music;
     if (!should) { fadeOut(playing); playing = null; theme?.stop(THEME_FADE); theme = null; piece?.stop(); piece = null; return; }
     // A hub's own piece in place of the track, its bed under it; it stops when you leave, and while the page is hidden.
-    const hub = want.mood !== 'fight' && HUB_PIECES[want.hub] && !(typeof document !== 'undefined' && document.hidden) ? want.hub : null;
-    if (piece && piece.id !== hub) { piece.stop(); piece = null; }
+    const hidden = typeof document !== 'undefined' && document.hidden;
+    const hub = want.mood !== 'fight' && HUB_PIECES[want.hub] && !hidden ? want.hub : null;
+    // A floor's own piece in place of the run track (floormusic.mjs); a fight with no theme of its own keeps it.
+    const onRun = want.mood === 'run' || (want.mood === 'fight' && lastMood === 'run' && !themeOf(want));
+    const floor = !hub && !hidden && onRun && FLOOR_PIECES[want.room] ? `floor${want.room}` : null;
+    if (piece && piece.id !== hub && piece.id !== floor) { piece.stop(); piece = null; }
     if (hub) { if (!piece) { fadeOut(playing); playing = null; piece = playHub(ctx, mus, hub); } return; }
     if (over?.pending) return; // the fight is won or lost, its beat still to come: the theme plays on until it lands
     // A fight with a theme of its own: the track makes way for it. Once the fight is won or lost the theme is done.
@@ -418,8 +423,9 @@ export function createSoundtrack(getCtx) {
     if (over && Date.now() < over.until) return; // the hanging chord, or the static: the track waits its turn
     const back = over?.kind === 'win';
     if (over && want.mood !== 'fight') over = null;
-    if (!known) { probe().then(() => music()); return; }
     if (want.mood !== 'fight') lastMood = want.mood;
+    if (floor) { if (!piece) { fadeOut(playing); playing = null; piece = playPiece(ctx, mus, FLOOR_PIECES[want.room], floor, { fadeIn: back ? CARRY_TRACK.fadeIn : 3 }); } return; }
+    if (!known) { probe().then(() => music()); return; }
     const mood = want.mood === 'fight' ? lastMood : want.mood;
     if (playing && playing.file === fileFor(mood)) {
       if (playing.mood !== mood) fadeTo(playing, mood); // same file, new mood: keep playing, just move the level
@@ -442,6 +448,7 @@ export function createSoundtrack(getCtx) {
     clearTimeout(overTimer); over = null;
     if (kind === 'win' && radioAt === 'boss') afterBoss = true; // LANTERN counts again once you're back on the run
     if (!want.on || !want.music || !ctx) { music(); return; }
+    if (kind === 'loss' && piece) { piece.stop(0.06); piece = null; } // a floor's piece cuts like the track (Cut)
     if (theme) { if (kind === 'win') theme.win(); else theme.cut(); theme = null; }
     else if (kind === 'loss' && playing) { const g = playing.bus.gain, now = ctx.currentTime, t = playing; t.token++; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + 0.06); playing = null; setTimeout(() => { if (playing !== t) pauseTrack(t); }, 200); }
     else if (kind === 'win') { music(); return; } // a fight with no theme kept its track: nothing to carry
@@ -635,7 +642,7 @@ export function createSoundtrack(getCtx) {
     document.addEventListener('pointerdown', wake, true);
     document.addEventListener('keydown', wake, true);
     document.addEventListener('visibilitychange', () => {
-      if (piece && document.hidden) { piece.stop(0.2); piece = null; } else if (!document.hidden && want.on && want.music && HUB_PIECES[want.hub] && setup()) music();
+      if (piece && document.hidden) { piece.stop(0.2); piece = null; } else if (!document.hidden && want.on && want.music && (HUB_PIECES[want.hub] || FLOOR_PIECES[want.room]) && setup()) music();
       if (!playing) return; if (document.hidden) pauseTrack(playing); else if (want.on && want.music) resumeTrack(playing);
     });
   }
