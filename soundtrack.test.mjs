@@ -158,7 +158,7 @@ test('a hub plays its own piece in place of the track, stops when you leave it, 
 
 import { FLOOR_PIECES } from './dist/floormusic.mjs';
 
-test("the Sprawl's own piece plays in place of the run track, on its floor only", async (t) => {
+test("the Sprawl's own piece plays in place of the home and run tracks, on its floor only", async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   assert.deepEqual(Object.keys(FLOOR_PIECES), ['1']);
   assert.equal(FLOOR_PIECES[1].name, 'Far away');
@@ -179,6 +179,14 @@ test("the Sprawl's own piece plays in place of the run track, on its floor only"
   const deeper = oscs;
   t.mock.timers.tick(10000);
   assert.equal(oscs, deeper, 'floor 2: no floor piece');
+  st.set({ mood: 'home', room: null, floorAt: 1 });
+  t.mock.timers.tick(5000);
+  assert.ok(oscs > deeper, 'home on floor 1: Far away plays');
+  st.set({ floorAt: 3 });
+  t.mock.timers.tick(5000);
+  const home3 = oscs;
+  t.mock.timers.tick(10000);
+  assert.equal(oscs, home3, 'home on floor 3: the home track');
   assert.ok(fight > 0);
   delete globalThis.document;
 });

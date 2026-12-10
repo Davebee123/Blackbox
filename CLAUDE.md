@@ -259,7 +259,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     (32 bars: A, A revoiced, B reordered at half time, a break, a turn); floors 1–4's bosses their *Own theme* (RELAY,
     DEMAND, FRAMES, COUNCIL); the borrowers their own (MIRAINET, TIMEBOMB, POPUPZ, FAKEAV); a floor's run the *Room*
     (the track through the floor: a duct, a cistern, thin and dry, Coldline's and Bedrock's old hardware), but the
-    Sprawl's its own *Far away* (December 2026: a slow A minor arpeggio, pad and bass through a wall, soft; floormusic.mjs;
+    Sprawl's its own *Far away* (December 2026: a slow A minor arpeggio, pad and bass through a wall, at home on floor 1 and
+    on its runs, level with the hubs; floormusic.mjs;
     Long haul, Night shift and Far signal were the alternatives); the beds
     *Shuffle* (5–9 s grains from anywhere in the loop, on its beat); the radio *The world* (LANTERN's numbers, handshakes,
     a racing crew's callsign, broken up two rooms out, a jam at the boss's door, silent through the boss); Halcyon's

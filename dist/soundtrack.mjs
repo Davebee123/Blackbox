@@ -279,7 +279,7 @@ export function halcyonCarrier(ctx, dest, t0 = ctx.currentTime + 0.02) {
 // The music's level while Tune is open (about -10 dB), under the station.
 export const TUNE_DUCK = 0.3;
 export function createSoundtrack(getCtx) {
-  let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, radioAt: null, near: 0, hub: null, entrance: false };
+  let want = { on: false, music: true, radio: true, mood: 'home', family: null, boss: null, heat: 0, duck: false, low: false, room: null, floorAt: null, radioAt: null, near: 0, hub: null, entrance: false };
   let ctx = null, out = null, mus = null, playing = null, theme = null, radioTimer = null;
   let piece = null; // a hub's own piece (hubmusic.mjs), while its hub shows
   let over = null, overTimer = null, fightAt = -1; // over: a fight's end ({ kind, until }) the music is holding for; fightAt: when the boot began
@@ -400,9 +400,10 @@ export function createSoundtrack(getCtx) {
     // A hub's own piece in place of the track, its bed under it; it stops when you leave, and while the page is hidden.
     const hidden = typeof document !== 'undefined' && document.hidden;
     const hub = want.mood !== 'fight' && HUB_PIECES[want.hub] && !hidden ? want.hub : null;
-    // A floor's own piece in place of the run track (floormusic.mjs); a fight with no theme of its own keeps it.
-    const onRun = want.mood === 'run' || (want.mood === 'fight' && lastMood === 'run' && !themeOf(want));
-    const floor = !hub && !hidden && onRun && FLOOR_PIECES[want.room] ? `floor${want.room}` : null;
+    // A floor's own piece in place of the track (floormusic.mjs): on a run its floor's, at home the floor you're on; a
+    // fight with no theme of its own keeps it.
+    const away = want.mood === 'fight' && !themeOf(want) ? lastMood : want.mood, at = away === 'run' ? want.room : away === 'home' ? want.floorAt : null;
+    const floor = !hub && !hidden && FLOOR_PIECES[at] ? `floor${at}` : null;
     if (piece && piece.id !== hub && piece.id !== floor) { piece.stop(); piece = null; }
     if (hub) { if (!piece) { fadeOut(playing); playing = null; piece = playHub(ctx, mus, hub); } return; }
     if (over?.pending) return; // the fight is won or lost, its beat still to come: the theme plays on until it lands
@@ -424,7 +425,7 @@ export function createSoundtrack(getCtx) {
     const back = over?.kind === 'win';
     if (over && want.mood !== 'fight') over = null;
     if (want.mood !== 'fight') lastMood = want.mood;
-    if (floor) { if (!piece) { fadeOut(playing); playing = null; piece = playPiece(ctx, mus, FLOOR_PIECES[want.room], floor, { fadeIn: back ? CARRY_TRACK.fadeIn : 3 }); } return; }
+    if (floor) { if (!piece) { fadeOut(playing); playing = null; piece = playPiece(ctx, mus, FLOOR_PIECES[at], floor, { fadeIn: back ? CARRY_TRACK.fadeIn : 3 }); } return; }
     if (!known) { probe().then(() => music()); return; }
     const mood = want.mood === 'fight' ? lastMood : want.mood;
     if (playing && playing.file === fileFor(mood)) {
@@ -642,7 +643,7 @@ export function createSoundtrack(getCtx) {
     document.addEventListener('pointerdown', wake, true);
     document.addEventListener('keydown', wake, true);
     document.addEventListener('visibilitychange', () => {
-      if (piece && document.hidden) { piece.stop(0.2); piece = null; } else if (!document.hidden && want.on && want.music && (HUB_PIECES[want.hub] || FLOOR_PIECES[want.room]) && setup()) music();
+      if (piece && document.hidden) { piece.stop(0.2); piece = null; } else if (!document.hidden && want.on && want.music && (HUB_PIECES[want.hub] || FLOOR_PIECES[want.mood === 'home' ? want.floorAt : want.room]) && setup()) music();
       if (!playing) return; if (document.hidden) pauseTrack(playing); else if (want.on && want.music) resumeTrack(playing);
     });
   }

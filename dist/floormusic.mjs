@@ -1,4 +1,4 @@
-// A floor's own piece in place of the run track while you walk its rooms (soundtrack.mjs), played like a hub's
+// A floor's own piece in place of the home and run tracks while you're on it (soundtrack.mjs), played like a hub's
 // (hubmusic.mjs playPiece). Each: name, bpm, spb, beats, gain, bus, line, init(S), step(b, i, t, s, S).
 //   The Sprawl  Far away: a slow A minor arpeggio on a soft filtered synth, a warm pad and a deep bass, heard as if
 //               through a wall: the top rolled off at 2.4 kHz, the effects' range carved out, the arp mostly echo.
@@ -24,7 +24,7 @@ const ORDER = [0, 1, 2, 3, 4, 3, 2, 1];
 
 export const FLOOR_PIECES = {
   1: {
-    name: 'Far away', bpm: 60, spb: 4, beats: 4, gain: 0.085,
+    name: 'Far away', bpm: 60, spb: 4, beats: 4, gain: 0.14,
     bus: { wet: 0.9, delay: 0.75, fb: 0.38, dlp: 2600, lp: 2400, carve: { f: 1800, gain: -5 } },
     line: 'A slow A minor arpeggio on a soft synth over a warm pad and a deep bass, as if through a wall.',
     init: () => {},
