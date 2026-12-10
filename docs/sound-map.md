@@ -81,7 +81,7 @@ own slider); the street and rain follow the window showing.
 | A theme over a long fight | B Form: 32 bars, 28% heard before | fightmusic.mjs createForm |
 | Floors 1–4's bosses | B Own theme (RELAY, DEMAND, FRAMES, COUNCIL) | fightmusic.mjs BOSS_THEMES |
 | Botnet, Logic Bomb, Adware, Scareware | Their own: MIRAINET, TIMEBOMB, POPUPZ, FAKEAV | fightmusic.mjs |
-| Walking the Sprawl's rooms | *Far away*: a slow A minor arpeggio, a pad and a deep bass through a wall (top off at 2.4 kHz, a dip at 1.8 kHz), about 4 LU under the hubs | floormusic.mjs |
+| On the Sprawl (at home on floor 1, or walking its rooms) | *Far away*: a slow A minor arpeggio, a pad and a deep bass through a wall (top off at 2.4 kHz, a dip at 1.8 kHz), level with the hubs | floormusic.mjs |
 | Walking a deeper floor's rooms | A Room | soundtrack.mjs ROOMS |
 | A floor's, hub's or virus's bed | A Shuffle | places.mjs grains |
 | The radio | R2 The world | soundtrack.mjs RADIO_AT |
