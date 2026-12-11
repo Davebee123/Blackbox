@@ -4948,6 +4948,13 @@ $('command-input').addEventListener('keydown', (e) => {
 });
 
 $('sound').addEventListener('click', () => { campaign.settings.sound = !campaign.settings.sound; save(); markDirty(); });
+// Fullscreen: the whole page, browser hidden. Only where it's allowed (not an iPhone, or a frame that forbids it).
+if (document.fullscreenEnabled) {
+  const fs = $('fullscreen');
+  fs.hidden = false;
+  fs.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
+  document.addEventListener('fullscreenchange', () => fs.setAttribute('aria-pressed', String(!!document.fullscreenElement)));
+}
 $('speed').addEventListener('click', () => {
   const order = ['relaxed', 'normal', 'fast'];
   const next = order[(order.indexOf(campaign.settings.speed || 'normal') + 1) % order.length];

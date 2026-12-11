@@ -1082,7 +1082,7 @@ export function boardMarkup(s, selected, preview = null) {
   const dying = (p) => !alive(p) && Math.max(p._dyingUntil || 0, p._heldUntil || 0) > Date.now(); // _heldUntil: its research tag's name still holds there (callouts.mjs)
   const dissolving = (p) => dying(p) && p._dyingUntil - Date.now() <= 1000;
   const fusing = (p) => !alive(p) && p.fuseAt && !p.fused && fighting; // a broken Zip Bomb stays on the board while its fuse burns
-  const living = e.virus.parts.filter((p) => alive(p) || dying(p) || fusing(p)), broken = e.virus.parts.filter((p) => !alive(p) && !dying(p) && !fusing(p));
+  const living = e.virus.parts.filter((p) => alive(p) || dying(p) || fusing(p));
   const patchList = fighting ? patches(s, 4) : [];
   // What protects what, between the rows (a dissolving part's tether snaps with it).
   const since = (p) => Math.round(1000 - ((p._dyingUntil || 0) - Date.now())); // negative: not yet begun
@@ -1137,11 +1137,10 @@ export function boardMarkup(s, selected, preview = null) {
   }).join('');
   // A fight whose parts protect each other keeps the tethers' gutter after the last one goes, so the rows don't jump.
   const keep = !ties.some(Boolean) && (e.virus.parts.some((p) => p.lock || p.ward || p.wardsToo || p.twin || p.rearm || p.command || p.buffer || p.front || p.idle) || (fighting && e.helpers?.length)) ? '<i class="tether keep" hidden></i>' : ''; // helpers out: room for their move-on tether
-  const gone = broken.length ? `<div class="brow bbroken"><div class="bcell span5">Broken: ${broken.map((p) => esc(p.name)).join(', ')}</div></div>` : '';
   // Whose half is playing, across the top of the board (the board itself takes its colour: style.css).
   const ph = fighting ? phaseOf(s) : null, who = esc(e.virus.name.split('-')[0]);
   const strip = ph ? `<div class="phase-strip ph-${ph}" title="Each cycle, you move first, then the virus">${progStrip(s, ph === 'wait' ? 'Your move' : 'You')}<i>▸</i><span class="ps-them">${who}</span>${e.objective ? objChip(s) : ''}</div>` : '';
-  return strip + head + you() + backupRow(s) + raidRow(s) + escapeRow(s) + rows + gone + keep;
+  return strip + head + you() + backupRow(s) + raidRow(s) + escapeRow(s) + rows + keep;
 }
 // The order levers' ghosts on a part's bar (order.mjs, docs/puzzle-levers.md 3.3 and 3.4), past this cycle's slice:
 // a Zip Bomb's blast (its bite, when the fuse runs out) hatched in white, and the damage a Lockbox holds for its partner
