@@ -3279,7 +3279,9 @@ function put(id, html) {
   const el = $(id);
   const open = [...el.querySelectorAll('details')].map((d) => d.open); // re-renders keep what you opened
   const kept = new Map([...el.querySelectorAll('[data-keep]')].map((k) => [k.dataset.keep, k.scrollTop])); // and where you scrolled
+  const chips = chipPool([el]);
   el.innerHTML = html;
+  keepChips(chips, el);
   if (ofShown) holdConnects(el); // the overflow holds Connect (overflowMeter)
   el.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
   for (const k of el.querySelectorAll('[data-keep]')) if (kept.get(k.dataset.keep)) k.scrollTop = kept.get(k.dataset.keep);
@@ -3295,14 +3297,52 @@ function putRows(id, html) {
   cache.set(id, html);
   rowTpl.innerHTML = html;
   const fresh = [...rowTpl.content.childNodes].map((node) => ({ node, html: node.nodeType === 1 ? node.outerHTML : '#' + node.nodeValue }));
-  if (!was || was.length !== el.childNodes.length || was.some((r, i) => el.childNodes[i] !== r.node)) { el.replaceChildren(rowTpl.content); rowsOf.set(id, fresh); return; }
+  if (!was || was.length !== el.childNodes.length || was.some((r, i) => el.childNodes[i] !== r.node)) { const chips = chipPool([el]); el.replaceChildren(rowTpl.content); keepChips(chips, el); rowsOf.set(id, fresh); return; }
   const pool = new Map();
   for (const r of was) (pool.get(r.html) || pool.set(r.html, []).get(r.html)).push(r);
   const next = fresh.map((r) => pool.get(r.html)?.shift() || r), keep = new Set(next.map((r) => r.node));
-  for (const r of was) if (!keep.has(r.node)) r.node.remove();
+  const gone = was.filter((r) => !keep.has(r.node)).map((r) => r.node), chips = chipPool(gone);
+  for (const n of gone) n.remove();
+  for (const r of next) if (!was.includes(r)) keepChips(chips, r.node);
   next.forEach((r, i) => { if (el.childNodes[i] !== r.node) el.insertBefore(r.node, el.childNodes[i] || null); });
   rowTpl.content.replaceChildren();
   rowsOf.set(id, next);
+}
+
+// Status icons keep their nodes across a redraw: the HUD rebuilds whole on any change (put) and a board row on any of
+// its numbers (putRows), which reparsed every square's glyph and restarted what played on it. A chip drawn the same is
+// moved over as it was; one whose number or tooltip changed is patched in place, its glyph kept.
+const CHIP_SEL = '.st.sq, .pmark';
+const chipDrawn = new WeakMap(); // a chip → { key, html } as last drawn
+const chipKey = (c) => `${c.dataset.name || c.className.match(/\bm-\S+/)?.[0] || ''}|${(c.getAttribute('title') ?? c.dataset.tt ?? '').split(':')[0]}`;
+function chipPool(roots) {
+  const pool = new Map();
+  for (const root of roots) {
+    if (root.nodeType !== 1) continue;
+    for (const node of root.querySelectorAll(CHIP_SEL)) { const d = chipDrawn.get(node); if (d) (pool.get(d.key) || pool.set(d.key, []).get(d.key)).push({ node, html: d.html }); }
+  }
+  return pool;
+}
+function keepChips(pool, root) {
+  if (root.nodeType !== 1) return;
+  for (const c of root.querySelectorAll(CHIP_SEL)) {
+    const key = chipKey(c), html = c.outerHTML, old = pool.get(key)?.shift();
+    if (!old) { chipDrawn.set(c, { key, html }); continue; }
+    if (old.html !== html) morphChip(old.node, c);
+    c.replaceWith(old.node);
+    chipDrawn.set(old.node, { key, html });
+  }
+}
+function morphChip(o, n) {
+  const hovered = o.dataset.tt != null && !o.hasAttribute('title'); // the pointer took its title (ttShow): keep it there
+  for (const a of [...o.attributes]) if (!n.hasAttribute(a.name) && !(hovered && a.name === 'data-tt')) o.removeAttribute(a.name);
+  for (const a of n.attributes) {
+    if (hovered && a.name === 'title') { o.dataset.tt = a.value; continue; }
+    if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  }
+  const was = o.childNodes, now = [...n.childNodes];
+  if (was.length !== now.length) { o.replaceChildren(...now); return; }
+  now.forEach((x, i) => { const y = was[i]; if (x.nodeType !== y.nodeType || (x.nodeType === 1 ? x.outerHTML !== y.outerHTML : x.nodeValue !== y.nodeValue)) y.replaceWith(x); });
 }
 
 function renderMeters() {
