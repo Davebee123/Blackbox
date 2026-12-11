@@ -17,7 +17,7 @@
 
 /* ---- The top strip: one 44 px row. The pager's lamp, Integrity, Signal, credits. In a fight, none (its HUD) ---- */
 [data-form='phone'] .topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); display: flex; flex-wrap: nowrap; align-items: center; gap: 0 14px; height: var(--tap); min-height: var(--tap); padding: 0 12px; overflow: hidden; }
-[data-form='phone'] .topbar > :is(.brand, .modules, .whoami, .people-btn, .toggles, .bench-tag) { display: none; }
+[data-form='phone'] .topbar > :is(.brand, .modules, .whoami, .people-btn, .toggles, .fs-btn, .bench-tag) { display: none; }
 [data-form='phone'] .topbar > .meters { display: flex; flex: 1; flex-wrap: nowrap; width: auto; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; margin: 0; }
 [data-form='phone'] .topbar .meter { grid-area: auto; min-height: var(--tap); padding: 0; justify-self: auto; border-left: 0 !important; font-size: var(--ph-small); }
 [data-form='phone'] .topbar #meter-level { display: none; }
