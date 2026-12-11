@@ -266,8 +266,9 @@ test('Shuffle on a bed with a beat: every grain lands the beat\'s own onsets on 
   assert.ok(grid(gs[0].at) < 1e-9);
 });
 
-import { BED_RATE } from './dist/places.mjs';
+import { BED_RATE, BED_TRIM } from './dist/places.mjs';
 test("the Sprawl's bed plays a semitone down, in Far away's key; the rest at pitch", () => {
   assert.ok(Math.abs(BED_RATE[FLOOR_BEDS[1]] - 2 ** (-1 / 12)) < 1e-9);
   for (const f of [2, 3, 4, 5, 6, 7, 8]) assert.equal(BED_RATE[FLOOR_BEDS[f]], undefined);
+  assert.equal(BED_TRIM[FLOOR_BEDS[1]], -3, 'and 3 dB softer, under Far away');
 });

@@ -86,3 +86,26 @@ test('two numbers on one part within 0.65 s sum into one, where the first rose',
   calm.floated(c, '−5', 'dmg', '#p2', '');
   assert.equal(c.textContent, '−5', 'another part: its own');
 });
+
+// Mashing (app.js turnLocked, keysfx.mjs PACE): the next turn waits for this one's effects, and a card that waits for
+// Enter takes none in its first moment, nor a held Enter's repeats.
+test('the next turn waits for the effects in flight, the numbers and a beat, within 0.45 to 2 s of the turn', async () => {
+  const { PACE, turnReadyAt } = await import('./dist/keysfx.mjs');
+  const { calm } = setup({ parts: { a: { integrity: 50 } } });
+  assert.equal(calm.until(), 0, 'nothing in flight');
+  const t = performance.now();
+  calm.played(plan(900), calm.afx(row('a'), { power: 0.2, kind: 'you' }));
+  calm.lash({ power: 0.1 });
+  assert.ok(calm.until() >= t + Math.max(900, CALM.lashMs) - 5 && calm.until() <= performance.now() + Math.max(900, CALM.lashMs), 'until the last effect ends');
+  assert.equal(turnReadyAt(1000, 0, 0), 1000 + PACE.gap, 'a quiet turn: the gap');
+  assert.equal(turnReadyAt(1000, 1800, 1200), 1800, 'the numbers landed and a beat');
+  assert.equal(turnReadyAt(1000, 1200, 2100), 2100, 'an ability effect still in flight');
+  assert.equal(turnReadyAt(1000, 0, 9000), 1000 + PACE.cap, 'never past the cap');
+});
+test('input grace: Enter closes no card in its first 0.6 s, nor on a held key\'s repeat', async () => {
+  const { PACE, tooSoon } = await import('./dist/keysfx.mjs');
+  assert.ok(tooSoon(1000 + PACE.grace - 1, 1000), 'just up');
+  assert.ok(!tooSoon(1000 + PACE.grace, 1000), 'its moment passed');
+  assert.ok(tooSoon(9000, 1000, true), 'a held Enter\'s repeat');
+  assert.ok(!tooSoon(9000, undefined), 'a card up since the load');
+});

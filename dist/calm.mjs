@@ -62,6 +62,8 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
       const shift = opts.landIn == null ? 0 : opts.landIn - plan.impact;
       note(opts.kind === 'crew' ? 'afx-crew' : 'afx', Math.max(0, ...plan.els.map((e) => (e.delay || 0) + (e.dur || 0))) + shift);
     },
+    // When what's in flight now ends (ms, performance.now()): app.js holds the next turn until then (turnLocked).
+    until() { return Math.max(0, ...flight.map((x) => x.t1)); },
     // The picture's Recoil for your hit: none for the program's small hit, one at a time.
     recoil(id, kind, o = {}) {
       if (kind !== 'hit' && kind !== 'crit') return true;
