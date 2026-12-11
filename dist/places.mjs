@@ -72,6 +72,9 @@ export const PULSES = {
 export const GRAIN = { min: 5, max: 9, fade: 1.5, ahead: 2, every: 250 };
 // dB a bed moves to keep its measured level once shuffled (the rest measured within 0.3 LU of the loop).
 export const BED_TRIM = { 'bodies/trojan-b-idle.ogg': 0.42 };
+// A bed played off its pitch to sit in its floor's music: the Sprawl's hum (D#, F#, A#) a semitone down to D, F, A,
+// in Far away's A minor (floormusic.mjs). Its grains and beat stretch with it.
+export const BED_RATE = { 'floors/floor-1-sprawl-r2-a.ogg': 2 ** (-1 / 12) };
 
 // ---------- what plays where ----------
 // The floor a server stands on: SPRAWL-00 is floor 1's entry; a located server's slot names its floor; a server
@@ -180,11 +183,12 @@ export function createPlaces(getCtx, { clip = null, base = new URL('./sfx/', imp
       gain.gain.value = 0; gain.connect(duck).connect(out);
       Object.assign(l, { gain, duck });
       ramp(gain.gain, level(which, url) * 10 ** ((BED_TRIM[url] || 0) / 20), FADE);
-      const next = grains(L, PULSES[url] || null, Math.random), t0 = ctx.currentTime + 0.05;
+      const r = BED_RATE[url] || 1, raw = grains(L, PULSES[url] || null, Math.random), t0 = ctx.currentTime + 0.05;
+      const next = r === 1 ? raw : () => { const v = raw(); return { ...v, at: v.at / r, dur: v.dur / r, fade: v.fade / r }; }; // buffer time to heard time
       let g = next(), base = t0;
       const voice = (v, at) => {
         const src = ctx.createBufferSource(), vg = ctx.createGain(), end = at + v.dur;
-        src.buffer = buf; src.loop = true; src.loopStart = LOOP_PAD; src.loopEnd = Math.min(buf.duration, LOOP_PAD + L);
+        src.buffer = buf; src.playbackRate.value = r; src.loop = true; src.loopStart = LOOP_PAD; src.loopEnd = Math.min(buf.duration, LOOP_PAD + L);
         vg.gain.value = 0; vg.gain.setValueCurveAtTime(CURVE_IN, at, v.fade); vg.gain.setValueCurveAtTime(CURVE_OUT, end - v.fade, v.fade);
         src.connect(vg).connect(gain);
         src.start(at, LOOP_PAD + (v.off % L)); src.stop(end + 0.02);

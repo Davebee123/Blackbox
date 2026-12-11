@@ -42,6 +42,13 @@ export const THEME_LEVEL = 0.4; // a fight theme's level: about 2 dB under the h
 export const CARRY_TRACK = { cut: 600, dip: 0.55, at: 1.8, gone: 2.6, back: 4, open: 700, fadeIn: 5 };
 // The losing hit cuts the music (Cut): silence through NO CARRIER's static (nocarrier.mjs NC.done), then the track.
 export const LOSS_HOLD = 2.85;
+// A fight's theme: a floor boss's own, else the floor's own for the family (the Sprawl's, sprawlfight.mjs:
+// `ransomware@1`; the run's floor where the fight's look is off), else the family's (fightmusic.mjs FIGHT_THEMES).
+export function themeFor(w) {
+  if (w.boss && FIGHT_THEMES[w.boss]) return w.boss;
+  const f = w.floor || w.room, own = f && `${w.family}@${f}`;
+  return own && FIGHT_THEMES[own] ? own : FIGHT_THEMES[w.family] ? w.family : null;
+}
 
 // ---------- the floor's room (the designer's pick, Room) ----------
 // The run track played through the floor it's on: what the place does to sound. gain evens the loudness.
@@ -393,7 +400,7 @@ export function createSoundtrack(getCtx) {
   }
   let lastMood = 'home'; // a fight with no theme of its own keeps the track that was playing (a run's, at home the home one)
   // A fight's theme: a floor boss's own, else its family's (fightmusic.mjs FIGHT_THEMES).
-  const themeOf = (w) => (w.boss && FIGHT_THEMES[w.boss] ? w.boss : FIGHT_THEMES[w.family] ? w.family : null);
+  const themeOf = themeFor;
   function music() {
     const should = want.on && want.music;
     if (!should) { fadeOut(playing); playing = null; theme?.stop(THEME_FADE); theme = null; piece?.stop(); piece = null; return; }

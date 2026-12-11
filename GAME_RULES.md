@@ -3396,7 +3396,8 @@ test, the wire, fight reports and the log (`logs` opens it).
   bass, as if through a wall. Deeper, the run track plays through its floor's room: a duct's echo on Backhaul, a
   cistern in the Sink, thin and dry on Kernel Space, Coldline's and Bedrock's old hardware. Each virus family's fights
   have their own theme (dark, gritty industrial synthwave, synthesized live), and floors 1 to 4's bosses theirs, built
-  on the boss's motif and developed act by act. The boot takes the track down as the theme swells in, its bar 1
+  on the boss's motif and developed act by act. On the Sprawl's servers a Ransomware, Worm or Ghostroot fight plays Far
+  away woken instead: it starts as Far away and, as the virus breaks, its wall lifts and the virus's layers come in. The boot takes the track down as the theme swells in, its bar 1
   landing with the board (a boss's after act 1's opening strip, which it holds through). A theme builds as the virus breaks and plays in a 32-bar form (A, A revoiced, B on its bars
   reordered, half time when hot, a break and a turn) with fills from its own drums, so it never comes back whole. A
   boss's act break cuts the groove under the strip; each act starts on bar 1, a semitone higher. On the win the drums

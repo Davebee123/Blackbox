@@ -116,7 +116,7 @@ function fakeAudio() {
     addEventListener(k, f) { if (k === 'statechange') this.listeners.push(f); },
     unlock() { this.state = 'running'; for (const f of this.listeners) f(); },
     createGain() { return { ...node(), gain: param(1) }; },
-    createBufferSource() { const s = { ...node(), started: null, stopped: false, start(t, off) { s.started = [t, off]; }, stop() { s.stopped = true; } }; log.push(s); return s; },
+    createBufferSource() { const s = { ...node(), playbackRate: { value: 1 }, started: null, stopped: false, start(t, off) { s.started = [t, off]; }, stop() { s.stopped = true; } }; log.push(s); return s; },
     decodeAudioData: async (ab) => { const sr = 44100, n = ab.n; const ch = [new Float32Array(n), new Float32Array(n)]; return { sampleRate: sr, length: n, duration: n / sr, numberOfChannels: 2, getChannelData: (c) => ch[c], url: ab.url }; },
   };
   const fetched = [];
@@ -264,4 +264,10 @@ test('Shuffle on a bed with a beat: every grain lands the beat\'s own onsets on 
     for (const t of o) assert.ok(Math.abs(((t - gs[0].at - first) / P) - Math.round((t - gs[0].at - first) / P)) < 0.12, 'on the beat');
   }
   assert.ok(grid(gs[0].at) < 1e-9);
+});
+
+import { BED_RATE } from './dist/places.mjs';
+test("the Sprawl's bed plays a semitone down, in Far away's key; the rest at pitch", () => {
+  assert.ok(Math.abs(BED_RATE[FLOOR_BEDS[1]] - 2 ** (-1 / 12)) < 1e-9);
+  for (const f of [2, 3, 4, 5, 6, 7, 8]) assert.equal(BED_RATE[FLOOR_BEDS[f]], undefined);
 });

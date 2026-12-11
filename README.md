@@ -313,10 +313,11 @@ comment saying what it does.
 | `dist/virusvoice.mjs` | Virus attack sounds in a fight: which of a batch's events play which attack's sound (one an attack a batch, the biggest hit leading), and how long the numbers wait for a strike's impact. `app.js` attackVoices() plays them and holds each chip's strike for its number. |
 | `dist/soundtrack.mjs`, `dist/music/` | Music and radio chatter (CC0 tracks, CREDITS.md). A track's elements are kept to resume; `SEAM` crossfades a file's loop; a run's track plays through its floor's room (`ROOMS`); Carry takes the track under a theme and back (`CARRY_TRACK`), a loss cuts it (`LOSS_HOLD`). The radio follows where you are (`RADIO_AT`, from app.js radioPlace); Halcyon's first transmission (`halcyonCarrier`). |
 | `dist/mixout.mjs` | The one way out to the speakers: every bus meets there, and a limiter keeps their sum from clipping. |
+| `dist/sprawlfight.mjs` | The Sprawl's fight themes (`SPRAWL_THEMES`, `ransomware@1` and the like): Far away woken by heat, on fightmusic.mjs's clean bus and plain form; `themeFor` (soundtrack.mjs) picks them on floor 1. |
 | `dist/fightmusic.mjs` | Each virus family's fight theme and floors 1–4's bosses' (`BOSS_THEMES`), synthesized live; heat brings its layers in; on Coldline and Bedrock it plays through the floor's old hardware (`ERAS`). The router sorts every voice into a layer; `createForm` lays a theme's 32-bar form bar by bar; `playTheme` boots it (`CARRY`), holds it through a boss's act break, hangs its chord on the win, cuts it on a loss and thins it (`THIN`). |
 | `dist/floormusic.mjs` | A floor's own piece in place of the home and run tracks (`FLOOR_PIECES`; the Sprawl's *Far away*), played by `playPiece` while you're on its floor or walk its rooms; a fight with no theme keeps it. |
 | `dist/hubmusic.mjs` | Each faction hub's own piece (`HUB_PIECES`), synthesized live on the fight music's voices, a seeded hall; `playHub` plays it while its hub shows (soundtrack.mjs); `playPiece` plays any piece of that shape. |
-| `dist/places.mjs` | A sound bed for each floor and hub, and the virus you're fighting, each played as shuffled grains (`grains`, on a bed's beat from `PULSES`). |
+| `dist/places.mjs` | A sound bed for each floor and hub, and the virus you're fighting, each played as shuffled grains (`grains`, on a bed's beat from `PULSES`); `BED_RATE` retunes a bed to its floor's music. |
 | `dist/ui/` | Icons, textures and the favicon. Some of the set is unused. |
 
 ### Developer tools

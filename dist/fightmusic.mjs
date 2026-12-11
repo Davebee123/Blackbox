@@ -2,7 +2,9 @@
 // no files and no licences. Dark, gritty industrial synthwave (the designer's round 4): everything through hard
 // overdrive with a bit-crushed copy under it, shredded drums, a stamping press, overdriven basses, supersaw pads that
 // duck under the kick, tape hiss and a factory rumble. Heat (0-1, how far the fight has gone) brings layers in.
-// soundtrack.mjs fades a theme in when a fight starts and out when it ends.
+// soundtrack.mjs fades a theme in when a fight starts and out when it ends. The Sprawl's own themes (`family@1`,
+// sprawlfight.mjs) play on a clean bus instead, in their form without fills.
+import { SPRAWL_THEMES } from './sprawlfight.mjs';
 export const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -33,7 +35,8 @@ export function warmMusic(ctx) { irOf(ctx); noiseOf(ctx); }
 // A theme's chain: dry and pumped (ducked by the kick) into a hard overdrive with a loud bit-crushed copy under it and a presence lift, plus reverb and a filtered feedback
 // delay, into its fader. A faint tape hiss and a low factory rumble run under it all. On an old floor (ERAS) the theme
 // plays through that floor's own hardware.
-function makeBus(ctx, dest, delayTime, fb = 0.4, floor = null) {
+function makeBus(ctx, dest, delayTime, fb = 0.4, floor = null, clean = false) {
+  if (clean) return cleanBus(ctx, dest, delayTime, fb);
   const fader = ctx.createGain(), dry = ctx.createGain(), pump = ctx.createGain(), rev = ctx.createGain(), del = ctx.createGain();
   const drive = ctx.createWaveShaper(), tape = ctx.createBiquadFilter();
   drive.curve = curve(7); drive.oversample = '2x'; tape.type = 'lowpass'; tape.frequency.value = 9000;
@@ -57,6 +60,16 @@ function makeBus(ctx, dest, delayTime, fb = 0.4, floor = null) {
     r.connect(rb).connect(rg).connect(fader); hold(bus, r);
   }
   return bus;
+}
+// A clean bus (the Sprawl's themes): dry, the hall and the delay, no drive, crush, hiss or rumble.
+function cleanBus(ctx, dest, delayTime, fb) {
+  const fader = ctx.createGain(), dry = ctx.createGain(), pump = ctx.createGain(), rev = ctx.createGain(), del = ctx.createGain(), sum = ctx.createGain();
+  const conv = ctx.createConvolver(); conv.buffer = irOf(ctx);
+  const dl = ctx.createDelay(2), fbk = ctx.createGain(), lp = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter();
+  dl.delayTime.value = delayTime; fbk.gain.value = fb; lp.type = 'lowpass'; lp.frequency.value = 2600; hp.type = 'highpass'; hp.frequency.value = 35;
+  del.connect(dl).connect(lp).connect(fbk).connect(dl); lp.connect(sum); lp.connect(rev);
+  rev.connect(conv).connect(sum); dry.connect(sum); pump.connect(sum); sum.connect(hp).connect(fader); fader.connect(dest);
+  return { ctx, fader, dry, pump, rev, del, held: [] };
 }
 export function out(bus, node, { rev = 0, del = 0, pan = 0, pumped = false } = {}) {
   const { ctx } = bus; let n = node;
@@ -554,7 +567,7 @@ export function eraChain(ctx, from, to, E, hold) {
   if (E.hiss) { const g = amp(ctx, E.hiss); loopNoise(ctx, hold).connect(flt(ctx, 'highpass', 2000)).connect(g).connect(to); }
   if (E.hum) { const o = ctx.createOscillator(), g = amp(ctx, E.hum); o.frequency.value = 50; o.connect(g).connect(to); hold(o); }
 }
-export const FIGHT_THEMES = Object.fromEntries([...THEMES, ...Object.values(BOSS_THEMES)].map((t) => [t.id, t]));
+export const FIGHT_THEMES = Object.fromEntries([...THEMES, ...Object.values(BOSS_THEMES), ...SPRAWL_THEMES].map((t) => [t.id, t]));
 // Each theme's first chord, swelling in under the boot ahead of bar 1 (Carry). A theme that opens on a drone has none.
 const FIRST = { ransomware: [50, 53, 57, 62], worm: [52, 55, 59], trojan: [45, 48, 52], cryptominer: [57, 60, 64], wiper: [58, 61, 64] };
 for (const [id, ch] of Object.entries(FIRST)) FIGHT_THEMES[id].first = ch;
@@ -642,6 +655,7 @@ const NOT_DRUMS = new Set(LAYERS.filter((l) => l !== 'drums'));
 export function createForm(id, seed = 1) {
   const B = B_OF[id] || B_OF.ransomware, a2 = A2_OF[id] || { pad: 12 }, rnd = seeded(seed);
   const p = FIGHT_THEMES[id]?.soft ? 0.55 : 1; // fills at the theme's own drum level
+  const plain = !!FIGHT_THEMES[id]?.plain; // its sections and breaks, no fills, crashes, risers or half time
   let act = 0, n = -1, ci = 0, secBar = -1, lastFill = '';
   const pickFill = (set) => { const keys = Object.keys(set).filter((k) => k !== lastFill), k = keys[Math.floor(rnd() * keys.length)]; lastFill = k; return k; };
   return {
@@ -658,13 +672,13 @@ export function createForm(id, seed = 1) {
         if (B.bars) j0 = B.bars[secBar % B.bars.length];
         if (B.tr) for (const k of ['bass', 'pad', 'keys', 'lead']) tr[k] += B.tr;
         if (B.keys) tr.keys += B.keys;
-        half = B.half && h >= 0.5; // half time once the theme has its backbeat to halve
+        half = !plain && B.half && h >= 0.5; // half time once the theme has its backbeat to halve
       }
       if (sec === 'A2') for (const [k, v] of Object.entries(a2)) tr[k] += v;
       const pf = p * (0.55 + 0.45 * h); // fills grow with the fight
       if (sec === 'BK' || half) mute.add('drums');
       let fill = null, from = 16;
-      if (sec !== 'BK') { if (nextSec !== sec) { fill = pickFill(LONG); from = 8; } else if (secBar % 4 === 3) { fill = pickFill(SHORT); from = 12; } }
+      if (sec !== 'BK' && !plain) { if (nextSec !== sec) { fill = pickFill(LONG); from = 8; } else if (secBar % 4 === 3) { fill = pickFill(SHORT); from = 12; } }
       const steps = Array.from({ length: 16 }, () => []), extras = Array.from({ length: 16 }, () => []);
       for (let k = 0; k < 16; k++) {
         const m = new Set(mute);
@@ -679,8 +693,8 @@ export function createForm(id, seed = 1) {
       if (half) { extras[0].push((b, t) => kick(b, t, { peak: 0.3 * p, f0: 110, f1: 36, dur: 0.5 })); extras[8].push((b, t) => snare(b, t, { peak: 0.12 * p, rev: 1.2, gate: 0.3 })); }
       if (typeof SHORT[fill] === 'function') extras[from].push((b, t, s) => SHORT[fill](b, t, s, pf));
       if (typeof LONG[fill] === 'function') extras[from].push((b, t, s) => LONG[fill](b, t, s, pf));
-      if (n > 0 && secBar === 0) extras[0].push((b, t) => crash(b, t, pf));
-      if (sec === 'BK' && secBar === 2) extras[0].push((b, t, s) => riser(b, t, s * 32, p));
+      if (!plain && n > 0 && secBar === 0) extras[0].push((b, t) => crash(b, t, pf));
+      if (!plain && sec === 'BK' && secBar === 2) extras[0].push((b, t, s) => riser(b, t, s * 32, p));
       return { sec, secBar, n, act, tr, fill, heat: HEAT_OF[sec], steps, extras };
     },
   };
@@ -702,7 +716,7 @@ export const THIN = { under: 0.25, cut: 1400, gain: 0.84, in: 0.6, out: 0.8 };
 export function playTheme(ctx, dest, id, { level = 1, fadeIn = 3, heat = 0.2, floor = null, carry = false, entrance = false, seed = Math.floor(Math.random() * 2 ** 31) } = {}) {
   const th = FIGHT_THEMES[id];
   if (!th) return null;
-  const s = 60 / th.bpm / 4, main = makeBus(ctx, dest, s * (th.delay || 3), th.fb ?? 0.4, floor), g = main.fader.gain, t0 = ctx.currentTime;
+  const s = 60 / th.bpm / 4, main = makeBus(ctx, dest, s * (th.delay || 3), th.fb ?? 0.4, floor, !!th.clean), g = main.fader.gain, t0 = ctx.currentTime;
   const full = th.gain * level * 10 ** ((th.trim || 0) / 20);
   // The notes go through a gate of their own (the strip and the win cut them); held drones, the hiss and the rumble don't.
   const notes = { ctx, main, held: main.held, form: { mute: new Set(), tr: {}, chord: null } };
