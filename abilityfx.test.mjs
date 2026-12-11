@@ -78,7 +78,8 @@ test('every ability a player can fire has a row: key 1 by each class\'s word, ev
   assert.equal(tickKey(ev('damage', { target: 'p', amount: 20, src: 'burn', via: 'Inject' })), 'inject:tick');
   assert.equal(tickKey(ev('damage', { target: 'p', amount: 20, src: 'burn', via: 'Inject (Surprise)' })), 'inject:tick');
   assert.equal(tickKey(ev('damage', { target: 'p', amount: 6, src: 'burn', via: 'Purge' })), 'burn:tick');
-  assert.equal(tickKey(ev('damage', { target: 'p', amount: 12, src: 'helper', via: 'Helper' })), null);
+  assert.equal(tickKey(ev('damage', { target: 'p', amount: 12, src: 'helper', via: 'Helper' })), 'deploy:tick', 'a helper jabs');
+  assert.equal(tickKey(ev('damage', { target: 'p', amount: 6, via: 'Hook' })), 'hook:tick', 'Hooked pulls');
   assert.equal(keyOf(ev('damage', { target: 'p', amount: 25, skill: 'spike' }), 'bastion'), null, 'the hit itself is not the trigger: the command is');
   assert.equal(recipeOf('hold'), null); assert.equal(recipeOf('constructor'), null);
   assert.equal(idOfName('Inject (Surprise)'), 'inject');

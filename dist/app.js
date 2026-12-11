@@ -582,6 +582,7 @@ function abilityVoices(cmds, delayOf) {
   }
   return voiced;
 }
+const PULSES = new Set(['deploy:tick', 'hook:tick']);
 function strikes(events, delayOf = () => 0) {
   const cmds = module === 'combat' ? afxCommands(events) : [], voiced = abilityVoices(cmds, delayOf);
   if (module !== 'combat') return voiced;
@@ -591,13 +592,13 @@ function strikes(events, delayOf = () => 0) {
   const afxOn = !!afxLevel({ level: fxLevel(), motion: canMove() });
   const taken = new Map(); // who>part → its ability effect's fallback (the strike, if the effect can't play)
   const ticks = new Set();
-  // A burn's tick: a small flicker where it burns (no travel).
+  // A burn's tick: a small flicker where it burns (no travel). A helper's hit and Hooked's extra hit: a pulse there.
   for (const e of afxOn ? events : []) {
     const tk = tickKey(e);
     if (!tk || !e.target || ticks.has(tk + '>' + e.target)) continue;
     ticks.add(tk + '>' + e.target);
     const land = delayOf(e);
-    pendingStrikes.push(() => { const r = partRow(e.target), o = calmFx.afx(r, { origin: 'here', kind: e.who ? 'crew' : 'you', landIn: land, tier: afxTier(e, idOfName(e.via)), marks: e.marks || [], left: e.left ?? null }); if (o) calmFx.played(abilityfx.play(tk, r, o), o); }); // calm.mjs: a burn's flicker shows only its number
+    pendingStrikes.push(() => { const r = partRow(e.target), o = calmFx.afx(r, { origin: 'here', pulse: PULSES.has(tk), kind: e.who ? 'crew' : 'you', landIn: land, tier: afxTier(e, idOfName(e.via)), marks: e.marks || [], left: e.left ?? null }); if (o) calmFx.played(abilityfx.play(tk, r, o), o); }); // calm.mjs: a burn's flicker shows only its number
   }
   for (const c of cmds) {
     const { e, key, tgt, mine, result, marks } = c, land = delayOf(c.landEvt);
@@ -1444,7 +1445,7 @@ function showSpoils(events) {
   if (ended === 'test') return testCard(); // a practice fight: its own card, no rewards
   const el = $('spoils');
   const rows = V.spoilsOf(events);
-  const e = campaign.encounter;
+  const e = campaign.encounter || wonEnc; // (a command after the win may have cleared the board away: floorplan.mjs settle)
   if (!rows.length || !e) return hideSpoils();
   { const at = rows.findIndex((r) => r.kind === 'held'); rows.splice(at < 0 ? rows.length : at, 0, ...researchRows(e.research)); }
   // The first win of the game (the picked *On the card*): the card carries the contract the kill counts toward, its row
@@ -1463,13 +1464,15 @@ function showSpoils(events) {
   el.innerHTML = V.spoilsMarkup(head, rows, xp, ended === 'rooms' ? (FP.goesOffline(campaign) ? 'Jack out' : 'Back to the server') : ended === 'run' && campaign.run ? 'Back to the run' : 'Back to the map');
   if (!tipSeen(campaign, 'rested')) el.querySelector('.x-li.k-rested')?.classList.add('first'); // the first kill Rested pays: its line lit teal, wick names it (tips.mjs rested)
   el.hidden = false;
-  // Each line lands with a small tick; names decode from noise first.
+  // Each line lands with a small tick; names decode from noise first. Enter waits for the last one (spoilsLanded).
   const motion = campaign.settings.motion !== false;
+  spoilsLanded = 0;
   if (canMove()) BFX.spoilsIn(el, stageFloor); // on some floors the card arrives the floor's way (boardfx.mjs)
   el.querySelectorAll('[style*="--i"]').forEach((node) => {
     const i = Number(node.style.getPropertyValue('--i')) || 0;
     const at = 260 + i * 110 + (parseFloat(node.style.getPropertyValue('--hold')) || 0); // the Pillar's beat before the best drop
     rowVoice(el, node, at, /sp-level/.test(node.className) ? 'unlock' : 'cycle');
+    spoilsLanded = Math.max(spoilsLanded, performance.now() + at + 150);
     if (motion) setTimeout(() => { if (!el.hidden) node.querySelectorAll('[data-decode]').forEach((n) => decode(n, node.classList.contains('best') ? (node.classList.contains('r-custom') ? 34 : 46) : 28)); }, at);
   });
   if (motion) decode(el.querySelector('.sp-name'));
@@ -1480,6 +1483,8 @@ function showSpoils(events) {
   }
 }
 let spoilsHold = 0; // performance.now() until the first win's card takes Enter
+let wonEnc = null; // the fight just won, for its card
+let spoilsLanded = 0; // performance.now() when the card's last row has landed: Enter leaves only then (a click at once)
 // Scramble a label, then let it settle left to right.
 function decode(node, ms = 28) {
   if (!node) return;
@@ -2226,8 +2231,8 @@ function react(events) {
   // The wall stopping a weak invasion is quiet: a log line and a pager entry, no sound or float (invasion.mjs).
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
   const fx = canMove();
-  if (events.some((e) => e.type === 'engage')) { barsBefore = null; hideSpoils(); fightFrom = events.find((e) => e.type === 'engage').id; masteryWas = masteryNow(); }
-  if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh' || e.type === 'mastery')), ...V.wonBatch(events, won)]; dyingUntil = 0; wonBatch = batch; }
+  if (events.some((e) => e.type === 'engage')) { barsBefore = null; wonEnc = null; hideSpoils(); fightFrom = events.find((e) => e.type === 'engage').id; masteryWas = masteryNow(); }
+  if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh' || e.type === 'mastery')), ...V.wonBatch(events, won)]; dyingUntil = 0; wonBatch = batch; wonEnc = campaign.encounter; }
   // Every damage instance gets its own number, with an icon for its source, one after another in the order
   // they resolved (dmgfx.mjs). Effects minimal or Motion off: all at once, stacked.
   const lvl0 = fxLevel(), stack = !fx || lvl0 === 'minimal', lashing = fx && lvl0 !== 'minimal';
@@ -2986,6 +2991,7 @@ function prepare(abilityId) {
   const s = shown();
   const input = $('command-input');
   if (!a) return;
+  if (module === 'combat' && ended) return; // the fight is over: its keys arm nothing on the spoils screen
   const wait = active(campaign) && s === campaign ? readyIn(s, abilityId) : 0;
   if (wait) return keyTag(abilityId, wait);
   let text = abilityId === 'spike' ? spikeWord(s) : abilityId; // key 1 types its class's word (Bash, …), as it reads
@@ -4889,7 +4895,8 @@ const tooSoon = (id, e = null) => graceOn(performance.now(), shownAt.get($(id)),
 $('command-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('command-input');
-  const value = suggestionIndex >= 0 ? suggestionList[suggestionIndex] : input.value;
+  let value = suggestionIndex >= 0 ? suggestionList[suggestionIndex] : input.value;
+  if (module === 'combat' && ended && !active(campaign) && ABILITIES[wordAbility(campaign, value.trim().split(/\s+/)[0])]) value = ''; // a skill on the spoils screen: a plain Enter
   input.value = '';
   $('suggestions').hidden = true;
   if (gainOpen() && tooSoon('gain') && !value.trim()) return; // (input grace)
@@ -4900,7 +4907,7 @@ $('command-form').addEventListener('submit', (e) => {
     // Empty Enter in a fight: stop waiting and resolve this cycle now.
     if (realSave) return; // a co-op guest: the cycle turns when everyone's in, or on the host's timer
     if (active(campaign) && !campaign.encounter.paused) { if (turnLocked()) return bufferPress(''); react(turnNow(true)); save(); markDirty(); }
-    else if (module === 'combat' && ended && !$('spoils').hidden && !tooSoon('spoils') && performance.now() - endedAt > 1200 && performance.now() >= spoilsHold) leaveFight();
+    else if (module === 'combat' && ended && !$('spoils').hidden && !tooSoon('spoils') && performance.now() >= spoilsLanded && performance.now() - endedAt > 1200 && performance.now() >= spoilsHold) leaveFight();
     return;
   }
   if (/^(connect|mail)\b/.test(value.trim().toLowerCase()) || (active(campaign) && isOrder(value.trim().toLowerCase()))) LINE.exec(input, value.trim()); // the *Exec*: a teal read along the line

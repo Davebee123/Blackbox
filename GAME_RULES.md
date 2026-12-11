@@ -1065,7 +1065,9 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes once the winning break's slow motion ends and its 1s and 0s are gone (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, and that break shows its numbers only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. One respawn in 25 is a **★ rare
+  m:ss* under it on the map). The spoils card comes once the winning break's slow motion ends and its 1s and 0s are gone (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, and that break shows its numbers only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. Enter
+leaves it only once its last row has landed (a click at once); after the win the keys arm nothing, and a skill typed
+there counts as a plain Enter. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
@@ -3483,9 +3485,10 @@ the bonus that goes struck through.
 ### Calm at speed
 
 The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number;
-yours and a crew's counted apart; a command you typed always plays its own); a burn's tick and a hit under 10% of its part (as tough as it would be solo, in a
-crew fight) show only their number; two numbers on one part within 0.65 s sum into
-one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
+yours and a crew's counted apart; a command you typed always plays its own, however small); a burn's tick, and the
+program's or a crew's hit under 10% of its part (as tough as it would be solo, in a crew fight), show only their number;
+a helper's hit plays a small jab (its helper lunging into the part) and Hooked's extra hit a pull (its own number, the
+hook's icon); two numbers of one kind on one part within 0.65 s sum into one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
 charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
 Fast the board's own motion plays 1.36× quicker, ability effects (but big ones) play calm, shakes are a quarter smaller

@@ -1,6 +1,7 @@
 // The ability effects table (abilityfx.mjs plays it): every ability a player can fire → what its effect is made of.
 // One row an ability; key 1 (id `spike`) by its class's own word (data.mjs SPIKE: bash, ban, poke, ping); `<id>:tick`
-// for a burn's later ticks (`burn:tick` for any burn without one of its own). abilityfx.mjs DELIBERATE lists what is
+// for a burn's later ticks (`burn:tick` for any burn without one of its own), a helper's hit (`deploy:tick`) and Hooked's
+// extra hit (`hook:tick`). abilityfx.mjs DELIBERATE lists what is
 // left on the plain strike, and why.
 //
 // What a row says (ms are from when the effect reaches where it plays; the travel from your key or your bar to it
@@ -13,7 +14,7 @@
 //                      walk (a helper; count: how many) · fly (any piece: spin, turn along its path, through) ·
 //                      all (a copy to every part)
 //             where it plays (a streak from your key or bar takes it there first): none (particles only) · blast
-//                      (frames) · mark (a sign on the part: drop, spin, collapse) · slash (a cut across) · clamp (two
+//                      (frames) · mark (a sign on the part: drop, spin, collapse, yank) · jab (a piece lunging into it) · slash (a cut across) · clamp (two
 //                      halves closing in) · stamp (a sign on your bar) · shell (brackets closing round your bar) ·
 //                      sweep (a piece running along your bar; reverse) · wall (bricks on your bar)
 //   art     the piece: lines of ASCII; frames: several in turn every fms ms (loop: over and over)
@@ -154,6 +155,8 @@ export const RECIPES = {
   ping: { label: 'Ping', motion: 'wave', art: ART.ping, size: 18, land: 0, dur: 460, burst: [b('ring', 3, 1), b('shock', 4, 4, { full: true })] },
   deploy: { label: 'Deploy', motion: 'walk', frames: ART.bot, fms: 110, loop: true, size: 13, land: 0, dur: 520, burst: [b('spark', 4, 0)] },
   hook: { label: 'Hook', motion: 'mark', art: ART.hook, drop: true, size: 13, land: 90, dur: 620, burst: [b('spark', 4, 0)] },
+  'deploy:tick': { label: 'A helper hits', motion: 'jab', art: ART.bot1[0], size: 11, land: 200, dur: 640, burst: [b('spark', 3, 2)] },
+  'hook:tick': { label: 'Hooked: the extra hit', motion: 'mark', art: ART.hook, drop: true, yank: 16, size: 11, land: 120, dur: 620, burst: [b('spark', 3, 2)] },
   spawn: { label: 'Spawn', motion: 'walk', frames: ART.bot1, fms: 100, loop: true, size: 12, land: 0, dur: 500, burst: [b('spark', 3, 0)] },
   botnet: { label: 'Botnet', motion: 'walk', frames: ART.bot1, count: 3, fms: 100, loop: true, size: 12, land: 0, dur: 520, burst: [b('spark', 5, 0)] },
   jam: { label: 'Jam', at: 'chip', cuts: true, motion: 'mark', art: ['###'], size: 14, land: 80, dur: 620, burst: [b('glitch', 8, 0)] },

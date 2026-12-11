@@ -813,7 +813,7 @@ details summary { font-size: 13px; }
 .fx-float.src { display: inline-flex; align-items: center; gap: 0.18em; white-space: nowrap; }
 .fx-float .fx-ico { width: 0.82em; height: 0.82em; margin: 0; stroke-width: 1.9; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.95)); }
 .fx-float.k-crit .fx-ico { width: 0.95em; height: 0.95em; stroke-width: 1.6; }
-.fx-float.k-hit, .fx-float.k-spike { color: var(--next); }
+.fx-float.k-hit, .fx-float.k-spike, .fx-float.k-hook { color: var(--next); }
 .fx-float.k-spike .fx-ico { color: var(--bright); }
 .fx-float.k-burn { color: #ff8c3d; text-shadow: 0 0 8px rgba(255, 140, 61, 0.55), 0 0 8px rgba(0, 0, 0, 0.9); }
 .fx-float.k-helper { color: var(--daemon); }
