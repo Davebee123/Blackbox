@@ -84,7 +84,7 @@ own slider); the street and rain follow the window showing.
 | Ransomware, Worm, Ghostroot on the Sprawl | Far away woken, 120 bpm on a clean bus, by heat: LOCKDOWN (four on the floor, driven bass, a cell door), SPREAD (the arp's copies joining), WHISPER (a heartbeat, bells, whispers; the wall half open). Hot, each at its family theme's level; cold, at Far away's | sprawlfight.mjs |
 | On the Sprawl (at home on floor 1, or walking its rooms) | *Far away*: a slow A minor arpeggio, a pad and a deep bass through a wall (top off at 2.4 kHz, a dip at 1.8 kHz), level with the hubs | floormusic.mjs |
 | Walking a deeper floor's rooms | A Room | soundtrack.mjs ROOMS |
-| A floor's, hub's or virus's bed | A Shuffle; the Sprawl's a semitone down (its hum D, F, A, in Far away's key) | places.mjs grains, BED_RATE |
+| A floor's, hub's or virus's bed | A Shuffle; the Sprawl's a semitone down (its hum D, F, A, in Far away's key) and 3 dB under | places.mjs grains, BED_RATE |
 | The radio | R2 The world | soundtrack.mjs RADIO_AT |
 | Halcyon's first transmission; every later power-up's prompt (its key where audio waits for one) | H1 Carrier, arriving at −28 | soundtrack.mjs halcyonCarrier |
 | The losing hit | A Cut: the music cuts in 60 ms, silent through the static | soundtrack.mjs fightEnd |

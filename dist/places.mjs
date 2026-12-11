@@ -70,8 +70,9 @@ export const PULSES = {
 // Shuffle (the designer's pick): grains of min to max seconds, each from anywhere in the loop (never the loop carrying on,
 // nor a spot heard in the last two), crossfaded over fade seconds on equal-power curves; scheduled ahead seconds ahead.
 export const GRAIN = { min: 5, max: 9, fade: 1.5, ahead: 2, every: 250 };
-// dB a bed moves to keep its measured level once shuffled (the rest measured within 0.3 LU of the loop).
-export const BED_TRIM = { 'bodies/trojan-b-idle.ogg': 0.42 };
+// dB a bed moves to keep its measured level once shuffled (the rest measured within 0.3 LU of the loop); the Sprawl's
+// 3 dB under, beneath Far away (the designer, December 2026).
+export const BED_TRIM = { 'bodies/trojan-b-idle.ogg': 0.42, 'floors/floor-1-sprawl-r2-a.ogg': -3 };
 // A bed played off its pitch to sit in its floor's music: the Sprawl's hum (D#, F#, A#) a semitone down to D, F, A,
 // in Far away's A minor (floormusic.mjs). Its grains and beat stretch with it.
 export const BED_RATE = { 'floors/floor-1-sprawl-r2-a.ogg': 2 ** (-1 / 12) };
