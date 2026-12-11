@@ -316,7 +316,7 @@ comment saying what it does.
 | `dist/fightmusic.mjs` | Each virus family's fight theme and floors 1–4's bosses' (`BOSS_THEMES`), synthesized live; heat brings its layers in; on Coldline and Bedrock it plays through the floor's old hardware (`ERAS`). The router sorts every voice into a layer; `createForm` lays a theme's 32-bar form bar by bar; `playTheme` boots it (`CARRY`), holds it through a boss's act break, hangs its chord on the win, cuts it on a loss and thins it (`THIN`). |
 | `dist/floormusic.mjs` | A floor's own piece in place of the home and run tracks (`FLOOR_PIECES`; the Sprawl's *Far away*), played by `playPiece` while you're on its floor or walk its rooms; a fight with no theme keeps it. |
 | `dist/hubmusic.mjs` | Each faction hub's own piece (`HUB_PIECES`), synthesized live on the fight music's voices, a seeded hall; `playHub` plays it while its hub shows (soundtrack.mjs); `playPiece` plays any piece of that shape. |
-| `dist/places.mjs` | A sound bed for each floor and hub, and the virus you're fighting, each played as shuffled grains (`grains`, on a bed's beat from `PULSES`). |
+| `dist/places.mjs` | A sound bed for each floor and hub, and the virus you're fighting, each played as shuffled grains (`grains`, on a bed's beat from `PULSES`); `BED_RATE` retunes a bed to its floor's music. |
 | `dist/ui/` | Icons, textures and the favicon. Some of the set is unused. |
 
 ### Developer tools
