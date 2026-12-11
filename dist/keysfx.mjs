@@ -26,6 +26,13 @@ export const READY = { gap: 90, pop: [{ transform: 'scale(1)' }, { transform: 's
 // A cooling key's shade: the share of its cooldown left, drained with the playhead (frac: the cycle's 0-1).
 export const drainOf = (wait, frac) => (wait > 0 ? Math.max(0, Math.min(1, (wait - frac) / wait)) : 0);
 
+// The pace of presses (app.js turnLocked, input grace). One entry a turn: the next waits until the turn has played out
+// on screen, its numbers landed and a beat after (beat) and its effects done (calm.mjs until), at least gap ms after the
+// turn and at most cap. A card that waits for Enter takes none for its first grace ms, nor a held Enter's repeats.
+export const PACE = { gap: 450, cap: 2000, beat: 250, grace: 600 };
+export const turnReadyAt = (turnedAt, landedBy, fxUntil) => Math.max(turnedAt + PACE.gap, landedBy, Math.min(fxUntil, turnedAt + PACE.cap));
+export const tooSoon = (now, shownAt, repeat = false) => !!repeat || now - (shownAt || 0) < PACE.grace;
+
 // The playhead's place in a Now cell as a background position, f (0-1) of the cycle: the cycle bar's inner span runs
 // from 7 px in to 7 px from the right of a Now cell's padding box (its 6 px padding and the bar's 1 px border), and a
 // background's percent is of the box less the 2 px line. ns: in a row whose Now cell spans the board, the Now column's

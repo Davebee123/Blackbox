@@ -13,7 +13,7 @@ import { SHAPES, render as ascii3d } from './ascii3d.mjs';
 import { glyphMotion } from './protocol-glyphs.mjs';
 import { glyph } from './glyphs.mjs';
 import { createArt } from './virus-art.mjs';
-import { createKeysFx, HEAVY, READY, bandAt } from './keysfx.mjs';
+import { createKeysFx, HEAVY, READY, bandAt, PACE, turnReadyAt, tooSoon as graceOn } from './keysfx.mjs';
 import { createStage } from './stage.mjs';
 import * as BFX from './boardfx.mjs';
 import { codexPageMarkup, codexEntry } from './codex-view.mjs';
@@ -1284,17 +1284,17 @@ function attackGo() {
   }
 }
 let cueAt = 0; // when the last damage number queued lands (performance.now() ms)
-// One entry a turn: once an order goes in, the next is dropped until its turn has played out on screen: the order
-// gone, the virus's answer stepped through, the numbers landed (at least TURN_GAP after the turn, at most TURN_CAP
-// after each batch).
-// An empty Enter turns the cycle only then too, so mashing can't run cycles ahead of what the screen shows.
-const TURN_GAP = 450, TURN_CAP = 1500;
-let turnedAt = -Infinity, landedBy = 0, mine = null; // landedBy: the last numbers landed (capped); mine: your order, waiting for its turn
+// One entry a turn: once an order goes in, the next waits (bufferPress) until its turn has played out on screen: the
+// order gone, the virus's answer stepped through, the numbers landed and a beat after, and the turn's effects done (its
+// ability effects, lashes, strikes and shakes: calm.mjs until). At least PACE.gap after the turn, at most PACE.cap.
+// An empty Enter turns the cycle only then too, so mashing can't run cycles ahead of what the screen shows, and a
+// turn's effects never land on the next one's (where the budget would drop them and sum their numbers).
+let turnedAt = -Infinity, landedBy = 0, mine = null; // landedBy: the last numbers landed, and a beat (capped); mine: your order, waiting for its turn
+const lockedUntil = () => turnReadyAt(turnedAt, landedBy, calmFx.until()); // (keysfx.mjs PACE)
 function turnLocked(own = true) {
   const e = campaign.encounter;
   if (!active(campaign) || e.paused) return false;
-  const now = performance.now();
-  return !!acking || !!e.steps || (own && !!mine && e.queue === mine) || now < turnedAt + TURN_GAP || now < landedBy;
+  return !!acking || !!e.steps || (own && !!mine && e.queue === mine) || performance.now() < lockedUntil();
 }
 function turnNow(own) {
   if (turnLocked(own)) return [];
@@ -1321,12 +1321,12 @@ function bufferPress(raw, ability = null) {
     const b = buffered;
     if (!b) return;
     if (!active(campaign) || campaign.encounter.paused || module !== 'combat') { buffered = null; markDirty(); return; }
-    if (turnLocked()) { bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, Math.max(turnedAt + TURN_GAP, landedBy) - performance.now()))); return; }
+    if (turnLocked()) { bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, lockedUntil() - performance.now()))); return; }
     buffered = null;
     if (b.raw) run(b.raw); else { react(turnNow(true)); save(); }
     markDirty();
   };
-  bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, Math.max(turnedAt + TURN_GAP, landedBy) - performance.now())));
+  bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, lockedUntil() - performance.now())));
 }
 bufferPress.t = 0;
 function markBuffered() {
@@ -2240,7 +2240,7 @@ function react(events) {
   // each lands on its strike's impact. Every beat below reads delay().
   const lost = events.some((e) => e.type === 'disconnected'); // the blow that takes you out still strikes before NO CARRIER
   const incoming = module === 'combat' && (active(campaign) || lost) ? attackVoices(events, split.delay, lashing) : { voiced: new Set(), shift: 0, delay: split.delay }, delay = incoming.delay;
-  if (split.count && !stack) { cueAt = performance.now() + split.total + incoming.shift; landedBy = Math.min(cueAt, performance.now() + TURN_CAP); }
+  if (split.count && !stack) { cueAt = performance.now() + split.total + incoming.shift; landedBy = Math.min(cueAt + PACE.beat, performance.now() + PACE.cap); }
   if (!stack) stepBars(events, delay, (e) => delay(e) + (lashing && e.type !== 'encrypted' ? LASH_TRAVEL : 0)); // the bars drop with the numbers, one hit at a time
   if (won && !stack && module === 'combat') { const at = delay(won); winLands = performance.now() + at; if (at > 0) setTimeout(markDirty, at + 20); } // the board holds till the winning number lands (render: frozen)
   // The fight's end (the board folds away, the spoils card) waits for the batch's last number: a burn tick that wins
@@ -3618,7 +3618,7 @@ $('rf-find').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if ($('rf-find').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); foundDone(); }
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape' || !tooSoon('rf-find', e)) foundDone(); }
 }, true);
 // The finish card (finish.mjs): after a big finish, once you're off the run and nothing else is up.
 function renderFinish() {
@@ -3633,7 +3633,7 @@ $('fin-find').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if ($('fin-find').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finishDone(); }
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape' || !tooSoon('fin-find', e)) finishDone(); }
 }, true);
 function journalDone(ledger = false) {
   const id = campaign.journalCard;
@@ -3646,7 +3646,7 @@ $('jr-find').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if ($('jr-find').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); journalDone(); }
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape' || !tooSoon('jr-find', e)) journalDone(); }
 }, true);
 function sceneAnswer(n) {
   const r = SC.choose(campaign, n);
@@ -3661,7 +3661,7 @@ $('scene').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if ($('scene').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[1-9]$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); sceneAnswer(Number(e.key)); }
+  if (/^[1-9]$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); if (!tooSoon('scene', e)) sceneAnswer(Number(e.key)); }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); SC.skip(campaign); demoFinish(); save(); markDirty(); }
 }, true);
 function renderPreview() {
@@ -3901,7 +3901,7 @@ function render(force = false) {
   for (const b of document.querySelectorAll('#tray .ability.ready[data-ability]')) {
     const id = b.dataset.ability;
     if (wasCooling.has(id)) {
-      const due = Math.max(tNow + 450, cueAt || 0, landedBy || 0) + READY.gap; // the turn's last number, or its own beat
+      const due = Math.max(tNow + 450, cueAt || 0) + READY.gap; // the turn's last number, or its own beat
       readyAt.set(id, due);
       if (Math.abs(due - readyVoiced) > 200) { readyVoiced = due; feel.say('opening-mid', null, due - tNow); }
       kfx.pop(id, due - tNow);
@@ -4331,6 +4331,7 @@ function advanceTip() {
   if (!tip) return;
   if (tip.t.steps && tip.step < tip.t.steps.length - 1) {
     tip.step++;
+    shownAt.set($('tip'), performance.now()); // each step gets its moment (input grace)
     showStep();
     placeTip();
     const box = $('tip');
@@ -4875,20 +4876,31 @@ document.addEventListener('click', (e) => {
   }
 });
 
+// Input grace (keysfx.mjs tooSoon): a card that waits for Enter (a scene, its number keys) takes none for its first
+// PACE.grace ms, and a held Enter's repeats never close one, so mashing through a fight can't skip what comes up after
+// it unseen. Esc and clicks close a card at once.
+const shownAt = new WeakMap();
+{ const watch = new MutationObserver((ms) => { for (const m of ms) if (!m.target.hidden) shownAt.set(m.target, performance.now()); });
+  for (const id of ['tip', 'gain', 'spoils', 'levelup', 'scene', 'jr-find', 'rf-find', 'fin-find']) if ($(id)) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] }); }
+let enterRepeat = false;
+addEventListener('keydown', (e) => { if (e.key === 'Enter') enterRepeat = e.repeat; }, true);
+addEventListener('keyup', (e) => { if (e.key === 'Enter') enterRepeat = false; }, true);
+const tooSoon = (id, e = null) => graceOn(performance.now(), shownAt.get($(id)), e ? e.repeat : enterRepeat);
 $('command-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const input = $('command-input');
   const value = suggestionIndex >= 0 ? suggestionList[suggestionIndex] : input.value;
   input.value = '';
   $('suggestions').hidden = true;
-  if (gainOpen()) hideGain(); // the Banked card goes with the next Enter, whatever it carries
+  if (gainOpen() && tooSoon('gain') && !value.trim()) return; // (input grace)
+  if (gainOpen() && !tooSoon('gain')) hideGain(); // the Banked card goes with the next Enter, whatever it carries
   if (!value.trim()) {
-    if (tip) { advanceTip(); return; } // Enter moves a tip on (or closes it) first
-    if (!active(campaign) && lu.dismiss()) return; // the level-up goes with an empty Enter
+    if (tip) { if (!tooSoon('tip')) advanceTip(); return; } // Enter moves a tip on (or closes it) first
+    if (!active(campaign) && lu.showing()) { if (!tooSoon('levelup')) lu.dismiss(); return; } // the level-up goes with an empty Enter
     // Empty Enter in a fight: stop waiting and resolve this cycle now.
     if (realSave) return; // a co-op guest: the cycle turns when everyone's in, or on the host's timer
     if (active(campaign) && !campaign.encounter.paused) { if (turnLocked()) return bufferPress(''); react(turnNow(true)); save(); markDirty(); }
-    else if (module === 'combat' && ended && !$('spoils').hidden && performance.now() - endedAt > 1200 && performance.now() >= spoilsHold) leaveFight();
+    else if (module === 'combat' && ended && !$('spoils').hidden && !tooSoon('spoils') && performance.now() - endedAt > 1200 && performance.now() >= spoilsHold) leaveFight();
     return;
   }
   if (/^(connect|mail)\b/.test(value.trim().toLowerCase()) || (active(campaign) && isOrder(value.trim().toLowerCase()))) LINE.exec(input, value.trim()); // the *Exec*: a teal read along the line
