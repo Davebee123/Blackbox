@@ -247,7 +247,8 @@ through (none, nothing struck), the banked pack as one line of chips under them 
 resting to a connect's need (its tooltip names which holds you); short of what a connect
 needs, a **Restore** button with its credits fills your Integrity there (`restore`, as the top bar's **+**).
 When the server's wait ends, NET blinks amber, a ping line says so (*MOTHWELL-SPUR-43 stopped tracing you.*), the
-server's Connect sweeps and New plays.
+server's Connect sweeps and New plays. On a card still up (No carrier, Jacked out), the clock's row turns amber, reads
+**Server open** and holds a swept **Connect**.
 What took you out is one red row with what you took; open it for the **death recap** of the last 6 cycles (recap.mjs):
 your Integrity as a bar a cycle, the hits that did it (biggest first, at most 4, the last hit tagged **Last**), and
 **Taken**, **Healed** and **Shielded**; hover any of it for the sentence. A loss at home leaves you at 1 (Home).
@@ -3367,6 +3368,9 @@ tell or low Integrity, amber for a drop), Buzz; the cues run while any key is on
 #net) and **Graphics**. Nothing plays before your first
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).
+
+**Fullscreen:** the corners at the top bar's right end fill the screen with the game, the browser hidden; Esc leaves. A
+desktop only, where the browser allows it (not an iPhone).
 
 - **Sound** is recorded CC0 samples and a little synthesis in an old-hardware palette (`dist/sfx/CREDITS.md`), with a
   quiet room tone under it. **Abilities:** each ability has a sound of its own, timed to its effect: it starts as it

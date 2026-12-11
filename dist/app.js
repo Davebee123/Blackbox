@@ -1630,7 +1630,7 @@ function dropCheck(now) {
 let connSweep = null; // a Connect to sweep once it's drawn
 function sweepConnect() {
   if (!connSweep) return;
-  const b = [...document.querySelectorAll(`[data-run="connect ${CSS.escape(connSweep)}"], [data-mem-ask="${CSS.escape(connSweep)}"]`)].find((x) => x.offsetParent);
+  const b = [...document.querySelectorAll(`[data-command="connect ${CSS.escape(connSweep)}"], [data-mem-ask="${CSS.escape(connSweep)}"]`)].find((x) => x.offsetParent);
   if (!b) return;
   connSweep = null;
   b.classList.remove('conn-sweep'); void b.offsetWidth; b.classList.add('conn-sweep');
@@ -2046,13 +2046,28 @@ function lossCard(e) {
   showGain('No carrier', e.where || '', rows, false, warmLostMarkup(e) + keptMarkup(e.banked) + fold + buy); // lost above, kept below (the picked *Bar and chips*)
   $('gain').classList.add('loss');
   // The clock counts down while the card is up, and stops with it; a restore redraws it and the button.
-  const cell = $('gain').querySelector('.sp-row.k-time .sp-qty'), btn = $('gain').querySelector('.sp-topup');
+  const cell = $('gain').querySelector('.sp-row.k-time .sp-qty'), btn = $('gain').querySelector('.sp-topup'), row = cell?.closest('.sp-row');
   if (!cell && !btn) return;
   const tick = setInterval(() => {
-    if ($('gain').hidden || !(cell || btn).isConnected) return clearInterval(tick);
-    if (cell) { cell.textContent = clock(waitNow()); const row = cell.closest('.sp-row'), tip = tipNow(); if (row.dataset.tt != null) row.dataset.tt = tip; else if (row.title !== tip) row.title = tip; } // the hover moves a title to data-tt
+    if ($('gain').hidden || !(row || btn).isConnected) return clearInterval(tick);
+    if (cell?.isConnected && waitNow() <= 0) reconnectOpen(row, e.out, e.where);
+    else if (cell?.isConnected) { cell.textContent = clock(waitNow()); const row = cell.closest('.sp-row'), tip = tipNow(); if (row.dataset.tt != null) row.dataset.tt = tip; else if (row.title !== tip) row.title = tip; } // the hover moves a title to data-tt
     if (btn) { btn.hidden = !short(); btn.querySelector('b').textContent = cost(); }
   }, 250);
+}
+// A card's wait row once its clock runs out: the clock gives way to a lit Connect, swept once, so the card says the server
+// has you back (the *Drop*'s seam, on the card).
+function reconnectOpen(row, id, name) {
+  if (!row || row.classList.contains('open')) return;
+  row.classList.add('open');
+  const t = row.querySelector('.sp-t'), q = row.querySelector('.sp-qty'), tip = `${name || 'The server'}\nServer\nIt has stopped tracing you. Connect to go back in.\n▸ Open now.`;
+  if (t) t.textContent = 'Server open';
+  if (row.dataset.tt != null) row.dataset.tt = tip; else row.title = tip;
+  if (!q || !id) return q?.remove();
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn primary small sp-reconnect conn-sweep', textContent: 'Connect' });
+  b.dataset.gainCmd = `connect ${id}`;
+  q.replaceWith(b);
+  setTimeout(() => b.classList.remove('conn-sweep'), 2000);
 }
 function hideGain() { clearTimeout(gainTimer); const el = $('gain'); if (el && !el.hidden) { el.hidden = true; el.innerHTML = ''; } const next = gainQueue.shift(); if (next) setTimeout(() => showGain(...next), 120); }
 const gainOpen = () => { const el = $('gain'); return el && !el.hidden && !el.classList.contains('toast'); };
@@ -2930,7 +2945,7 @@ function jackedOutCard(e, events, name, until, fought) {
   const ico = snapCard.querySelector('.sp-row.k-holds .sp-ico');
   if (ico) ico.innerHTML = '<circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'; // the virus, in threat red
   const cell = snapCard.querySelector('.sp-row.k-time .sp-qty');
-  if (cell) { const tick = setInterval(() => { if (snapCard?.hidden !== false || !cell.isConnected) return clearInterval(tick); cell.textContent = clock(until - Date.now()); }, 250); }
+  if (cell) { const tick = setInterval(() => { if (snapCard?.hidden !== false || !cell.isConnected) return clearInterval(tick); if (until <= Date.now()) return reconnectOpen(cell.closest('.sp-row'), e.out, name); cell.textContent = clock(until - Date.now()); }, 250); }
 }
 // What the boot console checks: read off the fight's page as it now stands.
 function bootInfo() {
@@ -3279,7 +3294,9 @@ function put(id, html) {
   const el = $(id);
   const open = [...el.querySelectorAll('details')].map((d) => d.open); // re-renders keep what you opened
   const kept = new Map([...el.querySelectorAll('[data-keep]')].map((k) => [k.dataset.keep, k.scrollTop])); // and where you scrolled
+  const chips = chipPool([el]);
   el.innerHTML = html;
+  keepChips(chips, el);
   if (ofShown) holdConnects(el); // the overflow holds Connect (overflowMeter)
   el.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true; });
   for (const k of el.querySelectorAll('[data-keep]')) if (kept.get(k.dataset.keep)) k.scrollTop = kept.get(k.dataset.keep);
@@ -3295,14 +3312,52 @@ function putRows(id, html) {
   cache.set(id, html);
   rowTpl.innerHTML = html;
   const fresh = [...rowTpl.content.childNodes].map((node) => ({ node, html: node.nodeType === 1 ? node.outerHTML : '#' + node.nodeValue }));
-  if (!was || was.length !== el.childNodes.length || was.some((r, i) => el.childNodes[i] !== r.node)) { el.replaceChildren(rowTpl.content); rowsOf.set(id, fresh); return; }
+  if (!was || was.length !== el.childNodes.length || was.some((r, i) => el.childNodes[i] !== r.node)) { const chips = chipPool([el]); el.replaceChildren(rowTpl.content); keepChips(chips, el); rowsOf.set(id, fresh); return; }
   const pool = new Map();
   for (const r of was) (pool.get(r.html) || pool.set(r.html, []).get(r.html)).push(r);
   const next = fresh.map((r) => pool.get(r.html)?.shift() || r), keep = new Set(next.map((r) => r.node));
-  for (const r of was) if (!keep.has(r.node)) r.node.remove();
+  const gone = was.filter((r) => !keep.has(r.node)).map((r) => r.node), chips = chipPool(gone);
+  for (const n of gone) n.remove();
+  for (const r of next) if (!was.includes(r)) keepChips(chips, r.node);
   next.forEach((r, i) => { if (el.childNodes[i] !== r.node) el.insertBefore(r.node, el.childNodes[i] || null); });
   rowTpl.content.replaceChildren();
   rowsOf.set(id, next);
+}
+
+// Status icons keep their nodes across a redraw: the HUD rebuilds whole on any change (put) and a board row on any of
+// its numbers (putRows), which reparsed every square's glyph and restarted what played on it. A chip drawn the same is
+// moved over as it was; one whose number or tooltip changed is patched in place, its glyph kept.
+const CHIP_SEL = '.st.sq, .pmark';
+const chipDrawn = new WeakMap(); // a chip → { key, html } as last drawn
+const chipKey = (c) => `${c.dataset.name || c.className.match(/\bm-\S+/)?.[0] || ''}|${(c.getAttribute('title') ?? c.dataset.tt ?? '').split(':')[0]}`;
+function chipPool(roots) {
+  const pool = new Map();
+  for (const root of roots) {
+    if (root.nodeType !== 1) continue;
+    for (const node of root.querySelectorAll(CHIP_SEL)) { const d = chipDrawn.get(node); if (d) (pool.get(d.key) || pool.set(d.key, []).get(d.key)).push({ node, html: d.html }); }
+  }
+  return pool;
+}
+function keepChips(pool, root) {
+  if (root.nodeType !== 1) return;
+  for (const c of root.querySelectorAll(CHIP_SEL)) {
+    const key = chipKey(c), html = c.outerHTML, old = pool.get(key)?.shift();
+    if (!old) { chipDrawn.set(c, { key, html }); continue; }
+    if (old.html !== html) morphChip(old.node, c);
+    c.replaceWith(old.node);
+    chipDrawn.set(old.node, { key, html });
+  }
+}
+function morphChip(o, n) {
+  const hovered = o.dataset.tt != null && !o.hasAttribute('title'); // the pointer took its title (ttShow): keep it there
+  for (const a of [...o.attributes]) if (!n.hasAttribute(a.name) && !(hovered && a.name === 'data-tt')) o.removeAttribute(a.name);
+  for (const a of n.attributes) {
+    if (hovered && a.name === 'title') { o.dataset.tt = a.value; continue; }
+    if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  }
+  const was = o.childNodes, now = [...n.childNodes];
+  if (was.length !== now.length) { o.replaceChildren(...now); return; }
+  now.forEach((x, i) => { const y = was[i]; if (x.nodeType !== y.nodeType || (x.nodeType === 1 ? x.outerHTML !== y.outerHTML : x.nodeValue !== y.nodeValue)) y.replaceWith(x); });
 }
 
 function renderMeters() {
@@ -4948,6 +5003,13 @@ $('command-input').addEventListener('keydown', (e) => {
 });
 
 $('sound').addEventListener('click', () => { campaign.settings.sound = !campaign.settings.sound; save(); markDirty(); });
+// Fullscreen: the whole page, browser hidden. Only where it's allowed (not an iPhone, or a frame that forbids it).
+if (document.fullscreenEnabled) {
+  const fs = $('fullscreen');
+  fs.hidden = false;
+  fs.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}));
+  document.addEventListener('fullscreenchange', () => fs.setAttribute('aria-pressed', String(!!document.fullscreenElement)));
+}
 $('speed').addEventListener('click', () => {
   const order = ['relaxed', 'normal', 'fast'];
   const next = order[(order.indexOf(campaign.settings.speed || 'normal') + 1) % order.length];
