@@ -68,3 +68,22 @@ test('the opening strip: the theme lands on bar 1 after it, in act 1\'s own key'
   const b = f.next(0.2);
   assert.equal(b.n, 0); assert.equal(b.sec, 'A'); assert.equal(b.tr.bass, 0, 'no step up for the opening');
 });
+
+
+import { heatOf } from './dist/sprawlfight.mjs';
+import { themeFor } from './dist/soundtrack.mjs';
+
+test("the Sprawl's own fight themes: Far away woken, on a clean bus, in a form without fills, chosen on floor 1", () => {
+  for (const [id, stem] of [['ransomware@1', 'LOCKDOWN'], ['worm@1', 'SPREAD'], ['ghostroot@1', 'WHISPER']]) {
+    const th = FIGHT_THEMES[id];
+    assert.equal(th.stem, stem); assert.equal(th.bpm, 120, 'twice Far away'); assert.ok(th.clean && th.plain, id);
+    const f = createForm(id, 1);
+    for (let n = 0; n < 32; n++) { const bar = f.next(0.9); assert.equal(bar.fill, null, `${id}: no fills`); assert.ok(bar.extras.every((e) => e.length === 0), `${id}: no crash or riser`); }
+  }
+  assert.equal(heatOf(0.15), 0, 'a fresh virus: Far away'); assert.equal(heatOf(1), 1);
+  assert.equal(themeFor({ family: 'worm', floor: 1 }), 'worm@1');
+  assert.equal(themeFor({ family: 'worm', floor: null, room: 1 }), 'worm@1', "the run's floor where the look is off");
+  assert.equal(themeFor({ family: 'worm', floor: 2 }), 'worm');
+  assert.equal(themeFor({ family: 'trojan', floor: 1 }), FIGHT_THEMES.trojan ? 'trojan' : null, 'no Sprawl theme: its own');
+  assert.equal(themeFor({ family: 'worm', boss: 'relayking', floor: 1 }), 'relayking', "a boss keeps its own");
+});
