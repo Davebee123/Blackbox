@@ -3368,6 +3368,9 @@ tell or low Integrity, amber for a drop), Buzz; the cues run while any key is on
 click or key. With `?dev` a **Dev** tab adds co-op, pace, a sound
 test, the wire, fight reports and the log (`logs` opens it).
 
+**Fullscreen:** the corners at the top bar's right end fill the screen with the game, the browser hidden; Esc leaves. A
+desktop only, where the browser allows it (not an iPhone).
+
 - **Sound** is recorded CC0 samples and a little synthesis in an old-hardware palette (`dist/sfx/CREDITS.md`), with a
   quiet room tone under it. **Abilities:** each ability has a sound of its own, timed to its effect: it starts as it
   leaves the key and lands with the number, in place of the hit's shared voice (the flash and the buzz stay). With

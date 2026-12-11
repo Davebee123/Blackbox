@@ -112,6 +112,12 @@ code { font-family: var(--mono); color: var(--amber); }
 .toggles button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 7px; }
 .toggles .tg-off, .toggles [aria-pressed='false'] .tg-on { display: none; }
 .toggles [aria-pressed='false'] .tg-off { display: inline; }
+/* Fullscreen (app.js): shown only where the browser allows it; the corners point out, then in while it's on. */
+.fs-btn { display: inline-flex; align-items: center; padding: 6px 7px; color: var(--dim); }
+.fs-btn[hidden] { display: none; }
+.fs-btn:hover, .fs-btn[aria-pressed='true'] { color: var(--text); }
+.fs-btn .fs-out, .fs-btn[aria-pressed='true'] .fs-in { display: none; }
+.fs-btn[aria-pressed='true'] .fs-out { display: inline; }
 @media (min-width: 901px) {
   :root:not([data-form='phone']) .topbar .bar-ico { display: block; margin: 0; align-self: center; }
   .meters .bar-ico { color: var(--amber); }
@@ -192,7 +198,6 @@ code { font-family: var(--mono); color: var(--amber); }
 .bpart.now.selected { box-shadow: inset 3px 0 0 var(--hot), inset 0 0 0 1px var(--amber); }
 .bpart.now .part-bar span { background: var(--hot); }
 .byou .bcell { padding-top: 6px; padding-bottom: 6px; }
-.bbroken { color: var(--dim); font-size: 12px; }
 .part-top { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; row-gap: 0; align-items: baseline; min-width: 0; } /* a long ◆ row wraps the Integrity under it, never into the Now column */
 .part-name { font-weight: 600; color: var(--bright); }
 .part-hp { font: 500 13px var(--mono); color: var(--text); white-space: nowrap; margin-left: auto; }
