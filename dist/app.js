@@ -1630,7 +1630,7 @@ function dropCheck(now) {
 let connSweep = null; // a Connect to sweep once it's drawn
 function sweepConnect() {
   if (!connSweep) return;
-  const b = [...document.querySelectorAll(`[data-run="connect ${CSS.escape(connSweep)}"], [data-mem-ask="${CSS.escape(connSweep)}"]`)].find((x) => x.offsetParent);
+  const b = [...document.querySelectorAll(`[data-command="connect ${CSS.escape(connSweep)}"], [data-mem-ask="${CSS.escape(connSweep)}"]`)].find((x) => x.offsetParent);
   if (!b) return;
   connSweep = null;
   b.classList.remove('conn-sweep'); void b.offsetWidth; b.classList.add('conn-sweep');
@@ -2046,13 +2046,28 @@ function lossCard(e) {
   showGain('No carrier', e.where || '', rows, false, warmLostMarkup(e) + keptMarkup(e.banked) + fold + buy); // lost above, kept below (the picked *Bar and chips*)
   $('gain').classList.add('loss');
   // The clock counts down while the card is up, and stops with it; a restore redraws it and the button.
-  const cell = $('gain').querySelector('.sp-row.k-time .sp-qty'), btn = $('gain').querySelector('.sp-topup');
+  const cell = $('gain').querySelector('.sp-row.k-time .sp-qty'), btn = $('gain').querySelector('.sp-topup'), row = cell?.closest('.sp-row');
   if (!cell && !btn) return;
   const tick = setInterval(() => {
-    if ($('gain').hidden || !(cell || btn).isConnected) return clearInterval(tick);
-    if (cell) { cell.textContent = clock(waitNow()); const row = cell.closest('.sp-row'), tip = tipNow(); if (row.dataset.tt != null) row.dataset.tt = tip; else if (row.title !== tip) row.title = tip; } // the hover moves a title to data-tt
+    if ($('gain').hidden || !(row || btn).isConnected) return clearInterval(tick);
+    if (cell?.isConnected && waitNow() <= 0) reconnectOpen(row, e.out, e.where);
+    else if (cell?.isConnected) { cell.textContent = clock(waitNow()); const row = cell.closest('.sp-row'), tip = tipNow(); if (row.dataset.tt != null) row.dataset.tt = tip; else if (row.title !== tip) row.title = tip; } // the hover moves a title to data-tt
     if (btn) { btn.hidden = !short(); btn.querySelector('b').textContent = cost(); }
   }, 250);
+}
+// A card's wait row once its clock runs out: the clock gives way to a lit Connect, swept once, so the card says the server
+// has you back (the *Drop*'s seam, on the card).
+function reconnectOpen(row, id, name) {
+  if (!row || row.classList.contains('open')) return;
+  row.classList.add('open');
+  const t = row.querySelector('.sp-t'), q = row.querySelector('.sp-qty'), tip = `${name || 'The server'}\nServer\nIt has stopped tracing you. Connect to go back in.\n▸ Open now.`;
+  if (t) t.textContent = 'Server open';
+  if (row.dataset.tt != null) row.dataset.tt = tip; else row.title = tip;
+  if (!q || !id) return q?.remove();
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'btn primary small sp-reconnect conn-sweep', textContent: 'Connect' });
+  b.dataset.gainCmd = `connect ${id}`;
+  q.replaceWith(b);
+  setTimeout(() => b.classList.remove('conn-sweep'), 2000);
 }
 function hideGain() { clearTimeout(gainTimer); const el = $('gain'); if (el && !el.hidden) { el.hidden = true; el.innerHTML = ''; } const next = gainQueue.shift(); if (next) setTimeout(() => showGain(...next), 120); }
 const gainOpen = () => { const el = $('gain'); return el && !el.hidden && !el.classList.contains('toast'); };
@@ -2930,7 +2945,7 @@ function jackedOutCard(e, events, name, until, fought) {
   const ico = snapCard.querySelector('.sp-row.k-holds .sp-ico');
   if (ico) ico.innerHTML = '<circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'; // the virus, in threat red
   const cell = snapCard.querySelector('.sp-row.k-time .sp-qty');
-  if (cell) { const tick = setInterval(() => { if (snapCard?.hidden !== false || !cell.isConnected) return clearInterval(tick); cell.textContent = clock(until - Date.now()); }, 250); }
+  if (cell) { const tick = setInterval(() => { if (snapCard?.hidden !== false || !cell.isConnected) return clearInterval(tick); if (until <= Date.now()) return reconnectOpen(cell.closest('.sp-row'), e.out, name); cell.textContent = clock(until - Date.now()); }, 250); }
 }
 // What the boot console checks: read off the fight's page as it now stands.
 function bootInfo() {
