@@ -240,8 +240,8 @@ with the last one under them. New protocols clear when you open Protocols. An ac
 rail) and its tile, cleared when you point at the tile; a reward with no tile clears when you open its tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
-it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
-lets you back), drops to static with **NO CARRIER** and the server's name, then clears
+it held are lost (Visits). The screen holds on the hit with no word while NET stutters out (it stays dark until the server
+lets you back), tears (the *Tear*: its bands slip sideways in steps with red and cyan seams; none with Motion off), drops to static with **NO CARRIER** and the server's name, then clears
 onto the map: your signal runs home, HOME's outline draws itself round, and HOME lights with its bar at your Integrity
 (bootfx.mjs `playReboot`; a key skips each). Then the **No carrier** card: the Warm cache's stacks and held XP struck
 through (none, nothing struck), the banked pack as one line of chips under them (lost above, kept below); **Reconnect in** counts down live, rounded up, the longer of the server's wait and your Integrity
@@ -1206,7 +1206,9 @@ three times as often on a Worm server, the **Hunter chase** only beside a sleepi
 floor 2 (half again as often as one board), the rest anywhere, on every floor. SPRAWL-00, rogue servers, lairs and the
 farm have none.
 
-- Walking in opens its board over the map (**Play** on its card brings it back). A board stays the same until it
+- Walking in opens its board beside your room (the *Beside the room*: the map stays lit and slides your room clear of
+  the board, a dashed link between; on a phone the board takes the map's place; **Play** on its card brings it back).
+  Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
 - **Its end** (the *Bar*): the result bar under the board says it (CONTAINED, DECODED…) and the spoils land in it as icon
   chips, each its line on hover; no card over the board. A win plays on the board (Quarantine's saved nodes light

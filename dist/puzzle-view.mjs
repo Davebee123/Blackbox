@@ -313,7 +313,9 @@ function resultOf(s, room, b, ui = pzUi) {
   const chip = (r, i) => `<span class="pz-chip k-${r.kind}" style="--i:${i}" title="${esc(r.text || r.label)}">${spIcon(r.sico || (r.kind === 'score' || r.kind === 'lost' ? 'found' : r.kind))}<b>${esc(r.kind === 'score' || r.kind === 'lost' ? short(r.label) : r.qty || r.label)}</b></span>`;
   return `<div class="pz-result ${won ? 'win' : 'lose'}${sp.length ? ' paid' : ''}" role="status"><b>${esc(head)}</b>${sp.map(chip).join('')}${at ? `<span class="pz-fresh" title="Fresh board in">↻ ${clock(at)}</span>` : ''}<button type="button" class="btn small" data-pz-close>Close</button></div>`;
 }
-// The panel over the map: the room's address and kind, its title, its one rule, the board, its numbers and verbs.
+// The panel beside your room (the *Beside the room*: the map stays lit and slides so your room sits clear of the
+// board, a dashed link from it to the panel; besideRoom): the room's address and kind, its title (its one rule in the
+// title's tooltip), the board, its numbers and verbs. On a phone it takes the map's place.
 export function puzzlePanel(s, ui = pzUi) {
   const room = panelRoom(s, ui);
   if (!room) return '';
@@ -322,7 +324,7 @@ export function puzzlePanel(s, ui = pzUi) {
   const [rows, cols] = dimsOf(b), boot = `> ${BOOT[b.kind](b)}${GRID.includes(b.kind) ? ` · ${cols}×${rows}` : ''}`;
   return `<div class="pz-panel k-${b.kind}${b.done ? ` done ${b.done}` : ''}" id="pz-panel" data-pz-key="${esc(keyOf(s, room))}:${s.rooms.puzzles?.[room.id]?.n ?? 0}" data-pz-kind="${b.kind}" role="dialog" aria-label="${esc(`${M.name}: ${M.title}`)}">
     <section class="pz-card"><i class="sp-corner tl"></i><i class="sp-corner tr"></i><i class="sp-corner bl"></i><i class="sp-corner br"></i>
-      <header class="pz-head"><p class="pz-kick"><span class="pz-at">${esc(addrOf(s, room.id))}</span> · ${esc(M.kick || M.name)}${v ? ` · <span class="pz-var">${esc(v)}</span>` : ''}</p><h1>${esc(M.title)}</h1><p class="pz-rule">${esc(M.rule)}</p>
+      <header class="pz-head"><p class="pz-kick"><span class="pz-at">${esc(addrOf(s, room.id))}</span> · ${esc(M.kick || M.name)}${v ? ` · <span class="pz-var">${esc(v)}</span>` : ''}</p><h1 title="${esc(`${M.name}: ${M.rule}`)}" data-tt-kind="Puzzle">${esc(M.title)}<i class="pz-q-mark" aria-hidden="true">?</i></h1>
         <button type="button" class="btn small pz-x" data-pz-close title="Close (Esc). Walk out and back, or Play on its card, to come back to it." aria-label="Close">×</button></header>
       <p class="pz-boot ok" aria-hidden="true" data-boot="${esc(boot)}">${esc(boot)}</p>
       <div class="pz-stats">${statsOf(s, b, ui)}</div>
@@ -371,6 +373,28 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       for (const m of svg.querySelectorAll('.pz-next, #pz-you, #pz-trk, .pz-top > *')) anim(m, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 520 });
     }
     hold(700);
+  }
+  // Beside the room: the map slides (translate, eased the first time) so your room stands level with the panel, in the
+  // clear between the left rail and the panel, with a dashed link across. Measured once a frame after a render, never
+  // in a loop; a render keeps the last slide at once, so nothing jumps. Off where the panel is in the page's flow.
+  let slide = null; // { dx, dy, link: [left, top, width] } while a panel is up
+  const besideLink = (map, l) => { let i = map.querySelector(':scope > .pz-link'); if (!i) { i = document.createElement('i'); i.className = 'pz-link'; i.setAttribute('aria-hidden', 'true'); map.append(i); } i.style.cssText = `left:${l[0]}px;top:${l[1]}px;width:${l[2]}px`; };
+  function besideRoom(p) {
+    const map = p?.closest('.fp-map');
+    if (!map) { slide = null; return; }
+    if (slide) { map.style.setProperty('--pz-dx', `${slide.dx}px`); map.style.setProperty('--pz-dy', `${slide.dy}px`); if (slide.link) besideLink(map, slide.link); }
+    requestAnimationFrame(() => {
+      if (!p.isConnected || getComputedStyle(p).position !== 'absolute') return;
+      const ring = [...map.querySelectorAll('.fp-you-ring')].map((x) => x.getBoundingClientRect()).find((r) => r.width > 0), card = p.querySelector('.pz-card')?.getBoundingClientRect();
+      if (!ring || !card) return;
+      const mr = map.getBoundingClientRect(), rail = map.querySelector('.fp-ctrack')?.getBoundingClientRect(), was = slide || { dx: 0, dy: 0 };
+      const left = Math.max(mr.left, rail?.width ? rail.right : mr.left), cx = (ring.left + ring.right) / 2, cy = (ring.top + ring.bottom) / 2;
+      const dx = Math.round(was.dx + (left + card.left) / 2 - cx), dy = Math.round(was.dy + (card.top + card.bottom) / 2 - cy);
+      const half = (ring.right - ring.left) / 2, x0 = (left + card.left) / 2 + half + 6;
+      slide = { dx, dy, link: card.left - x0 > 24 ? [Math.round(x0 - mr.left), Math.round((card.top + card.bottom) / 2 - mr.top), Math.round(card.left - x0)] : null };
+      map.style.setProperty('--pz-dx', `${dx}px`); map.style.setProperty('--pz-dy', `${dy}px`);
+      if (slide.link) besideLink(map, slide.link); else map.querySelector(':scope > .pz-link')?.remove();
+    });
   }
   // The chase's ghost: hovering (or focusing) a room you could step into draws where the Tracker would end up.
   function ghost(target) {
@@ -423,6 +447,7 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       const p = panel(), key = p?.dataset.pzKey || null;
       if (key && key !== lastKey && canMove()) enter(p);
       lastKey = key;
+      besideRoom(p);
     },
     // A move on the board (the 'puzzle' event), after it renders.
     move(e) {
