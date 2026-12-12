@@ -310,6 +310,35 @@ button.jr-line:hover { background: var(--amber-wash); }
 .gain.jr-wrap { z-index: 41; animation: none; }
 .gain.jr-wrap .pz-card.jr-card { width: min(640px, 100%); gap: var(--s5); }
 .jr-card .jr-sheet { max-height: min(52vh, 460px); overflow-y: auto; }
+/* The first find: the *Reel* (jr-reel.mjs). The screen goes black; one paragraph at a time types out in the middle, in
+   the writer's type, and slides up and away for the next. */
+#jr-find { background: var(--bg); animation: sp-fade 0.4s ease-out both; }
+.jr-reel { position: absolute; inset: 0; }
+.jr-rhead { position: absolute; left: 64px; right: 64px; top: 52px; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s6); }
+.jr-rhead h1 { margin: 0; font: 600 20px/1.2 var(--sans); color: var(--bright); letter-spacing: 0.2px; text-transform: none; }
+.jr-rhead .jr-by { justify-content: flex-start; gap: var(--s6); }
+.jr-reel > .jr-medium { position: absolute; left: 64px; right: 64px; top: 116px; margin: 0; padding-bottom: var(--s3); border-bottom: 1px solid var(--line); font: var(--label); letter-spacing: var(--label-track); color: var(--dim); }
+.jr-reel.m-notes > .jr-medium { letter-spacing: 0; font-weight: 400; }
+.jr-stage { position: absolute; left: 50%; top: 52%; width: min(880px, calc(100% - 128px)); transform: translateX(-50%); cursor: pointer; }
+.jr-para { position: absolute; left: 0; right: 0; top: 0; opacity: 0; transform: translateY(calc(-50% + 18px)); transition: opacity 0.3s ease-out, transform 0.3s ease-out; pointer-events: none; }
+.jr-para.now { opacity: 1; transform: translateY(-50%); }
+.jr-para.gone { opacity: 0; transform: translateY(calc(-50% - 60px)); transition-duration: 0.5s; }
+.jr-para p { margin: 0; font: 22px/1.65 var(--sans); color: var(--text); }
+.jr-reel.m-typed .jr-para p { font: 23px/1.65 'Courier Prime', 'Courier New', monospace; color: var(--bright); }
+.jr-reel.m-notes .jr-para p { font: 21px/1.65 var(--mono); text-transform: lowercase; }
+.jr-reel.m-desk .jr-para p { font: 22px/1.65 var(--mono); color: var(--amber); }
+.jr-rest:not(.whole) { color: transparent; } /* the untyped rest holds its place: nothing reflows as it types */
+.jr-caret { display: inline-block; width: 0.6em; height: 1.1em; margin-left: 1px; vertical-align: -0.18em; background: currentColor; font-style: normal; }
+.jr-caret[hidden] { display: none; }
+.jr-caret.blink { animation: jr-blink 1.06s steps(1) infinite; }
+@keyframes jr-blink { 50% { opacity: 0; } }
+.jr-pips { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: var(--s3); transition: opacity 0.3s; }
+.jr-pips i { width: 22px; height: 3px; background: var(--line); }
+.jr-pips i.on { background: var(--amber); }
+.jr-hint { position: absolute; right: 64px; bottom: 42px; margin: 0; font: var(--label); letter-spacing: var(--label-track); color: var(--dim); text-transform: uppercase; transition: opacity 0.3s; }
+.jr-reel .jr-acts { position: absolute; left: 50%; bottom: 32px; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 0.4s 0.3s, visibility 0s 0.3s; }
+.jr-reel.end .jr-acts { opacity: 1; visibility: visible; }
+.jr-reel.end :is(.jr-pips, .jr-hint) { opacity: 0; }
 /* The finish card (finish.mjs): what finished, what it paid, the goal nearest done next. */
 .gain.jr-wrap .pz-card.fin-card { width: min(420px, 100%); gap: var(--s4); }
 .fin-pays { display: flex; flex-wrap: wrap; gap: var(--s4); margin: 0; font: 600 14px var(--mono); color: var(--amber); }
@@ -330,6 +359,16 @@ button.jr-line:hover { background: var(--amber-wash); }
   .jr-line small { grid-column: 1 / -1; grid-row: 2; padding-bottom: var(--s2); }
   .jr-sheet { padding: var(--s4); }
   .gain.jr-wrap .pz-card.jr-card { max-height: 88dvh; overflow-y: auto; }
+  .jr-reel { position: relative; inset: auto; display: grid; gap: var(--s4); min-height: 70dvh; padding: var(--s5) var(--s4); background: var(--bg); }
+  .jr-rhead, .jr-reel > .jr-medium { position: static; }
+  .jr-rhead h1 { font-size: 17px; }
+  .jr-rhead .pz-kick { white-space: nowrap; }
+  .jr-stage { position: static; width: auto; min-height: 50dvh; transform: none; }
+  .jr-para, .jr-para.now { position: static; transform: none; }
+  .jr-para:not(.now) { display: none; }
+  .jr-para p, .jr-reel[class] .jr-para p { font-size: 16px; }
+  .jr-pips, .jr-hint, .jr-reel .jr-acts { position: static; transform: none; justify-self: center; }
+  .jr-hint { display: none; }
   .jr-card .jr-sheet { max-height: none; overflow: visible; }
   .jr-acts { position: sticky; bottom: calc(-1 * var(--s5)); margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s5)); padding: var(--s4) var(--s4) var(--s5); background: var(--panel); border-top: 1px solid var(--line); }
   .jr-acts .btn { flex: 1; }

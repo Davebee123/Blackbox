@@ -23,13 +23,16 @@ The designer's picks from the prototype:
     the date as the name (??? until found), *C-year · floor* muted, the date found.
   - **Reading:** a found line or chip opens the entry under the timeline (its chip lit), with *‹ Writers*, ‹ › through
     that writer's found entries, and the floor and date found.
-- **The find:** the first time you take one from a vault, a **document card** opens over the map (the `.gain` and
-  `.pz-card` look): *Journal* kicker with n/51, the writer, role, date and C-year, the text, **Continue** (Enter) and
-  **Ledger ›**. A bottom sheet on a phone. After that it's only in the Ledger.
+- **The find: the *Reel*** (December 2026; *Terminal* and *Title card* were the alternatives). The first time you
+  take one from a vault the monitor's screen goes black: the writer, role, date and C-year top left, *Journal* n/51 top
+  right, the medium's header line under them. One paragraph at a time types out large in the middle in the writer's
+  type, holds to be read (1.5 s and 25 ms a character), and slides up and away for the next; pips count them. Enter or
+  a tap finishes the one typing, then shows the next. **Continue** (Enter) and **Ledger ›** after the last. A bottom
+  sheet on a phone. After that it's only in the Ledger, which never types.
 - **The writer's medium,** a light touch in the card and the Ledger: a framed sheet with one muted header line and the
   writer's type. Sabine: typewriter (Courier Prime), *COURANT · CITY DESK · ROTH*. moth (and Dace): lowercase mono,
   *~/notes/2088-03-12.txt*. Margit's night-desk entries: amber mono, *KESSLER SYSTEMS · NIGHT DESK · <date>*. Everyone
-  else plain sans. Nothing moves.
+  else plain sans. Nothing moves but the Reel.
 - **Tooltips:** a found slot *Maud Ilic, 9 November 2061: Journal entry, C−1. Found on 8 Bedrock, Oct 3.*; an unfound
   one *???: Journal entry, C+19.* then *▸ Open vaults on Backhaul.*
 
