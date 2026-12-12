@@ -58,6 +58,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   a tooltip, never a paragraph. Cut every word the screen can do without, in new UI and whenever you touch old UI.
   Assume the player knows the basics; what needs teaching goes in the tutorial, everything else is left out. Rewards
   and costs are icons, in tooltips too.
+- **Suggestions in plain English.** When you suggest a change or ask the designer to choose, say what the player will
+  notice, what it costs, and the one thing you need decided, in everyday words. No code names, config keys or option
+  letters, few numbers, rounded, and a table only when asked. Lead with your recommendation.
 - **Prose** (letters, journals, lore): a science fiction writer's, concrete and plain. Never the contrast pattern
   (*not X, but Y*; *you don't X, you Y*; *it isn't X, it's Y*), in any form, and no stacked triplets or closing
   aphorisms.
