@@ -3129,7 +3129,7 @@ no attaching, detaching or memory pips.
   Tier bar, its number and how you met in the tooltip. Known face: half again a raise, and three quarters of the fee.
   On a room won beside them, the bar climbs from where it was: it fills, a crossed tier's name rolls over, and it fills
   again from empty.
-- **The runner card**: a lone diamond on the map, a row of a counted one's list or a Rail row opens it beside them
+- **The runner card**: a diamond on a road, a row of a counted one's list or a Rail row opens it beside them
   (where it last was when the map doesn't draw them). Its head (the *Badge*): their ASCII bust (from the handle), faction,
   handle, class and level, and the Tier bar; hovering a diamond shows the Badge alone. Then Traits (temperament first), Now (→ a server and its time, or
   Busy with when they're free), After (their trade), **Leaves** (a ring of their stay draining, the minutes left and
@@ -3144,12 +3144,12 @@ no attaching, detaching or memory pips.
   logged-on time). At 0 they disconnect (*Integrity's going. I'm out.*) and are Busy until full. If you drop to 0 you both
   jack out, the hire at whatever Integrity they had. On a server's rooms map a hire is a paper-white tab beside YOU,
   their Integrity under it, and a **With you** row on the card of the room you're in.
-- **On the map**: a place you've revealed on the floor drawn has one small paper-white diamond under it while runners
-  are there, and how many beside it from two up; a runner on the road between two is a hollow diamond of their own,
+- **On the map**: no mark under a place: you meet the runners there in its rooms (a rival, hunting you, keeps a red
+  diamond under it). A runner on the road between two places you've revealed is a hollow diamond of their own,
   gliding along it (runners bunched on one road share one hollow diamond with their count, which opens the list) (`mapmotion.mjs` `runRunners`, `runners-view.mjs` `roadLeft`). A mark never sits on a node or a
   name: under its place if that's clear, else the nearest clear spot round it (`clearSpot`), and a road's stops short
   of the places at its ends (`roadSpot`); your crew isn't drawn. A lone diamond's tooltip says who and what they're
-  doing, and a click opens their card. A counted one's names who's there, and a click opens the list beside it
+  doing, and a click opens their card. A counted one on a road names who's there, and a click opens the list beside it
   (handle, class and level; again, or ×, shuts it); a row opens that runner's card. The picked runner has their own mark and leaves the count.
 - **Revealed** (`runners.mjs` `revealed`, `inSight`): a located server, SPRAWL-00 or an up-link, a hub you've found, an
   exit on your map. A `?` isn't. A runner under a `?`, at a server or hub off your map, or on a road with an unrevealed

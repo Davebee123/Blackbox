@@ -76,11 +76,11 @@ export const runnersAt = (s, fl, slot, pick = null) => runnersOn(s, fl, pick).fi
 // A road's key, whichever way they walk it, and how far along it they are from its first end.
 const roadKey = (pos) => (pos.next ? `road:${[pos.at, pos.next].sort().join(':')}` : null);
 const roadF = (pos) => ([pos.at, pos.next].sort()[0] === pos.at ? pos.f : 1 - pos.f);
-// The runners in sight on the floor drawn (the picked one has runnerMark): one small paper-white diamond under a place
-// with runners, and how many beside it from two up; hollow, one each, on the road between two places. None where you
-// haven't revealed: under a ?, at a server or hub that isn't on your map, or on a road to one. A lone diamond opens
-// their card, a counted one the list of who's there (app.js data-runner, data-runners-at; open: the place whose list
-// is up). Your crew is with you, so isn't drawn.
+// The runners in sight on the floor drawn (the picked one has runnerMark): hollow, one each, on the road between two
+// places; at a place only a rival, red (the rest you meet in the server's rooms: floorplan-view.mjs). None where you
+// haven't revealed: on a road to a ? or to a place that isn't on your map. A diamond opens their card, a counted one
+// on a road the list of who's there (app.js data-runner, data-runners-at; open: the slot whose list is up). Your crew
+// is with you, so isn't drawn.
 const DIA = 'M0 -4.5 L4.5 0 L0 4.5 L-4.5 0 Z';
 // On a road: where they're drawn (a), the road's end (b), the ms to it and the wall time the runner clock was read at
 // (invasion.mjs tickNetwork), so mapmotion.mjs glides the diamond between ticks instead of stepping it each second.
@@ -111,7 +111,7 @@ export function roadSpot(a, b, f, avoid = [], box = [-6, -6, 6, 6]) {
   while (t1 > t0 && !clear(t1)) t1 -= step;
   return { at: at(t0 + f * (t1 - t0)), end: at(t1) };
 }
-const DIA_BOX = [-7, -7, 7, 7], CROWD_BOX = [-13, -8, 19, 8], BUNCH = 0.12; // BUNCH: how close on a road shares a diamond
+const BUNCH = 0.12; // BUNCH: how close on a road shares a diamond
 // avoid: what the marks keep off (mapMarkup: every node's mark and every name shown), map units; each mark drawn joins it.
 export function runnersMap(s, fl, pick = null, portrait = false, open = null, avoid = []) {
   const here = runnersOn(s, fl, pick);
@@ -123,13 +123,12 @@ export function runnersMap(s, fl, pick = null, portrait = false, open = null, av
   const dia = (x, p, road, end) => `<g class="mrun${road ? ' road' : ''}${x.st.stage === 'down' ? ' down' : ''}${huntsYou(s, x.r.handle) ? ' rival' : ''}" data-runner="${esc(x.r.handle)}" role="button" tabindex="0" aria-label="${esc(x.r.handle)}" data-tt="${esc(runnerTip(s, x.r, x.st))}" data-tt-runner="${esc(x.r.handle)}" transform="translate(${f(p.x)} ${f(p.y)})"${road ? glideAttr(s, x.r, x.st, p, end) : ''}><circle class="mrun-hit" r="7"/><path d="${DIA}"/></g>`;
   const crowd = (id, list, p) => { const tip = `${list.length} runners ${id.startsWith('road:') ? 'on the road' : `at ${shortPlace(s, g, id)}`}: ${list.map((x) => x.r.handle).sort().join(', ')}.`; return `<g class="mrun crowd${id === open ? ' on' : ''}" data-runners-at="${esc(id)}" role="button" tabindex="0" aria-label="${esc(tip)}" transform="translate(${f(p.x)} ${f(p.y)})"><title>${esc(tip)}</title><rect class="mrun-hit" x="-13" y="-8" width="32" height="16"/><path transform="translate(-6 0)" d="${DIA}"/><text class="mrun-n" x="2">${list.length}</text></g>`; };
   let out = '';
-  for (const [id, all] of Object.entries(at)) { // a rival stands out of the count, red, beside it
-    const c = P(id); if (!c) continue;
-    const red = all.filter((x) => huntsYou(s, x.r.handle)), list = all.filter((x) => !red.includes(x)), dx = red.length && list.length ? 14 : 0;
-    const lb = list.length > 1 ? CROWD_BOX : DIA_BOX, box = [list.length ? lb[0] - dx : -dx - 7, -8, red.length ? dx + (red.length - 1) * 14 + 7 : lb[2] - dx, 8];
+  for (const [id, all] of Object.entries(at)) { // at a place only a rival is drawn, red; the rest you meet in the server's rooms
+    const c = P(id), red = all.filter((x) => huntsYou(s, x.r.handle));
+    if (!c || !red.length) continue;
+    const box = [-7, -8, (red.length - 1) * 14 + 7, 8];
     const p = clearSpot(c, box, avoid); avoid.push([p.x + box[0], p.y + box[1], p.x + box[2], p.y + box[3]]);
-    if (list.length) out += list.length > 1 ? crowd(id, list, { x: p.x - dx, y: p.y }) : dia(list[0], { x: p.x - dx, y: p.y }, false);
-    red.forEach((x, i) => { out += dia(x, { x: p.x + dx + i * 14, y: p.y }, false); });
+    red.forEach((x, i) => { out += dia(x, { x: p.x + i * 14, y: p.y }, false); });
   }
   // On a road: one hollow diamond each, but runners bunched on one road (closer than BUNCH of it) share one diamond
   // with their count, which opens the list (the *Count*); a rival keeps their own.

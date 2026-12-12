@@ -276,31 +276,27 @@ test('crew invite is gone: crews come from hiring runners', () => {
   assert.ok(!s.crewSim?.length);
 });
 
-test('the map: one diamond under a place with runners, how many from two up and a list of who is there; the Rail\'s section folds; the people list leaves runners out', () => {
+test('the map: no mark under a place (you meet them in its rooms), a hollow diamond on the road, a list for a counted place; the Rail\'s section folds; the people list leaves runners out', () => {
   const s = world(4242, 6);
   revealFloor(s, 1);
   // A moment with two or more at one place, one alone at another, and one on the road.
   const on1 = moment(s, 1, (on) => { const c = {}; for (const x of on) if (!x.st.pos.next) c[x.st.pos.at] = (c[x.st.pos.at] || 0) + 1; const n = Object.values(c); return n.some((k) => k > 1) && n.some((k) => k === 1) && on.some((x) => x.st.pos.next); });
   const svg = runnersMap(s, 1);
   assert.deepEqual(runnersOn(s, 1).map((x) => x.r.handle).sort(), on1.map((x) => x.r.handle).sort(), 'the whole floor revealed: everyone on it');
-  // A place: one diamond, alone for one runner (it opens their card), a count beside it for more. The road: a hollow one each.
   const places = {}, road = on1.filter((x) => x.st.pos.next);
   for (const x of on1) if (!x.st.pos.next) (places[x.st.pos.at] ||= []).push(x.r.handle);
-  const inG = '(?:(?!</g>)[^])*';
   for (const [slot, list] of Object.entries(places)) {
-    if (list.length === 1) { assert.match(svg, new RegExp(`<g class="mrun( down)?" data-runner="${list[0]}"`)); continue; }
-    assert.match(svg, new RegExp(`<g class="mrun crowd" data-runners-at="${slot}"${inG}<text class="mrun-n"[^>]*>${list.length}</text>`), `${slot}: one diamond and ${list.length}`);
-    for (const h of list) assert.doesNotMatch(svg, new RegExp(`data-runner="${h}"`), 'counted, not drawn one by one');
+    assert.doesNotMatch(svg, new RegExp(`data-runners-at="${slot}"`), `${slot}: no count under it`);
+    for (const h of list) assert.doesNotMatch(svg, new RegExp(`data-runner="${h}"`), 'no diamond under a place');
   }
   for (const x of road) assert.match(svg, new RegExp(`<g class="mrun road" data-runner="${x.r.handle}"`));
-  assert.equal((svg.match(/<g class="mrun[ "]/g) || []).length, Object.keys(places).length + road.length, 'one mark a place, one a traveller');
-  // A counted diamond opens the list of who's there: a row each (handle, class and level), which opens their card.
+  assert.equal((svg.match(/<g class="mrun[ "]/g) || []).length, road.length, 'one mark a traveller, none at a place');
+  // The list of who's at a place still reads (a crowd on a road opens it).
   const [slot, list] = Object.entries(places).find(([, l]) => l.length > 1);
   const pop = runnersList(s, 1, slot);
   assert.match(pop, new RegExp(`id="crowd-pop" data-crowd="${slot}"`)); assert.match(pop, new RegExp(`<small>${list.length}</small></h3>`));
   assert.deepEqual([...pop.matchAll(/class="rr-row[^"]*" data-runner="([^"]+)"/g)].map((m) => m[1]), [...list].sort((x, y) => x.localeCompare(y)), 'everyone there, by handle');
   assert.match(pop, /data-crowd-close/);
-  assert.match(runnersMap(s, 1, null, false, slot), new RegExp(`<g class="mrun crowd on" data-runners-at="${slot}"`), 'its diamond is lit while the list is up');
   const lone = Object.entries(places).find(([, l]) => l.length === 1);
   if (lone) assert.equal(runnersList(s, 1, lone[0]), '', 'one runner: no list');
   assert.equal(runnersList(s, 1, null), '');
@@ -369,9 +365,7 @@ test('the map: no runner where you have not revealed (under a ?, at a hub off yo
   const home = on1.filter(atHome);
   assert.ok(home.length > 1 && home.length < on1.length);
   for (const x of on1) assert.equal(drawn(s, x.r.handle), home.includes(x), `${x.r.handle}, ${x.st.stage} at ${x.st.pos.at}`);
-  const fresh1 = runnersMap(s, 1);
-  assert.equal((fresh1.match(/<g class="mrun[ "]/g) || []).length, 1, 'one mark on the whole map');
-  assert.match(fresh1, new RegExp(`<g class="mrun crowd" data-runners-at="${g.entry}"[^]*>${home.length}</text>`), 'SPRAWL-00, and how many are there');
+  assert.equal((runnersMap(s, 1).match(/<g class="mrun[ "]/g) || []).length, 0, 'at SPRAWL-00 they are in its rooms, not under it');
   // At work on a server you haven't located (a ? or nothing on your map): no diamond until you locate it.
   const w = when(s, (st) => st.floor === 1 && st.stage === 'work');
   assert.ok(!inSight(s, w.st) && !drawn(s, w.r.handle), 'at an unlocated server: not drawn');
@@ -380,7 +374,6 @@ test('the map: no runner where you have not revealed (under a ?, at a hub off yo
   assert.ok(inSight(s, w.st) && drawn(s, w.r.handle));
   const there = runnersAt(s, 1, w.st.target);
   assert.ok(there.some((x) => x.r.handle === w.r.handle), 'located: they are under it');
-  assert.match(runnersMap(s, 1), there.length > 1 ? new RegExp(`<g class="mrun crowd" data-runners-at="${w.st.target}"[^]*?>${there.length}</text>`) : new RegExp(`<g class="mrun" data-runner="${w.r.handle}"`));
   // On the road: only between two revealed places.
   const s2 = world(4242, 6);
   const t = when(s2, (st) => st.floor === 1 && st.pos.next && [st.pos.at, st.pos.next].includes(st.g.entry) && [st.pos.at, st.pos.next].some((id) => kindOf(st, id) === 'server'));
@@ -395,7 +388,6 @@ test('the map: no runner where you have not revealed (under a ?, at a hub off yo
   assert.doesNotMatch(runnersMap(s3, 1), new RegExp(`data-runners-at="${h.st.base}"|data-runner="${h.r.handle}"`));
   findHubs(s3, h.st.g);
   assert.ok(drawn(s3, h.r.handle), 'found: drawn');
-  assert.match(runnersMap(s3, 1), new RegExp(`data-runners-at="${h.st.base}"|data-runner="${h.r.handle}"`));
 });
 
 test('the picked runner: no mark out of sight; the route stops at the first unrevealed place; the ring only on a revealed one', () => {
