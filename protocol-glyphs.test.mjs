@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SHAPES, FILL, MIRROR, GLYPH_W, GLYPH_H, asymmetric, shapeOf, fillOf, glyphText, glyphFx, glyphMarkup, glyphFrame, scanRow, flickering } from './dist/protocol-glyphs.mjs';
 import { SLOT_KINDS, PROTOCOL_STATS, STATS, seeded, rollItem } from './dist/gear.mjs';
+import { CATCH_UP } from './dist/gear.mjs';
+CATCH_UP.gear = CATCH_UP.unique = 0; // items at their own level: worn gear keeping up has its own test (gear.test.mjs)
 
 test('every protocol kind has three shapes, each 23 columns, fill spots marked, mirror-symmetric', () => {
   assert.deepEqual(Object.keys(SHAPES).sort(), [...new Set(SLOT_KINDS)].sort());

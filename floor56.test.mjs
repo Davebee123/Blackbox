@@ -8,6 +8,8 @@ import { CONFIG, defaultSub } from './dist/data.mjs';
 import { SETS, SET_HOOKS, activeSets, sourcePool } from './dist/sets.mjs';
 import { checkItems, fxText, fxList } from './dist/content.mjs';
 import ITEMS from './dist/content/items.mjs';
+import { CATCH_UP } from './dist/gear.mjs';
+CATCH_UP.gear = CATCH_UP.unique = 0; // items at their own level: worn gear keeping up has its own test (gear.test.mjs)
 
 CONFIG.length = { ...CONFIG.length, heal: null };
 CONFIG.gearReq = 99;

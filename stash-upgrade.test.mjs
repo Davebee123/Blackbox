@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { fresh, hackerOf, addItem, command } from './dist/combat.mjs';
 import { rollItem, seeded } from './dist/gear.mjs';
 import { isUpgrade, upgradeCount } from './dist/view.mjs';
+import { CATCH_UP } from './dist/gear.mjs';
+CATCH_UP.gear = CATCH_UP.unique = 0; // items at their own level: worn gear keeping up has its own test (gear.test.mjs)
 
 test('an unloaded protocol into an empty slot is an upgrade; loaded, it is not; a weaker one is not', () => {
   const s = fresh(); s.tutorialCompleted = true; hackerOf(s).level = 10;
