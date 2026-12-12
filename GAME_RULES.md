@@ -1831,7 +1831,11 @@ full stash.
   item level (`liftItem`, `liftFx`). The ones that carry your power (Damage, Crit Damage, Integrity, Regen, Leech, and
   flat damage, heal and shield effects) are also × the **fill** at their item level (`gearFill`: `CONFIG.gearFill`, 1
   to level 6, then one smooth curve: 1.96 at 9.5, 3.14 at 21.5, 5.73 at 50). A fresh blue is a little better each
-  level, never a step. Gear ten levels old loses about a third of fights at your level; twenty, nearly all. Chances stay percentages.
+  level, never a step. Chances stay percentages.
+- **Worn gear keeps up** (`wornLevel`, `CATCH_UP` in gear.mjs; combat.mjs `wornLevels`). A loaded item counts at a level
+  half of the way from its own to yours (two thirds for a unique, a Zero-day or a set piece), its rolls kept
+  (`statsAtLevel`, `ruleAtLevel`; a unique's `statsAt`). Its datasheet says *worn as Lv N*, and ▲ ▼ compare as worn.
+  Blues ten levels old win about half of fights at your level (a unique's, about three in four); five levels old, most.
 - **Power spikes are earned** (the designer's rule): base power never spikes; a new skill, a talent tier, a capstone, a
   slot, a unique, a set bonus or a tier set does, and the big jumps belong past the level cap. A spike that takes the
   friction away is a problem to fix in its kit.
