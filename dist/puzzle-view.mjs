@@ -21,8 +21,8 @@ const n1 = (v) => +v.toFixed(1);
 const ptsOf = (str) => str.split(' ').map((q) => { const [x, y] = q.split(',').map(Number); return { x, y }; });
 const loop = (pts) => [...pts, pts[0]];
 const chip = (x, y, hw, hh, c) => [[x - hw + c, y - hh], [x + hw - c, y - hh], [x + hw, y - hh + c], [x + hw, y + hh - c], [x + hw - c, y + hh], [x - hw + c, y + hh], [x - hw, y + hh - c], [x - hw, y - hh + c]].map(([a, b]) => `${n1(a)},${n1(b)}`).join(' ');
-const VARIANT = { twin: { quarantine: 'Two outbreaks', sweep: 'Two caches', chase: 'Two Trackers', cascade: 'Two racks' }, fast: { quarantine: 'It copies twice' }, noisy: { sweep: 'Noisy cells' } };
-const BOOT = { quarantine: (b) => `isolate /dev/seg0 · ${b.starts.length > 1 ? 'two outbreaks' : b.spread > 1 ? 'worm, fast' : 'worm loose'}`, chase: (b) => `open /den · ${b.h2 != null ? 'two trackers' : 'tracker'} inside`, cascade: (b) => `mount /rack0${cTwin(b.b) ? ' /rack1' : ''} · ${b.b.filter(Boolean).length} charged`, sweep: (b) => `listen /dark0 · ${b.caches.length > 1 ? 'two caches' : 'one cache'}${Object.keys(b.noise).length ? ' · noise' : ''}`,
+const VARIANT = { twin: { quarantine: 'Two outbreaks', sweep: 'Two caches', chase: 'Two Trackers', cascade: 'Two racks' }, fast: { quarantine: 'One firewall a turn' }, noisy: { sweep: 'Noisy cells' } };
+const BOOT = { quarantine: (b) => `isolate /dev/seg0 · ${b.starts.length > 1 ? 'two outbreaks' : b.per < 2 ? 'worm, fast' : 'worm loose'}`, chase: (b) => `open /den · ${b.h2 != null ? 'two trackers' : 'tracker'} inside`, cascade: (b) => `mount /rack0${cTwin(b.b) ? ' /rack1' : ''} · ${b.b.filter(Boolean).length} charged`, sweep: (b) => `listen /dark0 · ${b.caches.length > 1 ? 'two caches' : 'one cache'}${Object.keys(b.noise).length ? ' · noise' : ''}`,
   routing: () => 'route /net0 · src → sink', deadlock: (b) => `ps /lockd · ${b.n} processes · ${b.pool.length} locks free`, cryptogram: (b) => `cat ~/mail/wick.enc · ${b.text.replace(/[^a-z]/g, '').length} letters`, terminal: (b) => `tail /var/log/${b.file} · ${b.rows.length} lines` };
 const GRID = ['quarantine', 'chase', 'cascade', 'sweep', 'routing'];
 
@@ -75,7 +75,8 @@ export function quarantineSvg(b, tall = false) {
     if (v === Q.INF) nodes += `<circle class="pz-core${b.starts.includes(i) ? ' seed' : ''}" cx="${x}" cy="${y}" r="${b.starts.includes(i) ? 6 : 4.5}"/><circle class="pz-halo" cx="${x}" cy="${y}" r="12"/>`;
     nodes += '</g>';
   });
-  next.forEach((t, k) => { const [x, y] = xy(t.to); marks += `<g class="pz-next" data-pz-next="${t.to}">${flowSvg(loop(ptsOf(chip(x, y, 25, 25, 8))), 'pz-nl pz-flow', 11, { id: `pn${tall ? 't' : 'w'}` })}${next.length > 1 ? `<text x="${x + 21}" y="${y - 17}">${k + 1}</text>` : ''}</g>`; });
+  // The Wildfire: every node it copies into after the turn's firewalls, marked still (a dashed ring, no flow).
+  next.forEach((t) => { const [x, y] = xy(t.to); marks += `<g class="pz-next" data-pz-next="${t.to}"><rect class="pz-nl pz-front" x="${x - 25}" y="${y - 25}" width="50" height="50" rx="8"/></g>`; });
   return `<svg class="pz-svg pz-q ${tall ? 'tall' : 'wide'}" viewBox="0 0 ${W} ${Ht}" data-pz-board data-tall="${tall ? 1 : 0}" role="group" aria-label="Quarantine board"><g class="pz-traces">${traces}</g><g class="pz-nodes">${nodes}</g><g class="pz-marks">${marks}</g><g class="pz-fx"></g></svg>`;
 }
 const qXY = (i, tall) => { const S = 56, PAD = 32, r = Math.floor(i / Q.cols), c = i % Q.cols; return tall ? [PAD + r * S, PAD + c * S] : [PAD + c * S, PAD + r * S]; };
@@ -277,7 +278,7 @@ const btn = (verb, label, { arg = null, disabled = false, tip = '', cls = '' } =
 function statsOf(s, b, ui) {
   if (b.kind === 'quarantine') {
     const saved = qValue(b), f = saved / Math.max(1, b.total);
-    return stat('Turn', b.turn) + `<span class="pz-stat pz-safe${f < Q.win ? ' low' : ''}" title="${esc(`Safe: every node it never reaches pays, a data node three. Half or more and it's contained.`)}"><span class="lbl">Safe</span><span class="pz-bar"><span style="width:${(f * 100).toFixed(1)}%"></span><i style="left:${Q.win * 100}%"></i></span><b>${saved}<small>/${b.total}</small></b></span>` + stat('Firewalls', b.walls, 'steel');
+    return stat('Turn', b.turn) + `<span class="pz-stat pz-safe${f < Q.win ? ' low' : ''}" title="${esc(`Safe: every node it never reaches pays, a data node three. Half or more and it's contained.`)}"><span class="lbl">Safe</span><span class="pz-bar"><span style="width:${(f * 100).toFixed(1)}%"></span><i style="left:${Q.win * 100}%"></i></span><b>${saved}<small>/${b.total}</small></b></span>` + `<span class="pz-stat" title="${esc(`This turn: Place ${b.per} firewall${b.per > 1 ? 's' : ''}, then the worm copies into every marked node.`)}"><span class="lbl">This turn</span>${pips(b.per, b.per - (b.placed || 0))}<b>${b.per - (b.placed || 0)}</b></span>` + stat('Firewalls', b.walls, 'steel');
   }
   if (b.kind === 'chase') {
     const live = !b.done;
@@ -455,7 +456,7 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       if (!did) return 0;
       if (kind === 'quarantine') {
         sound('pzwall', 0);
-        did.spread.forEach((_, k) => sound('pzspread', 300 + k * 340));
+        did.spread.slice(0, 3).forEach((_, k) => sound('pzspread', 300 + k * 90)); // the wave, at most three voices
       } else if (kind === 'cascade') did.frames.forEach((f, k) => sound('pzzap', k * 190));
       else if (kind === 'sweep') sound(did.mode === 'ping' ? 'pzping' : 'pzdig', 0);
       else if (kind === 'chase' && did.path) did.path.slice(1).forEach((_, k) => sound('pzstep', 200 + k * 210));
@@ -471,9 +472,9 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
           const tall = svg.dataset.tall === '1', w = node(svg, did.wall);
           if (w) { anim(w, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 380 }); const [x, y] = qXY(did.wall, tall); burst(fx, x, y, 'steel', { r: 22, sparks: 4 }); } // transform only: its sparks are the flash
           const marks = svg.querySelectorAll('.pz-next');
-          marks.forEach((m) => anim(m, [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 300 + did.spread.length * 340 + 200 }));
-          did.spread.forEach((sp, k) => {
-            const delay = 220 + k * 340, [x1, y1] = qXY(sp.from, tall), [x2, y2] = qXY(sp.to, tall), n = node(svg, sp.to);
+          if (did.spread.length) marks.forEach((m) => anim(m, [{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 900 }));
+          did.spread.forEach((sp, k) => { // one wave: every copy at once, a hair apart
+            const delay = 220 + Math.min(k, 6) * 30, [x1, y1] = qXY(sp.from, tall), [x2, y2] = qXY(sp.to, tall), n = node(svg, sp.to);
             const dot = el('circle', { cx: x1, cy: y1, r: 5, class: 'pz-runner' }, fx);
             anim(dot, [{ opacity: 0, transform: 'translate(0,0)' }, { opacity: 1, offset: 0.15 }, { opacity: 1, transform: `translate(${x2 - x1}px,${y2 - y1}px)` }], { duration: 280, delay, easing: 'ease-in' });
             setTimeout(() => dot.remove(), delay + 320);

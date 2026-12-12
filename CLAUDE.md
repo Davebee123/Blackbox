@@ -334,6 +334,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     paper-white named tab beside YOU and a With you row on the room's card);
   - the window: the *Lean back* (on an earned district or a minute idle on HOME, the monitor eases back to 80%, solid,
     over the whole window painted once, the district's name low; any key brings it back);
+  - Wall it in: the *Wildfire* (December 2026: two firewalls a turn, then the worm copies into every open node beside it;
+    *Crawl* and *Budget* were the alternatives);
   - a puzzle's panel: *Beside the room* (December 2026: the map stays lit and slides your room clear, a dashed amber
     link to the board, mono title, the rule in its tooltip; *Pane* and *Board* were the alternatives);
   - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on

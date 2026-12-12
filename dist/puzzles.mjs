@@ -1,10 +1,10 @@
 // Puzzle rooms (GAME_RULES.md "Puzzle rooms"): seven rooms that aren't fights. Pure: a seed in, a board out, a move in, what
 // happened out. The rooms engine (floorplan.mjs) keeps each room's board on the server (R.puzzles) and pays the end;
 // the page (puzzle-view.mjs) draws it. Every board here is JSON (a save holds it as it is).
-//   quarantine  "Wall it in": a 7×9 node grid with a Worm outbreak. Firewall a node; the worm then copies into ONE
-//               open node: the open frontier node with the most open neighbours (ties in reading order), marked in
-//               advance. It ends when the worm can't spread. Every node it never reached pays (a ★ data node three).
-//               Deeper (floor 4+): two outbreaks, or a worm that copies twice a turn.
+//   quarantine  "Wall it in" (the *Wildfire*): a 7×9 node grid with a Worm outbreak. Place two firewalls; the worm then
+//               copies into EVERY open node beside it (all marked in advance). It ends when the worm can't spread.
+//               Every node it never reached pays (a ★ data node three). Deeper (floor 4+): two outbreaks, or one
+//               firewall a turn.
 //   chase       "Reach the door": a 5×5 den with walls on edges. You move a room or wait; the Tracker then takes two
 //               steps, each across toward you if open, else up or down toward you if open, else it stands. It never
 //               goes around a wall. Caught if it lands on you on either step. Every den is searched first: winnable,
@@ -32,7 +32,7 @@ import { sweepFor } from './logsweep.mjs';
 export const PUZZLE_KINDS = ['quarantine', 'chase', 'cascade', 'sweep', 'routing', 'deadlock', 'cryptogram', 'terminal'];
 // Each one's name, its title (what you do), its rule (one line) and how deep its harder boards start.
 export const PUZZLES = {
-  quarantine: { name: 'Quarantine', title: 'Wall it in', rule: 'Firewall a node. The worm copies into the marked one. Every node it never reaches pays.', deep: 4 },
+  quarantine: { name: 'Quarantine', title: 'Wall it in', rule: 'Place two firewalls, then the worm copies into every open node beside it. Every node it never reaches pays.', deep: 4 },
   chase: { name: 'Hunter chase', title: 'Reach the door', rule: 'Move a room or wait. The Tracker takes two steps: across first, then up or down. Walls stop it.', deep: 3 },
   cascade: { name: 'Cascade', title: 'Bring it all down', rule: 'Tap to discharge. Every node beside it gains 1; past 3, it goes too.', deep: 3 },
   sweep: { name: 'Ping sweep', title: 'Find the cache', rule: 'A ping reads the steps to the cache. Pings and digs share the budget.', deep: 4 },
@@ -45,32 +45,21 @@ export const isPuzzle = (kind) => PUZZLE_KINDS.includes(kind);
 const mix = (seed, salt) => ((((seed >>> 0) ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0) || 1);
 
 // ---------- quarantine ----------
-export const Q = { rows: 7, cols: 9, dead: 7, data: 6, OPEN: 0, INF: 1, WALL: 2, DEAD: 3, win: 0.5 };
+export const Q = { rows: 7, cols: 9, dead: 7, data: 6, per: 2, OPEN: 0, INF: 1, WALL: 2, DEAD: 3, win: 0.5 };
 export const qNeighbours = (i, R = Q.rows, C = Q.cols) => { const r = Math.floor(i / C), c = i % C, out = []; if (r > 0) out.push(i - C); if (c < C - 1) out.push(i + 1); if (r < R - 1) out.push(i + C); if (c > 0) out.push(i - 1); return out; };
-// The open node the worm copies into next: on its frontier, the one with the most open neighbours (ties: the first in
-// reading order, so it's always the same). -1: it can't spread.
-export function qTarget(cells) {
-  let best = -1, bestScore = -1;
-  for (let i = 0; i < cells.length; i++) {
-    if (cells[i] !== Q.OPEN) continue;
-    const ns = qNeighbours(i);
-    if (!ns.some((j) => cells[j] === Q.INF)) continue;
-    const score = ns.filter((j) => cells[j] === Q.OPEN).length;
-    if (score > bestScore) { best = i; bestScore = score; }
-  }
-  return best;
-}
-// Where it goes this turn, in order (a worm that copies twice marks both): a list of { to, from }.
-export function qTargets(st, cells = st.cells) {
-  const c = cells.slice(), out = [];
-  for (let k = 0; k < st.spread; k++) {
-    const t = qTarget(c);
-    if (t < 0) break;
-    out.push({ to: t, from: qNeighbours(t).find((j) => c[j] === Q.INF) });
-    c[t] = Q.INF;
-  }
+// The worm's frontier: every open node beside it, in reading order (where it copies into next turn).
+export function qFront(cells) {
+  const out = [];
+  for (let i = 0; i < cells.length; i++) if (cells[i] === Q.OPEN && qNeighbours(i).some((j) => cells[j] === Q.INF)) out.push(i);
   return out;
 }
+// The first of them, or -1: it can't spread.
+export const qTarget = (cells) => qFront(cells)[0] ?? -1;
+// Where it goes this turn: a list of { to, from }.
+export const qTargets = (st, cells = st.cells) => qFront(cells).map((to) => ({ to, from: qNeighbours(to).find((j) => cells[j] === Q.INF) }));
+// Firewalls this turn: two (one on a 'fast' board), less what's placed.
+export const qPer = (st) => st.per ?? Q.per;
+export const qLeft = (st) => qPer(st) - (st.placed || 0);
 export const qValue = (st, cells = st.cells) => cells.reduce((n, v, i) => n + (v === Q.OPEN ? (st.data.includes(i) ? 3 : 1) : 0), 0);
 function qBoard(seed, variant) {
   const r = seeded(mix(seed, 1)), cells = Array(Q.rows * Q.cols).fill(Q.OPEN), data = [];
@@ -85,36 +74,38 @@ function qBoard(seed, variant) {
     starts.push(i);
   }
   for (const i of starts) cells[i] = Q.INF;
-  const st = { kind: 'quarantine', seed, variant, spread: variant === 'fast' ? 2 : 1, cells, data, starts, turn: 0, walls: 0, done: null, last: null };
+  const st = { kind: 'quarantine', seed, variant, per: variant === 'fast' ? 1 : Q.per, placed: 0, cells, data, starts, turn: 0, walls: 0, done: null, last: null };
   st.total = qValue(st);
   return st;
 }
-// The bot's play (and the generator's check): wall the best of the open nodes near the worm, by playing each out with
-// "wall where it goes next" after it. Returns a node, or -1.
+// The bot's play (and the generator's check): of the open nodes within three steps of the worm, the one whose play-out
+// (then always walling the frontier node with the most open neighbours) saves the most. Returns a node, or -1.
 export function qBest(st) {
   if (st.done) return -1;
   const near = new Set();
-  st.cells.forEach((v, i) => { if (v === Q.INF) for (const j of qNeighbours(i)) for (const k of [j, ...qNeighbours(j)]) if (st.cells[k] === Q.OPEN) near.add(k); });
+  let ring = st.cells.map((v, i) => (v === Q.INF ? i : -1)).filter((i) => i >= 0);
+  for (let d = 0; d < 3; d++) { const nx = []; for (const i of ring) for (const j of qNeighbours(i)) if (st.cells[j] === Q.OPEN && !near.has(j)) { near.add(j); nx.push(j); } ring = nx; }
   let best = -1, score = -1;
   for (const i of [...near].sort((a, b) => a - b)) { const v = qRollout(st, i); if (v > score) { score = v; best = i; } }
   return best;
 }
-// The value left after walling i and then always walling the worm's next node.
+const qGreedy = (cells) => { let b = -1, bs = -1; for (const i of qFront(cells)) { const n = qNeighbours(i).filter((j) => cells[j] === Q.OPEN).length; if (n > bs) { b = i; bs = n; } } return b; };
+// The value left after walling i and then always walling the greedy frontier node.
 function qRollout(st, i) {
   const t = { ...st, cells: st.cells.slice(), done: null };
   qWall(t, i);
-  for (let g = 0; !t.done && g < 80; g++) { const n = qTargets(t)[0]; if (!n) break; qWall(t, n.to); }
+  for (let g = 0; !t.done && g < 80; g++) { const n = qGreedy(t.cells); if (n < 0) break; qWall(t, n); }
   return qValue(t);
 }
+// A firewall. Once the turn's are placed, the worm copies into every open node beside it.
 function qWall(st, i) {
   if (st.done || st.cells[i] !== Q.OPEN) return null;
-  st.cells[i] = Q.WALL; st.walls++; st.turn++;
-  const spread = [];
-  for (let k = 0; k < st.spread; k++) {
-    const t = qTarget(st.cells);
-    if (t < 0) break;
-    spread.push({ to: t, from: qNeighbours(t).find((j) => st.cells[j] === Q.INF) });
-    st.cells[t] = Q.INF;
+  st.cells[i] = Q.WALL; st.walls++; st.placed = (st.placed || 0) + 1;
+  let spread = [];
+  if (st.placed >= qPer(st)) {
+    spread = qTargets(st);
+    for (const x of spread) st.cells[x.to] = Q.INF;
+    st.placed = 0; st.turn++;
   }
   if (qTarget(st.cells) < 0) st.done = qValue(st) >= st.total * Q.win ? 'won' : 'lost';
   st.last = { wall: i, spread };
@@ -714,7 +705,7 @@ export function cellOf(st, text) {
   return /^\d+$/.test(t) && Number(t) < rows * cols ? Number(t) : null;
 }
 // Whether you've made a move on it yet.
-const STARTED = { quarantine: (st) => st.turn > 0, chase: (st) => st.moves > 0, cascade: (st) => st.used > 0, sweep: (st) => st.pings.length + st.digs.length > 0, routing: (st) => st.turns > 0, deadlock: (st) => st.gives > 0, cryptogram: (st) => st.solved.length + st.misses > 0, terminal: (st) => st.misses > 0 };
+const STARTED = { quarantine: (st) => st.walls > 0, chase: (st) => st.moves > 0, cascade: (st) => st.used > 0, sweep: (st) => st.pings.length + st.digs.length > 0, routing: (st) => st.turns > 0, deadlock: (st) => st.gives > 0, cryptogram: (st) => st.solved.length + st.misses > 0, terminal: (st) => st.misses > 0 };
 export const puzzleStarted = (st) => !!st && !!STARTED[st.kind]?.(st);
 // The board as text: a header of columns and a row a line.
 const PIPE = { 0: ' ', 1: '╵', 2: '╶', 4: '╷', 8: '╴', 5: '│', 10: '─', 3: '└', 6: '┌', 12: '┐', 9: '┘', 7: '├', 14: '┬', 13: '┤', 11: '┴', 15: '┼' };
@@ -736,7 +727,7 @@ export function boardLines(st) {
     }
     out.push(`${st.kind === 'routing' && r === st.src ? '>' : ' '}${String(r + 1).padStart(2)} ${cells.join(st.kind === 'routing' ? '' : ' ')}${st.kind === 'routing' && r === st.snk ? ' >' : ''}`);
   }
-  if (st.kind === 'quarantine') out.push(`Safe ${qValue(st)}/${st.total} · firewalls ${st.walls} · X the worm, ! where it goes next, * a data node (3)`);
+  if (st.kind === 'quarantine') out.push(`Safe ${qValue(st)}/${st.total} · firewalls ${st.walls} · X the worm, ! where it goes after the turn's firewalls, * a data node (3)`);
   if (st.kind === 'routing') { out[0] = '    ' + Array.from({ length: cols }, (_, c) => colName(c)).join(''); out.push(`Turns left ${st.budget - st.turns} · fewest ${st.best} · turn c3, back c3`); }
   if (st.kind === 'cascade') out.push(`Taps left ${st.taps - st.used} · fewest ${st.best}${cTwin(st.b) ? ` · two racks (A–${colName(T.cols - 1)}, ${colName(T.cols)}–${colName(2 * T.cols - 1)}): an edge node charges its twin` : ''}`);
   if (st.kind === 'sweep') out.push(`Budget ${sweepLeft(st)}/${st.budget}${Object.keys(st.noise).length ? ' · ~ a noisy cell reads one off' : ''}${st.caches.length > 1 ? ' · two caches' : ''}`);
@@ -746,7 +737,7 @@ export function boardLines(st) {
 // One move in words.
 export function moveLine(st, did) {
   const at = (i) => cellName(st, i);
-  if (st.kind === 'quarantine') return `Firewall on ${at(did.wall)}.${did.spread.length ? ` The worm copies into ${did.spread.map((x) => at(x.to)).join(' and ')}.` : ''}${st.done ? ' It can\'t spread.' : ''}`;
+  if (st.kind === 'quarantine') return `Firewall on ${at(did.wall)}.${did.spread.length ? ` The worm copies into ${did.spread.map((x) => at(x.to)).join(', ')}.` : ''}${st.done ? ' It can\'t spread.' : ''}`;
   if (st.kind === 'cascade') return `${at(did.tap)} discharges: ${did.gone} ${did.gone === 1 ? 'node goes' : 'nodes go'}.`;
   if (st.kind === 'routing') return `${at(did.at)} turns ${did.dir > 0 ? 'clockwise' : 'back'}.${st.done === 'won' ? ' The sink lights.' : ''}`;
   if (st.kind === 'deadlock') return `${PROCS[did.p]} takes ${LOCKS[did.l]}.${did.finished ? ` It finishes and returns ${st.need[did.p].map((l) => LOCKS[l]).join(' ')}.` : ''}${st.done === 'lost' ? ' Deadlock.' : ''}`;
