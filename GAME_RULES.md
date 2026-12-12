@@ -1834,7 +1834,8 @@ full stash.
   level, never a step. Chances stay percentages.
 - **Worn gear keeps up** (`wornLevel`, `CATCH_UP` in gear.mjs; combat.mjs `wornLevels`). A loaded item counts at a level
   half of the way from its own to yours (two thirds for a unique, a Zero-day or a set piece), its rolls kept
-  (`statsAtLevel`, `ruleAtLevel`; a unique's `statsAt`). Its datasheet says *worn as Lv N*, and ▲ ▼ compare as worn.
+  (`statsAtLevel`, `ruleAtLevel`; a unique's `statsAt`). A story reward (wick's Old Toolkit, the LOWLIGHT Badge, the Black
+  Ledger) is handed to everyone, so it stays at its own level (`given`). Its datasheet says *worn as Lv N*, and ▲ ▼ compare as worn.
   Blues ten levels old win about half of fights at your level (a unique's, about three in four); five levels old, most.
 - **Power spikes are earned** (the designer's rule): base power never spikes; a new skill, a talent tier, a capstone, a
   slot, a unique, a set bonus or a tier set does, and the big jumps belong past the level cap. A spike that takes the

@@ -730,6 +730,7 @@ test('worn gear counts halfway to your level, a unique two thirds, never below i
   assert.equal(wornLevel({ level: 20, rarity: 'tuned' }, 30), 25);
   assert.equal(wornLevel({ level: 20, rarity: 'zeroday', unique: 'x' }, 30), 27);
   assert.equal(wornLevel({ level: 30, rarity: 'custom' }, 20), 30);
+  assert.equal(wornLevel({ level: 3, rarity: 'zeroday', unique: 'wicks-old-toolkit' }, 30), 3, 'a story reward, handed to everyone, stays at its level');
   const it = rollItem(seeded(5), { level: 20, rarity: 'custom', group: 'exploit' }), up = statsAtLevel(it, 25);
   assert.ok(up.damage > it.stats.damage, 'its Damage grows');
   assert.deepEqual(statsAtLevel(it, 20), it.stats, 'at its own level it is itself');

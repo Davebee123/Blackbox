@@ -7,6 +7,7 @@
 // and a server's programs (sockets.mjs) are the building. Code builds them, and the wall.
 import { CONFIG, power, line, lift, lifted, filled, gearFill, runLate, floorFor, bandOf } from './data.mjs';
 import SET_TEXT from './content/sets.mjs';
+import ITEM_TEXT from './content/items.mjs';
 
 // Slots by class level: 4 to start, 5 at 15, 6 at 30. Each slot takes one kind of item (SLOTS).
 export const PROTOCOL_SLOTS = [{ level: 1, slots: 4 }, { level: 15, slots: 5 }, { level: 30, slots: 6 }];
@@ -407,9 +408,12 @@ export function liftItem(it) {
 // CATCH_UP.unique for a unique, a Zero-day or a set piece), so a good item lasts about ten levels. Never lower than its own.
 export const CATCH_UP = { gear: 0.5, unique: 2 / 3 };
 export const lasting = (it) => !!(it?.unique || it?.zeroDay || it?.rarity === 'zeroday' || it?.rarity === 'indemnified');
+// A story reward (wick's Old Toolkit, the LOWLIGHT Badge, the Black Ledger) is handed to everyone, so it doesn't keep up.
+const GIVEN = new Set((ITEM_TEXT.uniques || []).filter((u) => u.sources?.length && u.sources.every((x) => x.kind === 'story')).map((u) => u.id));
+export const given = (it) => !!(it?.unique && GIVEN.has(it.unique));
 export function wornLevel(it, you) {
   const L = Math.max(1, it?.level || 1);
-  return you > L ? L + Math.round((you - L) * (lasting(it) ? CATCH_UP.unique : CATCH_UP.gear)) : L;
+  return you > L && !given(it) ? L + Math.round((you - L) * (lasting(it) ? CATCH_UP.unique : CATCH_UP.gear)) : L;
 }
 // How much a stat on a rolled item carries at an item level, on a mid roll: its base's primary and its affixes, lifted and
 // filled as rollItem makes them (unrounded, so the ratio between two levels is smooth).
