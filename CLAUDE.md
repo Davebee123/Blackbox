@@ -194,7 +194,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - connecting to a server: the *Carrier* (a teal line from HOME to its node, the rooms open in a circle from there;
     eased, no black screen, no readout), and jacking out plays it backwards (your room locks teal, the rooms close in
     a circle onto the node, the line runs home);
-  - a disconnect: the *Reboot* after NO CARRIER (the line runs home, HOME's outline draws itself round, HOME lights
+  - a disconnect: the *Tear* before NO CARRIER (December 2026: the screen's own bands slip sideways in steps, red and
+    cyan seams, transform only; *Roll* and *Collapse* were the alternatives), the *Reboot* after it (the line runs home, HOME's outline draws itself round, HOME lights
     with its bar at your Integrity), then the No carrier card (the Warm cache struck through, the death recap folded
     behind one red row; nothing reverts since D9); a Resident that beats you no longer grows;
   - network map servers: the *Glyph* (each server its kind's glyph, a bar of what's cleared, a ring round a new one);
@@ -333,6 +334,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     paper-white named tab beside YOU and a With you row on the room's card);
   - the window: the *Lean back* (on an earned district or a minute idle on HOME, the monitor eases back to 80%, solid,
     over the whole window painted once, the district's name low; any key brings it back);
+  - a puzzle's panel: *Beside the room* (December 2026: the map stays lit and slides your room clear, a dashed amber
+    link to the board, mono title, the rule in its tooltip; *Pane* and *Board* were the alternatives);
   - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on
     the board with Bonus; on a phone the bar sticks to the bottom; Log sweep's highlights amber, paper-white and
     hatched amber; cipher letters 13 px);

@@ -32,3 +32,14 @@
 @keyframes nc-out { 0%, 30% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes nc-flare { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .nocarrier, .nc-noise, .nc-msg b { animation: none; } .nc-roll, .nocarrier::after { display: none; } }
+/* The Tear (nocarrier.mjs tearScreen): before the static, the screen's bands slip sideways; seams flicker across it,
+   red and cyan, and its text picks up a fringe. Gone with the static. */
+.nc-tearing { text-shadow: 2px 0 rgba(255, 70, 50, 0.55), -2px 0 rgba(90, 220, 255, 0.45); }
+.nc-tear { position: absolute; inset: 0; z-index: 44; pointer-events: none; overflow: hidden; border-radius: inherit; }
+.nc-tear i { position: absolute; left: 0; right: 0; height: var(--w); opacity: 0; animation: nc-seam var(--ms) steps(1, end) both; }
+.nc-tear i.r { background: rgba(255, 91, 61, 0.8); }
+.nc-tear i.c { background: rgba(110, 225, 255, 0.6); }
+.nc-tear i:nth-child(3n) { animation-name: nc-seam2; }
+@keyframes nc-seam { 0%, 14% { opacity: 0; } 15% { opacity: 1; } 30% { opacity: 0; } 52% { opacity: 1; } 60% { opacity: 0.3; } 78% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes nc-seam2 { 0%, 30% { opacity: 0; } 34% { opacity: 1; } 45% { opacity: 0; } 70% { opacity: 1; } 100% { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .nc-tear { display: none; } }
