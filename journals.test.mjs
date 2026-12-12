@@ -1,5 +1,5 @@
 // Journals (journals.mjs, journals-view.mjs, docs/journals.md): 51 entries, a file in a vault on its floor, recorded
-// with the day found, one Journals entry in the Ledger, and a document card on the first find.
+// with the day found, one Journals entry in the Ledger, and the Reel on the first find.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, hooks } from './dist/combat.mjs';
@@ -9,6 +9,7 @@ import * as FP from './dist/floorplan.mjs';
 import { RIVAL } from './dist/rivals.mjs';
 import { JOURNALS, WRITERS, JOURNAL, journalFor, findJournal, journalCount, headLine } from './dist/journals.mjs';
 import { journalCardMarkup, journalLedgerMarkup } from './dist/journals-view.mjs';
+import { REEL, reelClock, reelHold } from './dist/jr-reel.mjs';
 import { logOf, logTotals } from './dist/collection-log.mjs';
 import { collectionPageMarkup } from './dist/collection-view.mjs';
 
@@ -99,4 +100,15 @@ test('the Ledger: one Journals entry, n of 51, counted in the total; the timelin
   assert.match(card, /Journal · <span class="pz-at">1\/51<\/span>/);
   assert.match(card, /data-jr-done/);
   assert.match(card, /Ledger ›/);
+  assert.equal((card.match(/class="jr-para"/g) || []).length, maud.text.length, 'the Reel: a paragraph a frame');
+  assert.equal((card.match(/<p class="jr-medium">/g) || []).length, headLine(maud) ? 1 : 0);
+});
+
+test('the Reel types a character a beat, pausing after punctuation, and holds a paragraph by its length', () => {
+  assert.deepEqual(reelClock('ab'), [REEL.char, 2 * REEL.char]);
+  assert.deepEqual(reelClock('a.b'), [REEL.char, 2 * REEL.char + REEL.stop['.'], 3 * REEL.char + REEL.stop['.']]);
+  assert.ok(reelClock('a, b').at(-1) > reelClock('a  b').at(-1), 'a comma pauses');
+  assert.ok(reelHold('x'.repeat(600)) > reelHold('x'.repeat(100)), 'a longer paragraph holds longer');
+  // every paragraph types in under 15 s and holds under 20 s
+  for (const e of JOURNALS) for (const p of e.text) { assert.ok(reelClock(p).at(-1) < 15000, e.id); assert.ok(reelHold(p) < 20000, e.id); }
 });

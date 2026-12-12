@@ -42,6 +42,7 @@ import * as SC from './scenes.mjs';
 import { sceneMarkup } from './scenes-view.mjs';
 import { portraitMarkup } from './portraits.mjs';
 import { journalCardMarkup } from './journals-view.mjs';
+import { playReel } from './jr-reel.mjs';
 import { FOUND_BY } from './routine-finds.mjs';
 import { JOURNAL_BY } from './journals.mjs';
 import { powerOn, poweringOn } from './poweron.mjs';
@@ -3606,7 +3607,12 @@ function renderJournal() {
   const el = $('jr-find'), want = !!campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen();
   el.hidden = !want;
   if (want) put('jr-find', journalCardMarkup(campaign)); else if (cache.get('jr-find')) { cache.delete('jr-find'); el.innerHTML = ''; }
+  // the Reel plays once per card it draws (jr-reel.mjs)
+  const card = want && el.querySelector('.jr-reel');
+  if (card !== jrReel?.card) { jrReel?.stop(); jrReel = card ? { card, ...playReelOn(card) } : null; }
 }
+let jrReel = null;
+function playReelOn(card) { const r = playReel(card, { still: !canMove() }); return { advance: () => r.advance(), stop: () => r.stop() }; }
 // A found routine's card (routine-finds.mjs, round 25's *Under yours*): once nothing else is up, after any journal's.
 function renderFound() {
   const el = $('rf-find'), want = !!campaign.foundCard && !campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen();
@@ -3647,12 +3653,13 @@ function journalDone(ledger = false) {
   if (ledger && id) { logJr = { writer: null, read: id }; goTo('log:journal:journals'); }
 }
 $('jr-find').addEventListener('click', (e) => {
-  if (e.target.closest('[data-jr-done]')) { e.stopPropagation(); journalDone(); }
+  if (e.target.closest('[data-jr-next]')) jrReel?.advance();
+  else if (e.target.closest('[data-jr-done]')) { e.stopPropagation(); journalDone(); }
   else if (e.target.closest('[data-jr-ledger]')) { e.stopPropagation(); journalDone(true); }
 });
 document.addEventListener('keydown', (e) => {
   if ($('jr-find').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape' || !tooSoon('jr-find', e)) journalDone(); }
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (e.key === 'Escape' || (!tooSoon('jr-find', e) && !jrReel?.advance())) journalDone(); }
 }, true);
 function sceneAnswer(n) {
   const r = SC.choose(campaign, n);
