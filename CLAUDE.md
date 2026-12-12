@@ -105,7 +105,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     Sell each, paid at once; *On the stash tile* and *Shop rows with buyback* were the alternatives);
   - an item's effect on its card and tooltip: the *Rule* (a 2px rule down it in the item's colour, its text a step
     brighter; *Frame* and *Type* were the alternatives); a unique's or set's reason (`why`) stays off the card;
-  - journals: one Ledger entry, a timeline over the writers, a document card on the first find (docs/journals.md);
+  - journals: one Ledger entry, a timeline over the writers (docs/journals.md); the first find the *Reel* (the screen
+    black, a paragraph at a time typed out large in the writer's type, then slid away; *Terminal* and *Title card* were
+    the alternatives; jr-reel.mjs);
   - runners on the map: the *Diamonds* (a hollow one each on the road; none under a place since December 2026, you meet
     them in its rooms, a rival's red one aside; none on a road to a ? or anywhere else you haven't revealed; a diamond
     opens their card to hire them, a counted one on a road the list of who's there; the runner you pick

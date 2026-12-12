@@ -1,7 +1,7 @@
 // Journals on the screen (journals.mjs is the model, docs/journals.md the picked look): the Ledger's Journals entry (the
 // timeline, the writers, the reading view) and the document card over the map on a first find. The sheet is the
 // same in both: one muted header line and the writer's type (Sabine typed, moth and Dace notes, Margit's night desk in
-// amber mono). Amber is found, ivory the Cascade. Nothing moves.
+// amber mono). Amber is found, ivory the Cascade. Only the first find's Reel moves (jr-reel.mjs).
 import { esc } from './view.mjs';
 import { glyph } from './glyphs.mjs';
 import { FLOORS } from './data.mjs';
@@ -72,12 +72,17 @@ export function journalLedgerMarkup(s, ui = {}) {
   return `<section class="cx-sec jr-time"><h3 class="cx-kick">Timeline</h3>${timeline(s, u)}</section>${read ? reading(s, u) : writers(s, u)}`;
 }
 
-// The document card over the map, the first time an entry is taken from a vault (s.journalCard).
+// The first find (s.journalCard): the *Reel*, the monitor's screen black, the entry one paragraph at a time in the
+// writer's type, typed out (jr-reel.mjs plays it), then Continue and Ledger ›.
 export function journalCardMarkup(s) {
   const e = JOURNAL_BY[s.journalCard];
   if (!e) return '';
-  return `<section class="pz-card jr-card" id="jr-card" role="dialog" aria-label="${esc(`Journal: ${e.writer}`)}">
-    <header class="pz-head"><p class="pz-kick">Journal · <span class="pz-at">${journalCount(s)}/${JOURNALS.length}</span></p><h1>${esc(e.writer)}</h1>${byline(e)}</header>
-    ${sheetMarkup(e)}
+  const paras = e.text.map((p) => `<div class="jr-para"><p><span class="jr-typ"></span><i class="jr-caret" hidden></i><span class="jr-rest">${ital(p)}</span></p></div>`).join('');
+  return `<section class="jr-reel m-${e.medium}" id="jr-card" role="dialog" aria-label="${esc(`Journal: ${e.writer}`)}">
+    <header class="jr-rhead"><div><h1>${esc(e.writer)}</h1>${byline(e)}</div><p class="pz-kick">Journal · <span class="pz-at">${journalCount(s)}/${JOURNALS.length}</span></p></header>
+    ${headLine(e) ? `<p class="jr-medium">${esc(headLine(e))}</p>` : ''}
+    <div class="jr-stage" data-jr-next>${paras}</div>
+    <div class="jr-pips" aria-hidden="true">${e.text.map(() => '<i></i>').join('')}</div>
+    <p class="jr-hint">Enter ▸ next</p>
     <div class="jr-acts"><button type="button" class="btn primary" data-jr-done>Continue <kbd>Enter</kbd></button><button type="button" class="btn" data-jr-ledger>Ledger ›</button></div></section>`;
 }
