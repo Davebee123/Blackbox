@@ -14,6 +14,7 @@ export const KINDS = {
   crit: { icon: 'critDamage', name: 'Crit' }, // bigger and gold on a part, hot on you
   burn: { icon: 'burn', name: 'Burn' }, // a tick of damage over time (the flame)
   helper: { icon: 'daemon', name: 'Helper' }, // a helper's or a daemon's hit
+  hook: { icon: 'injector', name: 'Hook' }, // Hooked's extra hit on each hit
   reflect: { icon: 'countermeasures', name: 'Reflected' }, // damage turned back or rerouted
   shield: { icon: 'shield', name: 'Shield' }, // your shield soaking a hit; a Mutex's lock soaking yours ("−12 absorbed")
   heal: { icon: 'heal', name: 'Heal' },
@@ -61,6 +62,7 @@ function partKind(e) {
   if (e.crit) return 'crit';
   if (e.src === 'burn') return 'burn';
   if (e.src === 'helper' || e.src === 'daemon') return 'helper';
+  if (e.via === 'Hook') return 'hook';
   if (e.src === 'reflect' || e.skill === 'blowback') return 'reflect';
   if (e.skill === 'spike' && !e.via) return 'spike';
   return 'hit';

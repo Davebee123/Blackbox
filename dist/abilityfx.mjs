@@ -113,6 +113,8 @@ export function keyFor(id, cls) {
 }
 // A burn's tick (damage from a burn, via its name) → its own row, or any burn's.
 export function tickKey(e) {
+  if (e?.type === 'damage' && e.src === 'helper') return 'deploy:tick'; // a helper's hit (any helper: Deploy's, Botnet's, a gear's)
+  if (e?.type === 'damage' && e.via === 'Hook') return 'hook:tick'; // Hooked's extra hit
   if (e?.type !== 'damage' || e.src !== 'burn' || !e.via) return null;
   const id = idOfName(e.via);
   if (!id) return null;
@@ -490,7 +492,16 @@ export const MOTIONS = {
     c.at = { x: P.M.x, y: P.M.y };
     // Nothing for it to break (no ◆ left): it glances off and slides away.
     if (c.broke === 0) return [track(el, 0, [on, { t: R.land, ...at, s: 1, r: 0, o: 1, e: OUT }, { t: R.land + 100, x: at.x + 16, y: at.y + 10, r: 28, o: 0.8 }, { t: R.land + 240, x: at.x + 22, y: at.y + 16, r: 34, o: 0 }])];
+    // yank: it holds on, then is pulled up and off (Hook's pull on each hit).
+    if (R.yank) return [track(el, 0, [on, { t: R.land, ...at, s: 1, r: 0, o: 1 }, { t: R.land + 50, y: at.y + 3 }, { t: D - 140, y: at.y, o: 1 }, { t: D, y: at.y - R.yank, o: 0, e: IN }])];
     return [track(el, 0, [on, { t: R.land, ...at, s: 1, r: 0, o: 1 }, { t: R.land + 60, s: R.drop ? 1.08 : 1 }, { t: R.land + 120, s: 1 }, { t: D - 180, o: 1, s: 1 }, { t: D, o: 0, s: R.collapse ? 0.1 : 1.05, r: R.collapse ? 180 : 0 }])];
+  },
+  // A jab: the piece steps up beside the part's name, lunges into it, bounces back and is gone (a helper's hit).
+  jab(R, P, c) {
+    const el = pieceOf('art', R, R.size), at = ctrAt(el, { x: P.M.x - el.w * 0.9, y: P.M.y }), hit = ctrAt(el, { x: P.M.x - el.w * 0.3, y: P.M.y });
+    c.at = { x: P.M.x - el.w * 0.1, y: P.M.y };
+    const reach = c.result === 'chit' ? { x: hit.x - 6 } : { x: hit.x };
+    return [track(el, 0, [{ t: 0, x: at.x - 10, y: at.y, o: 0 }, { t: R.land * 0.5, x: at.x, o: 1 }, { t: R.land, ...reach, e: IN }, { t: R.land + 70, x: at.x + 2, e: OUT }, { t: R.dur - 120, o: 1 }, { t: R.dur, x: at.x - 6, o: 0 }])];
   },
   // A cut across the part's attack chip (or its name cell): a line of slashes drawn through it, its sign over it.
   slash(R, P, c) {

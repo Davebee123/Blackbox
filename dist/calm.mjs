@@ -1,8 +1,9 @@
 // Calm at speed (r14-calm C · Fit the cycle): the fight's effects budgeted, the program's own moves played quieter, and
 // at Fast the board's motion fitted to the shorter cycle. app.js and feel.mjs ask it at each effect's call site; it
 // keeps only a short list of what's in flight (nothing runs between effects).
-//   A · Budget: two ability effects in flight at most (the program's and a crew's; one you typed always plays); burns and hits under 10% of a part show only their number; two
-//     hits on one part within 0.65 s sum into one number; a ◆ break throws 5 shards; one shake, strike, lash and Recoil
+//   A · Budget: two ability effects in flight at most (the program's and a crew's; one you typed always plays); burns,
+//     and the program's and a crew's hits under 10% of a part, show only their number (a helper's hit and Hooked's extra
+//     hit play their small pulse); two hits of one kind on one part within 0.65 s sum into one number; a ◆ break throws 5 shards; one shake, strike, lash and Recoil
 //     at a time unless it's heavy (at Fast a heavy lash queues behind the one in flight).
 //   B · Program quieter: while the program plays, its own moves use the calm kit: tier 1 ability effects, small pops, no
 //     Recoil or punch, 3 shards. Crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight.
@@ -49,8 +50,9 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
     afx(row, opts = {}) {
       const tick = opts.origin === 'here', id = row?.dataset?.target, power = opts.power ?? 0.3;
       const big = opts.crit || opts.result === 'crit' || dead(id) || power >= CALM.big;
-      if (tick) return null; // a burn's flicker: its number says it
-      if (!big && power < CALM.small && opts.result !== 'miss') return null;
+      if (tick) return opts.pulse ? opts : null; // a burn's flicker: its number says it (a helper's jab and Hook's pull play)
+      const typed = opts.kind === 'you' && !auto; // a command you fired always plays its effect, however small its hit
+      if (!big && !typed && power < CALM.small && opts.result !== 'miss') return null;
       if (!big && (opts.kind !== 'you' || auto) && inFlight(opts.kind === 'crew' ? 'afx-crew' : 'afx') >= CALM.afx) return null; // a crew's effects keep their own budget; a command you typed always plays its effect
       if (fast() && !big) opts = { ...opts, lvl: 'calm' };
       if (auto && opts.kind === 'you' && !big) opts = { ...opts, lvl: 'calm', tier: 1 };
@@ -107,7 +109,7 @@ export function createCalm({ getState, cycleMs, normalMs, part }) {
     },
     // A number made: two on one part within CALM.merge ms sum into one, where the first rose.
     floated(el, text, color, spot, home) {
-      const t = now(), num = !home && /\d/.test(text) ? Number((text.match(/\d+/) || [])[0]) : null, base = color.split(' ')[0];
+      const t = now(), num = !home && /\d/.test(text) ? Number((text.match(/\d+/) || [])[0]) : null, base = color.split(' ')[0] + ((el.className || '').match(/\bk-[\w-]+/) || [''])[0]; // its colour and its kind: a helper's, a burn's or Hooked's never sums into a hit
       for (let i = floats.length - 1; i >= 0; i--) if (!floats[i].el.isConnected || t - floats[i].t > CALM.merge) floats.splice(i, 1);
       const was = num != null && spot ? floats.find((f) => f.spot === spot && f.base === base && f.num != null) : null;
       if (was) {
