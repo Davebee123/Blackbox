@@ -34,8 +34,15 @@ test('the victory clips ship, are credited, and play for a fight, a boss, a take
   assert.match(src, /levelup: \{ room: 0, play\(ctx, out, t, o, S, C\) \{ if \(!C\('levelup-lift'\)\)/);
   const app = fs.readFileSync('dist/app.js', 'utf8');
   assert.match(app, /feel\.add\(campaign\.encounter\?\.virus\?\.boss \? 'bosswin' : 'win', '\.hud \.hud-bar'\)/);
-  assert.match(app, /case 'takeover': flash\('TAKEN OVER'\); feel\.add\('bosswin', null\)/);
+  assert.match(app, /case 'takeover': \{ const take = \(now\) => \{ flash\('TAKEN OVER'\); if \(now\) feel\.add\('bosswin', null\); else feel\.say\('bosswin', null\)/);
   assert.match(fs.readFileSync('dist/levelup-ui.mjs', 'utf8'), /feel\.add\('levelup', null\)/);
+});
+
+test("a won fight's other cards wait until you leave it, so the kill and the spoils play first", () => {
+  const app = fs.readFileSync('dist/app.js', 'utf8');
+  assert.match(app, /if \(won && module === 'combat' && won\.mode !== 'test'\) winHold = true;/, 'a win on screen holds');
+  assert.match(app, /if \(winHold\) return whenFightLeft\(\(\) => showGain\(/, 'every gain card waits');
+  assert.match(app, /module = name;\n  if \(name !== 'combat' && winHold\) fightLeft\(\);/, 'leaving the fight lets them out');
 });
 
 test("the audio context keeps an output's own rate up to the cap, and renders at the cap over it", () => {
