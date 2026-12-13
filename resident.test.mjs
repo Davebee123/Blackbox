@@ -35,7 +35,7 @@ test('opening the vault no longer takes the server: it unseals the Core, where t
   assert.ok(FP.coreOpen(s) && FP.isUp(s, coreRoom(s)), 'the Core is open, and the Resident holds it');
   toCore(s);
   assert.ok(active(s) || s.encounter?.phase === 'alert', 'the Resident fight starts');
-  assert.equal(s.encounter.virus.boss, 'resident');
+  assert.equal(s.encounter.virus.boss, 'landlord'); // on test in the Resident's place (landlord.mjs)
   assert.equal(s.encounter.virus.level, residentLevel(loc));
 });
 
@@ -63,6 +63,7 @@ test('losing to a Resident leaves it as it was: no level up, so retrying is neve
 // Every Resident's acts are act bars; the beat and each act's rule are in acts.test.mjs.
 test('a boss has phases (GAME_RULES.md "Solo bosses", act bars): breaking every part of the Resident starts its next act, every part back at full', () => {
   const s = onRun('ghostroot');
+  s.landlord = 'old'; // the Resident in acts (developer landlord old)
   openVault(s);
   toCore(s);
   const e = s.encounter, v = e.virus;

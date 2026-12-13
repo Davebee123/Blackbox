@@ -768,7 +768,7 @@ function pickUnique(s, pool, weight = leanWeight) {
 }
 // A boss's own uniques (sources kind 'boss'): its odds a kill (BOSS_LOOT, a crew boss's BOSS_LOOT.raid), its pity more
 // for every kill that gave none (s.pity[boss]), back to the base on a drop. One you haven't found comes first.
-export const bossUniques = (boss) => Object.values(UNIQUES).filter((u) => !isPiece(u.id) && (u.sources || []).some((src) => src.kind === 'boss' && src.id === boss)); // a boss's set pieces roll on their own table (setDrop)
+export const bossUniques = (boss) => Object.values(UNIQUES).filter((u) => !isPiece(u.id) && (u.sources || []).some((src) => src.kind === 'boss' && src.id === lootId(boss))); // the Landlord drops the Resident's // a boss's set pieces roll on their own table (setDrop)
 export const bossOdds = (boss) => (BOSSES[boss]?.raid ? BOSS_LOOT.raid : BOSS_LOOT);
 // A boss that drops each of its own only once (BOSS_LOOT.once: the Resident, met on every takeover) is done once you
 // hold them all: no more roll for them, and nothing in its place (its sure item, or as an elite).
