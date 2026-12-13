@@ -8,8 +8,8 @@
 // render): the board drawing in with a boot line, the worm running down a trace into its next node, a firewall going up,
 // the cascade's waves with sparks, a ping's ring opening out, a dig, the Tracker's two steps. Motion off or reduced
 // motion: none of it, the board just changes.
-import { esc, sweepBlock, spIcon } from './view.mjs';
-import { PUZZLES, Q, H, P, C, RT, cTwin, twinEdge, rackOf, PROCS, LOCKS, ALPHA, isPuzzle, qTargets, qValue, chaseReach, chaseDanger, trackerTurn, sweepLeft, cellName, dimsOf, rtMask, routeLit, lockLeft, lockGive, cgPlain, cgKnown, cgOpen, cipherOf } from './puzzles.mjs';
+import { esc, spIcon } from './view.mjs';
+import { PUZZLES, NI_TAGS, Q, H, P, C, RT, cTwin, twinEdge, rackOf, PROCS, LOCKS, ALPHA, isPuzzle, qTargets, qValue, chaseReach, chaseDanger, trackerTurn, sweepLeft, cellName, dimsOf, rtMask, routeLit, lockLeft, lockGive, cgPlain, cgKnown, cgOpen, cipherOf } from './puzzles.mjs';
 import { hereOf, boardOf, puzzleState, refillAt, addrOf, known } from './floorplan.mjs';
 import { active } from './combat.mjs';
 import { flowSvg } from './flowfx.mjs';
@@ -21,9 +21,9 @@ const n1 = (v) => +v.toFixed(1);
 const ptsOf = (str) => str.split(' ').map((q) => { const [x, y] = q.split(',').map(Number); return { x, y }; });
 const loop = (pts) => [...pts, pts[0]];
 const chip = (x, y, hw, hh, c) => [[x - hw + c, y - hh], [x + hw - c, y - hh], [x + hw, y - hh + c], [x + hw, y + hh - c], [x + hw - c, y + hh], [x - hw + c, y + hh], [x - hw, y + hh - c], [x - hw, y - hh + c]].map(([a, b]) => `${n1(a)},${n1(b)}`).join(' ');
-const VARIANT = { twin: { quarantine: 'Two outbreaks', sweep: 'Two caches', chase: 'Two Trackers', cascade: 'Two racks' }, fast: { quarantine: 'One firewall a turn' }, noisy: { sweep: 'Noisy cells' } };
+const VARIANT = { twin: { quarantine: 'Two outbreaks', sweep: 'Two caches', chase: 'Two Trackers', cascade: 'Two racks', terminal: 'Twelve sessions' }, fast: { quarantine: 'One firewall a turn' }, noisy: { sweep: 'Noisy cells' } };
 const BOOT = { quarantine: (b) => `isolate /dev/seg0 · ${b.starts.length > 1 ? 'two outbreaks' : b.per < 2 ? 'worm, fast' : 'worm loose'}`, chase: (b) => `open /den · ${b.h2 != null ? 'two trackers' : 'tracker'} inside`, cascade: (b) => `mount /rack0${cTwin(b.b) ? ' /rack1' : ''} · ${b.b.filter(Boolean).length} charged`, sweep: (b) => `listen /dark0 · ${b.caches.length > 1 ? 'two caches' : 'one cache'}${Object.keys(b.noise).length ? ' · noise' : ''}`,
-  routing: () => 'route /net0 · src → sink', deadlock: (b) => `ps /lockd · ${b.n} processes · ${b.pool.length} locks free`, cryptogram: (b) => `cat ~/mail/wick.enc · ${b.text.replace(/[^a-z]/g, '').length} letters`, terminal: (b) => `tail /var/log/${b.file} · ${b.rows.length} lines` };
+  routing: () => 'route /net0 · src → sink', deadlock: (b) => `ps /lockd · ${b.n} processes · ${b.pool.length} locks free`, cryptogram: (b) => `cat ~/mail/wick.enc · ${b.text.replace(/[^a-z]/g, '').length} letters`, terminal: (b) => `who -a · ${b.cards.length} sessions · one not ours` };
 const GRID = ['quarantine', 'chase', 'cascade', 'sweep', 'routing'];
 
 // ---------- which board, when ----------
@@ -268,8 +268,20 @@ export function cryptogramBoard(b, ui = pzUi) {
   return `<div class="cg-board${live ? '' : ' done'}" data-pz-board><p class="cg-note">${words}<span class="cg-sig">— w</span></p><div class="cg-keys" role="group" aria-label="Letters">${keys}</div></div>`;
 }
 
-// The terminal: the log sweep's log (view.mjs sweepBlock), its suspects played as the board's moves.
-export const terminalBoard = (s, room, b) => `<div class="ls-board${b.done ? ' done' : ''}" data-pz-board>${sweepBlock(b, { solved: b.done ? b.answer : null, key: `pz:${room.id}:${s.rooms.puzzles?.[room.id]?.n ?? 0}`, act: (a) => `data-rooms="play" data-arg="name ${esc(a)}"`, wrong: b.wrong, label: b.done === 'won' ? 'Swept' : 'It was' })}</div>`;
+// The terminal (the *Narrow it*): the sessions as cards of tags, the greps under them, the trace's answers under those.
+// A tag a grep matched lights amber on every card; one it missed is struck. A card that dropped out dims.
+const NI_KEYS = ['user', 'from', 'svc', 'shift'];
+export function terminalBoard(s, room, b) {
+  const live = !b.done, asked = new Map(b.log.map((l) => [l.tag, l.hit])), out = new Set(b.last?.out || []);
+  const tag = (v) => `<span class="ni-t${asked.has(v) ? (asked.get(v) ? ' hit' : ' miss') : ''}">${esc(v)}</span>`;
+  const cards = b.cards.map((c, i) => {
+    const gone = !b.live.includes(i), cls = `${gone ? ' out' : ''}${out.has(i) ? ' now' : ''}${b.done && i === b.culprit ? ' culprit' : ''}${b.named === i ? ' named' : ''}`;
+    return `<div class="ni-s${cls}" data-pz-i="${i}"${act(`name ${c.tty}`, `${c.tty}: name it`, live && !gone)}><b>${esc(c.tty)}</b><span>${NI_KEYS.map((k) => tag(c[k])).join('')}</span></div>`;
+  }).join('');
+  const greps = NI_TAGS.map((t) => { const done = asked.has(t.v); return `<button type="button" class="ni-g${done ? (asked.get(t.v) ? ' yes' : ' no') : ''}" data-rooms="play" data-arg="grep ${esc(t.v)}"${!live || done || b.used.length >= b.greps ? ' disabled' : ''}>${esc(t.v)}</button>`; }).join('');
+  const log = b.log.map((l) => `<p>$ grep ${esc(l.tag)} trace <b class="${l.hit ? 'yes' : 'no'}">${l.hit ? 'match' : 'no match'}</b> <i>${l.left} left</i></p>`).join('');
+  return `<div class="ni-board${b.done ? ' done' : ''}" data-pz-board><div class="ni-grid${b.cards.length > 8 ? ' wide' : ''}">${cards}</div><div class="ni-greps"><span class="lbl">grep</span>${greps}</div><div class="ni-log">${log}</div></div>`;
+}
 
 // ---------- the panel ----------
 const pips = (n, on, cls = '') => `<span class="pz-pips${cls ? ' ' + cls : ''}" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -293,7 +305,7 @@ function statsOf(s, b, ui) {
   }
   if (b.kind === 'routing') { const left = b.budget - b.turns; return `<span class="pz-stat" title="Turns: Join the source to the sink within this many turns."><span class="lbl">Turns</span>${pips(b.budget, left, left <= 2 && !b.done ? 'hot' : '')}<b>${left}</b></span>` + stat('Fewest', b.best, 'dim', 'The fewest turns this board can be joined in.'); }
   if (b.kind === 'deadlock') return stat('Done', `${b.fin.filter(Boolean).length}<small>/${b.n}</small>`);
-  if (b.kind === 'terminal') return `<span class="pz-stat" title="Strikes: a wrong answer costs one. Two and the log rotates."><span class="lbl">Strikes</span>${pips(b.strikes, b.misses, 'hot')}<b>${b.misses}<small>/${b.strikes}</small></b></span>`;
+  if (b.kind === 'terminal') return `<span class="pz-stat" title="Greps: Search the intruder's trace for one tag. Sessions that don't fit drop out."><span class="lbl">Greps</span>${pips(b.greps, b.greps - b.used.length)}<b>${b.greps - b.used.length}</b></span>` + stat('Sessions', b.live.length);
   if (b.kind === 'cryptogram') {
     const key = b.kseed === cipherOf(s).seed ? cipherOf(s).solved.length : b.carried.length + b.solved.length, sol = b.solved.length, car = key - sol;
     const seg = Array.from({ length: 26 }, (_, k) => `<i class="${k < car ? 'car' : k < key ? 'sol' : ''}"></i>`).join('');
@@ -307,7 +319,7 @@ const clock = (at) => `<span class="fp-clock" data-at="${at}"></span>`;
 const short = (t) => { const m = /^(\d+) of (\d+)/.exec(t); return m ? `${m[1]}/${m[2]}` : t; };
 function resultOf(s, room, b, ui = pzUi) {
   if (!b.done) return b.kind === 'chase' ? '<p class="pz-keys"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move · <kbd>space</kbd> wait</p>' : '';
-  const won = b.done === 'won', head = { quarantine: won ? 'Contained' : 'Overrun', cascade: won ? 'Rack down' : 'Out of taps', sweep: won ? 'Cache found' : 'Out of budget', chase: won ? 'Through the door' : 'Caught', routing: won ? 'Packet through' : 'Out of turns', deadlock: won ? 'All finished' : 'Deadlocked', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Swept' : 'Log rotated' }[b.kind];
+  const won = b.done === 'won', head = { quarantine: won ? 'Contained' : 'Overrun', cascade: won ? 'Rack down' : 'Out of taps', sweep: won ? 'Cache found' : 'Out of budget', chase: won ? 'Through the door' : 'Caught', routing: won ? 'Packet through' : 'Out of turns', deadlock: won ? 'All finished' : 'Deadlocked', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Named' : 'Wrong session' }[b.kind];
   const at = refillAt(s, room);
   // The *Bar*: the spoils land in it as icon chips (app.js sets ui.spoils as the board ends), each its line on hover.
   const sp = ui.spoils?.room === room.id ? ui.spoils.rows : [];
@@ -424,7 +436,7 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
   });
 
   // The win, on the board (the *Bar*): Quarantine's saved nodes light outward from your firewalls, the Cryptogram's note
-  // glows letter by letter, Log sweep's answer lines light. Opacity and transform only, once.
+  // glows letter by letter, Log sweep's intruder card pops. Opacity and transform only, once.
   function won(e) {
     if (!canMove()) return;
     const p = panel();
@@ -439,7 +451,7 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       }
     }
     if (e.kind === 'cryptogram') p.querySelectorAll('.cg-c b').forEach((b, k) => anim(b, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 300, delay: k * 28, fill: 'none' }));
-    if (e.kind === 'terminal') p.querySelectorAll('.sw-line.won').forEach((l, k) => anim(l, [{ opacity: 0.3, transform: 'translateX(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: k * 90, fill: 'none' }));
+    if (e.kind === 'terminal') p.querySelectorAll('.ni-s.culprit').forEach((l) => anim(l, [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 360, fill: 'none' }));
   }
   return {
     won,
@@ -461,9 +473,11 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       else if (kind === 'sweep') sound(did.mode === 'ping' ? 'pzping' : 'pzdig', 0);
       else if (kind === 'chase' && did.path) did.path.slice(1).forEach((_, k) => sound('pzstep', 200 + k * 210));
       else if (kind === 'routing' || kind === 'deadlock') sound('pzturn', 0); // your move took (Ack); the step and the zap stay the Tracker's and the Cascade's
+      else if (kind === 'terminal' && did.grep) sound('pzturn', 0); // a grep took (Ack)
       else if (kind === 'cryptogram' || kind === 'terminal') sound(did.ok ? 'pzok' : 'pzno', 0); // the reading resolves (a pip), or the letter comes off
       if (!canMove()) return 0;
       // A right letter drops into its slots (the *Bar*'s board).
+      if (kind === 'terminal' && did.grep) panel()?.querySelectorAll('.ni-s.now').forEach((c, k) => anim(c, [{ opacity: 1, transform: 'none' }, { opacity: 0.22, transform: 'scale(0.97)' }], { duration: 300, delay: 120 + k * 40, easing: 'ease-out', fill: 'backwards' }));
       if (kind === 'cryptogram' && did.ok && did.C) panel()?.querySelectorAll(`.cg-c[aria-label="${did.C}"] b`).forEach((b, k) => anim(b, [{ transform: 'translateY(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: k * 40, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'none' }));
       let total = 0;
       for (const svg of boards()) {

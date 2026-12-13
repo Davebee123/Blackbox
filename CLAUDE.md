@@ -336,6 +336,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     over the whole window painted once, the district's name low; any key brings it back);
   - Wall it in: the *Wildfire* (December 2026: two firewalls a turn, then the worm copies into every open node beside it;
     *Crawl* and *Budget* were the alternatives);
+  - Log sweep: the *Narrow it* (December 2026: sessions as tag cards, three greps answering match or no match, then name
+    one; *Replay*, a guess-the-commands board, was the alternative);
   - a puzzle's panel: *Beside the room* (December 2026: the map stays lit and slides your room clear, a dashed amber
     link to the board, mono title, the rule in its tooltip; *Pane* and *Board* were the alternatives);
   - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on

@@ -763,9 +763,30 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .pz-rackframe { fill: none; stroke: var(--line-strong); stroke-dasharray: 4 4; }
 .pz-twin { stroke: var(--amber-soft); stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
 .pz-c .v3 .pz-twin { stroke: var(--hot); }
-/* The terminal: the log sweep's log in the well. */
-.ls-board .sweep { margin: 0; border: 0; background: none; }
-.ls-board.done .sw-line { pointer-events: none; }
+/* The terminal (the *Narrow it*): sessions as cards of tags, the greps under them, the trace's answers under those. */
+.ni-board { padding: 10px; font-family: var(--mono); }
+.ni-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ni-s { border: 1px solid var(--line); padding: 7px 8px; cursor: pointer; transition: opacity 0.25s, transform 0.25s; }
+.ni-s:hover, .ni-s:focus-visible { border-color: var(--amber); outline: none; }
+.ni-s > b { display: block; font-weight: 400; font-size: 10px; letter-spacing: 1px; color: var(--muted); }
+.ni-s > span { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ni-t { font-size: 11px; padding: 0 5px; border: 1px solid var(--line-strong); color: var(--text); }
+.ni-t.hit { border-color: var(--amber); color: var(--amber); }
+.ni-t.miss { color: var(--muted); text-decoration: line-through; }
+.ni-s.out { opacity: 0.22; transform: scale(0.97); pointer-events: none; }
+.ni-s.culprit { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); opacity: 1; transform: none; }
+.ni-board.done .ni-s { pointer-events: none; }
+.ni-greps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+.ni-greps .lbl { font-size: 10px; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; margin-right: 4px; }
+.ni-g { background: none; border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: 12px; padding: 3px 8px; cursor: pointer; }
+.ni-g:hover:not(:disabled) { border-color: var(--amber); color: var(--amber); }
+.ni-g:disabled { opacity: 0.35; cursor: default; }
+.ni-g.yes { border-color: var(--amber); color: var(--amber); opacity: 1; }
+.ni-g.no { color: var(--muted); text-decoration: line-through; opacity: 1; }
+.ni-log { margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 3.6em; }
+.ni-log p { margin: 0; }
+.ni-log b { font-weight: 400; } .ni-log b.yes { color: var(--amber); } .ni-log i { font-style: normal; color: var(--text); }
+@media (max-width: 640px) { .ni-grid, .ni-grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Run cards (runcards.mjs): the director's violet for a surge and a courier, red for the pack. */
 .fp-card-ring { fill: none; stroke-width: 2; pointer-events: none; }
 .fp-card-ring.surge { stroke: var(--daemon); }

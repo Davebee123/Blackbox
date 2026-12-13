@@ -1212,7 +1212,7 @@ farm have none.
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
 - **Its end** (the *Bar*): the result bar under the board says it (CONTAINED, DECODED…) and the spoils land in it as icon
   chips, each its line on hover; no card over the board. A win plays on the board (Quarantine's saved nodes light
-  outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's answer lines light) with
+  outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's intruder card pops) with
   Bonus. On a phone the bar sticks to the bottom. A right Cryptogram letter drops into its slots.
 - **One rule for all:** played to its end, won or lost, the room is done until it refills (two hours, then a new
   board). It pays once, at its end: a win counts for a Solve contract and pays a kill's XP (Intel, not scaled), half one
@@ -1228,7 +1228,7 @@ farm have none.
 | Packet routing, *Get it through* | 7×5 wire tiles (straight, elbow, tee, empty). Click turns one clockwise, right-click back (a phone's tap: clockwise). Join the source to the sink within the fewest turns (9–14, by search) + 2; lit wire glows. Out of turns shows the fewest route. | Half a cache's code. | — |
 | Deadlock, *Let them all finish* | Six processes round a pool of free locks (A–D), each needing 2–3 and holding some. Give one a free lock it needs; one holding all it needs finishes and returns its locks. **Deadlocked** when none can finish from the pool. One can finish at the start, never more than two at once. | 3 components, as Cascade. | — |
 | Cryptogram, *Read wick's note* | A note of wick's in your own substitution key (cipher letters at 13 px). Pick a cipher letter, then type or tap its letter: right fills every one, wrong is a strike (three lose). Solved letters stay in your key for every later note, won or lost; once no note has three left, wick changes the key. | The note. | — |
-| Terminal, *Name it* | The log sweep: an incident file (a breach log, a transfer log or a process list), its question and three suspects. Click a line to light every line sharing its value; filter the noise; name a suspect. A second wrong answer loses. | A cache's credits, half after a wrong answer; counts for a Sweep contract. | The trick: obvious on floor 2, a decoy on 3, the note at the log's top from 4 |
+| Terminal, *Name it* | The log sweep (the *Narrow it*): eight sessions, each four tags (user, from, service, shift), one the intruder's. Grep its trace for a tag, 3 greps: *match* or *no match*, and the sessions that disagree drop out. Then name one; a wrong name loses. | A cache's credits; counts for a Sweep contract. | Twelve sessions and 4 greps from floor 3 |
 
 ### Rogue servers
 

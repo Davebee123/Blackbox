@@ -587,41 +587,43 @@ test('a deeper cascade has two racks: an edge node charges its twin on the other
   }
 });
 
-test('the terminal: a log sweep, its trick by floor; naming the answer wins, a second wrong answer loses, a suspect twice or a stranger doesn\'t go', () => {
-  for (const seed of SEEDS.slice(0, 20)) for (const floor of [2, 3, 4, 7]) {
+test('the terminal (Narrow it): a grep answers match or no match and drops the sessions that disagree; naming one ends it; deeper boards have twelve sessions and 4 greps; every board can be named for sure', () => {
+  for (const seed of SEEDS.slice(0, 20)) for (const floor of [2, 3]) {
     const b = PZ.newPuzzle('terminal', seed, { floor });
-    assert.equal(b.tier, Math.min(3, floor - 1), `seed ${seed}: floor ${floor}'s trick`);
-    assert.equal(b.suspects.length, 3);
-    assert.ok(b.suspects.includes(b.answer));
-    assert.equal(PZ.puzzleMove(b, PZ.botMove(b)).ok, true);
-    assert.equal(b.done, 'won');
+    assert.equal(b.cards.length, floor >= 3 ? 12 : 8); assert.equal(b.greps, floor >= 3 ? 4 : 3);
+    assert.equal(new Set(b.cards.map((c) => [c.user, c.from, c.svc, c.shift].join())).size, b.cards.length, 'no two alike');
+    assert.ok(PZ.nGreps(b.cards, b.live, [], b.greps) <= b.greps, `seed ${seed}: solvable within its greps`);
+    while (!b.done) PZ.puzzleMove(b, PZ.botMove(b));
+    assert.equal(b.done, 'won', `seed ${seed} floor ${floor}: the bot names it`);
   }
-  const b = PZ.newPuzzle('terminal', SEEDS[3], { floor: 3 }), [w1, w2] = b.suspects.filter((a) => a !== b.answer);
-  assert.equal(PZ.puzzleMove(b, 'name 1.2.3.4'), null, 'not a suspect');
-  assert.equal(PZ.puzzleMove(b, `name ${w1}`).ok, false);
-  assert.equal(PZ.puzzleMove(b, `name ${w1}`), null, 'ruled out already');
-  assert.equal(b.done, null);
+  const b = PZ.newPuzzle('terminal', SEEDS[3], { floor: 2 }), c = b.cards[b.culprit];
+  assert.equal(PZ.puzzleMove(b, 'grep nobody'), null, 'not a tag');
+  const did = PZ.puzzleMove(b, `grep ${c.user}`);
+  assert.equal(did.hit, true);
+  assert.ok(b.live.every((i) => b.cards[i].user === c.user) && did.out.every((i) => b.cards[i].user !== c.user), 'the rest drop out');
+  assert.equal(PZ.puzzleMove(b, `grep ${c.user}`), null, 'asked already');
   assert.ok(PZ.puzzleStarted(b));
-  PZ.puzzleMove(b, `name ${w2}`);
+  const miss = PZ.puzzleMove(b, `grep ${PZ.NI.attrs.from.find((v) => v !== c.from)}`);
+  assert.equal(miss.hit, false);
+  PZ.puzzleMove(b, `grep ${PZ.NI.attrs.svc.find((v) => v !== c.svc)}`);
+  assert.equal(PZ.puzzleMove(b, `grep ${c.shift}`), null, 'out of greps');
+  assert.match(PZ.moveLine(b, miss), /no match\. \d+ left\./);
+  const wrong = b.cards.find((x, i) => i !== b.culprit);
+  assert.equal(PZ.puzzleMove(b, `name ${wrong.tty}`).ok, false);
   assert.equal(b.done, 'lost');
-  assert.ok(PZ.boardLines(b).some((l) => l.includes(b.file)));
+  assert.ok(PZ.boardLines(b).some((l) => l.startsWith(c.tty)));
 });
 
-test('the terminal on a server: only from floor 2; a first read pays a cache, a wrong answer first halves it, and it\'s a kill\'s XP', () => {
+test('the terminal on a server: only from floor 2; naming it pays a cache and a kill\'s XP', () => {
   for (let k = 0; k < 40; k++) { const { R } = traced('worm', { seed: 900 + k * 61, depth: 1 }); assert.ok(!puzzlesOf(R.graph).some((x) => x.kind === 'terminal'), 'never on floor 1'); }
-  const ends = [];
-  for (const miss of [false, true]) {
-    const { s, loc, room } = serverWith('terminal');
-    play(s, `connect ${loc.name}`);
-    walkIn(s, room.id);
-    const b = FP.boardOf(s, room), xp0 = s.hackers[Object.keys(s.hackers)[0]].xp;
-    if (miss) FP.act(s, 'play', `name ${b.suspects.find((a) => a !== b.answer)}`);
-    const end = FP.act(s, 'play', `name ${b.answer}`).find((e) => e.type === 'puzzle-end');
-    assert.equal(b.done, 'won');
-    assert.equal(FP.puzzleState(s, room), 'won');
-    assert.ok(end.won && end.pay.credits > 0 && !end.pay.code, 'a cache, in credits');
-    assert.ok(s.hackers[Object.keys(s.hackers)[0]].xp > xp0, 'XP');
-    ends.push(end);
-  }
-  assert.ok(ends[1].pay.credits < ends[0].pay.credits, 'a wrong answer first pays half');
+  const { s, loc, room } = serverWith('terminal');
+  play(s, `connect ${loc.name}`);
+  walkIn(s, room.id);
+  const b = FP.boardOf(s, room), xp0 = s.hackers[Object.keys(s.hackers)[0]].xp;
+  let end = null;
+  while (!b.done) end = FP.act(s, 'play', PZ.botMove(b)).find((e) => e.type === 'puzzle-end') || end;
+  assert.equal(b.done, 'won');
+  assert.equal(FP.puzzleState(s, room), 'won');
+  assert.ok(end.won && end.pay.credits > 0 && !end.pay.code, 'a cache, in credits');
+  assert.ok(s.hackers[Object.keys(s.hackers)[0]].xp > xp0, 'XP');
 });
