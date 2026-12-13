@@ -1,51 +1,48 @@
-// Puzzle rooms (GAME_RULES.md "Puzzle rooms"): seven rooms that aren't fights. Pure: a seed in, a board out, a move in, what
+// Puzzle rooms (GAME_RULES.md "Puzzle rooms"): eight rooms that aren't fights. Pure: a seed in, a board out, a move in, what
 // happened out. The rooms engine (floorplan.mjs) keeps each room's board on the server (R.puzzles) and pays the end;
 // the page (puzzle-view.mjs) draws it. Every board here is JSON (a save holds it as it is).
 //   quarantine  "Wall it in" (the *Wildfire*): a 7×9 node grid with a Worm outbreak. Place two firewalls; the worm then
 //               copies into EVERY open node beside it (all marked in advance). It ends when the worm can't spread.
 //               Every node it never reached pays (a ★ data node three). Deeper (floor 4+): two outbreaks, or one
 //               firewall a turn.
-//   chase       "Reach the door": a 5×5 den with walls on edges. You move a room or wait; the Tracker then takes two
-//               steps, each across toward you if open, else up or down toward you if open, else it stands. It never
-//               goes around a wall. Caught if it lands on you on either step. Every den is searched first: winnable,
-//               the fewest moves 5 to 12, and walking straight at the door loses.
-//   cascade     "Bring it all down": a 5×5 rack, nodes charged 1 to 3. A tap discharges a node: it's gone and every node
-//               beside it gains 1; one pushed past 3 discharges too, wave by wave. Clear the rack within the fewest
-//               taps (found by search) + 1.
 //   sweep       "Find the cache": a 7×7 dark room, a cache hidden in one cell. A ping reads the steps (across plus down)
 //               to the cache; a dig digs. Pings and digs share a budget of 5. Deeper: two caches (a budget of 8), or
 //               noisy cells (marked) whose ping reads one off.
 //   routing     "Get it through": 7×5 tiles (straight, elbow, tee, empty). A turn turns one a quarter, either way. Join
 //               the source to the sink within the fewest turns (found by search) + 2.
-//   deadlock    "Let them all finish": six processes, each needing 2–3 locks (A–D) and holding some, around a pool of
-//               free ones. Give one a free lock it needs; one holding all it needs finishes and returns its locks.
-//               Lost when none can finish from the pool.
 //   cryptogram  "Read wick's note": a note in the player's own substitution key. Name a cipher letter's plain one: right
 //               fills it everywhere and stays in the key; wrong is a strike, three lose.
 //   terminal    "Name it" (floor 2+, the *Narrow it*): eight sessions, each with four tags (user, from, service, shift),
 //               one the intruder's. Grep its trace for a tag (3 greps): match or no match, and every session that
 //               disagrees drops out. Then name one: right wins. Deeper (floor 3+): twelve sessions, 4 greps.
-//   Deeper (floor 3+): the chase has a second Tracker in the den; the cascade has two racks side by side, where a node
-//               discharging on its rack's edge charges the same slot on the other rack.
+//   trace, juggle, ricochet  the dexterity boards (the page plays them in real time, puzzle-view.mjs dexGame): the
+//               board holds the tier's numbers (DEX) and how it ended. "start", then "end won 3" or "end lost".
+//   Every board has a tier (TIERS), picked before its first move: Easy pays half, Normal the whole, Hard twice and
+//               drops an item. A logic board's tier sets its slack (firewalls a turn, budget, turns, strikes, greps).
 import { seeded } from './gear.mjs';
 
-export const PUZZLE_KINDS = ['quarantine', 'chase', 'cascade', 'sweep', 'routing', 'deadlock', 'cryptogram', 'terminal'];
+export const PUZZLE_KINDS = ['quarantine', 'sweep', 'routing', 'cryptogram', 'terminal', 'trace', 'juggle', 'ricochet'];
+export const DEX_KINDS = ['trace', 'juggle', 'ricochet'];
 // Each one's name, its title (what you do), its rule (one line) and how deep its harder boards start.
 export const PUZZLES = {
   quarantine: { name: 'Quarantine', title: 'Wall it in', rule: 'Place two firewalls, then the worm copies into every open node beside it. Every node it never reaches pays.', deep: 4 },
-  chase: { name: 'Hunter chase', title: 'Reach the door', rule: 'Move a room or wait. The Tracker takes two steps: across first, then up or down. Walls stop it.', deep: 3 },
-  cascade: { name: 'Cascade', title: 'Bring it all down', rule: 'Tap to discharge. Every node beside it gains 1; past 3, it goes too.', deep: 3 },
   sweep: { name: 'Ping sweep', title: 'Find the cache', rule: 'A ping reads the steps to the cache. Pings and digs share the budget.', deep: 4 },
   routing: { name: 'Packet routing', title: 'Get it through', rule: 'Click turns a tile clockwise, right-click turns it back. Join the source to the sink.', deep: 99 },
-  deadlock: { name: 'Deadlock', title: 'Let them all finish', rule: 'Give a process a free lock. One holding all it needs finishes and returns its locks.', deep: 99 },
   cryptogram: { name: 'Cryptogram', title: "Read wick's note", rule: 'Each letter stands for another, the same in every note. A wrong letter costs a strike.', deep: 99 },
   terminal: { name: 'Log sweep', kick: 'Terminal · log sweep', title: 'Name it', rule: 'Grep the intruder\'s trace for a tag. Every session that doesn\'t fit drops out. Then name the intruder\'s session.', from: 2, deep: 3 },
+  trace: { name: 'Trace', title: 'Ride the signal', rule: 'Keep your pointer on the signal as it races down the trace. Off it, the lock drains. Fill the lock before the trace ends.', deep: 99 },
+  juggle: { name: 'Juggle', title: 'Keep them running', rule: 'Tap a process while its level is inside the dashed window to restart it. Too early stalls it, and empty crashes it.', deep: 99 },
+  ricochet: { name: 'Ricochet', title: 'Bank the ping', rule: 'Drag from the bottom to aim, and release to fire. The ping bounces off the walls. Hit the node three times.', deep: 99 },
 };
+// A board's tier, picked before its first move: what it pays (times the room's pay) and whether a win drops an item.
+export const TIERS = { easy: { name: 'Easy', pay: 0.5 }, normal: { name: 'Normal', pay: 1 }, hard: { name: 'Hard', pay: 2, item: true } };
+export const TIER_IDS = Object.keys(TIERS);
+const tierOf = (t) => (TIERS[t] ? t : 'normal');
 export const isPuzzle = (kind) => PUZZLE_KINDS.includes(kind);
 const mix = (seed, salt) => ((((seed >>> 0) ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0) || 1);
 
 // ---------- quarantine ----------
-export const Q = { rows: 7, cols: 9, dead: 7, data: 6, per: 2, OPEN: 0, INF: 1, WALL: 2, DEAD: 3, win: 0.5 };
+export const Q = { rows: 7, cols: 9, dead: 7, data: 6, per: 2, tierPer: { easy: 3, normal: 2, hard: 2 }, tierWin: { easy: 0.5, normal: 0.5, hard: 0.6 }, OPEN: 0, INF: 1, WALL: 2, DEAD: 3, win: 0.5 };
 export const qNeighbours = (i, R = Q.rows, C = Q.cols) => { const r = Math.floor(i / C), c = i % C, out = []; if (r > 0) out.push(i - C); if (c < C - 1) out.push(i + 1); if (r < R - 1) out.push(i + C); if (c > 0) out.push(i - 1); return out; };
 // The worm's frontier: every open node beside it, in reading order (where it copies into next turn).
 export function qFront(cells) {
@@ -57,7 +54,7 @@ export function qFront(cells) {
 export const qTarget = (cells) => qFront(cells)[0] ?? -1;
 // Where it goes this turn: a list of { to, from }.
 export const qTargets = (st, cells = st.cells) => qFront(cells).map((to) => ({ to, from: qNeighbours(to).find((j) => cells[j] === Q.INF) }));
-// Firewalls this turn: two (one on a 'fast' board), less what's placed.
+// Firewalls this turn: the tier's (Easy 3, Normal 2, Hard 1), less what's placed.
 export const qPer = (st) => st.per ?? Q.per;
 export const qLeft = (st) => qPer(st) - (st.placed || 0);
 export const qValue = (st, cells = st.cells) => cells.reduce((n, v, i) => n + (v === Q.OPEN ? (st.data.includes(i) ? 3 : 1) : 0), 0);
@@ -74,7 +71,7 @@ function qBoard(seed, variant) {
     starts.push(i);
   }
   for (const i of starts) cells[i] = Q.INF;
-  const st = { kind: 'quarantine', seed, variant, per: variant === 'fast' ? 1 : Q.per, placed: 0, cells, data, starts, turn: 0, walls: 0, done: null, last: null };
+  const st = { kind: 'quarantine', seed, variant, per: Q.per, placed: 0, cells, data, starts, turn: 0, walls: 0, done: null, last: null };
   st.total = qValue(st);
   return st;
 }
@@ -107,16 +104,16 @@ function qWall(st, i) {
     for (const x of spread) st.cells[x.to] = Q.INF;
     st.placed = 0; st.turn++;
   }
-  if (qTarget(st.cells) < 0) st.done = qValue(st) >= st.total * Q.win ? 'won' : 'lost';
+  if (qTarget(st.cells) < 0) st.done = qValue(st) >= st.total * (st.win ?? Q.win) ? 'won' : 'lost';
   st.last = { wall: i, spread };
   return st.last;
 }
 // A board the bot's play holds to at least half (so every board can be won), from the seed.
-export function newQuarantine(seed, { floor = 1 } = {}) {
-  const variant = floor >= PUZZLES.quarantine.deep ? (seeded(mix(seed, 9))() < 0.5 ? 'twin' : 'fast') : 'one';
+export function newQuarantine(seed, { floor = 1, tier = 'normal' } = {}) {
+  const variant = floor >= PUZZLES.quarantine.deep && seeded(mix(seed, 9))() < 0.5 ? 'twin' : 'one';
   let first = null;
   for (let a = 0; a < 40; a++) {
-    const st = qBoard(mix(seed, 100 + a), variant);
+    const st = { ...qBoard(mix(seed, 100 + a), variant), tier: tierOf(tier), per: Q.tierPer[tierOf(tier)], win: Q.tierWin[tierOf(tier)] };
     first ||= st;
     if (st.starts.length < (variant === 'twin' ? 2 : 1)) continue;
     const t = { ...st, cells: st.cells.slice() };
@@ -126,202 +123,17 @@ export function newQuarantine(seed, { floor = 1 } = {}) {
   return { ...first, seed };
 }
 
-// ---------- the chase ----------
-export const H = { rows: 5, cols: 5, walls: [6, 10], best: [5, 12], attempts: 4000 };
-const ekey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
-const MOVES = [[0, 0], [-1, 0], [0, 1], [1, 0], [0, -1]];
-export const DIRS = { wait: [0, 0], up: [-1, 0], right: [0, 1], down: [1, 0], left: [0, -1] };
-function hStep(walls, from, dr, dc) {
-  const r = Math.floor(from / H.cols) + dr, c = (from % H.cols) + dc;
-  if (r < 0 || r >= H.rows || c < 0 || c >= H.cols) return -1;
-  const to = r * H.cols + c;
-  return walls.has(ekey(from, to)) ? -1 : to;
-}
-// One Tracker step: across toward you if that's open, else up or down toward you if that's open, else it stands.
-function trackerStep(walls, h, p) {
-  const hc = h % H.cols, pc = p % H.cols, hr = Math.floor(h / H.cols), pr = Math.floor(p / H.cols);
-  if (hc !== pc) { const t = hStep(walls, h, 0, pc > hc ? 1 : -1); if (t >= 0) return t; }
-  if (hr !== pr) { const t = hStep(walls, h, pr > hr ? 1 : -1, 0); if (t >= 0) return t; }
-  return h;
-}
-// The Tracker's turn: its two steps, and whether it caught you on either.
-export function trackerTurn(walls, h, p) {
-  const W = walls instanceof Set ? walls : new Set(walls), path = [h];
-  for (let k = 0; k < 2; k++) { h = trackerStep(W, h, p); path.push(h); if (h === p) return { h, caught: true, path }; }
-  return { h, caught: false, path };
-}
-// Both Trackers' turns (h2 null: a den with one): where each ends, and whether either caught you.
-function trackersTurn(walls, h, h2, p) {
-  const a = trackerTurn(walls, h, p), b = h2 == null ? null : trackerTurn(walls, h2, p);
-  return { h: a.h, h2: b ? b.h : null, caught: a.caught || !!b?.caught, path: a.path, path2: b?.path || null };
-}
-// The fewest moves to the door (0: none), and the moves themselves. h2: a second Tracker (a deeper den), or null.
-export function chaseSolve(wallsIn, p0, h0, exit, h20 = null) {
-  const walls = wallsIn instanceof Set ? wallsIn : new Set(wallsIn), K = (p, h, h2) => (p * 64 + h) * 64 + (h2 ?? 63);
-  const seen = new Map([[K(p0, h0, h20), null]]), q = [[p0, h0, h20]];
-  while (q.length) {
-    const [p, h, h2] = q.shift();
-    for (const [dr, dc] of MOVES) {
-      const np = dr || dc ? hStep(walls, p, dr, dc) : p;
-      if (np < 0 || np === h || np === h2) continue;
-      const dir = Object.keys(DIRS).find((k) => DIRS[k][0] === dr && DIRS[k][1] === dc);
-      if (np === exit) {
-        const moves = [dir];
-        for (let k = K(p, h, h2); seen.get(k); k = seen.get(k).from) moves.unshift(seen.get(k).dir);
-        return { best: moves.length, moves };
-      }
-      const t = trackersTurn(walls, h, h2, np);
-      if (t.caught) continue;
-      const k = K(np, t.h, t.h2);
-      if (!seen.has(k)) { seen.set(k, { from: K(p, h, h2), dir }); q.push([np, t.h, t.h2]); }
-    }
-  }
-  return { best: 0, moves: [] };
-}
-// Walking the shortest way to the door, never minding the Trackers: true if it gets there.
-export function chaseStraight(wallsIn, p, h, exit, h2 = null) {
-  const walls = wallsIn instanceof Set ? wallsIn : new Set(wallsIn);
-  for (let n = 0; n < 40; n++) {
-    const prev = new Map([[exit, -1]]), q = [exit];
-    while (q.length) { const x = q.shift(); for (const [dr, dc] of MOVES.slice(1)) { const y = hStep(walls, x, dr, dc); if (y >= 0 && !prev.has(y)) { prev.set(y, x); q.push(y); } } }
-    const np = prev.get(p);
-    if (np === undefined || np < 0 || np === h || np === h2) return false;
-    if (np === exit) return true;
-    const t = trackersTurn(walls, h, h2, np);
-    if (t.caught) return false;
-    p = np; h = t.h; h2 = t.h2;
-  }
-  return false;
-}
-const hDist = (a, b) => Math.abs(Math.floor(a / H.cols) - Math.floor(b / H.cols)) + Math.abs((a % H.cols) - (b % H.cols));
-export function newChase(seed, { floor = 1 } = {}) {
-  const two = floor >= PUZZLES.chase.deep;
-  for (let salt = 0; ; salt++) {
-    for (let attempt = 0; attempt < H.attempts; attempt++) {
-      const r = seeded(mix(seed, 7919 + salt * 104729 + attempt)), walls = new Set();
-      const n = H.walls[0] + Math.floor(r() * (H.walls[1] - H.walls[0] + 1));
-      while (walls.size < n) {
-        const a = Math.floor(r() * H.rows * H.cols), horiz = r() < 0.5, b = horiz ? (a % H.cols < H.cols - 1 ? a + 1 : -1) : (a + H.cols < H.rows * H.cols ? a + H.cols : -1);
-        if (b >= 0) walls.add(ekey(a, b));
-      }
-      const exitSide = Math.floor(r() * 4), along = Math.floor(r() * H.cols);
-      const exit = exitSide === 0 ? along : exitSide === 1 ? along * H.cols + H.cols - 1 : exitSide === 2 ? (H.rows - 1) * H.cols + along : along * H.cols;
-      const p0 = Math.floor(r() * H.rows * H.cols), h0 = Math.floor(r() * H.rows * H.cols), h20 = two ? Math.floor(r() * H.rows * H.cols) : null;
-      if (p0 === h0 || p0 === exit || h0 === exit || hDist(p0, exit) < 4 || hDist(p0, h0) < 3) continue;
-      if (two && (h20 === h0 || h20 === exit || hDist(p0, h20) < 3)) continue;
-      const { best } = chaseSolve(walls, p0, h0, exit, h20);
-      if (best < H.best[0] || best > H.best[1] || chaseStraight(walls, p0, h0, exit, h20)) continue;
-      return { kind: 'chase', seed, walls: [...walls].sort(), exit, exitSide, p: p0, h: h0, p0, h0, ...(two ? { variant: 'twin', h2: h20, h20 } : {}), best, moves: 0, hist: [], last: null, done: null };
-    }
-  }
-}
-// A move: up, down, left, right or wait (or a room next to you by its number), undo, restart.
-function chaseMove(st, dir) {
-  if (st.done) return null;
-  const d = DIRS[dir];
-  if (!d) return null;
-  const walls = new Set(st.walls), np = d[0] || d[1] ? hStep(walls, st.p, d[0], d[1]) : st.p;
-  if (np < 0) return null;
-  const from = st.p, h2 = st.h2 ?? null;
-  st.hist.push([st.p, st.h, st.moves, h2]);
-  st.moves++;
-  st.p = np;
-  if (np === st.h || np === h2) { st.done = 'lost'; st.last = { from, path: [np], caught: true }; return st.last; }
-  if (np === st.exit) { st.done = 'won'; st.last = { from, path: null }; return st.last; }
-  const t = trackersTurn(walls, st.h, h2, np);
-  st.h = t.h;
-  if (h2 != null) st.h2 = t.h2;
-  st.last = { from, path: t.path, ...(t.path2 ? { path2: t.path2 } : {}), caught: t.caught };
-  if (t.caught) st.done = 'lost';
-  return st.last;
-}
-export const chaseReach = (st) => { const walls = new Set(st.walls), out = {}; for (const [k, [dr, dc]] of Object.entries(DIRS)) { if (k === 'wait') continue; const t = hStep(walls, st.p, dr, dc); if (t >= 0) out[t] = k; } return out; };
-// Rooms you could step into where it would catch you (the board shows them red).
-export const chaseDanger = (st, to) => to !== st.exit && (to === st.h || to === st.h2 || trackersTurn(st.walls, st.h, st.h2 ?? null, to).caught);
-
-// ---------- the cascade ----------
-export const C = { rows: 5, cols: 5, nodes: [12, 18], fewest: 3, cap: 5, attempts: 400, twin: { rows: 4, cols: 4, nodes: [16, 22], fill: 0.62 } };
-const cNeighbours = (i) => qNeighbours(i, C.rows, C.cols);
-// Two racks (a deeper cascade): one grid T.rows × 2·T.cols, the left rack and the right. A slot's neighbours are in its
-// own rack; a slot on its rack's edge also touches the same slot on the other rack.
-const T = C.twin;
-export const cTwin = (b) => b.length === 2 * T.rows * T.cols;
-const onEdge = (r, c) => r === 0 || r === T.rows - 1 || c === 0 || c === T.cols - 1;
-export function twinNeighbours(i) {
-  const W = 2 * T.cols, r = Math.floor(i / W), c = i % W, rack = c >= T.cols ? 1 : 0, lc = c - rack * T.cols, out = [];
-  for (const [dr, dc] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) { const nr = r + dr, nc = lc + dc; if (nr >= 0 && nr < T.rows && nc >= 0 && nc < T.cols) out.push(nr * W + nc + rack * T.cols); }
-  if (onEdge(r, lc)) out.push(r * W + lc + (1 - rack) * T.cols);
-  return out;
-}
-export const twinEdge = (i) => { const W = 2 * T.cols; return onEdge(Math.floor(i / W), (i % W) % T.cols); };
-export const rackOf = (i) => (i % (2 * T.cols) >= T.cols ? 1 : 0);
-// One discharge and everything it sets off, wave by wave: a snapshot of the rack after each wave (for the animation).
-// Changes b in place.
-export function discharge(b, i) {
-  const frames = [], gone = new Set(), nb = cTwin(b) ? twinNeighbours : cNeighbours;
-  let wave = [i];
-  while (wave.length) {
-    for (const x of wave) { gone.add(x); b[x] = 0; }
-    const next = [];
-    for (const x of wave) for (const y of nb(x)) { if (!b[y] || gone.has(y)) continue; b[y]++; if (b[y] > 3 && !next.includes(y)) next.push(y); }
-    frames.push({ board: b.slice(), wave });
-    wave = next;
-  }
-  return frames;
-}
-// Iterative deepening: the fewest taps that clear the rack (0 if none within cap), and the taps.
-export function cascadeSolve(board, cap = C.cap) {
-  for (let d = 1; d <= cap; d++) {
-    const seen = new Set(), path = [];
-    const go = (b, left) => {
-      if (b.every((v) => !v)) return true;
-      if (!left) return false;
-      const k = b.join('') + left;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      for (let i = 0; i < b.length; i++) if (b[i]) { const nb = b.slice(); discharge(nb, i); path.push(i); if (go(nb, left - 1)) return true; path.pop(); }
-      return false;
-    };
-    if (go(board, d)) return { best: d, taps: path };
-  }
-  return { best: 0, taps: [] };
-}
-export function newCascade(seed, { floor = 1 } = {}) {
-  const two = floor >= PUZZLES.cascade.deep, nodes = two ? C.twin.nodes : C.nodes, fill = two ? C.twin.fill : 0.62;
-  for (let salt = 0; ; salt++) {
-    for (let a = 0; a < C.attempts; a++) {
-      const r = seeded(mix(seed, (two ? 5113 : 4099) + salt * 7717 + a)), b = Array(two ? 2 * T.rows * T.cols : C.rows * C.cols).fill(0);
-      for (let i = 0; i < b.length; i++) if (r() < fill) { const x = r(); b[i] = x < 0.25 ? 1 : x < 0.55 ? 2 : 3; }
-      const n = b.filter(Boolean).length;
-      if (n < nodes[0] || n > nodes[1]) continue;
-      if (two && [0, 1].some((k) => !b.some((v, i) => v && rackOf(i) === k))) continue; // both racks charged
-      const { best } = cascadeSolve(b);
-      if (best < C.fewest) continue;
-      return { kind: 'cascade', seed, ...(two ? { variant: 'twin' } : {}), start: b.slice(), b, best, taps: best + 1, used: 0, done: null, last: null };
-    }
-  }
-}
-function cascadeTap(st, i) {
-  if (st.done || !st.b[i]) return null;
-  st.used++;
-  const frames = discharge(st.b, i);
-  if (!st.b.some(Boolean)) st.done = 'won';
-  else if (st.used >= st.taps) st.done = 'lost';
-  st.last = { tap: i, frames, gone: frames.reduce((n, f) => n + f.wave.length, 0) };
-  return st.last;
-}
-
 // ---------- the ping sweep ----------
-export const P = { rows: 7, cols: 7, budget: 5, twinBudget: 8, noisy: 4 };
+export const P = { rows: 7, cols: 7, budget: 5, twinBudget: 8, noisy: 4, tierBudget: { easy: 2, normal: 0, hard: 0 } };
 export const pDist = (a, b) => Math.abs(Math.floor(a / P.cols) - Math.floor(b / P.cols)) + Math.abs((a % P.cols) - (b % P.cols));
-export function newSweep(seed, { floor = 1 } = {}) {
+export function newSweep(seed, { floor = 1, tier = 'normal' } = {}) {
   const r = seeded(mix(seed, 613)), n = P.rows * P.cols;
-  const variant = floor >= PUZZLES.sweep.deep ? (r() < 0.5 ? 'twin' : 'noisy') : 'one';
+  const variant = floor >= PUZZLES.sweep.deep ? (r() < 0.5 ? 'twin' : 'noisy') : tierOf(tier) === 'hard' ? 'noisy' : 'one'; // Hard: noisy cells
   const caches = [Math.floor(r() * n)];
   while (variant === 'twin' && caches.length < 2) { const i = Math.floor(r() * n); if (pDist(i, caches[0]) >= 3) caches.push(i); }
   const noise = {};
   while (variant === 'noisy' && Object.keys(noise).length < P.noisy) { const i = Math.floor(r() * n); if (!(i in noise)) noise[i] = r() < 0.5 ? 1 : -1; }
-  return { kind: 'sweep', seed, variant, caches, noise, budget: variant === 'twin' ? P.twinBudget : P.budget, pings: [], digs: [], found: [], done: null, last: null };
+  return { kind: 'sweep', seed, tier: tierOf(tier), variant, caches, noise, budget: (variant === 'twin' ? P.twinBudget : P.budget) + P.tierBudget[tierOf(tier)], pings: [], digs: [], found: [], done: null, last: null };
 }
 // What a ping on cell i reads: the steps to the nearest cache still buried (a noisy cell one off, never under 0).
 export function sweepRead(st, i) {
@@ -368,7 +180,7 @@ export function sweepBest(st) {
 // ---------- packet routing ----------
 // Tiles: { t: 'I' | 'L' | 'T' | '' (empty), r: quarter turns clockwise }. Sides N E S W are bits 1 2 4 8. The source
 // feeds the left edge of row src, the sink takes the right edge of row snk.
-export const RT = { rows: 5, cols: 7, slack: 2, path: [13, 21], best: [9, 14] };
+export const RT = { rows: 5, cols: 7, slack: 2, tierSlack: { easy: 5, normal: 2, hard: 1 }, path: [13, 21], best: [9, 14] };
 const RT_BASE = { I: 0b0101, L: 0b0011, T: 0b0111, '': 0 };
 const RDR = [-1, 0, 1, 0], RDC = [0, 1, 0, -1], opp = (d) => (d + 2) % 4, bit = (d) => 1 << d;
 const rot = (m, r) => ((m << r) | (m >> (4 - r))) & 15;
@@ -428,7 +240,7 @@ export function routeSolve(st) {
 }
 // A winding route (a self-avoiding walk of 13–21 tiles, a fifth of it tees) under random tiles, every tile turned at
 // random; kept when the fewest turns is 9 to 14. Turns: the fewest + 2.
-export function newRouting(seed) {
+export function newRouting(seed, { tier = 'normal' } = {}) {
   const { rows, cols } = RT;
   for (let a = 0; ; a++) {
     const r = seeded(mix(seed, 1301 + a)), src = Math.floor(r() * rows), snk = Math.floor(r() * rows), end = snk * cols + cols - 1;
@@ -457,7 +269,7 @@ export function newRouting(seed) {
     if (routeLit(st).won) continue;
     const { best, route } = routeSolve(st);
     if (best < RT.best[0] || best > RT.best[1]) continue;
-    return { ...st, best, budget: best + RT.slack, solution: route };
+    return { ...st, tier: tierOf(tier), best, budget: best + RT.tierSlack[tierOf(tier)], solution: route };
   }
 }
 function routeTurn(st, i, dir) {
@@ -470,90 +282,11 @@ function routeTurn(st, i, dir) {
   return st.last;
 }
 
-// ---------- deadlock ----------
-// Six processes around a pool of free locks (kinds A–D, as numbers). need[p]: every lock p must hold to finish; held[p]:
-// what it holds. Give a free lock to a process that still needs it; one holding all it needs finishes and returns its
-// locks to the pool. Deadlocked: none can finish from the pool.
-export const DL = { n: 6, kinds: 4, rate: [0.04, 0.3], tries: 300 };
-export const PROCS = ['cron', 'sshd', 'dbus', 'httpd', 'rsync', 'syslog'];
-export const LOCKS = 'ABCD';
-const minus = (a, b) => { const out = [...a]; for (const x of b) { const i = out.indexOf(x); if (i >= 0) out.splice(i, 1); } return out; };
-const covers = (pool, want) => minus(want, pool).length === 0;
-export const lockLeft = (st, p) => minus(st.need[p], st.held[p]);
-export const canFinish = (st, p) => !st.fin[p] && covers(st.pool, lockLeft(st, p));
-const finishable = (st) => PROCS.slice(0, st.n).map((_, p) => p).filter((p) => canFinish(st, p));
-// A give, on a copy: the new board, or null when it can't go.
-export function lockGive(st, p, l) {
-  if (st.done || st.fin[p] || !st.pool.includes(l) || !lockLeft(st, p).includes(l)) return null;
-  const held = st.held.map((h, q) => (q === p ? [...h, l] : h)), fin = [...st.fin];
-  let pool = minus(st.pool, [l]), back = [];
-  if (!minus(st.need[p], held[p]).length) { fin[p] = true; back = held[p]; pool = [...pool, ...back].sort(); held[p] = []; }
-  const nb = { ...st, held, pool, fin, gives: st.gives + 1, last: { p, l, finished: back.length > 0, back } };
-  nb.done = fin.every(Boolean) ? 'won' : finishable(nb).length ? null : 'lost';
-  return nb;
-}
-// Solvable when finishing whatever can finish, in any order, finishes everyone (a finish only frees locks). steps: how
-// many could finish at each point of that walk.
-export function lockSolve(st) {
-  let pool = [...st.pool];
-  const fin = [...st.fin], steps = [], order = [];
-  for (;;) {
-    const can = fin.map((_, p) => p).filter((p) => !fin[p] && covers(pool, minus(st.need[p], st.held[p])));
-    if (!can.length) break;
-    steps.push(can.length);
-    const p = can[0];
-    fin[p] = true; pool = [...minus(pool, minus(st.need[p], st.held[p])), ...st.need[p]]; order.push(p);
-  }
-  return { ok: fin.every(Boolean), steps, order };
-}
-// How often random gives win it.
-export function lockRandomRate(st, tries = DL.tries, r = seeded(5)) {
-  let wins = 0;
-  for (let t = 0; t < tries; t++) {
-    let x = st;
-    while (!x.done) {
-      const opts = [];
-      for (let p = 0; p < x.n; p++) if (!x.fin[p]) for (const l of new Set(lockLeft(x, p))) if (x.pool.includes(l)) opts.push([p, l]);
-      if (!opts.length) break;
-      const [p, l] = opts[Math.floor(r() * opts.length)];
-      x = lockGive(x, p, l);
-    }
-    if (x.done === 'won') wins++;
-  }
-  return wins / tries;
-}
-// Kept: exactly one can finish at the start, at most two at any point of the finish chain, three or more decoys (a lock
-// you could give but that finishes nothing), and random gives win 4–30% of the time.
-export function newDeadlock(seed) {
-  const { n, kinds } = DL;
-  for (let a = 0; ; a++) {
-    const r = seeded(mix(seed, 2203 + a)), shuf = (xs) => { for (let k = xs.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [xs[k], xs[j]] = [xs[j], xs[k]]; } return xs; };
-    const need = Array.from({ length: n }, () => Array.from({ length: r() < 0.5 ? 2 : 3 }, () => Math.floor(r() * kinds)).sort());
-    const held = need.map((nd) => shuf([...nd]).slice(0, Math.floor(r() * nd.length)).sort());
-    const pool = Array.from({ length: 2 + Math.floor(r() * 2) }, () => Math.floor(r() * kinds)).sort();
-    const st = { kind: 'deadlock', seed, n, need, held, pool, fin: Array(n).fill(false), gives: 0, done: null, last: null };
-    if (finishable(st).length !== 1) continue;
-    const sol = lockSolve(st);
-    if (!sol.ok || Math.max(...sol.steps) > 2) continue;
-    const decoys = need.map((_, p) => p).filter((p) => !canFinish(st, p) && lockLeft(st, p).some((l) => pool.includes(l))).length;
-    if (decoys < 3) continue;
-    const rate = lockRandomRate(st);
-    if (rate < DL.rate[0] || rate > DL.rate[1]) continue;
-    return { ...st, order: sol.order };
-  }
-}
-function deadlockGive(st, p, l) {
-  const nb = lockGive(st, p, l);
-  if (!nb) return null;
-  Object.assign(st, nb);
-  return st.last;
-}
-
 // ---------- cryptogram ----------
 // wick's notes in one substitution key, the player's (s.cipher: its seed and the plain letters solved, made on first
 // use), so a solved letter stays solved on every later note, won or lost. Once no note has three letters left to
 // solve, wick changes the key.
-export const CG = { strikes: 3, fresh: 3 };
+export const CG = { strikes: 3, fresh: 3, tierStrikes: { easy: 5, normal: 3, hard: 2 } };
 export const NOTES = [
   'dont trust the quiet ones. the loud ones tell you what they want.',
   'there is a box off the map. old builds still run on it. tune the scanner to 81.3 after dark and wait for the numbers.',
@@ -581,11 +314,11 @@ export function wickKey(seed) {
   }
 }
 // A note with three or more letters still to solve, from the seed (none left: a new key, and it changes cipher).
-export function newCryptogram(seed, cipher = { seed: 1, solved: [] }) {
+export function newCryptogram(seed, cipher = { seed: 1, solved: [] }, tier = 'normal') {
   const open = (t) => lettersOf(t).filter((c) => !cipher.solved.includes(c)).length >= CG.fresh;
   if (!NOTES.some(open)) { cipher.seed = (mix(cipher.seed, 17) % 2 ** 31) || 1; cipher.solved = []; }
   const notes = NOTES.map((t, i) => i).filter((i) => open(NOTES[i])), note = notes[Math.floor(seeded(mix(seed, 3301))() * notes.length)];
-  return { kind: 'cryptogram', seed, note, text: NOTES[note], kseed: cipher.seed, key: wickKey(cipher.seed), carried: lettersOf(NOTES[note]).filter((c) => cipher.solved.includes(c)).sort(), solved: [], strikes: CG.strikes, misses: 0, wrong: [], done: null, last: null };
+  return { kind: 'cryptogram', seed, note, text: NOTES[note], kseed: cipher.seed, key: wickKey(cipher.seed), carried: lettersOf(NOTES[note]).filter((c) => cipher.solved.includes(c)).sort(), solved: [], tier: tierOf(tier), strikes: CG.tierStrikes[tierOf(tier)], misses: 0, wrong: [], done: null, last: null };
 }
 export const cgPlain = (st, C) => Object.keys(st.key).find((p) => st.key[p] === C);
 export const cgKnown = (st, p) => st.carried.includes(p) || st.solved.includes(p);
@@ -627,8 +360,8 @@ export function nGreps(cards, live, used = [], cap = 4) {
   }
   return best;
 }
-export function newTerminal(seed, { floor = 2 } = {}) {
-  const deep = floor >= PUZZLES.terminal.deep, n = deep ? NI.deepN : NI.n, greps = deep ? NI.deepGreps : NI.greps;
+export function newTerminal(seed, { floor = 2, tier = 'normal' } = {}) {
+  const deep = floor >= PUZZLES.terminal.deep || tier === 'hard', n = deep ? NI.deepN : NI.n, greps = (deep ? NI.deepGreps : NI.greps) + (tier === 'normal' ? 0 : 1);
   for (let a = 0; ; a++) {
     const r = seeded(mix(seed, 2203 + a)), cards = [], seen = new Set();
     while (cards.length < n) {
@@ -637,7 +370,7 @@ export function newTerminal(seed, { floor = 2 } = {}) {
     }
     const all = cards.map((_, i) => i);
     if (a < 199 && nGreps(cards, all, [], greps) > greps) continue;
-    return { kind: 'terminal', seed, variant: deep ? 'twin' : 'one', cards, culprit: Math.floor(r() * n), greps, used: [], log: [], live: all, named: null, done: null, last: null };
+    return { kind: 'terminal', seed, tier: tierOf(tier), variant: deep ? 'twin' : 'one', cards, culprit: Math.floor(r() * n), greps, used: [], log: [], live: all, named: null, done: null, last: null };
   }
 }
 function terminalGrep(st, v) {
@@ -675,50 +408,58 @@ function terminalBest(st) {
   return `name ${st.cards[st.live[0]].tty}`;
 }
 
+// ---------- the dexterity boards ----------
+// Played in real time on the page (puzzle-view.mjs dexGame); the board holds the tier's numbers and how it ended.
+//   trace     v: start speed, max, acc (px/s and px/s²), up/down: the lock gained on it and lost off it a second, r: the reach
+//   juggle    time: seconds to last, max: processes, rate: drain a second [base, spread], win: the window [size, spread],
+//             speedup: each restart's drain, gap: seconds between new processes [first three, after]
+//   ricochet  shots, shields (how many slide across), sp: their speed, node: the target's, need: hits
+export const DEX = {
+  trace: { easy: { v: 50, max: 150, acc: 5, up: 0.12, down: 0.07, r: 24 }, normal: { v: 62, max: 195, acc: 7, up: 0.095, down: 0.1, r: 19 }, hard: { v: 76, max: 240, acc: 9, up: 0.085, down: 0.12, r: 15 } },
+  juggle: { easy: { time: 28, max: 4, rate: [0.045, 0.045], win: [0.32, 0.08], speedup: 1.025, gap: [3.8, 8.5] }, normal: { time: 32, max: 5, rate: [0.055, 0.055], win: [0.27, 0.08], speedup: 1.03, gap: [3.4, 7.5] }, hard: { time: 35, max: 5, rate: [0.07, 0.07], win: [0.23, 0.08], speedup: 1.04, gap: [3, 6.5] } },
+  ricochet: { easy: { shots: 9, shields: 1, sp: 0.6, node: 0.3, need: 3 }, normal: { shots: 7, shields: 2, sp: 0.85, node: 0.45, need: 3 }, hard: { shots: 6, shields: 2, sp: 1.1, node: 0.7, need: 3 } },
+};
+export const isDex = (kind) => DEX_KINDS.includes(kind);
+export const newDex = (kind, seed, { tier = 'normal' } = {}) => ({ kind, seed, tier: tierOf(tier), p: DEX[kind][tierOf(tier)], started: false, score: 0, done: null, last: null });
+function dexMove(st, verb, arg) {
+  if (verb === 'start') { if (st.started) return null; st.started = true; st.last = { start: true }; return st.last; }
+  if (verb === 'end' && st.started && (arg === 'won' || arg === 'lost')) { st.done = arg; st.last = { end: arg, score: st.score }; return st.last; }
+  return null;
+}
+
 // ---------- one entry point ----------
 // A new board for a room: its kind, its seed (the server's, the room's and how many times it has refilled), its floor.
 // A cryptogram takes the player's key (cipherOf) and may change it (a new key once every note reads).
-export function newPuzzle(kind, seed, { floor = 1, cipher } = {}) {
-  if (kind === 'quarantine') return newQuarantine(seed, { floor });
-  if (kind === 'chase') return newChase(seed, { floor });
-  if (kind === 'cascade') return newCascade(seed, { floor });
-  if (kind === 'sweep') return newSweep(seed, { floor });
-  if (kind === 'routing') return newRouting(seed);
-  if (kind === 'deadlock') return newDeadlock(seed);
-  if (kind === 'cryptogram') return newCryptogram(seed, cipher);
-  if (kind === 'terminal') return newTerminal(seed, { floor });
+export function newPuzzle(kind, seed, { floor = 1, cipher, tier = 'normal' } = {}) {
+  if (kind === 'quarantine') return newQuarantine(seed, { floor, tier });
+  if (kind === 'sweep') return newSweep(seed, { floor, tier });
+  if (kind === 'routing') return newRouting(seed, { tier });
+  if (kind === 'cryptogram') return newCryptogram(seed, cipher, tier);
+  if (kind === 'terminal') return newTerminal(seed, { floor, tier });
+  if (isDex(kind)) return newDex(kind, seed, { tier });
   return null;
 }
-// A move on a board, in words (the card's verbs and the terminal's): quarantine "wall 23"; chase "up", "down", "left",
-// "right", "wait", "go 12", "undo", "restart"; cascade "tap 7"; sweep "ping 12", "dig 30"; routing "turn 12", "back 12"
-// (anticlockwise); deadlock "give cron a"; cryptogram "guess q e" (Q stands for e); terminal "grep root", "name pts/3". Returns what happened, or
+// A move on a board, in words (the card's verbs and the terminal's): quarantine "wall 23"; sweep "ping 12", "dig 30";
+// routing "turn 12", "back 12" (anticlockwise); a dexterity board "start", "end won 3"; cryptogram "guess q e" (Q stands for e); terminal "grep root", "name pts/3". Returns what happened, or
 // null when the move doesn't go (the board stays as it was).
 export function puzzleMove(st, text) {
   const [verb, arg] = String(text || '').trim().toLowerCase().split(/\s+/), i = Number(arg);
   if (!st || st.done) return null;
   if (st.kind === 'quarantine') return verb === 'wall' && Number.isInteger(i) ? qWall(st, i) : null;
-  if (st.kind === 'cascade') return verb === 'tap' && Number.isInteger(i) ? cascadeTap(st, i) : null;
   if (st.kind === 'sweep') return (verb === 'ping' || verb === 'dig') && Number.isInteger(i) ? sweepAct(st, verb, i) : null;
   if (st.kind === 'routing') return (verb === 'turn' || verb === 'back') && Number.isInteger(i) ? routeTurn(st, i, verb === 'turn' ? 1 : -1) : null;
   const third = String(text || '').trim().toLowerCase().split(/\s+/)[2];
-  if (st.kind === 'deadlock') { const p = /^\d+$/.test(arg) ? Number(arg) : PROCS.indexOf(arg), l = LOCKS.indexOf((third || '').toUpperCase()); return verb === 'give' && p >= 0 && p < st.n && l >= 0 ? deadlockGive(st, p, l) : null; }
   if (st.kind === 'cryptogram') return verb === 'guess' && arg?.length === 1 && third?.length === 1 ? cgGuess(st, arg.toUpperCase(), third) : null;
   if (st.kind === 'terminal') return verb === 'grep' && arg ? terminalGrep(st, arg) : verb === 'name' && arg ? terminalName(st, arg) : null;
-  if (st.kind === 'chase') {
-    if (verb === 'undo') { const h = st.hist.pop(); if (!h) return null; [st.p, st.h, st.moves] = h; if (st.h20 != null) st.h2 = h[3]; st.last = { undo: true }; return st.last; }
-    if (verb === 'restart') { if (!st.hist.length) return null; st.p = st.p0; st.h = st.h0; if (st.h20 != null) st.h2 = st.h20; st.moves = 0; st.hist = []; st.last = { restart: true }; return st.last; }
-    if (verb === 'go' && Number.isInteger(i)) { const dir = i === st.p ? 'wait' : chaseReach(st)[i]; return dir ? chaseMove(st, dir) : null; }
-    return chaseMove(st, verb);
-  }
+  if (isDex(st.kind)) { if (verb === 'end' && Number.isFinite(Number(third))) st.score = Number(third); return dexMove(st, verb, arg); }
   return null;
 }
 // The move the bot makes next (its solver's or its heuristic's), as puzzleMove takes it.
 export function botMove(st) {
   if (!st || st.done) return null;
   if (st.kind === 'quarantine') { const i = qBest(st); return i >= 0 ? `wall ${i}` : null; }
-  if (st.kind === 'cascade') { const { taps } = cascadeSolve(st.b, Math.max(1, st.taps - st.used)); return `tap ${taps[0] ?? st.b.findIndex(Boolean)}`; }
   if (st.kind === 'sweep') { const m = sweepBest(st); return `${m.mode} ${m.at}`; }
-  if (st.kind === 'chase') { const { moves } = chaseSolve(st.walls, st.p, st.h, st.exit, st.h2 ?? null); return moves[0] || 'wait'; }
+  if (isDex(st.kind)) return st.started ? 'end won' : 'start'; // the bot plays them clean
   if (st.kind === 'terminal') return terminalBest(st);
   if (st.kind === 'routing') {
     const step = routeSolve(st).route.find(([i, need]) => (rtMask(st.tiles[i]) & need) !== need);
@@ -726,27 +467,24 @@ export function botMove(st) {
     const [i, need] = step, t = st.tiles[i];
     return `${rtCost({ ...t, r: (t.r + 1) % 4 }, need) < rtCost(t, need) ? 'turn' : 'back'} ${i}`;
   }
-  if (st.kind === 'deadlock') { const p = lockSolve(st).order[0] ?? st.fin.indexOf(false), l = lockLeft(st, p).find((x) => st.pool.includes(x)); return l == null ? null : `give ${PROCS[p]} ${LOCKS[l].toLowerCase()}`; }
   if (st.kind === 'cryptogram') { const p = cgOpen(st)[0]; return p ? `guess ${st.key[p].toLowerCase()} ${p}` : null; }
   return null;
 }
-// How the board went: its score as the room pays it. quarantine: the value saved of the total; cascade: the taps
-// left over; sweep: the caches found and the budget left; chase: the moves.
+// How the board went: its score as the room pays it. quarantine: the value saved of the total; sweep: the caches found
+// and the budget left; a dexterity board: what the page reported (hits, the lock).
 export function puzzleScore(st) {
   if (st.kind === 'quarantine') return { saved: qValue(st), total: st.total, walls: st.walls };
-  if (st.kind === 'cascade') return { spare: Math.max(0, st.taps - st.used), used: st.used, best: st.best, left: st.b.filter(Boolean).length };
   if (st.kind === 'sweep') return { found: st.found.length, caches: st.caches.length, left: sweepLeft(st) };
-  if (st.kind === 'chase') return { moves: st.moves, best: st.best };
   if (st.kind === 'routing') return { turns: st.turns, best: st.best, left: st.budget - st.turns };
-  if (st.kind === 'deadlock') return { fin: st.fin.filter(Boolean).length, n: st.n };
   if (st.kind === 'cryptogram') return { solved: st.solved.length, misses: st.misses, note: st.note };
   if (st.kind === 'terminal') return { greps: st.used.length, of: st.greps, named: st.named, culprit: st.culprit };
+  if (isDex(st.kind)) return { score: st.score };
   return {};
 }
 
 // ---------- words (the terminal) ----------
 // A board's size, and a cell by its address as the board labels it (columns A…, rows 1…: c4), or by its number.
-export const dimsOf = (st) => (st.kind === 'quarantine' ? [Q.rows, Q.cols] : st.kind === 'sweep' ? [P.rows, P.cols] : st.kind === 'routing' ? [RT.rows, RT.cols] : st.kind === 'terminal' ? [0, 0] : st.kind === 'cascade' && cTwin(st.b) ? [T.rows, 2 * T.cols] : [5, 5]);
+export const dimsOf = (st) => (st.kind === 'quarantine' ? [Q.rows, Q.cols] : st.kind === 'sweep' ? [P.rows, P.cols] : st.kind === 'routing' ? [RT.rows, RT.cols] : [0, 0]);
 const colName = (c) => String.fromCharCode(65 + c);
 export const cellName = (st, i) => { const [, cols] = dimsOf(st); return `${colName(i % cols)}${Math.floor(i / cols) + 1}`; };
 export function cellOf(st, text) {
@@ -755,12 +493,12 @@ export function cellOf(st, text) {
   return /^\d+$/.test(t) && Number(t) < rows * cols ? Number(t) : null;
 }
 // Whether you've made a move on it yet.
-const STARTED = { quarantine: (st) => st.walls > 0, chase: (st) => st.moves > 0, cascade: (st) => st.used > 0, sweep: (st) => st.pings.length + st.digs.length > 0, routing: (st) => st.turns > 0, deadlock: (st) => st.gives > 0, cryptogram: (st) => st.solved.length + st.misses > 0, terminal: (st) => st.used.length > 0 };
+const STARTED = { quarantine: (st) => st.walls > 0, sweep: (st) => st.pings.length + st.digs.length > 0, routing: (st) => st.turns > 0, trace: (st) => st.started, juggle: (st) => st.started, ricochet: (st) => st.started, cryptogram: (st) => st.solved.length + st.misses > 0, terminal: (st) => st.used.length > 0 };
 export const puzzleStarted = (st) => !!st && !!STARTED[st.kind]?.(st);
 // The board as text: a header of columns and a row a line.
 const PIPE = { 0: ' ', 1: '╵', 2: '╶', 4: '╷', 8: '╴', 5: '│', 10: '─', 3: '└', 6: '┌', 12: '┐', 9: '┘', 7: '├', 14: '┬', 13: '┤', 11: '┴', 15: '┼' };
 export function boardLines(st) {
-  if (st.kind === 'deadlock') return [...st.need.map((_, p) => `${PROCS[p].padEnd(7)}${st.fin[p] ? 'exit 0' : `holds ${st.held[p].map((l) => LOCKS[l]).join(' ') || '-'} · needs ${lockLeft(st, p).map((l) => LOCKS[l]).join(' ')}`}`), `Free: ${st.pool.map((l) => LOCKS[l]).join(' ') || '-'} · give cron a`];
+  if (isDex(st.kind)) return [`${PUZZLES[st.kind].title}: ${TIERS[st.tier].name}. It plays on the board, in real time.`];
   if (st.kind === 'cryptogram') return [st.text.replace(/[a-z]/g, (c) => st.key[c]), st.text.replace(/[a-z]/g, (c) => (cgKnown(st, c) ? c : '_')), `Strikes ${st.misses}/${st.strikes} · guess q e: Q stands for e`];
   if (st.kind === 'terminal') return [...st.cards.map((c, i) => `${c.tty.padEnd(7)}${[c.user, c.from, c.svc, c.shift].join(' ')}${st.live.includes(i) ? '' : ' (out)'}`), `Greps left ${st.greps - st.used.length} · grep root · name pts/3`];
   const [rows, cols] = dimsOf(st), out = ['    ' + Array.from({ length: cols }, (_, c) => colName(c)).join(' ')];
@@ -770,31 +508,24 @@ export function boardLines(st) {
     for (let c = 0; c < cols; c++) {
       const i = r * cols + c;
       if (st.kind === 'quarantine') cells.push(next.has(i) ? '!' : st.cells[i] === Q.INF ? 'X' : st.cells[i] === Q.WALL ? '#' : st.cells[i] === Q.DEAD ? ' ' : st.data.includes(i) ? '*' : '.');
-      else if (st.kind === 'cascade') cells.push(st.b[i] ? String(st.b[i]) : '.');
       else if (st.kind === 'routing') cells.push(PIPE[rtMask(st.tiles[i])] ?? '?');
       else if (st.kind === 'sweep') { const p = st.pings.find((x) => x.at === i); cells.push(st.found.includes(i) ? '$' : st.digs.includes(i) ? 'x' : p ? String(Math.min(9, p.read)) : i in st.noise ? '~' : '.'); }
-      else cells.push(i === st.p ? '@' : i === st.h || i === st.h2 ? 'T' : i === st.exit ? 'D' : '.');
     }
     out.push(`${st.kind === 'routing' && r === st.src ? '>' : ' '}${String(r + 1).padStart(2)} ${cells.join(st.kind === 'routing' ? '' : ' ')}${st.kind === 'routing' && r === st.snk ? ' >' : ''}`);
   }
   if (st.kind === 'quarantine') out.push(`Safe ${qValue(st)}/${st.total} · firewalls ${st.walls} · X the worm, ! where it goes after the turn's firewalls, * a data node (3)`);
   if (st.kind === 'routing') { out[0] = '    ' + Array.from({ length: cols }, (_, c) => colName(c)).join(''); out.push(`Turns left ${st.budget - st.turns} · fewest ${st.best} · turn c3, back c3`); }
-  if (st.kind === 'cascade') out.push(`Taps left ${st.taps - st.used} · fewest ${st.best}${cTwin(st.b) ? ` · two racks (A–${colName(T.cols - 1)}, ${colName(T.cols)}–${colName(2 * T.cols - 1)}): an edge node charges its twin` : ''}`);
   if (st.kind === 'sweep') out.push(`Budget ${sweepLeft(st)}/${st.budget}${Object.keys(st.noise).length ? ' · ~ a noisy cell reads one off' : ''}${st.caches.length > 1 ? ' · two caches' : ''}`);
-  if (st.kind === 'chase') { out.push(`Moves ${st.moves} · fewest ${st.best} · @ you, T the Tracker, D the door`); out.push(`Walls: ${st.walls.map((k) => k.split('-').map((x) => cellName(st, Number(x))).join('|')).join(' ')}`); }
   return out;
 }
 // One move in words.
 export function moveLine(st, did) {
   const at = (i) => cellName(st, i);
   if (st.kind === 'quarantine') return `Firewall on ${at(did.wall)}.${did.spread.length ? ` The worm copies into ${did.spread.map((x) => at(x.to)).join(', ')}.` : ''}${st.done ? ' It can\'t spread.' : ''}`;
-  if (st.kind === 'cascade') return `${at(did.tap)} discharges: ${did.gone} ${did.gone === 1 ? 'node goes' : 'nodes go'}.`;
   if (st.kind === 'routing') return `${at(did.at)} turns ${did.dir > 0 ? 'clockwise' : 'back'}.${st.done === 'won' ? ' The sink lights.' : ''}`;
-  if (st.kind === 'deadlock') return `${PROCS[did.p]} takes ${LOCKS[did.l]}.${did.finished ? ` It finishes and returns ${st.need[did.p].map((l) => LOCKS[l]).join(' ')}.` : ''}${st.done === 'lost' ? ' Deadlock.' : ''}`;
   if (st.kind === 'cryptogram') return did.ok ? `${did.C} is ${did.p}.` : `${did.C} isn't ${did.p}.`;
   if (st.kind === 'terminal') return did.grep ? `grep ${did.grep}: ${did.hit ? 'match' : 'no match'}. ${did.left} left.` : did.ok ? `${did.name}: it was them.` : `${did.name}: wrong session. It was ${st.cards[st.culprit].tty}.`;
   if (st.kind === 'sweep') return did.mode === 'ping' ? `Ping ${at(did.at)}: ${did.read} ${did.read === 1 ? 'step' : 'steps'}.` : `Dig ${at(did.at)}: ${did.hit ? 'a cache.' : 'nothing.'}`;
-  if (did.undo) return 'Undone.';
-  if (did.restart) return 'Back to the start.';
-  return did.path ? `You: ${at(did.from)} → ${at(st.p)}. The Tracker: ${did.path.map(at).join(' → ')}.${did.path2 ? ` The second: ${did.path2.map(at).join(' → ')}.` : ''}${did.caught ? ' It has you.' : ''}` : st.done === 'won' ? 'Through the door.' : 'You walk into it.';
+  if (isDex(st.kind)) return did.start ? `${PUZZLES[st.kind].title}: go.` : did.end === 'won' ? `${PUZZLES[st.kind].title}: done.` : `${PUZZLES[st.kind].title}: lost.`;
+  return '';
 }

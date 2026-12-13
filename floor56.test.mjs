@@ -97,7 +97,7 @@ test('floors 5 and 6: seven sets and nineteen uniques, each with the plan\'s nam
       const src = u.sources[0];
       assert.equal(u.sources.length, 1);
       assert.deepEqual([src.kind, src.floor, src.planned || null], [kind, floor, planned], `${pname}: its source`);
-      if (kind === 'puzzle') assert.equal(src.id, 'deadlock', 'Semaphore: deep Deadlock boards');
+      if (kind === 'puzzle') assert.equal(src.id, 'trace', 'Semaphore: deep Trace boards');
       assert.ok(fxText(fxList(u)) && u.green?.text, `${pname}: its own bonus and its green line`);
     }
   }
@@ -126,8 +126,8 @@ test('floors 5 and 6: seven sets and nineteen uniques, each with the plan\'s nam
   // its own; the set pieces come from the set roll; Semaphore from Deadlock boards on floor 6.
   assert.deepEqual(floorUniques('lair', 5, 32).map((u) => u.id).sort(), U56.filter((x) => x[4] === 5 && x[3] <= 34 && !BUILT56[x[5]]).map((x) => x[0]).sort());
   assert.deepEqual(floorUniques('lair', 6, 38).map((u) => u.id).sort(), U56.filter((x) => x[4] === 6).map((x) => x[0]).sort());
-  assert.deepEqual(sourcePool({ kind: 'puzzle', id: 'deadlock', floor: 6 }).map((u) => u.id), SETS.semaphore.pieces);
-  assert.deepEqual(sourcePool({ kind: 'puzzle', id: 'deadlock', floor: 2 }).map((u) => u.id), [], 'not a shallow board');
+  assert.deepEqual(sourcePool({ kind: 'puzzle', id: 'trace', floor: 6 }).map((u) => u.id), SETS.semaphore.pieces);
+  assert.deepEqual(sourcePool({ kind: 'puzzle', id: 'trace', floor: 2 }).map((u) => u.id), [], 'not a shallow board');
 });
 
 // ---------- your hits ----------

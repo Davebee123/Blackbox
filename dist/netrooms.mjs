@@ -103,7 +103,7 @@ function build(s, loc) {
 const wormy = (loc) => lineageOf(loc.family) === 'worm';
 export function placePuzzles(loc, g, size = sizeOf(loc).id) {
   if (!g || g.puzzles != null) return [];
-  return FP.addPuzzles(g, FP.puzzleKinds(g, loc.seed || 1, { size, worm: wormy(loc), floor: loc.depth || 1 }), loc.seed || 1, ['cascade', 'sweep', 'quarantine']);
+  return FP.addPuzzles(g, FP.puzzleKinds(g, loc.seed || 1, { size, worm: wormy(loc), floor: loc.depth || 1 }), loc.seed || 1, ['juggle', 'sweep', 'quarantine']);
 }
 // A traced server's quirk room (floorplan.mjs addNest, addSecret), from its seed: a Worm server's nest (the Nest
 // quirk), a Ghostroot server's hidden room (Hidden). g.quirks marks it done (also an older save's graph:
@@ -752,8 +752,17 @@ export function socketRoomsRestore(s) {
 // Puzzle rooms (9.11) on a traced server's graph from before them: added from its seed as new leaf rooms (nothing you'd
 // cleared, held, built or been given moves: every room keeps its id, name and address), unknown until you walk in (a
 // ? at once on a server already half cleared). Every load, idempotent: g.puzzles marks a graph done.
+// The boards cut in December 2026 (the chase, Cascade, Deadlock) become the dexterity boards in their rooms, their old
+// board dropped (a fresh one at Normal). Keyed on the room's kind: safe to run twice.
+const RETIRED = { chase: 'ricochet', cascade: 'juggle', deadlock: 'trace' };
+function retirePuzzles(R) {
+  for (const room of Object.values(R?.graph?.rooms || {})) if (RETIRED[room.kind]) { room.kind = RETIRED[room.kind]; if (R.puzzles) delete R.puzzles[room.id]; }
+}
 export function puzzleRoomsRestore(s) {
+  retirePuzzles(s.rooms);
+  for (const j of [...(s.mail?.jobs || []), ...(s.mail?.offers || [])]) if (j.type === 'solve' && RETIRED[j.kind]) j.kind = RETIRED[j.kind]; // a Solve contract naming one
   for (const loc of s.locations || []) {
+    retirePuzzles(loc.floorplan);
     const R = loc.floorplan;
     if (!R?.graph || R.type !== 'server' || R.graph.puzzles != null) continue;
     for (const x of placePuzzles(loc, R.graph, R.size || sizeOf(loc).id)) if (R.drawn || R.mapped) R.seen[x.id] ||= 'shape';

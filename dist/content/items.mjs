@@ -2322,7 +2322,7 @@ export default {
       "sources": [
         {
           "kind": "puzzle",
-          "id": "cascade"
+          "id": "juggle"
         }
       ]
     },
@@ -2384,7 +2384,7 @@ export default {
       "sources": [
         {
           "kind": "puzzle",
-          "id": "chase"
+          "id": "ricochet"
         }
       ]
     },
@@ -9590,7 +9590,7 @@ export default {
       "sources": [
         {
           "kind": "puzzle",
-          "id": "deadlock",
+          "id": "trace",
           "floor": 6
         }
       ],
@@ -9626,7 +9626,7 @@ export default {
       "sources": [
         {
           "kind": "puzzle",
-          "id": "deadlock",
+          "id": "trace",
           "floor": 6
         }
       ],
@@ -9661,7 +9661,7 @@ export default {
       "sources": [
         {
           "kind": "puzzle",
-          "id": "deadlock",
+          "id": "trace",
           "floor": 6
         }
       ],

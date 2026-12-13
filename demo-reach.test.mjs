@@ -52,10 +52,10 @@ test('a locked goal stays out of the tracker, auto or pinned, and its pin is ref
 }));
 
 test("BOARDS is the median run's boards on the demo's floors", () => {
-  const got = { chase: [], cascade: [], quarantine: [] };
+  const got = { ricochet: [], juggle: [], quarantine: [] };
   for (let seed = 1; seed <= 40; seed++) {
     const s = fresh(); s.netSeed = seed * 7919;
-    const c = { chase: 0, cascade: 0, quarantine: 0 };
+    const c = { ricochet: 0, juggle: 0, quarantine: 0 };
     for (const f of [1, 2]) for (const [id, node] of Object.entries(graphOf(s, f).nodes)) {
       if (!serverSlot(node)) continue;
       const loc = addLocation(s, node.family, f, null, id), ks = Object.values(roomsFor(s, loc)?.graph?.rooms || {}).map((x) => x.kind);

@@ -100,9 +100,7 @@ export const TIPS = [
   { id: 'run-rival', page: 'rooms', at: '.fp-rvstat', lead: (s) => (rivalOf(s) ? wickLine(s, rivalOf(s)) : ''), text: 'they\'re racing you to the vault. if they reach you, you fight the lot. beat them and their pack is yours.' },
   { id: 'exfil', page: 'rooms', at: '.fp-exfil', text: 'an exfil\'s uploading a stolen archive off this server, and it runs from you. corner it and break its uplink before the upload finishes.' },
   // A puzzle room's board, the first time you see each one (puzzle-view.mjs). One go a board: played to its end, it refills in two hours.
-  { id: 'pz-quarantine', page: 'rooms', at: '.pz-panel.k-quarantine .pz-well', text: 'you get two firewalls, then the worm copies into every marked node. give up ground, build the wall further out. every node it never reaches pays this server\'s code.' },
-  { id: 'pz-chase', page: 'rooms', at: '.pz-panel.k-chase .pz-well', text: 'the tracker always moves the same way: sideways toward you, then up or down. it never goes around a wall, so lead it into one. red rooms are where it\'d catch you.' },
-  { id: 'pz-cascade', page: 'rooms', at: '.pz-panel.k-cascade .pz-well', text: 'push a node past 3 and it discharges too, which can set off a chain. find the tap that brings down half the rack.' },
+  { id: 'pz-quarantine', page: 'rooms', at: '.pz-panel.k-quarantine .pz-well', text: 'you place your firewalls, then the worm copies into every marked node. give up ground, build the wall further out. every node it never reaches pays this server\'s code.' },
   { id: 'pz-sweep', page: 'rooms', at: '.pz-panel.k-sweep .pz-well', text: 'a ping says how many steps to the cache, counting across and down. the faint ring is every cell at that distance. dig where the rings cross.' },
   { id: 'map-intrusion', page: 'map', at: '.mnode.intrusion', text: 'something\'s waiting at your gate. select it and hit engage when you\'re ready. it sits there till you do.' },
   { id: 'map-exit', page: 'map', at: '.mnode.exit', text: 'the way down to the next floor. go down from the card of a server beside it.' },
