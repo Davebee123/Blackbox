@@ -274,24 +274,35 @@ export const ARRIVAL = { letter: 55, rise: 420, sub: 600, subFor: 500, out: 4400
 export function playArrival(app, floor, { from = 1, to = floor } = {}) {
   const SV = shownEl('.map-canvas .map-svg', app), F = FLOORS[floor - 1];
   if (!SV || !F) return null;
+  const band = F.band, echo = Math.round(depthOf(to, Math.max(1, Math.abs(to - from))).at * 1000);
+  return groundLabel(SV, '.mnode', F.name, `Floor ${floor}${band ? ` · lv ${band[0]}–${band[1]}` : ''}`, false, echo);
+}
+// A server's depth (depths.mjs), walked into through its way down or up: its name low on its ground, as a floor's.
+export function playDepthLabel(app, name, sub, { from = 1, to = 2 } = {}) {
+  const SV = shownEl('.fp-svg', app);
+  if (!SV) return null;
+  return groundLabel(SV, '.fp-room', name, sub, true, Math.round(depthOf(to, Math.max(1, Math.abs(to - from))).at * 1000));
+}
+function groundLabel(SV, nodeSel, name, sub, boxes, echo) {
   const r = SV.getBoundingClientRect(), pane = SV.parentElement.getBoundingClientRect();
   const box = { left: Math.max(r.left, pane.left), right: Math.min(r.right, pane.right), top: Math.max(r.top, pane.top), bottom: Math.min(r.bottom, pane.bottom) };
-  const phone = innerWidth <= 700, half = phone ? 175 : 270, cx = (box.left + box.right) / 2, H = box.bottom - box.top;
-  const nodes = [...SV.querySelectorAll('.mnode')].map((g) => (g.querySelector('.mhit') || g).getBoundingClientRect()).filter((q) => q.width).map((q) => ({ x: q.left + q.width / 2, y: q.top + q.height / 2 }));
-  const under = (yy) => nodes.filter((n) => Math.abs(n.x - cx) < half && n.y > yy - 34 && n.y < yy + 64).length;
+  const phone = innerWidth <= 700, half = Math.min(phone ? 175 : 270, boxes ? 40 + name.length * 22 : 999), cx = (box.left + box.right) / 2, H = box.bottom - box.top;
+  const rects = [...SV.querySelectorAll(nodeSel)].map((g) => (g.querySelector('.mhit') || g).getBoundingClientRect()).filter((q) => q.width);
+  const nodes = rects.map((q) => ({ x: q.left + q.width / 2, y: q.top + q.height / 2 }));
+  const under = boxes // a room is big: the label clear of its whole box (a depth's rooms map)
+    ? (yy) => rects.filter((q) => q.right > cx - half && q.left < cx + half && q.bottom > yy - 10 && q.top < yy + 60).length
+    : (yy) => nodes.filter((n) => Math.abs(n.x - cx) < half && n.y > yy - 34 && n.y < yy + 64).length;
   const ys = [0.8, 0.64, 0.2, 0.1, 0.9, 0.72, 0.5, 0.36].map((k) => box.top + H * k), y = ys.find((yy) => !under(yy)) ?? ys.reduce((a, b) => (under(b) < under(a) ? b : a)); // the fewest under it on a crowded floor
-  const echo = Math.round(depthOf(to, Math.max(1, Math.abs(to - from))).at * 1000), T = ARRIVAL;
-  const m = moment(echo + T.out + T.outFor);
+  const T = ARRIVAL, m = moment(echo + T.out + T.outFor);
   const lbl = document.createElement('div'); lbl.className = 'tsx-floor';
   Object.assign(lbl.style, { width: `${box.right - box.left}px`, transform: `translate(${box.left}px, ${y}px)` });
-  const band = F.band, sub = `Floor ${floor}${band ? ` · lv ${band[0]}–${band[1]}` : ''}`;
-  lbl.innerHTML = `<div class="nm">${[...F.name].map((c) => `<span>${c === ' ' ? '&nbsp;' : c.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join('')}</div><div class="sb"></div>`;
+  lbl.innerHTML = `<div class="nm">${[...name].map((c) => `<span>${c === ' ' ? '&nbsp;' : c.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>`).join('')}</div><div class="sb"></div>`;
   lbl.querySelector('.sb').textContent = sub;
   m.layer.append(lbl);
   [...lbl.querySelectorAll('.nm span')].forEach((sp, i) => m.play(sp, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], echo + 60 + i * T.letter, T.rise, 'ease-out'));
   m.play(lbl.querySelector('.sb'), [{ opacity: 0 }, { opacity: 1 }], echo + T.sub, T.subFor, 'ease-out');
   m.then(lbl, [{ opacity: 1 }, { opacity: 0 }], echo + T.out, T.outFor, 'ease-in');
-  return { m, settled: echo + 60 + F.name.length * T.letter + T.rise };
+  return { m, settled: echo + 60 + name.length * T.letter + T.rise };
 }
 
 // ---------- the rooms map: a server as its folders ----------

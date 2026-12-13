@@ -112,7 +112,8 @@ import { noCarrier, NC } from './nocarrier.mjs';
 import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
 import { playRoomFx, VAULT } from './roomfx.mjs';
-import { liftHold, playLift, stopWorld } from './worldfx.mjs';
+import { liftHold, playLift, depthHold, playDepth, stopWorld } from './worldfx.mjs';
+import { depthOf as deepOf } from './depths.mjs';
 import * as TS from './textspace.mjs';
 import { hiddenNear } from './floors.mjs';
 import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, hangingUp, whenHome, playReboot, rebootingNow, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
@@ -3726,8 +3727,16 @@ function render(force = false) {
     const paths = (a, b) => ({ wide: stepPath(campaign, a, b, false), tall: stepPath(campaign, a, b, true) });
     if (at && was.at && at !== was.at && stepPath(campaign, was.at, at, false)) traceHop(campaign, was.at, at); // the traceroute (floorplan-view.mjs)
     const liveAt = at && was.at && at !== was.at && FP.isUp(campaign, FP.hereOf(campaign)) ? at : null; // a live virus in the room you stepped into: the Hum and the Split
-    if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1, virus: !!liveAt }); // the step: the Line, in the floor's material
-    if (play && at && was.at && at !== was.at) playTravel(paths(was.at, at), 'you', { virus: liveAt });
+    // Through a way down or up (depths.mjs): the floor lift's ride and its Plumb in place of the step, the depth's name
+    // low on its ground the first time this visit.
+    const dFrom = at && was.at && at !== was.at ? deepOf(R.graph.rooms[was.at]) : 0, dTo = at && was.at && at !== was.at ? deepOf(R.graph.rooms[at]) : 0, ride = dFrom !== dTo;
+    if (ride && module === 'rooms') {
+      const fl = R.floor || 1, from = fl + dFrom, to = fl + dTo, held = play ? depthHold($('app')) : null, first = dTo > 0 && !(R.visit.depthSeen ||= {})[dTo];
+      if (dTo) R.visit.depthSeen[dTo] = true;
+      feel.add('channel', null, null, { voice: 'lift', from, to });
+      if (play) afterDraw.push(() => { playDepth($('app'), held, dTo > dFrom); if (first) TS.playDepthLabel($('app'), `Depth ${dTo}`, `${R.name} · lv ${R.level + dTo}`, { from, to }); });
+    } else if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1, virus: !!liveAt }); // the step: the Line, in the floor's material
+    if (play && at && was.at && at !== was.at && !ride) playTravel(paths(was.at, at), 'you', { virus: liveAt });
     if (play && hAt && was.hAt && hAt !== was.hAt && (hSeen || was.hSeen) && FP.seenOf(campaign, hAt) && FP.seenOf(campaign, was.hAt)) playTravel(paths(was.hAt, hAt), 'hunter');
     // Rooms you've just seen or just discovered resolve on the map (floorplan.css .resolve), never the map you connect to.
     const seen = R ? { ...R.seen } : {};

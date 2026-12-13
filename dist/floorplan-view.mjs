@@ -352,7 +352,7 @@ const distOf = (g, a, b) => { const d = { [a]: 0 }, q = [a]; while (q.length) { 
 // The hunter's next room, when you can see it go there.
 function huntStep(s) {
   const R = s.rooms, h = hunterOf(s), here = R.at;
-  if (!h || h.down || !here) return null;
+  if (!h || h.down || !here || depthOf(R.graph.rooms[here])) return null; // never below the server (depths.mjs)
   const next = hunterNext(s, h), near = hunterSeen(s, h);
   return next && near && (seenOf(s, next) || classOf(s) === 'infiltrator') ? next : null;
 }

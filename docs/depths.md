@@ -33,8 +33,13 @@ blue and yellow odds rise 25% a depth.
 **Windfall** (one depth in four): a gold cache, five caches' credits and three items (one yellow, two blues) at the
 depth's level. It fills again with each reboot.
 
+## Going down
+
+The floor lift's ride without its shaft: the map leaves the way you go and the depth comes in from the other side,
+with the *Plumb* (answering later and darker the deeper). The first time a visit, the depth's name prints low on its
+ground (the *Label*: DEPTH n, the server and its level). worldfx.mjs `playDepth`, textspace.mjs `playDepthLabel`.
+
 ## Not yet
 
 - Hot as a choice (an optional part for a better drop) waits on a fight rule for parts that can be left standing.
-- Sounds and the floor-change ride for going down; the depth's name low on its ground.
 - Tuning by play, and the planner beyond keeping the balance tests green.

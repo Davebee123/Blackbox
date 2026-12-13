@@ -1071,7 +1071,8 @@ there counts as a plain Enter. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
 - **Depths** (traced servers; `depths.mjs`, docs/depths.md): each reboot opens one more depth, down to 3, each a map
   of its own with 5 or 6 rooms, a level higher a depth. Depth 1's **way down** stands beside the Core; each depth ends
-  in the way to the next, dim until the next reboot opens it, and you walk back up through **Up**. Depth rooms never
+  in the way to the next, dim until the next reboot opens it, and you walk back up through **Up**. Going through plays the floor lift's ride and its Plumb, and the first time a visit
+  the depth's name settles low on its ground. Depth rooms never
   count for Rooms n/N or Mapped, no hunter goes below, and the reboot waits on them too. **Depth ▾ n/N** on the strip.
   Each deep fight pays 50% more XP and one more loot roll, blue and yellow odds 25% better a depth, and carries one
   rule, unmarked on the map (its card says only *Fights harder, pays more*) and shown in the fight (a red tag on the
