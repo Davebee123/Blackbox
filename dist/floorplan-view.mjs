@@ -69,6 +69,7 @@ import { sweepBlock, hotRail } from './view.mjs';
 import { flowSvg, quadPts } from './flowfx.mjs';
 import * as AW from './away.mjs';
 import { ORPHAN_TIP } from './table.mjs';
+import { DEPTH, DEEP_RULES, ruleLine, depthOf, depthsOf, across } from './depths.mjs';
 import { chipRate, leavesIn } from './invasion.mjs';
 
 // The pop-up's state, a view (never saved): the room you clicked, and where you stood when you clicked it (a step
@@ -130,6 +131,9 @@ export function fillClocks(root, t = now()) {
 // lock, a star, an eye for the hunter). The map, the strip and the pop-up <use> them, coloured by `color`.
 const ROOM_ICONS = {
   entry: '<path d="M14 3h5v18h-5"/><path d="M3 12h11M10 8l4 4-4 4"/>',
+  // The ways between depths (depths.mjs): a line with an arrow dropping through it, and climbing.
+  down: '<path d="M4 5h16M7 9h10"/><path d="M12 12v9M8 17l4 4 4-4"/>',
+  up: '<path d="M4 19h16M7 15h10"/><path d="M12 12V3M8 7l4-4 4 4"/>',
   process: '<rect x="6" y="6" width="12" height="12" rx="1"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
   elite: '<path d="M12 1.5 22.5 12 12 22.5 1.5 12Z"/><rect x="8.5" y="8.5" width="7" height="7"/><path d="M12 5v3.5M12 15.5V19M5 12h3.5M15.5 12H19"/>',
   guard: '<path d="M12 2 20 5v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5Z"/><path d="M12 8v8M8 12h8"/>',
@@ -221,7 +225,11 @@ const exfilStep = (s) => { const m = exfilShown(s), next = m && exfilNext(s, m);
 // A live plain fight room's objective (objectives.mjs), from the same roll its fight makes: 'priority', 'uptime' or null.
 const objOf = (s, room) => (room.kind === 'process' && !room.wild && !room.mirror && known(s, room.id) && isUp(s, room) ? fightOf(s, room).objective || null : null);
 const OBJ_ICON = { priority: 'target', uptime: 'uptime', backup: 'backup', clean: 'clean' };
+// A Windfall (depths.mjs): its tooltip, in the tooltip grammar.
+const windTip = () => `Windfall: Holds ${DEPTH.wind.credits} caches' credits and ${DEPTH.wind.items.length} items, one of them yellow. Fills again with each reboot.`;
 // Its bonus, as icons: the loot rolls once more, XP, components.
+// A deep room's pay (depths.mjs): a loot roll more, its XP, and the depth's blue and yellow odds.
+const deepPay = (room) => `<span class="rw" title="Loot: Rolls ${DEPTH.rolls} extra time.">${glyph('item')}<b>+${DEPTH.rolls}</b></span><span class="rw" title="XP: ${Math.round((DEPTH.xp - 1) * 100)}% more for the kill">${glyph('xp')}<b>+${Math.round((DEPTH.xp - 1) * 100)}%</b></span><span class="rw" title="Blue and yellow odds: ${Math.round(DEPTH.odds * 100 * depthOf(room))}% better">◆<b>+${Math.round(DEPTH.odds * 100 * depthOf(room))}%</b></span>`;
 const objBonus = () => `<span class="rw" title="Loot: Rolls one extra time.">${glyph('item')}<b>+1</b></span><span class="rw" title="XP: ${Math.round(OBJ.bonus.xp * 100)}% more for the kill">${glyph('xp')}<b>+${Math.round(OBJ.bonus.xp * 100)}%</b></span><span class="rw" title="Components">${glyph('salvage')}<b>+${OBJ.bonus.components}</b></span>`;
 // An icon in the strip or the pop-up card.
 const ic = (name, cls = '') => `<svg class="fp-ic${cls ? ' ' + cls : ''}" viewBox="0 0 20 20" aria-hidden="true">${name ? `<use href="#fp-i-${name}"/>` : '<text x="10" y="15" text-anchor="middle">?</text>'}</svg>`;
@@ -273,6 +281,9 @@ function aboutOf(s, room) {
   let who = '';
   if (fightKind(room) || room.mirror) who = room.mirror ? mirrorLine(s, room) : whoOf(s, room).line;
   else if (room.kind === 'den') who = g.hunter === 'track' ? 'The Tracker sleeps here.' : 'The Patroller walks its loop from here.';
+  else if (room.windfall) who = `${DEPTH.wind.items.length} items, one of them yellow, and ${DEPTH.wind.credits} caches' credits.`;
+  else if (room.kind === 'down') who = across(g, room) ? `The way down to depth ${depthOf(room) + 1}.` : 'Opens with the next reboot.';
+  else if (room.kind === 'up') who = depthOf(room) > 1 ? `The way back up to depth ${depthOf(room) - 1}.` : `The way back up to ${R.name}.`;
   else if (room.kind === 'cache') who = 'Credits.';
   else if (room.kind === 'stash') who = 'The server\'s code, back every two hours.';
   else if (room.kind === 'secret') who = 'A stash: credits, now and then a blue.';
@@ -287,6 +298,8 @@ function aboutOf(s, room) {
   const denEdge = g.hunter === 'track' && g.den && neighbours(g, g.den).includes(room.id) && h && !h.awake && !h.down;
   const rule = hunted ? `The ${huntName(h)} is here: walk in and you fight it.`
     : denEdge ? 'Walking in wakes the Tracker.'
+      : room.rule && isUp(s, room) ? `${DEEP_RULES[room.rule].name}: ${ruleLine(room.rule, depthOf(room))}`
+      : room.windfall ? 'Fills again with each reboot.'
       : R.rare[room.id] && isUp(s, room) ? `Rare spawn: ${ROOMS.rareLevel} levels up. It usually drops a blue or better.`
       : objOf(s, room) ? `${OBJECTIVES[objOf(s, room)].name}: ${objectiveLine(objOf(s, room))} Met, it pays more.`
         : room.kind === 'guard' && room.key && !R.opened[room.key] ? `Carries the ${g.rooms[room.key].path} key.`
@@ -296,7 +309,7 @@ function aboutOf(s, room) {
           : room.queue && R.kind === 'Mailhub' && fightKind(room) ? 'A Spam Flood joins its fights.'
             : room.kind === 'elite' ? `Enrages from cycle ${ROOM_RULES.enrage.elite}.`
               : room.kind === 'core' && !coreOpen(s) ? sealedLine(s)
-                : room.kind === 'cache' && !room.mirror ? 'One in four is bait: you see which when you walk in.'
+                : room.kind === 'cache' && !room.mirror && !room.windfall ? 'One in four is bait: you see which when you walk in.'
                   : room.kind === 'vault' && room.id === g.vaults[0] && !opened(s, room) ? 'Opening it unseals the Core.'
                     : ['rest', 'entry'].includes(room.kind) ? 'The hunter never comes in.' : '';
   return { who, rule };
@@ -330,7 +343,7 @@ const GEO = {
 const PAD = 24; // around the grid: room for the badges that sit on a chip's edge
 // Grid to pixels.
 function frame(s, tall) {
-  const G = GEO[tall ? 'tall' : 'wide'], rooms = roomList(s), xs = rooms.map((r) => (tall ? -r.y : r.x)), ys = rooms.map((r) => (tall ? r.x : r.y));
+  const G = GEO[tall ? 'tall' : 'wide'], d = depthOf(hereOf(s)), rooms = roomList(s).filter((r) => depthOf(r) === d), xs = rooms.map((r) => (tall ? -r.y : r.x)), ys = rooms.map((r) => (tall ? r.x : r.y));
   const x0 = Math.min(...xs), y0 = Math.min(...ys), cols = Math.max(...xs) - x0 + 1, rows = Math.max(...ys) - y0 + 1;
   const at = (r) => ({ x: ((tall ? -r.y : r.x) - x0) * G.w + G.w / 2, y: ((tall ? r.x : r.y) - y0) * G.h + G.h / 2 });
   return { at, G, width: cols * G.w, height: rows * G.h };
@@ -346,7 +359,7 @@ function huntStep(s) {
 const n1 = (v) => +v.toFixed(1);
 // A room's look on the map: its kind's outline and hue (floorplan.css .look-*), so a room reads before its name does.
 // An elite (a guard post, a wild elite) looks like an elite; a socket keeps its pins with a program in it.
-const LOOKS = { process: 'process', elite: 'elite', guard: 'elite', core: 'core', socket: 'socket', cache: 'cache', stash: 'cache', secret: 'cache', purse: 'cache', vault: 'vault', rest: 'rest', entry: 'hall', den: 'hall' };
+const LOOKS = { down: 'down', up: 'hall', process: 'process', elite: 'elite', guard: 'elite', core: 'core', socket: 'socket', cache: 'cache', stash: 'cache', secret: 'cache', purse: 'cache', vault: 'vault', rest: 'rest', entry: 'hall', den: 'hall' };
 const lookOf = (s, room) => (!known(s, room.id) || room.nook ? null : room.kind === 'socket' ? 'socket' : LOOKS[kindIcon(s, room)] || LOOKS[room.kind] || null);
 // Its outline as a path, centred on (x, y): process (and anything without a look) the cut-corner chip; an elite deep
 // bevels; the Core a point at the foot; a socket a bus slot's pins on both sides; a cache rounded; the vault square;
@@ -429,7 +442,7 @@ let lastStep = null; // the room you were last drawn in, and when you left the o
 function mapSvg(s, tall) {
   const R = s.rooms, g = R.graph, { at, G, width, height } = frame(s, tall), here = R.at, h = hunterOf(s);
   const reach = new Set([...exits(s), retreat(s)].filter(Boolean).map((x) => x.id)), walked = R.visit?.walked || {};
-  const shown = (id) => !!seenOf(s, id), found = (id) => known(s, id);
+  const deep = depthOf(hereOf(s)), shown = (id) => !!seenOf(s, id) && depthOf(g.rooms[id]) === deep, found = (id) => known(s, id); // one depth at a time (depths.mjs)
   // A Patroller's beat, once you've seen any room of it (an Infiltrator sees all of it): its traces' beds run red.
   const beat = new Set();
   if (g.route && (classOf(s) === 'infiltrator' || g.route.some(found))) {
@@ -592,7 +605,7 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
   const denEdge = kind && g.hunter === 'track' && g.den && neighbours(g, g.den).includes(room.id) && h && !h.awake && !h.down;
   // Its colour: you, a live threat, used up (or a plain room you've cleared), or something there for you.
   const tone = here ? 'you' : !kind ? 'fog' : room.nook ? (nookLive(s, room, th) ? 'amber' : 'gray') : live ? 'hot' : down || used || (['entry', 'junction', 'den', 'empty'].includes(room.kind) && R.cleared[room.id]) ? 'gray' : 'amber';
-  const cls = ['fp-room', revealing(s, room.id) ? 'reveal' : '', `k-${kind ? room.kind : 'fog'}`, `t-${tone}`, prog ? `prog p-${prog}` : sock ? 'open' : '', prog && socketOff(s, room) ? 'off' : '', here ? 'here' : can ? 'reach' : kind ? 'seen' : 'shape', up ? 'up' : '', down ? 'down' : '', used ? 'used' : '', room.mirror && kind ? 'mirror' : '', sealed ? 'sealed' : '', hunted ? 'hunted' : '', look ? `look-${look}` : ''].filter(Boolean).join(' ');
+  const cls = ['fp-room', revealing(s, room.id) ? 'reveal' : '', `k-${kind ? room.kind : 'fog'}`, `t-${tone}`, prog ? `prog p-${prog}` : sock ? 'open' : '', prog && socketOff(s, room) ? 'off' : '', here ? 'here' : can ? 'reach' : kind ? 'seen' : 'shape', up ? 'up' : '', down ? 'down' : '', used ? 'used' : '', room.mirror && kind ? 'mirror' : '', sealed ? 'sealed' : '', hunted ? 'hunted' : '', look ? `look-${look}` : '', kind && room.windfall ? 'windfall' : '', kind && room.kind === 'down' && !across(g, room) ? 'shut' : ''].filter(Boolean).join(' ');
   // A room you can walk into walks on one click (Enter too); any other room on the map opens its pop-up.
   const attrs = can ? ` data-rooms="go" data-arg="${esc(room.id)}" tabindex="0" role="button"` : ` data-fp-sel="${esc(room.id)}" tabindex="0" role="button" aria-haspopup="dialog"`;
   const hw = G.nw / 2, hh = G.nh / 2, x0 = n1(p.x - hw), y0 = n1(p.y - hh), d = chipD(look, p.x, p.y, hw, hh, G.ch), ring = chipD(look, p.x, p.y, hw + 5, hh + 5, G.ch + 2);
@@ -641,6 +654,9 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
     if (ob) tags.push([OBJECTIVES[ob].n ? String(OBJECTIVES[ob].n) : '', 'obj', OBJ_ICON[ob], `${OBJECTIVES[ob].name}: ${objectiveLine(ob)}`]);
     if (denEdge) tags.push(['WAKES', 'hot']);
     if (room.kind === 'nest') tags.push(['NEST', 'rare']);
+    if (room.rule && up) tags.push([DEEP_RULES[room.rule].plate, 'hot', null, `${DEEP_RULES[room.rule].name}: ${ruleLine(room.rule, depthOf(room))}`]); // a depth's room (depths.mjs)
+    if (room.windfall && full) tags.push(['WINDFALL', 'rare', null, windTip()]);
+    if (room.kind === 'down' && !across(g, room)) tags.push(['NEXT REBOOT', 'lock', null, 'Way down: Opens with the next reboot.']);
     if (isPuzzle(room.kind)) { const st = puzzleState(s, room); if (st === 'live') tags.push(['IN PLAY', 'rare']); else if (st === 'won') tags.push(['SOLVED', 'done']); else if (st === 'lost') tags.push(['FAILED', 'hot']); }
   }
   const race = rv && room.id === g.vaults[0] ? raceOf(s, rv) : null; // the race on the vault: your rooms to it, and the rival's
@@ -707,6 +723,13 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
 }
 
 // ---------- the strip ----------
+// Depths (depths.mjs): the depth you stand on, ▾ a depth, and how many are open.
+function depthStat(s) {
+  const R = s.rooms, open = depthsOf(R.graph), here = depthOf(hereOf(s));
+  if (!open) return '';
+  const tip = `Depth: ${here ? `You are ${here} ${here === 1 ? 'depth' : 'depths'} under ${R.name}.` : `${R.name} has ${open} ${open === 1 ? 'depth' : 'depths'} open under it.`} Each reboot opens one more, down to ${DEPTH.max}, past the Core.\n▸ Deeper rooms are harder and pay more.`;
+  return `<span class="fp-stat fp-depth" title="${esc(tip)}"><span class="lbl">Depth</span><b>${here ? `${'▾'.repeat(here)} ${here}` : '0'}/${open}</b></span>`;
+}
 function hudMarkup(s) {
   const R = s.rooms, sig = signalNow(s), max = R.max, f = max ? sig / max : 0, lvl = f <= 0.3 ? 'low' : f <= 0.6 ? 'mid' : 'ok';
   const prog = progressOf(s), h = hunterOf(s), K = net(s, 'kind') || KINDS[R.kind], author = (AUTHORS[R.author]?.name || R.author).toUpperCase();
@@ -745,7 +768,7 @@ function hudMarkup(s) {
     <span class="fp-id"${idTip ? ` title="${esc(idTip)}"` : ''}><span class="ico" ${icon('server')}></span><b>${esc(R.name)}</b><small>${esc(net(s, 'idLine') ?? `${kindName(R.kind)} · lv ${R.level} · ${K.rule}`)}</small></span>
     <div class="fp-sig ${lvl}" title="${esc(`Integrity: Your health. It carries from fight to fight and rests back at home.`)}"><span class="lbl">Integrity</span><span class="sigbar"><span style="width:${(f * 100).toFixed(1)}%"></span></span><strong>${sig}</strong><small>/${max}</small></div>
     <div class="fp-prog" title="${esc(`Rooms cleared: ${prog.done} of ${prog.total}. ${R.mapped ? 'The server is Mapped.' : `At ${Math.ceil(prog.total / 2)}, the whole map is drawn. At ${prog.total}, the server is Mapped and pays ${listOf(mapPay(s))}. Mapped servers respawn their rooms fast.`}`)}"><span class="lbl">Rooms</span><b>${prog.done}/${prog.total}</b>${R.mapped ? '<small class="fp-mapped">MAPPED</small>' : R.world ? `<span class="rw">${glyph('xp')}${mappedXp(s).toLocaleString('en-US')}</span>` : ''}</div>
-    ${keys}${reboot}${hunt}${rival}${cardStat}${ml}${pack}${job}${drain}${R.world && s.threads ? threadHud(s) : ''}
+    ${keys}${reboot}${depthStat(s)}${hunt}${rival}${cardStat}${ml}${pack}${job}${drain}${R.world && s.threads ? threadHud(s) : ''}
     <span class="fp-tools">${R.world ? '' : `<span class="fp-rules" role="group" aria-label="Boss rule"><span class="lbl" title="${esc(`Boss rule: How ${BOSSES[RESIDENT].name}'s ticks work. Applies to your next fight with ${BOSSES[RESIDENT].name}.`)}">Boss</span>${rule}</span>`}
     <span class="fp-acts">${acts}</span></span>
   </header>`;
@@ -920,6 +943,7 @@ function hereCard(s) {
     body += killWorth(s, room);
     const notes = [];
     if (R.rare[room.id]) notes.push(`<span class="fp-tag-inline next">★ rare</span> ${ROOMS.rareLevel} levels up, better loot.`);
+    if (room.rule && depthOf(room)) notes.push(`<span class="fp-tag-inline hot">${DEEP_RULES[room.rule].name}</span> ${esc(ruleLine(room.rule, depthOf(room)))}<span class="fp-obj-pay">${deepPay(room)}</span>`); // a depth's room (depths.mjs)
     if (R.orphan?.[room.id]) notes.push(`<span class="fp-tag-inline orphan" title="${esc(ORPHAN_TIP)}">◌ orphan</span> Breaking it frees a slot.`);
     if (room.queue && R.kind === 'Mailhub') notes.push('A Spam Flood joins the fight.');
     const ob = objOf(s, room); // its objective (objectives.mjs), and what it pays met

@@ -35,6 +35,10 @@ export const PART_STATUS = {
   unmasked: { name: 'Unmasked', g: 'st-unmasked', left: (p, e) => (p.unmasked?.until >= e.cycle ? Math.min(99, p.unmasked.until - e.cycle + 1) : 0), tip: () => `Your hits on it have a ${A('unmask').crit || 25}% higher chance to critically strike. Its timer shows through a veil.` },
   seen: { name: 'Side Channel', g: 'eye', left: (p, e) => (p.unmasked?.until >= e.cycle ? 0 : until('seenUntil')(p, e)), tip: () => 'Shows its attack timer, even through a veil.' },
   takeover: { name: 'Taken over', g: 'takeover', left: until('takeoverUntil'), tip: () => 'Turns its attacks on the other parts of the virus, at full damage.' },
+  // A depth's room (depths.mjs): what its rule did to the virus. Red: the virus's, not yours.
+  overvolt: { name: 'Overvolted', g: 'spike', tone: 'hot', none: true, left: (p) => (p.overvolt ? 1 : 0), tip: (s, p) => `Deals ${p.overvolt}% more damage with its attacks.`, ans: 'Break it first, or soak its hits.' },
+  hot: { name: 'Hot', g: 'burn', tone: 'hot', none: true, left: (p) => (p.hot ? 1 : 0), tip: () => 'Stands in the virus as one part more, a copy of another.' },
+  forked: { name: 'Forked', g: 'chain', tone: 'hot', none: true, left: (p) => (p.forked ? 1 : 0), tip: () => 'Stands in the virus as one of three copies of the same part.' },
   echocancel: { name: 'Echo Cancel', g: 'st-echocancel', left: until('echoCancelUntil'), tip: () => 'Stops its echoes. Its next beat plays back into the virus.' },
 };
 
@@ -61,6 +65,6 @@ export function statusChips(s, p) {
     if (x.k === 'helper') return chip('helper', 'daemon', x.n > 1 ? x.n : 0, x.n > 1 ? 'Helpers' : 'Helper', 'Helper', `${x.n > 1 ? `${x.n} of your helpers deal` : 'Your helper deals'} ${x.dmg} damage to it every cycle.`, '');
     const d = PART_STATUS[x.k];
     const state = x.k === 'jammed' ? 'Until its next attack' : x.k === 'weak' ? '' : `${plural(x.n, 'cycle')} left`;
-    return chip(x.k, '', x.n, d.name, 'Status', `${d.tip(s, p, e)}${answerLine(d.ans)}`, state);
+    return chip(x.k, d.tone || '', x.n, d.name, d.tone ? 'Rule' : 'Status', `${d.tip(s, p, e)}${answerLine(d.ans)}`, d.none ? '' : state);
   }).join('')}</span>`;
 }

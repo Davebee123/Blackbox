@@ -183,7 +183,8 @@ export function virusIntegrity(s) {
 
 // Seconds per cycle come from the player's speed setting. Rules count cycles, so balance is unchanged.
 export function cycleLength(s) {
-  return CONFIG.speeds[s.settings?.speed] || CONFIG.cycleMs;
+  const ms = CONFIG.speeds[s.settings?.speed] || CONFIG.cycleMs;
+  return s.encounter?.cycleMs ? Math.min(ms, s.encounter.cycleMs) : ms; // a Fast clock room (depths.mjs)
 }
 
 // Cycles between a part losing its last armor chit and patching one back.
@@ -989,7 +990,7 @@ function eliteUnique(s, level, more = []) {
 // unique), else a yellow.
 function rollOnce(s, ctx, level, tier) {
   const lu = listened(s), heard = lu && lu.level <= level + 2 && dropsHere(lu, ctx) ? listenBoost(s) : 1; // a Listening Post's unique drops here
-  const odds = lootOdds(tier), mf = magicFind(scavengeOf(s)), deep = 1 + LOOT.depthBonus * Math.max(0, (ctx.layer || 1) - 1);
+  const odds = lootOdds(tier), mf = magicFind(scavengeOf(s)), deep = 1 + LOOT.depthBonus * (Math.max(0, (ctx.layer || 1) - 1) + (ctx.deep || 0)); // ctx.deep: a server's depth (depths.mjs)
   // INIT's table (table.mjs): Full, trash rolls a white or blue more often; Clear, elites and ★ rare spawns roll blues and yellows more often.
   const full = tier === 'trash' ? trashItemMult(s) : 1, good = tier !== 'trash' ? clearOddsMult(s) : 1;
   const gold = odds.zeroday * heard * mf, yellow = gold + odds.custom * deep * mf * good, blue = yellow + odds.tuned * deep * mf * good * full;
@@ -2635,8 +2636,8 @@ export function roomKill(s, e, { wild = false, sprawl = false, guard = false, bo
   if (!s.run) return {};
   const tag = `${e.room}/#${e.seed}-${s.serial}`, src = guard ? 'guard' : v.elite ? 'elite' : 'home';
   // A Honeytoken on the server (sockets.mjs): its kills roll for loot once more.
-  for (let i = (programsOn(loc).includes('honeytoken') ? 2 : 1) + (heldLoc(loc) && fxPct(s, 'held-roll') ? 1 : 0) + (guard ? rootRoll(loc) : 0), n = 0; n < i; n++) { // Tenure (3): a held server's kills roll once more; Root 3 its elites and guard posts once more again (root.mjs)
-    const item = rollDrop(s, { kind: guard ? 'guard' : 'home', id: e.key, layer: layerOf(loc?.depth || 1), floor: loc?.depth || null, family: loc?.family || family, elite: !!v.elite, boss: v.boss || null, rare }, lvl);
+  for (let i = (programsOn(loc).includes('honeytoken') ? 2 : 1) + (heldLoc(loc) && fxPct(s, 'held-roll') ? 1 : 0) + (guard ? rootRoll(loc) : 0) + (e.deep ? 1 : 0), n = 0; n < i; n++) { // a depth's room (depths.mjs): once more // Tenure (3): a held server's kills roll once more; Root 3 its elites and guard posts once more again (root.mjs)
+    const item = rollDrop(s, { kind: guard ? 'guard' : 'home', id: e.key, layer: layerOf(loc?.depth || 1), deep: e.deep || 0, floor: loc?.depth || null, family: loc?.family || family, elite: !!v.elite, boss: v.boss || null, rare }, lvl);
     if (item) { s.run.pack.push({ path: `${tag}/drop${n || ''}`, name: 'protocol.bin', kind: 'gear', size: '32k', item }); emit(s, 'drop', `${v.name} dropped ${itemLabel(item)}: ${statLine(item.stats)}. In your pack until you jack out.`, { item, pack: true, ...packOver(s) }); }
   }
   killSets(s, { v, key: e.key, guard, rare, floor: loc?.depth || 1, layer: layerOf(loc?.depth || 1), pack: true, path: tag }); // set pieces (sets.mjs)

@@ -161,7 +161,11 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-room.look-vault:is(.t-hot, .t-amber) { --t: #ffe066; }
 .fp-room.look-rest:is(.t-hot, .t-amber) { --t: #7fdc7a; }
 .fp-room.look-hall:is(.t-hot, .t-amber) { --t: #e6e1d6; }
-.fp-room:is(.look-core, .look-socket, .look-vault, .look-rest, .look-hall):is(.t-hot, .t-amber) .fp-body { fill: color-mix(in srgb, var(--t) 12%, #120d08); }
+.fp-room.look-down:is(.t-hot, .t-amber) { --t: var(--hot); } /* a way down (depths.mjs): red, where it gets harder */
+.fp-room.windfall:is(.t-hot, .t-amber) { --t: var(--next); } /* a Windfall: gold, the depth's prize */
+.fp-room.windfall.t-amber .fp-body { filter: drop-shadow(0 0 6px rgba(255, 216, 92, 0.45)); }
+.fp-room.shut { opacity: 0.5; } /* a way down the next reboot opens */
+.fp-room:is(.look-core, .look-socket, .look-vault, .look-rest, .look-hall, .look-down):is(.t-hot, .t-amber) .fp-body { fill: color-mix(in srgb, var(--t) 12%, #120d08); }
 .fp-icon { color: var(--t); pointer-events: none; }
 .fp-room.t-gray .fp-icon { opacity: 0.6; }
 .fp-plate { fill: rgba(0, 0, 0, 0.45); pointer-events: none; }

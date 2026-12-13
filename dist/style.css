@@ -863,6 +863,7 @@ details summary { font-size: 13px; }
 .pmark i { position: absolute; right: -4px; bottom: -4px; min-width: 10px; height: 10px; padding: 0 2px; box-sizing: border-box; display: grid; place-items: center; border-radius: 2px; font: normal 700 9px/1 var(--mono); font-variant-numeric: tabular-nums; color: #0b0906; background: var(--c); }
 .pmark.t-burn { --c: #ff8c3d; --soft: rgba(255, 140, 61, 0.5); background: rgba(255, 140, 61, 0.09); }
 .pmark.t-daemon { --c: var(--daemon); --soft: rgba(195, 166, 255, 0.5); background: rgba(195, 166, 255, 0.09); }
+.pmark.t-hot { --c: var(--hot); --soft: rgba(255, 91, 61, 0.5); background: rgba(255, 91, 61, 0.09); } /* a depth's rule on a part (depths.mjs): the virus's */
 /* The head (the *Stat line*): the name alone on its line; the ◆ left and the Integrity right under it, one baseline. */
 .bpart .part-top .pt-br { flex-basis: 100%; height: 0; }
 .bpart .part-top .part-name { line-height: 20px; }

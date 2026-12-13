@@ -1069,6 +1069,16 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
 leaves it only once its last row has landed (a click at once); after the win the keys arm nothing, and a skill typed
 there counts as a plain Enter. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
+- **Depths** (traced servers; `depths.mjs`, docs/depths.md): each reboot opens one more depth, down to 3, each a map
+  of its own with 5 or 6 rooms, a level higher a depth. Depth 1's **way down** stands beside the Core; each depth ends
+  in the way to the next, dim until the next reboot opens it, and you walk back up through **Up**. Depth rooms never
+  count for Rooms n/N or Mapped, no hunter goes below, and the reboot waits on them too. **Depth ▾ n/N** on the strip.
+  Each deep fight pays 50% more XP and one more loot roll, blue and yellow odds 25% better a depth, and carries one
+  rule on a red plate: **Hot** (a copy of one of its parts more), **Paired** (two parts twinned), **Back to back** (a
+  second virus behind the first, each paying its kill), **Overvolted** (depth 2+: its hardest hitter +50%, +100% on
+  depth 3), **Forked** (depth 2+: three copies of one part in place of its parts), **Fast clock** (depth 3: 3-second
+  cycles). One depth in four holds a gold **Windfall**: five caches' credits and three items (a yellow, two blues),
+  full again with each reboot.
 - **A vault's unique** (the *Gold last*): after the Dial its files fly to the Pack, then a beat later the unique flies
   alone, in gold; the Pulled card waits for Enter with it on top.
 - **The first win** of the game (the *On the card*): its spoils card carries the contract the kill counts toward, its

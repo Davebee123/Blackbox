@@ -65,6 +65,7 @@ import { deathRecap } from './recap.mjs';
 import { contractDid } from './mail.mjs';
 import { TABLE, moveTable, orphanShare, full as tableFull, rareMult } from './table.mjs';
 import { addrsOf, byAddr } from './address.mjs';
+import { DEPTH, openDepth, applyDeepRule, depthOf, depthsOf, across } from './depths.mjs';
 import { gainComponents } from './salvage.mjs';
 import { codeCredits } from './pays.mjs';
 import { rollObjective, armObjective } from './objectives.mjs';
@@ -176,8 +177,8 @@ const world = (s) => !!s.rooms?.world;
 // boss: a crew boss's room (KESSLER-FARM-00's three); stash: Root 2's /root on a server you hold (netrooms.mjs);
 // empty, purse: a rogue server's quiet rooms (Empty, and a Stash of a few credits); nest, secret: the quirks' rooms (a
 // Worm server's nest, a Ghostroot server's hidden room).
-export const ROOM_LABEL = { nest: 'Nest', secret: 'Hidden room', socket: 'Socket', entry: 'Entry', process: 'Process', elite: 'Elite', guard: 'Elite', core: 'Core', boss: 'Boss', den: "Hunter's den", cache: 'Cache', vault: 'Vault', rest: 'Rest room', junction: 'Junction', stash: 'Stash', empty: 'Empty', purse: 'Stash', quarantine: 'Quarantine', chase: 'Hunter chase', cascade: 'Cascade', sweep: 'Ping sweep', routing: 'Packet routing', deadlock: 'Deadlock', cryptogram: 'Cryptogram', terminal: 'Terminal' };
-export const MARKS = { nest: '▦', secret: '▧', socket: '⊕', entry: '⌂', process: '▣', elite: '◆▣', guard: '◆▣', core: '♛', boss: '♛', den: '☠', cache: '▤', vault: '▥', rest: '☰', junction: '·', stash: '▤', empty: '·', purse: '¤', quarantine: '⊞', chase: '⇥', cascade: '≋', sweep: '◎', routing: '╬', deadlock: '⊗', cryptogram: '¶', terminal: '≣' };
+export const ROOM_LABEL = { down: 'Way down', up: 'Up', nest: 'Nest', secret: 'Hidden room', socket: 'Socket', entry: 'Entry', process: 'Process', elite: 'Elite', guard: 'Elite', core: 'Core', boss: 'Boss', den: "Hunter's den", cache: 'Cache', vault: 'Vault', rest: 'Rest room', junction: 'Junction', stash: 'Stash', empty: 'Empty', purse: 'Stash', quarantine: 'Quarantine', chase: 'Hunter chase', cascade: 'Cascade', sweep: 'Ping sweep', routing: 'Packet routing', deadlock: 'Deadlock', cryptogram: 'Cryptogram', terminal: 'Terminal' };
+export const MARKS = { down: '▾', up: '▴', nest: '▦', secret: '▧', socket: '⊕', entry: '⌂', process: '▣', elite: '◆▣', guard: '◆▣', core: '♛', boss: '♛', den: '☠', cache: '▤', vault: '▥', rest: '☰', junction: '·', stash: '▤', empty: '·', purse: '¤', quarantine: '⊞', chase: '⇥', cascade: '≋', sweep: '◎', routing: '╬', deadlock: '⊗', cryptogram: '¶', terminal: '≣' };
 // Rooms that hold something you take, and refill (a puzzle room's board, played to its end, refills like a cache).
 export const STOCKED = ['cache', 'stash', 'purse', 'secret', ...PUZZLE_KINDS];
 export { PUZZLES, PUZZLE_KINDS, isPuzzle };
@@ -690,7 +691,7 @@ export const respawnMs = (s, room) => mins(s, ((world(s) ? ask('respawn', s, roo
 // The reboot (ROOMS.reboot): a traced server's fight rooms come back together, once every one has fallen.
 // R.rebootAt: when the pending (or last) reboot brings them back; R.rebootFrom: when it started.
 export const rebooting = (s) => !!s.rooms && !roomList(s).some((x) => x.wild);
-const resets = (x) => FIGHTS.includes(x.kind) && x.kind !== 'socket' && counted(x); // what must be down for a reboot
+const resets = (x) => FIGHTS.includes(x.kind) && x.kind !== 'socket' && (counted(x) || depthOf(x) > 0); // what must be down for a reboot: every depth's fight rooms too (depths.mjs)
 export const rebootMs = (s) => mins(s, ROOMS.reboot.minutes * (runs(s, 'cron') ? 0.5 : 1));
 // A room that fell at `at` comes back with the first reboot after it, or not yet (null).
 const rebootBack = (R, at) => (R.rebootAt != null && R.rebootAt > at ? R.rebootAt : null);
@@ -707,6 +708,17 @@ function rebootCheck(s, now = nowOf()) {
   R.rebootFrom = now;
   R.rebootAt = now + rb.ms;
   say(s, R.mapped ? `Every room is down: ${R.name} goes offline to reboot. Back in ${fmtLeft(rb.ms)}.` : `Every room is down: ${R.name} reboots in ${fmtLeft(rb.ms)}, and they all come back.`, 'rooms-good');
+}
+// A reboot opens the next depth (depths.mjs), down to DEPTH.max, on a traced server (the network says which: never a
+// wild one, a site or a temporary server). The new way down shows at once; its rooms wait in the fog.
+export function deepen(s) {
+  const R = s.rooms, g = R?.graph, n = g ? depthsOf(g) + 1 : 0;
+  if (!g || n > DEPTH.max || !g.core || (R.world && !ask('deepens', s))) return null;
+  const up = openDepth(g, n, R.seed || 1, nameRooms);
+  if (!up) return null;
+  for (const x of Object.values(g.rooms)) if (x.kind === 'down') R.seen[x.id] = 'kind';
+  say(s, `${R.name} opens depth ${n}, past the Core.`, 'rooms-good');
+  return up;
 }
 // Offline: a Mapped server with every fight room down reboots with you jacked out (app.js leaveFight), and takes no
 // connection until it's back. ms left, or 0. Takes the server's rooms (loc.floorplan), connected or not.
@@ -729,10 +741,10 @@ export const backAt = (s, room) => { const w = world(s) ? ask('back', s, room) :
 // When it fell (the respawn ring's start), or null.
 export const downAt = (s, room) => { const w = world(s) ? ask('from', s, room) : undefined, at = s.rooms.down[room.id]; return w !== undefined ? w : at != null && rebooting(s) && rebootBack(s.rooms, at) != null ? s.rooms.rebootFrom : at ?? null; }; // a reboot's ring starts with the reboot
 const refillMs = (s, room) => mins(s, ROOMS.respawn[room.kind === 'purse' ? 'purse' : 'cache']) * (room.kind === 'cache' && runs(s, 'mill') ? 0.5 : 1); // a Cache Mill: twice as fast
-export const cacheFull = (s, room, now = nowOf()) => STOCKED.includes(room.kind) && (s.rooms.taken[room.id] == null || now >= s.rooms.taken[room.id] + refillMs(s, room));
-export const refillAt = (s, room) => (s.rooms.taken[room.id] != null ? s.rooms.taken[room.id] + refillMs(s, room) : null);
+export const cacheFull = (s, room, now = nowOf()) => STOCKED.includes(room.kind) && (s.rooms.taken[room.id] == null || (room.windfall ? (s.rooms.rebooted || 0) > s.rooms.taken[room.id] : now >= s.rooms.taken[room.id] + refillMs(s, room))); // a Windfall fills with the reboot (depths.mjs)
+export const refillAt = (s, room) => (s.rooms.taken[room.id] != null && !room.windfall ? s.rooms.taken[room.id] + refillMs(s, room) : null);
 // Bait: one cache in four, fresh with each refill.
-export const isBait = (s, room) => room.kind === 'cache' && !room.mirror && (s.rooms.kind === 'Honeypot' || seeded((room.baitSeed + (s.rooms.spawns[room.id] || 0) * 7919) >>> 0)() < 0.25);
+export const isBait = (s, room) => room.kind === 'cache' && !room.mirror && !room.windfall && (s.rooms.kind === 'Honeypot' || seeded((room.baitSeed + (s.rooms.spawns[room.id] || 0) * 7919) >>> 0)() < 0.25);
 // A Honeypot's bait pays double (its credits and code).
 export const baitPays = (s, room) => (s.rooms.kind === 'Honeypot' && isBait(s, room) ? ROOMS.honeypot : 1);
 export const coreOpen = (s) => { const w = world(s) ? ask('coreOpen', s) : undefined; return w !== undefined ? w : !!s.rooms.opened[s.rooms.graph.vaults[0]]; };
@@ -874,7 +886,7 @@ export function fogRestore(R) {
 }
 
 // ---------- the hunter (2.5) ----------
-const forbidden = (s, g, id) => id === g.entry || g.rooms[id]?.kind === 'rest' || g.vaults.includes(id) || id === g.core || roomRuns(s, g.rooms[id], 'defrag') || roomRuns(s, g.rooms[id], 'bulkhead'); // a Defrag Bay is a rest room; a Bulkhead seals its room
+const forbidden = (s, g, id) => depthOf(g.rooms[id]) > 0 || ['down', 'up'].includes(g.rooms[id]?.kind) || id === g.entry || g.rooms[id]?.kind === 'rest' || g.vaults.includes(id) || id === g.core || roomRuns(s, g.rooms[id], 'defrag') || roomRuns(s, g.rooms[id], 'bulkhead'); // a Defrag Bay is a rest room; a Bulkhead seals its room
 function newHunter(s) {
   const g = s.rooms.graph;
   if (!g.den) return null;
@@ -1113,7 +1125,7 @@ export function go(s, id, opts = {}) {
   const R = s.rooms, first = s.serial;
   if (!R) return [];
   settle(s);
-  const named = R.graph.rooms[id] || roomList(s).find((x) => x.dir === id || x.path === id) || R.graph.rooms[byAddr(R.graph, id)], room = named && onMap(named) ? named : null;
+  const named = R.graph.rooms[id] || roomList(s).find((x) => x.dir === id || x.path === id) || R.graph.rooms[byAddr(R.graph, id, depthOf(hereOf(s)))], room = named && onMap(named) ? named : null;
   if (!R.at) deny(s, 'You are not on the server. Connect first.');
   else if (active(s)) deny(s, 'Finish the fight first.');
   else if (R.screen?.kind === 'virus' && !R.screen.slipped && room && room.id === retreat(s)?.id) return back(s, opts); // the room you came from: step back
@@ -1175,6 +1187,10 @@ export function back(s, opts = {}) {
 // What a room does when you walk in: a live virus holds it, the rest wait for your verbs.
 function arrive(s, room, opts = {}) {
   const R = s.rooms;
+  // A way down or up, walked into from its own depth: on through it (depths.mjs). A way down not open yet waits.
+  const to = across(R.graph, room);
+  if (to && depthOf(R.graph.rooms[R.visit.back]) === depthOf(room)) { say(s, room.kind === 'down' ? `You go down to depth ${depthOf(to)}.` : depthOf(to) ? `You go back up to depth ${depthOf(to)}.` : `You go back up to ${R.name}.`, 'rooms').fx = { kind: 'depth', from: depthOf(room), to: depthOf(to) }; return step(s, to, opts); }
+  if (room.kind === 'down' && !to) say(s, 'The way down opens with the next reboot.', 'rooms');
   const m = R.world && isUp(s, room) ? meetingOf(s, isUp, room.id) : null; // a runner fighting it (runners.mjs): Help, or step back
   const people = (R.world ? ask('people', s, room) || [] : []).filter((h) => h !== m?.r.handle);
   if (people.length) say(s, `${people.join(', ')} ${people.length === 1 ? 'is' : 'are'} here.`, 'rooms');
@@ -1331,12 +1347,16 @@ function takeCache(s, room) {
   const mend = Math.round((R.max * fxPct(s, 'cache-heal%')) / 100); // Sweetener (a floor feat's unique, earned.mjs)
   if (mend > 0) { setSig(s, Math.min(R.max, sigOf(s) + mend)); say(s, `+${mend} Integrity from the cache.`, 'rooms-good'); }
   // Its code comes as credits (docs/pays.md: a cache pays credits), at the code's base price.
-  const bait = baitPays(s, room), credits = Math.round((C.credits[0] + Math.floor(r() * (C.credits[1] - C.credits[0] + 1))) * rich * (1 + R.level / 20) * bait) + codeCredits(Math.round((C.code[0] + Math.floor(r() * (C.code[1] - C.code[0] + 1))) * mill * bait));
+  const bait = baitPays(s, room) * (room.windfall ? DEPTH.wind.credits : 1), credits = Math.round((C.credits[0] + Math.floor(r() * (C.credits[1] - C.credits[0] + 1))) * rich * (1 + R.level / 20) * bait) + codeCredits(Math.round((C.code[0] + Math.floor(r() * (C.code[1] - C.code[0] + 1))) * mill * bait));
   if (R.world) ask('cache', s, room, { credits }); // into the pack: banked when you jack out
   else { R.credits += credits; s.server.credits += credits; }
-  say(s, `You take the ${room.kind === 'secret' ? 'stash' : 'cache'}: ${credits} credits.`, 'rooms-good').fx = { kind: isBait(s, room) ? 'bait' : 'cache', room: room.id, lid: room.kind === 'cache' };
+  say(s, `You take the ${room.kind === 'secret' ? 'stash' : room.windfall ? 'Windfall' : 'cache'}: ${credits} credits.`, 'rooms-good').fx = { kind: isBait(s, room) ? 'bait' : 'cache', room: room.id, lid: room.kind === 'cache' };
   if (room.kind === 'secret' && r() < ROOMS.secret.blue) {
     const L = (R.world ? ask('level', s) : undefined) ?? R.level, it = addItem(s, rollItem(r, { level: L, rarity: 'tuned', cls: classOf(s) }), 'Stash: ');
+    if (it) { if (R.world) ask('packItem', s, it); else R.pack.push(it.id); say(s, `${itemLabel(it)} goes in your pack.`, 'rooms-good'); }
+  }
+  if (room.windfall) for (const rarity of DEPTH.wind.items) { // a Windfall (depths.mjs): its items at the depth's level
+    const L = ((R.world ? ask('level', s) : undefined) ?? R.level) + depthOf(room), it = addItem(s, rollItem(r, { level: L, rarity, cls: classOf(s) }), 'Windfall: ');
     if (it) { if (R.world) ask('packItem', s, it); else R.pack.push(it.id); say(s, `${itemLabel(it)} goes in your pack.`, 'rooms-good'); }
   }
   R.taken[room.id] = nowOf();
@@ -1506,7 +1526,7 @@ export function fightOf(s, room, as = null) {
   if (as === 'pack') return packFight(s, room);
   const w = world(s) && as !== 'hunter' ? ask('fight', s, room, as) : undefined;
   if (w) return w;
-  const R = s.rooms, n = R.spawns[room.id] || 0, rare = !as && !!R.rare[room.id], level = (R.world ? ask('level', s) ?? R.level : R.level) + (rare ? ROOMS.rareLevel : 0);
+  const R = s.rooms, n = R.spawns[room.id] || 0, rare = !as && !!R.rare[room.id], level = (R.world ? ask('level', s) ?? R.level : R.level) + (rare ? ROOMS.rareLevel : 0) + depthOf(room); // a depth: a level a depth (depths.mjs)
   const seed = ((room.seed + n * 7919) >>> 0) || 1;
   if (as === 'hunter') {
     const body = HUNTERS[hunterOf(s)?.kind || R.graph.hunter]?.body || 'tracer';
@@ -1619,9 +1639,11 @@ export function fight(s, room, { pause = false, as = null } = {}) {
   if (as === 'exfil') { armObjective(s, e, 'exfil', CONFIG.exfil.escape); for (const p of v.parts) { p.armor = p.maxArmor = Math.min(p.maxArmor, 1); p.patchAt = null; } } // still up after its cycles: it gets away (objectives.mjs); a runner wears 1 ◆ at most
   if (v.boss && !v.raid) bossRule(s, R.bossRule || s.bossRule || 'a');
   if (R.kind === 'Cold' && !ice && !v.raid && !v.dormant) coldSleep(v);
+  const deep = depthOf(room) && !as ? depthOf(room) : 0; // a depth's room (depths.mjs): its rule, its pay
+  if (deep) { e.deep = deep; if (room.rule) applyDeepRule(e, room, seeded((f.seed ^ 0xdee9) >>> 0)); if (room.rule === 'b2b') e.b2b = R.visit?.b2b?.[room.id] ? 2 : 1; }
   armTicks(s);
   if (v.elite && !v.boss) e.enrageAt = ROOM_RULES.enrage.elite;
-  e.roomsXp = ROOMS.xp.room * (as === 'hunter' ? ROOMS.xp.hunter : room.kind === 'core' ? ROOMS.xp.boss : f.rare ? ROOMS.xp.rare : 1) * (f.xp || 1) * (T.xp || 1) * (runs(s, 'honeytoken') ? SOCKET.honey.xp : 1);
+  e.roomsXp = ROOMS.xp.room * (as === 'hunter' ? ROOMS.xp.hunter : room.kind === 'core' ? ROOMS.xp.boss : f.rare ? ROOMS.xp.rare : 1) * (f.xp || 1) * (T.xp || 1) * (runs(s, 'honeytoken') ? SOCKET.honey.xp : 1) * (deep ? DEPTH.xp : 1);
   if (R.world && !as) e.xpKind = ask('xpKind', s, room); // what its XP counts as in your mix (netrooms.mjs)
   if (v.boss) R.stats.boss.tries++;
   R.stats.fights++;
@@ -1749,6 +1771,17 @@ hooks.roomEnd = (s, result) => {
     takeCache(s, room);
     return stood(s, room);
   }
+  // Back to back (depths.mjs): the first virus down, the second comes up in its place; it pays its kill's loot.
+  if (e.b2b === 1 && R.visit) {
+    (R.visit.b2b ||= {})[room.id] = true;
+    R.spawns[room.id] = (R.spawns[room.id] || 0) + 1;
+    if (R.world) ask('cardKill', s, room, e); else drops(s, room, e, false);
+    const f = fightOf(s, room), name = f.name || encounterVirus(s, f.key, f.seed, f.opts).name;
+    say(s, `${name} comes up behind it.`, 'intrusion');
+    if (R.at === room.id) R.screen = { kind: 'virus', room: room.id, name };
+    return;
+  }
+  if (R.visit?.b2b) delete R.visit.b2b[room.id];
   if (room.kind !== 'socket') R.down[room.id] = nowOf(); // a socket's guard never comes back
   won(R, room);
   R.spawns[room.id] = (R.spawns[room.id] || 0) + 1;
@@ -1813,8 +1846,10 @@ const serverCodeOf = (s) => FAM_CODE[roomList(s).find((x) => x.family)?.family] 
 function drops(s, room, e, rare) {
   const R = s.rooms, lvl = e.virus.level;
   if (R.world) return ask('drops', s, room, e, rare);
-  const it = rollDrop(s, { kind: room.kind === 'guard' || room.kind === 'core' ? 'guard' : 'home', family: e.virus.family, elite: !!e.virus.elite, boss: e.virus.boss || null, rare }, lvl); // a boss's sure item: bossLoot (combat.mjs)
-  if (it) { const x = addItem(s, it, 'Dropped: '); if (x) { R.pack.push(x.id); say(s, `${itemLabel(x)} goes in your pack.`, 'rooms-good'); } }
+  for (let i = 0; i < (e.deep ? 1 + DEPTH.rolls : 1); i++) { // a depth's room (depths.mjs): once more, at its odds
+    const it = rollDrop(s, { kind: room.kind === 'guard' || room.kind === 'core' ? 'guard' : 'home', family: e.virus.family, elite: !!e.virus.elite, boss: e.virus.boss || null, rare, deep: e.deep || 0 }, lvl); // a boss's sure item: bossLoot (combat.mjs)
+    if (it) { const x = addItem(s, it, 'Dropped: '); if (x) { R.pack.push(x.id); say(s, `${itemLabel(x)} goes in your pack.`, 'rooms-good'); } }
+  }
 }
 // The boss rule, switched mid-session (developer bossrule a|b|c, the core's card): the next fight with the Resident.
 export function setBossRule(s, rule) {
@@ -1832,7 +1867,7 @@ export function tick(s, now = nowOf()) {
   const R = s.rooms;
   if (!R) return [];
   const first = s.serial, reboot = rebooting(s) && R.rebootAt != null && now >= R.rebootAt && R.rebooted !== R.rebootAt;
-  if (reboot) { R.rebooted = R.rebootAt; if (R.at) say(s, `${R.name} reboots: every room is back.`, 'rooms-bad'); }
+  if (reboot) { R.rebooted = R.rebootAt; if (R.at) say(s, `${R.name} reboots: every room is back.`, 'rooms-bad'); deepen(s); }
   for (const room of roomList(s)) {
     if (!FIGHTS.includes(room.kind) || R.down[room.id] == null) continue;
     if (isUp(s, room, now) && !R.back?.[room.id]) {
@@ -1895,7 +1930,7 @@ export function roomsCommand(s, text) {
     // at a time, stopping where something holds the way.
     if (!room && R.world) { const t = folderRoom(s, arg); if (t) return t.id === R.at ? out(s, first) : walkTo(s, t.id); }
     // An address (cd C2): next door, or a walk there through the rooms you've seen. One not on your map yet says only that.
-    const a = !room && byAddr(R.graph, arg);
+    const a = !room && byAddr(R.graph, arg, depthOf(hereOf(s)));
     if (a) return a === R.at ? out(s, first) : xs.some((x) => x.id === a) ? go(s, a) : seenOf(s, a) ? walkTo(s, a) : (deny(s, `cd: ${arg.toUpperCase()}: not on your map yet.`), out(s, first));
     return room ? go(s, room.id) : (deny(s, `cd: ${arg || '?'}: not next to you. Type ls.`), out(s, first));
   }

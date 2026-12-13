@@ -291,6 +291,9 @@ WORLD_hook('held', (s) => !!locOf(s)?.takenOver);
 // A server's special in its fights (specials.mjs): Hostile's hits and XP (floorplan.mjs fight).
 WORLD_hook('tune', (s) => (hasSpecial(locOf(s), 'hostile') ? { hits: SPECIAL.hits, xp: SPECIAL.xp } : null));
 WORLD_hook('level', (s) => { const loc = locOf(s); return loc ? levelOf(loc) : undefined; });
+// Depths (depths.mjs): a reboot opens one more under a traced server of yours to walk, never a site, a temporary server, a
+// member's or a wild one.
+WORLD_hook('deepens', (s) => { const loc = locOf(s); return !!loc && s.rooms?.type === 'server' && !loc.site && !loc.temp && !loc.member && !loc.trunk && !loc.zone && !loc.farm && !loc.lair; });
 // A server you hold: its Core is its core socket (6.1). (Core programs come with R4; until then it takes any program.)
 WORLD_hook('coreSocket', (s) => { const loc = locOf(s); return !!loc && owned(loc) && s.rooms?.type === 'server'; });
 // A Grid socket outside a Grid consortium: its program waits, idle.
