@@ -58,7 +58,7 @@ import { meetingOf, meetingsOf, deadOf, runnerOf, gainOf } from './runners.mjs';
 import { roomRunner, runnerRow, tierBar } from './runners-view.mjs';
 import { matesOf, mateSignal } from './crew.mjs';
 import { maxSignal as maxSig } from './combat.mjs';
-import { mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, distances, paceOf, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
+import { FIGHTS, mappedXp, held, slipsLeft, slippable, ROOMS, KINDS, kindName, HUNTERS, RESIDENT, WORLD, STOCKED, farmed, respawnMs, rebootOf, roomList, hereOf, neighbours, linksOf, seenOf, isUp, backAt, downAt, cacheFull, refillAt, isBait, coreOpen, opened, signalNow, sigOf, progressOf, visitOf, fmtLeft, hunterOf, hunterNext, distances, paceOf, fightOf, exits, retreat, hunterLine, xpEarned, virusName, exfilOf, exfilNext, exfilSeen, known, nameOf, hunterSeen, isSocket, socketOpen, socketOff, programIn, roomRuns, tunnelOf, restUsed, lureFamilies, addrOf, PUZZLES, isPuzzle, puzzleState, familyOf } from './floorplan.mjs';
 import { puzzlePanel } from './puzzle-view.mjs';
 import { PROGRAMS, SOCKET, programCost, buildBlock, codebasesOf, costLine as programCostLine } from './sockets.mjs';
 import { materialsOf } from './combat.mjs';
@@ -69,7 +69,7 @@ import { sweepBlock, hotRail } from './view.mjs';
 import { flowSvg, quadPts } from './flowfx.mjs';
 import * as AW from './away.mjs';
 import { ORPHAN_TIP } from './table.mjs';
-import { DEPTH, DEEP_RULES, ruleLine, depthOf, depthsOf, across } from './depths.mjs';
+import { DEPTH, depthOf, depthsOf, across } from './depths.mjs';
 import { chipRate, leavesIn } from './invasion.mjs';
 
 // The pop-up's state, a view (never saved): the room you clicked, and where you stood when you clicked it (a step
@@ -298,7 +298,7 @@ function aboutOf(s, room) {
   const denEdge = g.hunter === 'track' && g.den && neighbours(g, g.den).includes(room.id) && h && !h.awake && !h.down;
   const rule = hunted ? `The ${huntName(h)} is here: walk in and you fight it.`
     : denEdge ? 'Walking in wakes the Tracker.'
-      : room.rule && isUp(s, room) ? `${DEEP_RULES[room.rule].name}: ${ruleLine(room.rule, depthOf(room))}`
+      : depthOf(room) && FIGHTS.includes(room.kind) && isUp(s, room) ? `Depth ${depthOf(room)}: Fights harder than the rooms above, and pays more.`
       : room.windfall ? 'Fills again with each reboot.'
       : R.rare[room.id] && isUp(s, room) ? `Rare spawn: ${ROOMS.rareLevel} levels up. It usually drops a blue or better.`
       : objOf(s, room) ? `${OBJECTIVES[objOf(s, room)].name}: ${objectiveLine(objOf(s, room))} Met, it pays more.`
@@ -654,7 +654,6 @@ function roomSvg(s, room, p, { reach, next, near, G, marks, th = {}, bl = {}, fi
     if (ob) tags.push([OBJECTIVES[ob].n ? String(OBJECTIVES[ob].n) : '', 'obj', OBJ_ICON[ob], `${OBJECTIVES[ob].name}: ${objectiveLine(ob)}`]);
     if (denEdge) tags.push(['WAKES', 'hot']);
     if (room.kind === 'nest') tags.push(['NEST', 'rare']);
-    if (room.rule && up) tags.push([DEEP_RULES[room.rule].plate, 'hot', null, `${DEEP_RULES[room.rule].name}: ${ruleLine(room.rule, depthOf(room))}`]); // a depth's room (depths.mjs)
     if (room.windfall && full) tags.push(['WINDFALL', 'rare', null, windTip()]);
     if (room.kind === 'down' && !across(g, room)) tags.push(['NEXT REBOOT', 'lock', null, 'Way down: Opens with the next reboot.']);
     if (isPuzzle(room.kind)) { const st = puzzleState(s, room); if (st === 'live') tags.push(['IN PLAY', 'rare']); else if (st === 'won') tags.push(['SOLVED', 'done']); else if (st === 'lost') tags.push(['FAILED', 'hot']); }
@@ -943,7 +942,7 @@ function hereCard(s) {
     body += killWorth(s, room);
     const notes = [];
     if (R.rare[room.id]) notes.push(`<span class="fp-tag-inline next">★ rare</span> ${ROOMS.rareLevel} levels up, better loot.`);
-    if (room.rule && depthOf(room)) notes.push(`<span class="fp-tag-inline hot">${DEEP_RULES[room.rule].name}</span> ${esc(ruleLine(room.rule, depthOf(room)))}<span class="fp-obj-pay">${deepPay(room)}</span>`); // a depth's room (depths.mjs)
+    if (room.rule && depthOf(room)) notes.push(`<span class="fp-tag-inline hot">▾ ${depthOf(room)}</span> Fights harder, pays more.<span class="fp-obj-pay">${deepPay(room)}</span>`); // a depth's room (depths.mjs): its rule shows in the fight
     if (R.orphan?.[room.id]) notes.push(`<span class="fp-tag-inline orphan" title="${esc(ORPHAN_TIP)}">◌ orphan</span> Breaking it frees a slot.`);
     if (room.queue && R.kind === 'Mailhub') notes.push('A Spam Flood joins the fight.');
     const ob = objOf(s, room); // its objective (objectives.mjs), and what it pays met

@@ -18,7 +18,7 @@ map). Built lean: `depths.mjs`, its hooks in `floorplan.mjs`, `netrooms.mjs` and
 
 ## Deep rooms
 
-Every fight room on a depth rolls one rule from its depth's pool. Each pays 50% more XP and one more loot roll, and
+Every fight room on a depth rolls one rule from its depth's pool. The map doesn't name it (the designer: a depth just has stranger viruses); you find it in the fight, a red tag on the part it changed, a Fast clock's by the cycle. Each pays 50% more XP and one more loot roll, and
 blue and yellow odds rise 25% a depth.
 
 | Rule | Depths | What it does |

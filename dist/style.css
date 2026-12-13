@@ -864,6 +864,7 @@ details summary { font-size: 13px; }
 .pmark.t-burn { --c: #ff8c3d; --soft: rgba(255, 140, 61, 0.5); background: rgba(255, 140, 61, 0.09); }
 .pmark.t-daemon { --c: var(--daemon); --soft: rgba(195, 166, 255, 0.5); background: rgba(195, 166, 255, 0.09); }
 .pmark.t-hot { --c: var(--hot); --soft: rgba(255, 91, 61, 0.5); background: rgba(255, 91, 61, 0.09); } /* a depth's rule on a part (depths.mjs): the virus's */
+.bnow .fastclk { display: inline-block; width: auto; margin-left: 6px; padding: 0 4px; } /* a Fast clock room's cycle (depths.mjs) */
 /* The head (the *Stat line*): the name alone on its line; the ◆ left and the Integrity right under it, one baseline. */
 .bpart .part-top .pt-br { flex-basis: 100%; height: 0; }
 .bpart .part-top .part-name { line-height: 20px; }

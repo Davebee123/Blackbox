@@ -151,7 +151,7 @@ test('a Windfall pays five caches and three items, and fills again with the rebo
   assert.equal(FP.cacheFull(s, wind), true, 'full again after a reboot');
 });
 
-test('the map draws one depth at a time, and the plate names the rule', () => {
+test('the map draws one depth at a time, and keeps a room\'s rule for the fight', () => {
   const s = server(), R = s.rooms;
   FP.deepen(s);
   for (const x of FP.roomList(s)) R.seen[x.id] = 'kind';
@@ -161,7 +161,7 @@ test('the map draws one depth at a time, and the plate names the rule', () => {
   place(s, deep(s, 1).find((x) => x.kind === 'up').id);
   const below = roomsMarkup(s);
   assert.ok(below.includes(`data-room="${d1.id}"`), 'on its own');
-  assert.ok(below.includes(DEEP_RULES[d1.rule].plate), 'its plate');
+  assert.ok(!below.includes(`>${DEEP_RULES[d1.rule].plate}<`), 'no plate: the rule shows in the fight');
 });
 
 test('applyDeepRule is seeded', () => {
