@@ -41,5 +41,5 @@ ground (the *Label*: DEPTH n, the server and its level). worldfx.mjs `playDepth`
 
 ## Not yet
 
-- Hot as a choice (an optional part for a better drop) waits on a fight rule for parts that can be left standing.
+- Hot stays a part you must break (the designer, December 2026: going down is the choice, so nothing below is optional).
 - Tuning by play, and the planner beyond keeping the balance tests green.
