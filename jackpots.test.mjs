@@ -7,6 +7,8 @@ import { uniqueItem, seeded, BASES, STATS, goodYellow, statScore, rarityName, JA
 import { CONFIG } from './dist/data.mjs';
 import { fxText, fxList } from './dist/content.mjs';
 import { homes } from './dist/collection.mjs';
+import { CATCH_UP } from './dist/gear.mjs';
+CATCH_UP.gear = CATCH_UP.unique = 0; // items at their own level: worn gear keeping up has its own test (gear.test.mjs)
 
 CONFIG.baseCrit = 0; CONFIG.enemyCrit = 0; CONFIG.misses = false;
 CONFIG.gearReq = 99; // gear of any level (the requirement has its own test in gear.test.mjs)

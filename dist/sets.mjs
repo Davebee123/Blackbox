@@ -23,7 +23,7 @@ import ITEMS from './content/items.mjs';
 import { fxHolds, gearFx, active, loaded, emit, hit, heal, alive, parts, livingParts, defender, burnsOn, helpersOn, helperCap, alliesOf, momentumStacks, classOf, delayAttack, shortestOff } from './combat.mjs';
 import { momentumCap } from './classes/breaker.mjs';
 import { ABILITIES, SKILLS, ARCHETYPES } from './data.mjs';
-import { liftFx, statsAt } from './gear.mjs';
+import { liftFx, statsAt, statsAtLevel } from './gear.mjs';
 
 export const SETS = Object.fromEntries((SET_TEXT.sets || []).map((x) => [x.id, x]));
 const UNIQ = Object.fromEntries((ITEMS.uniques || []).map((u) => [u.id, u]));
@@ -70,11 +70,12 @@ function rebaseOf(items) {
 // Its stats at that level (gear.mjs statsAt), kept per item until the level or its stats object changes (only a save's
 // restore edits stats in place, before any fight).
 const REBASED = new WeakMap();
+// Any item counts this way at its worn level (gear.mjs wornLevel): a unique through statsAt, a rolled one statsAtLevel.
 export function rebasedStats(it, L) {
-  if (!it?.unique || !UNIQ[it.unique] || !(L > (it.level || 1))) return it?.stats || {};
+  if (!it || !(L > (it.level || 1))) return it?.stats || {};
   const m = REBASED.get(it);
   if (m && m.L === L && m.src === it.stats) return m.stats;
-  const stats = statsAt(UNIQ[it.unique], it, L);
+  const stats = it.unique && UNIQ[it.unique] ? statsAt(UNIQ[it.unique], it, L) : statsAtLevel(it, L);
   REBASED.set(it, { L, src: it.stats, stats });
   return stats;
 }

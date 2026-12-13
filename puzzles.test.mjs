@@ -96,24 +96,24 @@ test('every cascade is clearable in its fewest taps (and not fewer); it allows o
   assert.ok(b.done === 'won' || (b.done === 'lost' && b.used === b.taps));
 });
 
-test('quarantine: the worm copies into the open frontier node with the most open neighbours (ties in reading order), a firewall takes its node, it ends when it can\'t spread, and what it never reached pays', () => {
+test('quarantine (the Wildfire): two firewalls, then the worm copies into every open node beside it; it ends when it can\'t spread, and what it never reached pays', () => {
   const { OPEN, INF, WALL, DEAD } = PZ.Q, cells = Array(63).fill(OPEN);
   cells[10] = INF; // B2
-  // Frontier: B1 (1: 2 open), A2 (9: 2 open), C2 (11: 4 open), B3 (19: 4 open). Most open neighbours, first in reading order: C2.
-  assert.equal(PZ.qTarget(cells), 11);
-  cells[11] = WALL;
-  assert.equal(PZ.qTarget(cells), 19, 'C2 walled: B3 next (4 open)');
-  cells[19] = DEAD; cells[1] = WALL; cells[9] = WALL;
+  assert.deepEqual(PZ.qFront(cells), [1, 9, 11, 19], 'every open node beside it, in reading order');
+  cells[11] = WALL; cells[19] = DEAD; cells[1] = WALL; cells[9] = WALL;
   assert.equal(PZ.qTarget(cells), -1, 'walled in: it can\'t spread');
-  // On a real board: a firewall on the marked node, the worm goes where qTarget says, scores count open nodes (★ 3).
   const b = PZ.newQuarantine(17);
-  const t0 = PZ.qTargets(b)[0].to, open0 = b.cells.filter((v) => v === OPEN).length;
   assert.equal(b.total, b.cells.reduce((n, v, i) => n + (v === OPEN ? (b.data.includes(i) ? 3 : 1) : 0), 0));
   assert.equal(PZ.puzzleMove(b, `wall ${b.starts[0]}`), null, 'no firewall on the worm');
-  const did = PZ.puzzleMove(b, `wall ${t0}`);
-  assert.equal(b.cells[t0], WALL);
-  assert.equal(did.spread.length, 1);
-  assert.equal(b.cells.filter((v) => v === OPEN).length, open0 - 2, 'one node walled, one infected');
+  const front = PZ.qTargets(b).map((t) => t.to), w1 = front[0];
+  let did = PZ.puzzleMove(b, `wall ${w1}`);
+  assert.equal(did.spread.length, 0, 'the first firewall: no spread yet');
+  assert.equal(b.turn, 0); assert.equal(PZ.qLeft(b), 1);
+  const w2 = PZ.qTargets(b)[0].to, before = PZ.qTargets(b).map((t) => t.to).filter((i) => i !== w2);
+  did = PZ.puzzleMove(b, `wall ${w2}`);
+  assert.deepEqual(did.spread.map((x) => x.to).sort((x, y) => x - y), before.sort((x, y) => x - y), 'the second: it copies into every marked node');
+  for (const x of did.spread) assert.equal(b.cells[x.to], INF);
+  assert.equal(b.turn, 1); assert.equal(PZ.qLeft(b), 2);
   while (!b.done) PZ.puzzleMove(b, `wall ${PZ.qBest(b)}`);
   assert.equal(PZ.qTarget(b.cells), -1);
   const sc = PZ.puzzleScore(b);
@@ -152,14 +152,14 @@ test('ping sweep: a ping reads the steps across plus down, pings and digs share 
   for (const seed of SEEDS) { const x = PZ.newSweep(seed); while (!x.done) PZ.puzzleMove(x, PZ.botMove(x)); assert.equal(x.done, 'won', `seed ${seed}`); }
 });
 
-test('deeper floors (4 and down): two outbreaks or a worm that copies twice; two caches (a budget of 8) or noisy cells that read one off. Floors 1 to 3: the plain boards', () => {
+test('deeper floors (4 and down): two outbreaks or one firewall a turn; two caches (a budget of 8) or noisy cells that read one off. Floors 1 to 3: the plain boards', () => {
   const seen = { quarantine: new Set(), sweep: new Set() };
   for (const seed of SEEDS) {
     for (const floor of [1, 2, 3]) { assert.equal(PZ.newQuarantine(seed, { floor }).variant, 'one'); assert.equal(PZ.newSweep(seed, { floor }).variant, 'one'); }
     const q = PZ.newQuarantine(seed, { floor: 4 }), p = PZ.newSweep(seed, { floor: 6 });
     seen.quarantine.add(q.variant); seen.sweep.add(p.variant);
     if (q.variant === 'twin') { assert.equal(q.starts.length, 2); assert.equal(q.cells.filter((v) => v === PZ.Q.INF).length, 2); }
-    if (q.variant === 'fast') { assert.equal(q.spread, 2); const n = q.cells.filter((v) => v === PZ.Q.INF).length; const did = PZ.puzzleMove(q, `wall ${PZ.qBest(q)}`); assert.equal(did.spread.length, 2, 'it copies twice a turn'); assert.equal(q.cells.filter((v) => v === PZ.Q.INF).length, n + 2); }
+    if (q.variant === 'fast') { assert.equal(q.per, 1); const n = q.cells.filter((v) => v === PZ.Q.INF).length, w = PZ.qBest(q), m = PZ.qTargets(q).filter((t) => t.to !== w).length; const did = PZ.puzzleMove(q, `wall ${w}`); assert.equal(did.spread.length, m, 'it copies after each firewall'); assert.equal(q.cells.filter((v) => v === PZ.Q.INF).length, n + m); }
     if (p.variant === 'twin') { assert.equal(p.caches.length, 2); assert.equal(p.budget, 8); assert.ok(PZ.pDist(p.caches[0], p.caches[1]) >= 3); }
     if (p.variant === 'noisy') {
       assert.equal(Object.keys(p.noise).length, PZ.P.noisy);
@@ -189,7 +189,8 @@ test('the terminal\'s words: cells by address (c4), the board as text, every mov
   assert.equal(lines.length, 1 + 7 + 1);
   assert.match(lines.join('\n'), /X/); assert.match(lines.join('\n'), /!/);
   const t = PZ.qTargets(b)[0].to;
-  assert.match(PZ.moveLine(b, PZ.puzzleMove(b, `wall ${t}`)), /^Firewall on [A-I]\d\. The worm copies into [A-I]\d\./);
+  assert.match(PZ.moveLine(b, PZ.puzzleMove(b, `wall ${t}`)), /^Firewall on [A-I]\d\.$/);
+  assert.match(PZ.moveLine(b, PZ.puzzleMove(b, `wall ${PZ.qTargets(b)[0].to}`)), /^Firewall on [A-I]\d\. The worm copies into [A-I]\d(, [A-I]\d)*\./);
 });
 
 // ---------- on a server ----------
@@ -290,7 +291,7 @@ test('play: walking in opens its board; moves by the card\'s verbs or the termin
   // Walk out mid-play and back: as you left it.
   const out = FP.neighbours(R.graph, room.id)[0];
   FP.go(s, out); FP.go(s, room.id);
-  assert.equal(FP.boardOf(s, room).turn, 1);
+  assert.equal(FP.boardOf(s, room).walls, 1);
   assert.equal(FP.puzzleState(s, room), 'live');
   const xp0 = s.hackers[Object.keys(s.hackers)[0]].xp, pack0 = s.run.pack.length;
   let end = null;
@@ -586,41 +587,43 @@ test('a deeper cascade has two racks: an edge node charges its twin on the other
   }
 });
 
-test('the terminal: a log sweep, its trick by floor; naming the answer wins, a second wrong answer loses, a suspect twice or a stranger doesn\'t go', () => {
-  for (const seed of SEEDS.slice(0, 20)) for (const floor of [2, 3, 4, 7]) {
+test('the terminal (Narrow it): a grep answers match or no match and drops the sessions that disagree; naming one ends it; deeper boards have twelve sessions and 4 greps; every board can be named for sure', () => {
+  for (const seed of SEEDS.slice(0, 20)) for (const floor of [2, 3]) {
     const b = PZ.newPuzzle('terminal', seed, { floor });
-    assert.equal(b.tier, Math.min(3, floor - 1), `seed ${seed}: floor ${floor}'s trick`);
-    assert.equal(b.suspects.length, 3);
-    assert.ok(b.suspects.includes(b.answer));
-    assert.equal(PZ.puzzleMove(b, PZ.botMove(b)).ok, true);
-    assert.equal(b.done, 'won');
+    assert.equal(b.cards.length, floor >= 3 ? 12 : 8); assert.equal(b.greps, floor >= 3 ? 4 : 3);
+    assert.equal(new Set(b.cards.map((c) => [c.user, c.from, c.svc, c.shift].join())).size, b.cards.length, 'no two alike');
+    assert.ok(PZ.nGreps(b.cards, b.live, [], b.greps) <= b.greps, `seed ${seed}: solvable within its greps`);
+    while (!b.done) PZ.puzzleMove(b, PZ.botMove(b));
+    assert.equal(b.done, 'won', `seed ${seed} floor ${floor}: the bot names it`);
   }
-  const b = PZ.newPuzzle('terminal', SEEDS[3], { floor: 3 }), [w1, w2] = b.suspects.filter((a) => a !== b.answer);
-  assert.equal(PZ.puzzleMove(b, 'name 1.2.3.4'), null, 'not a suspect');
-  assert.equal(PZ.puzzleMove(b, `name ${w1}`).ok, false);
-  assert.equal(PZ.puzzleMove(b, `name ${w1}`), null, 'ruled out already');
-  assert.equal(b.done, null);
+  const b = PZ.newPuzzle('terminal', SEEDS[3], { floor: 2 }), c = b.cards[b.culprit];
+  assert.equal(PZ.puzzleMove(b, 'grep nobody'), null, 'not a tag');
+  const did = PZ.puzzleMove(b, `grep ${c.user}`);
+  assert.equal(did.hit, true);
+  assert.ok(b.live.every((i) => b.cards[i].user === c.user) && did.out.every((i) => b.cards[i].user !== c.user), 'the rest drop out');
+  assert.equal(PZ.puzzleMove(b, `grep ${c.user}`), null, 'asked already');
   assert.ok(PZ.puzzleStarted(b));
-  PZ.puzzleMove(b, `name ${w2}`);
+  const miss = PZ.puzzleMove(b, `grep ${PZ.NI.attrs.from.find((v) => v !== c.from)}`);
+  assert.equal(miss.hit, false);
+  PZ.puzzleMove(b, `grep ${PZ.NI.attrs.svc.find((v) => v !== c.svc)}`);
+  assert.equal(PZ.puzzleMove(b, `grep ${c.shift}`), null, 'out of greps');
+  assert.match(PZ.moveLine(b, miss), /no match\. \d+ left\./);
+  const wrong = b.cards.find((x, i) => i !== b.culprit);
+  assert.equal(PZ.puzzleMove(b, `name ${wrong.tty}`).ok, false);
   assert.equal(b.done, 'lost');
-  assert.ok(PZ.boardLines(b).some((l) => l.includes(b.file)));
+  assert.ok(PZ.boardLines(b).some((l) => l.startsWith(c.tty)));
 });
 
-test('the terminal on a server: only from floor 2; a first read pays a cache, a wrong answer first halves it, and it\'s a kill\'s XP', () => {
+test('the terminal on a server: only from floor 2; naming it pays a cache and a kill\'s XP', () => {
   for (let k = 0; k < 40; k++) { const { R } = traced('worm', { seed: 900 + k * 61, depth: 1 }); assert.ok(!puzzlesOf(R.graph).some((x) => x.kind === 'terminal'), 'never on floor 1'); }
-  const ends = [];
-  for (const miss of [false, true]) {
-    const { s, loc, room } = serverWith('terminal');
-    play(s, `connect ${loc.name}`);
-    walkIn(s, room.id);
-    const b = FP.boardOf(s, room), xp0 = s.hackers[Object.keys(s.hackers)[0]].xp;
-    if (miss) FP.act(s, 'play', `name ${b.suspects.find((a) => a !== b.answer)}`);
-    const end = FP.act(s, 'play', `name ${b.answer}`).find((e) => e.type === 'puzzle-end');
-    assert.equal(b.done, 'won');
-    assert.equal(FP.puzzleState(s, room), 'won');
-    assert.ok(end.won && end.pay.credits > 0 && !end.pay.code, 'a cache, in credits');
-    assert.ok(s.hackers[Object.keys(s.hackers)[0]].xp > xp0, 'XP');
-    ends.push(end);
-  }
-  assert.ok(ends[1].pay.credits < ends[0].pay.credits, 'a wrong answer first pays half');
+  const { s, loc, room } = serverWith('terminal');
+  play(s, `connect ${loc.name}`);
+  walkIn(s, room.id);
+  const b = FP.boardOf(s, room), xp0 = s.hackers[Object.keys(s.hackers)[0]].xp;
+  let end = null;
+  while (!b.done) end = FP.act(s, 'play', PZ.botMove(b)).find((e) => e.type === 'puzzle-end') || end;
+  assert.equal(b.done, 'won');
+  assert.equal(FP.puzzleState(s, room), 'won');
+  assert.ok(end.won && end.pay.credits > 0 && !end.pay.code, 'a cache, in credits');
+  assert.ok(s.hackers[Object.keys(s.hackers)[0]].xp > xp0, 'XP');
 });

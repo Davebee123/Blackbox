@@ -58,6 +58,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   a tooltip, never a paragraph. Cut every word the screen can do without, in new UI and whenever you touch old UI.
   Assume the player knows the basics; what needs teaching goes in the tutorial, everything else is left out. Rewards
   and costs are icons, in tooltips too.
+- **Suggestions in plain English.** When you suggest a change or ask the designer to choose, say what the player will
+  notice, what it costs, and the one thing you need decided, in everyday words. No code names, config keys or option
+  letters, few numbers, rounded, and a table only when asked. Lead with your recommendation.
 - **Prose** (letters, journals, lore): a science fiction writer's, concrete and plain. Never the contrast pattern
   (*not X, but Y*; *you don't X, you Y*; *it isn't X, it's Y*), in any form, and no stacked triplets or closing
   aphorisms.
@@ -105,10 +108,13 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     Sell each, paid at once; *On the stash tile* and *Shop rows with buyback* were the alternatives);
   - an item's effect on its card and tooltip: the *Rule* (a 2px rule down it in the item's colour, its text a step
     brighter; *Frame* and *Type* were the alternatives); a unique's or set's reason (`why`) stays off the card;
-  - journals: one Ledger entry, a timeline over the writers, a document card on the first find (docs/journals.md);
-  - runners on the map: the *Diamonds* (one small paper-white diamond under a place you've revealed that has runners,
-    how many beside it from two up, a hollow one each on the road; none under a ? or anywhere else you haven't
-    revealed; a lone diamond opens their card to hire them, a counted one the list of who's there; the runner you pick
+  - journals: one Ledger entry, a timeline over the writers (docs/journals.md); the first find the *Reel* (the screen
+    black, a paragraph at a time typed out large in the writer's type, then slid away; *Terminal* and *Title card* were
+    the alternatives; jr-reel.mjs), its sound *By the medium* (Sabine a typewriter, moth and Dace keys, Margit's night
+    desk a printhead, everyone else a tick a word; cues.mjs TYPE);
+  - runners on the map: the *Diamonds* (a hollow one each on the road; none under a place since December 2026, you meet
+    them in its rooms, a rival's red one aside; none on a road to a ? or anywhere else you haven't revealed; a diamond
+    opens their card to hire them, a counted one on a road the list of who's there; the runner you pick
     gets their route and where they're heading, as far as you've revealed); the *Rail* (a Runners list) is off the
     desktop map (the designer reads the map instead) and stays only in a phone's sheet; runners stay off the Online
     list (docs/runners.md);
@@ -189,7 +195,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
   - connecting to a server: the *Carrier* (a teal line from HOME to its node, the rooms open in a circle from there;
     eased, no black screen, no readout), and jacking out plays it backwards (your room locks teal, the rooms close in
     a circle onto the node, the line runs home);
-  - a disconnect: the *Reboot* after NO CARRIER (the line runs home, HOME's outline draws itself round, HOME lights
+  - a disconnect: the *Tear* before NO CARRIER (December 2026: the screen's own bands slip sideways in steps, red and
+    cyan seams, transform only; *Roll* and *Collapse* were the alternatives), the *Reboot* after it (the line runs home, HOME's outline draws itself round, HOME lights
     with its bar at your Integrity), then the No carrier card (the Warm cache struck through, the death recap folded
     behind one red row; nothing reverts since D9); a Resident that beats you no longer grows;
   - network map servers: the *Glyph* (each server its kind's glyph, a bar of what's cleared, a ring round a new one);
@@ -328,6 +335,12 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     paper-white named tab beside YOU and a With you row on the room's card);
   - the window: the *Lean back* (on an earned district or a minute idle on HOME, the monitor eases back to 80%, solid,
     over the whole window painted once, the district's name low; any key brings it back);
+  - Wall it in: the *Wildfire* (December 2026: two firewalls a turn, then the worm copies into every open node beside it;
+    *Crawl* and *Budget* were the alternatives);
+  - Log sweep: the *Narrow it* (December 2026: sessions as tag cards, three greps answering match or no match, then name
+    one; *Replay*, a guess-the-commands board, was the alternative);
+  - a puzzle's panel: *Beside the room* (December 2026: the map stays lit and slides your room clear, a dashed amber
+    link to the board, mono title, the rule in its tooltip; *Pane* and *Board* were the alternatives);
   - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on
     the board with Bonus; on a phone the bar sticks to the bottom; Log sweep's highlights amber, paper-white and
     hatched amber; cipher letters 13 px);

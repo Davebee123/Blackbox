@@ -33,7 +33,7 @@ import { developerPager } from './pager.mjs';
 import { casingCommand, districtCommand } from './casing.mjs';
 import { terminalCommand } from './terminal.mjs';
 import { houseCommand } from './house.mjs';
-import { say, muted } from './channel.mjs';
+import { say, muted, answerCall } from './channel.mjs';
 import { consortiumCommand, isGround, arrive, memberServers } from './consortium.mjs';
 import { isLive, joinCost, liveCount, memoryCap, memoryCommand } from './memory.mjs';
 import { strikeServer } from './factions.mjs';
@@ -788,6 +788,7 @@ export function play(s, input) {
   if (/^developer mastery /.test(text)) { const first = s.serial; developerMastery(s, text, { emit, warn, classOf }); return since(s, first); }
   if (/^developer achieve \S+$/.test(text)) { const first = s.serial; developerAchieve(s, text.split(' ')[2]); return since(s, first); }
   if (word === 'say' || input.trim().startsWith("'")) { const first = s.serial, r = say(s, input.trim().replace(/^(say\b|')\s*/i, '')); if (r.error) warn(s, r.error); return since(s, first); } // #net (channel.mjs)
+  if (/^channel help \S+$/.test(text)) { const first = s.serial, r = answerCall(s, text.split(' ')[2]); if (r.error) warn(s, r.error); else emit(s, 'info', `On your way to ${r.room} in SPRAWL-00.`); return since(s, first); } // a call on #net (channel.mjs)
   if (text === 'channel on' || text === 'channel off') { const first = s.serial; s.settings.channel = text === 'channel on'; emit(s, 'info', `#net ${muted(s) ? 'muted: its line is gone from the bottom of the screen' : 'on'}.`); return since(s, first); }
   if (text === 'jack in' || text === 'defend' || text === 'intercept') return jackIn(s, text === 'intercept' ? 'intercept' : 'jack in');
   if (text === 'invasions' || text === 'invasion') return invasionsCommand(s);

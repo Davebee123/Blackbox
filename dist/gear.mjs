@@ -7,6 +7,7 @@
 // and a server's programs (sockets.mjs) are the building. Code builds them, and the wall.
 import { CONFIG, power, line, lift, lifted, filled, gearFill, runLate, floorFor, bandOf } from './data.mjs';
 import SET_TEXT from './content/sets.mjs';
+import ITEM_TEXT from './content/items.mjs';
 
 // Slots by class level: 4 to start, 5 at 15, 6 at 30. Each slot takes one kind of item (SLOTS).
 export const PROTOCOL_SLOTS = [{ level: 1, slots: 4 }, { level: 15, slots: 5 }, { level: 30, slots: 6 }];
@@ -402,6 +403,50 @@ export function liftItem(it) {
   const fx = RULES[it.rule]?.fx;
   if (it.ruleValue && fx && liftsFx({ ...fx, value: it.ruleValue })) it.ruleValue = up(FLAT_FX.has(fx.do) ? 'damage' : fx.stat, it.ruleValue, L);
   return it;
+}
+// Worn gear keeps up: a loaded item counts at a level part of the way from its own to yours (CATCH_UP.gear of the gap,
+// CATCH_UP.unique for a unique, a Zero-day or a set piece), so a good item lasts about ten levels. Never lower than its own.
+export const CATCH_UP = { gear: 0.5, unique: 2 / 3 };
+export const lasting = (it) => !!(it?.unique || it?.zeroDay || it?.rarity === 'zeroday' || it?.rarity === 'indemnified');
+// A story reward (wick's Old Toolkit, the LOWLIGHT Badge, the Black Ledger) is handed to everyone, so it doesn't keep up.
+const GIVEN = new Set((ITEM_TEXT.uniques || []).filter((u) => u.sources?.length && u.sources.every((x) => x.kind === 'story')).map((u) => u.id));
+export const given = (it) => !!(it?.unique && GIVEN.has(it.unique));
+export function wornLevel(it, you) {
+  const L = Math.max(1, it?.level || 1);
+  return you > L && !given(it) ? L + Math.round((you - L) * (lasting(it) ? CATCH_UP.unique : CATCH_UP.gear)) : L;
+}
+// How much a stat on a rolled item carries at an item level, on a mid roll: its base's primary and its affixes, lifted and
+// filled as rollItem makes them (unrounded, so the ratio between two levels is smooth).
+const upBy = (k, L) => (grows(k) ? lift(L) * (FILLS.has(k) ? gearFill(L) : 1) : 1);
+function carried(it, k, L) {
+  const b = BASES[it.base];
+  let n = 0;
+  const p = b?.primary?.[k];
+  if (p !== undefined) n += (Array.isArray(p) ? (p[0] + p[1]) / 2 : p) * baseScale(it.base, L) * ITEM_SCALE.primary;
+  for (const id of it.affixes || []) { const a = AFFIXES[id]; if (a?.stat === k) n += a.lo + (a.hi - a.lo) * Math.max(0, (Math.max(1, L) - 1) / 19); }
+  return n * upBy(k, L);
+}
+// A rolled item's stats at a higher level, its rolls kept: each stat times what its base and affixes carry at L over its
+// own level. A stat with nothing to scale by (an old save's) stays; a capped affix stays under its cap.
+export function statsAtLevel(it, L) {
+  const out = { ...it.stats }, L0 = Math.max(1, it.level || 1);
+  if (!(L > L0) || !BASES[it.base]) return out;
+  for (const [k, v] of Object.entries(it.stats || {})) {
+    const a = carried(it, k, L0), b = carried(it, k, L);
+    if (!v || !(a > 0) || !(b > 0)) continue;
+    const cap = (it.affixes || []).map((id) => AFFIXES[id]).find((x) => x?.stat === k && x.cap !== undefined)?.cap;
+    out[k] = round(k, v * (b / a));
+    if (cap !== undefined && !BASES[it.base].primary?.[k]) out[k] = Math.min(Math.max(v, cap), out[k]);
+  }
+  return out;
+}
+// A blue's or yellow's rule number at a higher level: its roll kept, grown as ruleValue and the lift grow it.
+export function ruleAtLevel(it, L) {
+  const L0 = Math.max(1, it.level || 1), r = RULES[it.rule], v = it.ruleValue;
+  if (!v || !r || !(L > L0)) return v;
+  const fx = { ...r.fx, value: v }, k = FLAT_FX.has(fx.do) ? 'damage' : fx.stat;
+  const lv = (x) => { const t = Math.min(1.25, (Math.max(1, x) - 1) / 39); return (r.value[0] + (r.value[1] - r.value[0]) * t) * (liftsFx(fx) ? upBy(k, x) : 1); };
+  return Math.max(1, Math.round(v * (lv(L) / lv(L0))));
 }
 // Save v55 (step 2): a lifted item's filling stats and rule value × the fill at its level (the lift already in them).
 // by: what to multiply by (v56, the floor tiers: the new fill over the one it was filled with).

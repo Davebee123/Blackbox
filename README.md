@@ -134,7 +134,7 @@ comment saying what it does.
 
 | File | What it does |
 |---|---|
-| `dist/gear.mjs` | Protocols: slots, rarities, item levels, stats and rule affixes; flat numbers lifted at their level, and the ones that carry your power filled (`liftItem`, `liftFx`, `FILLS`, `curveRestore`). Pure data and functions. |
+| `dist/gear.mjs` | Protocols: slots, rarities, item levels, stats and rule affixes; flat numbers lifted at their level, and the ones that carry your power filled (`liftItem`, `liftFx`, `FILLS`, `curveRestore`); worn gear keeping up (`wornLevel`, `statsAtLevel`). Pure data and functions. |
 | `dist/sets.mjs` | Sets: piece counts and their bonuses in a fight; rebasing (a worn piece runs at its set's newest worn version); each source's odds (`SET_LOOT`) and a slow set's extra pity (`SET_PITY`). |
 | `dist/earned.mjs`, `dist/content/earned.mjs` | Earned pieces (a floor feat's unique): their counts in one table, each from its band, the piece once it fills, and the map's pins. |
 | `dist/faction-gear.mjs` | Faction gear: implicit lines on a faction's items, and the five faction uniques assembled from parts (feuds, receipts). |
@@ -174,8 +174,8 @@ comment saying what it does.
 | `dist/rivals.mjs` | Rivals: runners from the cast who race you to a server's vault and fight you two or three in a row; lineup by faction, counter-picks by temperament; `huntsYou` (runners.mjs) marks one red. |
 | `dist/runcards.mjs` | Run cards: the director's Surge room, Escort, Hunter pack and Open vault inside a run. |
 | `dist/sites.mjs`, `dist/sites-view.mjs` | Quest sites the director mounts on your floor, in turn: the Settlement run (a crew's rig: its lock, pay and the lock landing) the Rack pull (Kestrel's rack: its cage's components and receipts) and a runner's trade (a runner you've met: their Resident, a tier, a codebase, a lead, their stamp); their map nodes, cards and threat-rail rows. |
-| `dist/puzzles.mjs`, `dist/puzzle-view.mjs` | Puzzle rooms: eight boards that aren't fights (deeper chase and Cascade boards from floor 3), and the cryptogram's key (`s.cipher`). |
-| `dist/forensics.mjs`, `dist/logsweep.mjs` | Log sweep: a short detective puzzle in an incident file (logsweep.mjs builds the logs: a thread's process log, the Terminal room). |
+| `dist/puzzles.mjs`, `dist/puzzle-view.mjs` | Puzzle rooms: eight boards that aren't fights (deeper chase and Cascade boards from floor 3), and the cryptogram's key (`s.cipher`); the Terminal room's *Narrow it* (`nGreps`, every board namable within its greps); the panel beside your room (`besideRoom`). |
+| `dist/forensics.mjs`, `dist/logsweep.mjs` | Log sweep: a short detective puzzle in an incident file (logsweep.mjs builds the logs: a thread's process log). |
 | `dist/traffic.mjs`, `dist/travelfx.mjs` | Ambient packets on the room map; the step between rooms as a train of code (into a live virus's room, the *Split*). |
 | `dist/roomfx.mjs` | A room's verb played over its chip: the vault's *Dial*, a cache's *Lid*, a rest's *Breathe*, files, a key, a socket's program. |
 | `dist/flowfx.mjs`, `dist/mapmotion.mjs` | Map motion the graphics card runs: flowing dashes (clipped pieces slid by a transform), the files moving on the Map, runners gliding along its roads. `.no-ambient` on a container stills them. |
@@ -235,13 +235,13 @@ comment saying what it does.
 | `dist/levelup-view.mjs`, `dist/levelup-ui.mjs`, `dist/levelup.css` | The level-up: a firmware update under the top bar. |
 | `dist/codex.mjs`, `dist/codex-view.mjs`, `dist/codex.css` | The Codex: every virus you can meet, and what you know of it. |
 | `dist/collection.mjs`, `dist/collection-log.mjs`, `dist/collection-view.mjs` | The collection log: its slots and save, the log built from the Codex, and the Codex's Collection tab (the Ledger; a Hall of Fame's or head start's odds, `tierOdds`), and `foldGroup`, both indexes' folding groups. |
-| `dist/journals.mjs`, `dist/journals-view.mjs`, `dist/content/journals.mjs` | Journals: the 51 entries, the vault's find and its save, the Ledger's Journals entry and the first find's card. |
+| `dist/journals.mjs`, `dist/journals-view.mjs`, `dist/jr-reel.mjs`, `dist/content/journals.mjs` | Journals: the 51 entries, the vault's find and its save, the Ledger's Journals entry, and the first find's Reel (typed out a paragraph at a time). |
 | `dist/routine-finds.mjs` | Routines you find: runners' routines in vaults (moth's `cryptjack.rt`), their find and save; the card and the file under yours are in `routines-view.mjs`. |
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). What the demo can pay (`inBuild`, `pieceInBuild`, `demoReach`). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
-| `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel; who's online and your friends. |
+| `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel (threads, who comes and goes, calls: `callOpen`, `answerCall`); who's online and your friends. |
 | `dist/broadcasts.mjs` | Broadcasts: a faction's line on the Log and #net on a story beat (LANTERN over *Carrier*, GLASSJAW when CENTRIFUGE falls). |
-| `dist/runners.mjs`, `dist/runners-view.mjs` | Runners: the cast from the network seed (the demo rolls only `LIVE_TRAITS`), their loop on logged-on time; jobs picked from the market (`chooseJob`); SPRAWL-00's stray fights (`sprawlSpot`); meeting, standing and hiring; dead runner rooms (`deadOf`, `pulledOut`); the map's diamonds, counts and lists (only where you've revealed: `revealed`, `inSight`; clear of nodes and names: `clearSpot`, `roadSpot`), the Rail (a phone's sheet), the runner and crew cards. |
+| `dist/runners.mjs`, `dist/runners-view.mjs` | Runners: the cast from the network seed (the demo rolls only `LIVE_TRAITS`), their loop on logged-on time; jobs picked from the market (`chooseJob`); SPRAWL-00's stray fights (`sprawlSpot`); meeting, standing and hiring; dead runner rooms (`deadOf`, `pulledOut`); the map's road diamonds and lists (none under a place; only where you've revealed: `revealed`, `inSight`; clear of nodes and names: `clearSpot`, `roadSpot`), the Rail (a phone's sheet), the runner and crew cards. |
 | `dist/comms.mjs`, `dist/pager.mjs`, `dist/pings.mjs`, `dist/pings.css`, `dist/pager-view.mjs`, `dist/pager.css` | The pager: world events as entries, which ones ask something of you; the ping log (desktop: the map's left column, over a server's rooms map, above the prompt elsewhere); a phone's lamp and Comms. |
 | `dist/casing.mjs`, `dist/casing-view.mjs`, `dist/casing.css` | Casing cosmetics: the monitor color and plate, stickers anywhere on its plastic, props on the desk or on top. Rig → Casing is a rail of sections beside the open one's pane. |
 | `dist/terminal.mjs`, `dist/terminal-view.mjs`, `dist/terminal.css`, `dist/boots.mjs` | Terminal cosmetics on Rig → **Terminal**: boot looks (POST, Corrupted…), prompts, cursors. |
@@ -287,7 +287,7 @@ comment saying what it does.
 | `dist/boardfx.mjs` | The board's floor motion: a new chip's name typed in or flipped in, a moving chip flapping once; the spoils card arriving the floor's way. |
 | `dist/ground.mjs` | The floor's material under the rooms map: a texture in the map's SVG, clear of rooms and links; the floor's light pooled round your room (`poolSvg`). |
 | `dist/boss-art.mjs` | Each boss's own body for it (`BOSS_SHAPE`, the Resident's by family): its parts are the model's regions, the ones that join mid-fight modelled from the start. A boss faces you (`BOSS_SWING`) and is fitted to the window. |
-| `dist/nocarrier.mjs`, `dist/nocarrier.css` | Losing a fight: static and NO CARRIER, then the reboot and the No carrier card. |
+| `dist/nocarrier.mjs`, `dist/nocarrier.css` | Losing a fight: the Tear (`tearScreen`), static and NO CARRIER, then the reboot and the No carrier card. |
 | `dist/legible.css` | Round 8's legibility: the XP ledger, the Warm cache's held XP and Spark, the fight's stake, rep rows and ripples, the Level chip's card, a kill's worth (`legible.test.mjs`). |
 | `dist/class-emblems.mjs` | The class picker's ASCII emblems. |
 | `dist/pickfx.mjs` | The class picker's border lights (Infiltrator's, Operator's) run round the picked square as transform keyframes, rebuilt when it changes size. |

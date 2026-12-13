@@ -721,3 +721,21 @@ test('Uplink trace is gone: old saves swap Traceroute for Keepalive and the Trac
   assert.equal(s.daemonsOwned, undefined);
   assert.deepEqual(s.daemons, ['stall']);
 });
+
+// Worn gear keeps up (gear.mjs wornLevel): a loaded item counts part of the way from its level to yours, so it lasts.
+test('worn gear counts halfway to your level, a unique two thirds, never below its own', async () => {
+  const { wornLevel, statsAtLevel, rollItem, seeded } = await import('./dist/gear.mjs');
+  const { build } = await import('./dist/bench.mjs');
+  const { at } = await import('./balance.mjs');
+  assert.equal(wornLevel({ level: 20, rarity: 'tuned' }, 30), 25);
+  assert.equal(wornLevel({ level: 20, rarity: 'zeroday', unique: 'x' }, 30), 27);
+  assert.equal(wornLevel({ level: 30, rarity: 'custom' }, 20), 30);
+  assert.equal(wornLevel({ level: 3, rarity: 'zeroday', unique: 'wicks-old-toolkit' }, 30), 3, 'a story reward, handed to everyone, stays at its level');
+  const it = rollItem(seeded(5), { level: 20, rarity: 'custom', group: 'exploit' }), up = statsAtLevel(it, 25);
+  assert.ok(up.damage > it.stats.damage, 'its Damage grows');
+  assert.deepEqual(statsAtLevel(it, 20), it.stats, 'at its own level it is itself');
+  // A level-30 character in level-20 blues carries more Integrity than the blues' own numbers, less than level-25 blues.
+  const sig = (o) => { const s = fresh(); build(s, 'breaker', at(30), o); return maxSignal(s); };
+  const old = sig({ rarity: 'tuned', gearLevel: 20 }), now = sig({ rarity: 'tuned', gearLevel: 25 });
+  assert.ok(old > 0.85 * now && old <= now * 1.05, `${old} vs ${now}`);
+});

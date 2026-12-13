@@ -1117,6 +1117,40 @@ function arrive(P, t, { from = 1, to = 2 } = {}) {
   }, t, {}, { room: 0.3, hall: 1.1, level: -11 }, 9);
 }
 
+// ---------- the Reel's typing (jr-reel.mjs; *By the medium*, December 2026) ----------
+// A journal types out in its writer's medium: Sabine on a typewriter, moth and Dace on keys, Margit's night desk on a
+// dot-matrix printhead, everyone else a tick a word. Each voice: char(K, o, t, c, prev) a character landing, end(K, o, t)
+// the paragraph whole. level: dB, each fitted to the same loudness (the audition's), then all a step under the prompt's keys.
+const R = (lo, hi) => lo + Math.random() * (hi - lo);
+export const TYPE = {
+  typed: { level: -8.3, // C · Typewriter: slugs on the platen, the space bar lighter; the bell and the carriage's return
+    char(K, o, t, c) {
+      if (c === ' ') { K.S(o.dry, t, 'punch-m', { dur: 0.05, rate: 1.9, gain: 0.18, lp: 1200 }); return; }
+      K.hiss(o.dry, t, { type: 'highpass', f0: 2500, d: 0.01, peak: 0.3 });
+      K.S(o.dry, t, 'punch-m', { dur: 0.05, rate: R(2.2, 2.6), gain: R(0.35, 0.45), lp: 3200, jitter: 0 });
+      K.S(o.dry, t + 0.004, 'tin', { dur: 0.03, rate: R(1.4, 1.7), gain: 0.07, hp: 1500, jitter: 0 });
+    },
+    end(K, o, t) {
+      K.S(o.dry, t + 0.15, 'bell', { gain: 0.22, rate: 1.9, jitter: 0 });
+      for (let i = 0; i < 9; i++) K.S(o.dry, t + 0.45 + i * 0.03, 'tin', { dur: 0.02, rate: 1.1 + i * 0.03, gain: 0.12, hp: 900, jitter: 0 });
+      K.S(o.dry, t + 0.75, 'punch-m', { dur: 0.08, rate: 1.4, gain: 0.45, lp: 1500, jitter: 0 });
+    } },
+  notes: { level: -7.8, // A · Keys: the prompt's own keys, quiet, the space the wide key; Enter when it's whole
+    char(K, o, t, c) { if (c === ' ') K.S(o.dry, t, 'key', { gain: 0.32, rate: 0.82, lp: 2500 }); else K.S(o.dry, t, 'key', { gain: R(0.3, 0.45), rate: R(0.95, 1.08), lp: 6000 }); },
+    end(K, o, t) { K.S(o.dry, t + 0.15, 'key-enter', { gain: 0.5, lp: 4000 }); } },
+  desk: { level: 12.3, // E · Printhead: a dot-matrix head's seven pins a character, its slide on a space; the paper feeding
+    char(K, o, t, c) {
+      if (c === ' ') { K.hiss(o.dry, t, { f0: 900, q: 1.5, d: 0.015, peak: 0.06, color: 'pink' }); return; }
+      const bp = K.f('bandpass', R(1900, 2300), 4, o.dry);
+      for (let p = 0; p < 7; p++) K.tone(bp, t + p * 0.0017, { type: 'square', f0: 2100, a: 0.0003, d: 0.0012, peak: R(0.1, 0.22) });
+      K.hiss(o.dry, t, { f0: 600, q: 2, d: 0.012, peak: 0.05 });
+    },
+    end(K, o, t) { for (let i = 0; i < 12; i++) K.hiss(o.dry, t + 0.1 + i / 38, { f0: 700, q: 2, a: 0.004, d: 0.018, peak: 0.16, color: 'pink' }); } },
+  plain: { level: 5, // D · Tick: one quiet tick a word; Ack's relay when it's whole
+    char(K, o, t, c, prev) { if (c !== ' ' && (prev == null || prev === ' ')) K.S(o.dry, t, 'click', { gain: 0.35, rate: R(1.2, 1.35), hp: 800 }); },
+    end(K, o, t) { K.S(o.dry, t + 0.15, 'relay', { gain: 0.45, rate: 1.1 }); } },
+};
+
 // ---------- every cue by name (sound.play(name, opts)) ----------
 export const CUES = {
   ack: palette('ack'), news: palette('news'), pack: palette('pack'), opening: palette('opening'), bonus: palette('bonus'),

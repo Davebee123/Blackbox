@@ -128,7 +128,7 @@ test("a bot's max Integrity rises every level, and its share of a same-level mob
   }
 });
 
-test('gear carries your power: your own numbers stop growing at level 6; in its level\'s blues most of your Integrity is gear, and old gear falls far short', () => {
+test('gear carries your power: your own numbers stop growing at level 6; in its level\'s blues most of your Integrity is gear, and old gear falls short', () => {
   assert.equal(own(1), 1); assert.equal(own(6), power(6), 'the first levels: the curve'); assert.equal(own(30), power(6), 'then it holds');
   assert.equal(gearFill(1), 1); assert.equal(gearFill(6), 1, 'gear to level 6 is as it was');
   const sig = (L, opts) => { const s = fresh(); build(s, 'breaker', at(L), opts); return { max: maxSignal(s), k: powerOf(s) }; };
@@ -136,7 +136,7 @@ test('gear carries your power: your own numbers stop growing at level 6; in its 
     const blues = sig(L, {}), bare = sig(L, { noGear: true }), old = sig(L, { gearLevel: L - 10 });
     assert.equal(blues.k, own(L), 'skills scale on your own line');
     assert.ok(bare.max < 0.3 * blues.max, `level ${L}: the bare self is under 30% of a blue-geared one (${bare.max} of ${blues.max})`);
-    assert.ok(old.max < 0.55 * blues.max, `level ${L}: gear ten levels old carries about half (${old.max} of ${blues.max})`);
+    assert.ok(old.max < 0.75 * blues.max && old.max > 0.5 * blues.max, `level ${L}: gear ten levels old, worn, keeps up halfway and carries about 60% (${old.max} of ${blues.max})`);
   }
 });
 

@@ -51,9 +51,9 @@ be on the net, like Guild Wars 1's heroes and Starsector's officers and fleets.
 - **The rail:** a Runners list under Contracts, the runners you know: handle, class and level, and where they are
   (`→` a server for one travelling). A server you haven't located is only its floor (*F1*, *→ F1*).
 - **The map** draws the runners in places you've revealed (the *Diamonds*, picked November 2026 over a list in the
-  server card and named diamonds behind a toggle): one small paper-white diamond under a place with runners, how many
-  beside it from two up (*◆ 6*), and a hollow diamond each on the road. A lone diamond opens their card, where you
-  hire them. A counted one opens the list of who's there beside it (rows like the Rail's: handle, class and level); a
+  server card and named diamonds behind a toggle): a hollow diamond each on the road. The diamond under a place was cut
+  (December 2026): you meet them in its rooms; only a rival keeps a red one there. A diamond opens their card, where
+  you hire them. A counted one on a road opens the list of who's there beside it (rows like the Rail's: handle, class and level); a
   row opens that runner's card. The one you pick also gets their handle, a dotted route through the servers they've
   passed, a dashed ring on where they're heading, and leaves the count.
 - **Only where you've revealed** (the designer's rule, November 2026): located servers, SPRAWL-00 and the up-links,

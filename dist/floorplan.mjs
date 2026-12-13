@@ -122,7 +122,7 @@ export const ROOMS = {
     trail: 0.5, // the chase: half a cache, and the Tracker loses your trail for the visit
     low: 0.5, // Packet routing, Deadlock and Cryptogram pay less: half a kill's XP
     route: 0.5, // Packet routing: half a cache's code; Deadlock: Cascade's components; Cryptogram: the note
-    terminal: 1.5, miss: 0.5 }, // the terminal (floor 2+) comes this much more often than one board; it pays a cache, half after a wrong answer
+    terminal: 1.5 }, // the terminal (floor 2+) comes this much more often than one board; it pays a cache
   // The quirks' rooms (netrooms.mjs places them): a Worm server's nest, a Ghostroot server's hidden room. Both optional,
   // never in Rooms n/N. The nest: a Crawler with its brood already out (brood fragments), an elite-lite fight, a kill
   // paying parts components (a cache's worth, past a process room's one or two) and xp room kills of XP; it respawns
@@ -1445,7 +1445,7 @@ function finishPuzzle(s, room, b, opts = {}) {
   if (room.kind === 'chase' && won) pay.credits = cash(cache(), P.trail);
   if (room.kind === 'routing' && won) pay.code = Math.max(1, Math.round(cache().code * P.route));
   if (room.kind === 'deadlock' && won) pay.parts = P.parts; // as Cascade's (no taps to spare)
-  if (room.kind === 'terminal' && won) pay.credits = cash(cache(), sc.misses ? P.miss : 1);
+  if (room.kind === 'terminal' && won) pay.credits = cash(cache(), 1);
   const low = ['routing', 'deadlock', 'cryptogram'].includes(room.kind);
   if (R.world) ask('puzzlePay', s, room, { ...pay, won }); // into the pack (credits, code), components at once, and a won board's set roll (netrooms.mjs)
   else { R.credits += pay.credits; s.server.credits += pay.credits; if (pay.code) gainCode(s, { [pay.material]: pay.code }, `${room.path}: `); if (pay.parts) gainComponents(s, pay.parts); }
@@ -1458,9 +1458,9 @@ function finishPuzzle(s, room, b, opts = {}) {
   if (got) { ask('packItem', s, got); say(s, `${itemLabel(got)} goes in your pack.`, 'rooms-good'); }
   const first = clear(s, room, true);
   const h = hunterOf(s), caught = room.kind === 'chase' && !won && !!h && !h.down; // a lost chase with the Tracker up: its fight, here
-  const head = { quarantine: won ? 'Contained' : 'Overrun', cascade: won ? 'Rack down' : 'Out of taps', sweep: won ? 'Cache found' : 'Out of budget', chase: won ? 'Through the door' : 'Caught', routing: won ? 'Packet through' : 'Out of turns', deadlock: won ? 'All finished' : 'Deadlocked', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Swept' : 'Log rotated' }[room.kind];
+  const head = { quarantine: won ? 'Contained' : 'Overrun', cascade: won ? 'Rack down' : 'Out of taps', sweep: won ? 'Cache found' : 'Out of budget', chase: won ? 'Through the door' : 'Caught', routing: won ? 'Packet through' : 'Out of turns', deadlock: won ? 'All finished' : 'Deadlocked', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Named' : 'Wrong session' }[room.kind];
   const line = { quarantine: `${sc.saved} of ${sc.total} saved`, cascade: won ? `${sc.used} taps, fewest ${sc.best}` : `${sc.left} nodes still up`, sweep: `${sc.found} of ${sc.caches} found, ${sc.left} of the budget left`, chase: won ? `${sc.moves} moves, fewest ${sc.best}` : `after ${sc.moves} moves`,
-    routing: won ? `${sc.turns} turns, fewest ${sc.best}` : `fewest ${sc.best}`, deadlock: `${sc.fin} of ${sc.n} finished`, cryptogram: won ? b.text?.replace(/\.$/, '') : `${sc.solved} letters into your key`, terminal: won ? `${b.answer}${sc.misses ? '' : ', first read'}` : `it was ${b.answer}` }[room.kind];
+    routing: won ? `${sc.turns} turns, fewest ${sc.best}` : `fewest ${sc.best}`, deadlock: `${sc.fin} of ${sc.n} finished`, cryptogram: won ? b.text?.replace(/\.$/, '') : `${sc.solved} letters into your key`, terminal: won ? `${b.cards?.[b.culprit]?.tty} in ${sc.greps} grep${sc.greps === 1 ? '' : 's'}` : `it was ${b.cards?.[b.culprit]?.tty}` }[room.kind];
   const rows = [{ label: line, qty: '', kind: won ? 'score' : 'lost' },
     ...(pay.code ? [{ label: MATERIALS[pay.material]?.name || pay.material, qty: `+${pay.code}`, kind: 'code', pack: !!R.world }] : []),
     ...(pay.credits ? [{ label: 'Credits', qty: `+${pay.credits}`, kind: 'credits', pack: !!R.world }] : []),

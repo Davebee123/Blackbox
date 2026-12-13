@@ -18,6 +18,8 @@ import { codexPageMarkup } from './dist/codex-view.mjs';
 import { CONFIG, GUARDS, BOSSES, power, line, lifted } from './dist/data.mjs';
 import STORY from './dist/content/story.mjs';
 import ITEMS from './dist/content/items.mjs';
+import { CATCH_UP } from './dist/gear.mjs';
+CATCH_UP.gear = CATCH_UP.unique = 0; // items at their own level: worn gear keeping up has its own test (gear.test.mjs)
 
 CONFIG.baseCrit = 0; CONFIG.enemyCrit = 0; CONFIG.misses = false;
 CONFIG.gearReq = 99; // these tests hand out gear of any level (the requirement has its own test in gear.test.mjs)

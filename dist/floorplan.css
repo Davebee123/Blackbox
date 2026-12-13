@@ -359,12 +359,30 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 /* ---- puzzle rooms (puzzle-view.mjs): the board over the map, in the map's own look. Amber structure and what you can
    use, red what bites (the worm, the Tracker, a charge about to go), steel what protects (a firewall), gold what you're
    after (a cache, a reading), teal only you. ---- */
-.fp-map.pz-on .fp-scroll { filter: saturate(0.5) brightness(0.38); transition: filter 0.25s; }
+/* Beside the room (puzzle-view.mjs besideRoom): the map stays lit and slides so your room stands clear, level with
+   the panel; a dashed amber link from it to the panel. */
+.fp-map.pz-on { overflow: hidden; }
+.fp-map.pz-on .fp-scroll { filter: saturate(0.85) brightness(0.72); }
+.fp-map.pz-on .fp-svg { translate: var(--pz-dx, 0) var(--pz-dy, 0); transition: translate 0.35s ease-out; }
+.fp-map .pz-link { position: absolute; z-index: 6; height: 0; border-top: 1px dashed var(--amber); pointer-events: none; }
+.fp-map .pz-link::after { content: ''; position: absolute; right: -1px; top: -4px; width: 7px; height: 7px; background: var(--amber); transform: rotate(45deg); }
+.fp-map:not(.pz-on) .pz-link { display: none; }
 .fp-map.pz-on .fp-zoom { visibility: hidden; }
 .pz-panel { position: absolute; inset: var(--s4); z-index: 7; display: grid; place-items: center; pointer-events: none; container-type: size; }
+#pz-panel { place-items: center end; }
 .pz-card { position: relative; pointer-events: auto; width: min(760px, 100%); max-height: 100%; overflow: auto; display: grid; gap: var(--s4); padding: var(--s5) var(--s6) var(--s6);
   background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 97%, transparent), color-mix(in srgb, var(--bg) 97%, transparent)); border: 1px solid var(--line-strong);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 60px rgba(0, 0, 0, 0.7), 0 0 40px color-mix(in srgb, var(--amber) 10%, transparent), inset 0 2px 0 var(--amber); }
+/* the puzzle's card: hairline-framed, its edge toward your room lit; mono heads like the rest of the screen */
+#pz-panel .pz-card { width: min(640px, 58cqw); gap: var(--s3); padding: var(--s4) var(--s5) var(--s5); background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-left: 2px solid var(--amber); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
+#pz-panel.k-chase .pz-card { border-left-color: var(--hot); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
+#pz-panel .pz-card > .sp-corner, #pz-panel .pz-boot { display: none; }
+#pz-panel .pz-head { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; }
+#pz-panel .pz-head h1 { display: flex; align-items: center; gap: var(--s3); font: 700 15px/1.2 var(--mono); letter-spacing: 1.6px; text-transform: uppercase; cursor: help; }
+#pz-panel .pz-q-mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--line-strong); border-radius: 50%; font: 600 10px/1 var(--mono); font-style: normal; letter-spacing: 0; color: var(--dim); }
+#pz-panel .pz-seg .btn, #pz-panel .pz-result .btn { font: 600 11px var(--mono); letter-spacing: 1px; text-transform: uppercase; }
+#pz-panel .pz-svg { max-height: min(540px, calc(100cqh - 170px)); }
 /* its corner marks sit on the edge, not past it, so the card never scrolls by a pixel */
 .pz-card > .sp-corner.tl, .pz-card > .sp-corner.tr { top: 0; } .pz-card > .sp-corner.bl, .pz-card > .sp-corner.br { bottom: 0; }
 .pz-card > .sp-corner.tl, .pz-card > .sp-corner.bl { left: 0; } .pz-card > .sp-corner.tr, .pz-card > .sp-corner.br { right: 0; }
@@ -532,8 +550,10 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
   /* a puzzle's board takes the map's place: in the page's flow, full width */
   .fp-map.pz-on .fp-scroll { display: none; }
   .pz-panel { position: static; inset: auto; display: block; container-type: normal; }
-  .pz-card { width: 100%; max-height: none; overflow: visible; padding: var(--s4) var(--s4) var(--s5); }
-  .pz-svg { max-height: none; }
+  .pz-card, #pz-panel .pz-card { width: 100%; max-height: none; overflow: visible; padding: var(--s4) var(--s4) var(--s5); }
+  .pz-svg, #pz-panel .pz-svg { max-height: none; }
+  .fp-map .pz-link { display: none; }
+  .fp-map.pz-on { overflow: visible; }
 }
 @media (max-width: 640px) {
   .fp-svg.wide { display: none; }
@@ -542,7 +562,7 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
   /* Quarantine stands on its side: 7 nodes across, bigger under a thumb */
   .pz-q.wide { display: none; } .pz-q.tall { display: block; }
   .pz-well { padding: var(--s2); }
-  .pz-head h1 { font-size: 19px; }
+  .pz-head h1 { font-size: 19px; } #pz-panel .pz-head h1 { font-size: 14px; }
   .pz-stats { gap: var(--s3) var(--s5); }
   .pz-ctrls { margin-left: 0; width: 100%; } .pz-ctrls .btn { flex: 1; min-height: 36px; }
   .pz-seg .btn { min-height: 34px; min-width: 70px; }
@@ -743,9 +763,30 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .pz-rackframe { fill: none; stroke: var(--line-strong); stroke-dasharray: 4 4; }
 .pz-twin { stroke: var(--amber-soft); stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
 .pz-c .v3 .pz-twin { stroke: var(--hot); }
-/* The terminal: the log sweep's log in the well. */
-.ls-board .sweep { margin: 0; border: 0; background: none; }
-.ls-board.done .sw-line { pointer-events: none; }
+/* The terminal (the *Narrow it*): sessions as cards of tags, the greps under them, the trace's answers under those. */
+.ni-board { padding: 10px; font-family: var(--mono); }
+.ni-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ni-s { border: 1px solid var(--line); padding: 7px 8px; cursor: pointer; transition: opacity 0.25s, transform 0.25s; }
+.ni-s:hover, .ni-s:focus-visible { border-color: var(--amber); outline: none; }
+.ni-s > b { display: block; font-weight: 400; font-size: 10px; letter-spacing: 1px; color: var(--muted); }
+.ni-s > span { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ni-t { font-size: 11px; padding: 0 5px; border: 1px solid var(--line-strong); color: var(--text); }
+.ni-t.hit { border-color: var(--amber); color: var(--amber); }
+.ni-t.miss { color: var(--muted); text-decoration: line-through; }
+.ni-s.out { opacity: 0.22; transform: scale(0.97); pointer-events: none; }
+.ni-s.culprit { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); opacity: 1; transform: none; }
+.ni-board.done .ni-s { pointer-events: none; }
+.ni-greps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+.ni-greps .lbl { font-size: 10px; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; margin-right: 4px; }
+.ni-g { background: none; border: 1px solid var(--line-strong); color: var(--text); font: inherit; font-size: 12px; padding: 3px 8px; cursor: pointer; }
+.ni-g:hover:not(:disabled) { border-color: var(--amber); color: var(--amber); }
+.ni-g:disabled { opacity: 0.35; cursor: default; }
+.ni-g.yes { border-color: var(--amber); color: var(--amber); opacity: 1; }
+.ni-g.no { color: var(--muted); text-decoration: line-through; opacity: 1; }
+.ni-log { margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 3.6em; }
+.ni-log p { margin: 0; }
+.ni-log b { font-weight: 400; } .ni-log b.yes { color: var(--amber); } .ni-log i { font-style: normal; color: var(--text); }
+@media (max-width: 640px) { .ni-grid, .ni-grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Run cards (runcards.mjs): the director's violet for a surge and a courier, red for the pack. */
 .fp-card-ring { fill: none; stroke-width: 2; pointer-events: none; }
 .fp-card-ring.surge { stroke: var(--daemon); }

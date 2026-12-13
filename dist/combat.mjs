@@ -49,7 +49,7 @@ import { LEG, legendFired } from './legends.mjs';
 import { spawnHidden, huntKill, hiddenNode, hiddenLead, HIDDEN, installRelay, useItem, syncFlags, traceNear, leadOf, firstRank } from './hidden.mjs';
 import { slotNode, pickSlot, hiddenAt, hiddenNear, floorOfSlot, lairAt, floorLairBosses, graphOf, reached, floorCommand, floorsRestore, floorsLetter } from './floors.mjs';
 import { orphanXpMult, intelXpMult, trashItemMult, clearOddsMult } from './table.mjs';
-import { reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, OVERFLOW_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
+import { wornLevel, ruleAtLevel, reqLevel, meetsReq, uniqueFloorRestore, STATS, RARITIES, RARITY_ORDER, ZERO_DAYS, LOOT, lootOdds, magicFind, uniqueItem, liftFx, JACKPOT, DECONSTRUCT, SLOTS, OLD_SLOT, BASES, AFFIX_FOR, STASH_CAP, OVERFLOW_CAP, CRIT, ECHO, PROTOCOL_NAMES, protocolSlots, rollItem, statLine, itemLabel, MATERIALS, codeOf, codeDrop, EXPLOIT_CHANCE, RULES, IMPLICITS, implicitFx, PROTOCOL_STATS, SLOT_KINDS, GROUPS, groupOf, statValue, seeded, statsRestore, curveRestore } from './gear.mjs';
 
 import ITEMS from './content/items.mjs';
 import EARN from './content/earned.mjs';
@@ -524,12 +524,18 @@ export function loadedOn(s, id) {
 
 // A stat's total: your protocols (side 'server' counts none: HOME has no gear of its own).
 // (Survival stats exist on both sides and count where that side is defending.)
+// Every loaded item's worn level: caught up part of the way to yours (gear.mjs wornLevel), a set piece also rebased
+// onto its set's newest worn piece (sets.mjs rebaseLevels), whichever is higher.
+export function wornLevels(s, items) {
+  const tl = rebaseLevels(items), you = hackerLevel(s);
+  return items.map((it, j) => Math.max(tl ? tl[j] : it.level || 1, wornLevel(it, you)));
+}
 export function gearStat(s, stat, side = null) {
   let n = 0, pieces = false;
   let pct = 0, capUp = 0;
-  const items = side !== 'server' ? loaded(s) : [], tl = rebaseLevels(items);
+  const items = side !== 'server' ? loaded(s) : [], tl = wornLevels(s, items);
   for (let j = 0; j < items.length; j++) {
-    const it = items[j], L = tl ? tl[j] : it.level, st = L > it.level ? rebasedStats(it, L) : it.stats; // a set piece rebased onto its set's newest worn piece (sets.mjs)
+    const it = items[j], L = tl[j], st = L > it.level ? rebasedStats(it, L) : it.stats; // at its worn level (wornLevels)
     n += st[stat] || 0;
     const u = it.unique && UNIQUES[it.unique];
     if (u?.set) pieces = true;
@@ -1087,13 +1093,14 @@ export function setDeliver(s) {
 const fxIdOf = (uid, i) => (i ? `${uid}:${i}` : uid);
 const uniqueFx = (s) => {
   const out = [], rules = {}, imps = {};
-  const items = loaded(s), tl = rebaseLevels(items);
+  const items = loaded(s), tl = wornLevels(s, items);
   for (let j = 0; j < items.length; j++) {
     const it = items[j];
-    if (it.unique) { const L = tl ? tl[j] : it.level; fxList(UNIQUES[it.unique]).forEach((fx, i) => out.push({ it, fx: liftFx(fx, L), id: fxIdOf(it.unique, i) })); } // a flat number lifted at its item level, a set piece's tuned to its set (gear.mjs liftFx, sets.mjs rebaseLevel)
+    if (it.unique) { const L = tl[j]; fxList(UNIQUES[it.unique]).forEach((fx, i) => out.push({ it, fx: liftFx(fx, L), id: fxIdOf(it.unique, i) })); } // a flat number lifted at its item level, a set piece's tuned to its set (gear.mjs liftFx, sets.mjs rebaseLevel)
     if (IMPLICITS[it.implicit] && !((imps[it.implicit]?.implicitValue || 0) >= (it.implicitValue || 0))) imps[it.implicit] = it; // a faction implicit: once, at its best
     const r = it.rule && RULES[it.rule];
-    if (r && !((rules[it.rule]?.fx.value || 0) >= (it.ruleValue || 0) && rules[it.rule])) rules[it.rule] = { it, fx: { ...r.fx, value: it.ruleValue }, id: 'rule:' + it.rule, name: r.name };
+    const rv = r ? ruleAtLevel(it, tl[j]) : 0; // its number at its worn level
+    if (r && !((rules[it.rule]?.fx.value || 0) >= (rv || 0) && rules[it.rule])) rules[it.rule] = { it, fx: { ...r.fx, value: rv }, id: 'rule:' + it.rule, name: r.name };
   }
   out.push(...setFx(items)); // set bonuses (sets.mjs): the bonuses your worn pieces open, as effect blocks
   out.push(...(hooks.extraFx?.(s) || [])); // more effect blocks from outside the engine (none today)

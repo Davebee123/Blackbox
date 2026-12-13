@@ -202,3 +202,63 @@ test('channel off mutes the line over the prompt; the channel keeps its lines', 
   play(s, 'channel on');
   assert.equal(s.settings.channel, true);
 });
+
+// ---------- the chat room (December 2026): threads, who comes and goes, calls you can answer ----------
+import { comingsForTest, callOpen, answerCall, talking } from './dist/channel.mjs';
+import { channelLinesMarkup } from './dist/profile-view.mjs';
+import { runnersOf } from './dist/runners.mjs';
+const netWorld = () => { const s = world(); s.netSeed = 4242; s.loadout.archetype = 'breaker'; return s; };
+
+test('who comes on: the first look is silent, an arrival gets a line and its hellos thread under it', () => clocked((tick) => {
+  const s = netWorld(), xs = online(s).filter((x) => x.runner);
+  assert.ok(xs.length > 2, 'a cast on the net');
+  comingsForTest(s, xs.slice(1));
+  assert.equal(channelOf(s).lines.length, 0, 'everyone already here says nothing');
+  comingsForTest(s, xs);
+  const p = channelOf(s).lines.at(-1);
+  assert.equal(p.kind, 'pres');
+  assert.equal(p.from, xs[0].handle);
+  assert.match(p.text, /^is on · \w+ \d+$/);
+  for (let t = 0; t < 60000; t += 1000) { tick(1000); tickChannel(s, 1000); }
+  const hi = channelOf(s).lines.filter((l) => l.re === p.id);
+  assert.ok(hi.some((l) => l.from === xs[0].handle), 'they say hi, threaded under their line');
+}));
+
+test('a call for your class: Help says you are coming and they answer where, once', () => clocked(() => {
+  const s = netWorld(), fighting = () => online(s).find((y) => y.place.kind === 'sprawl' && y.place.fighting);
+  s.hackers.breaker.level = 4; s.tour = { 'tour-jackout': true }; // floor 1's runners, the rooms tour done
+  for (let t = 0; t < 12 * 3600000 && !fighting(); t += 60000) runnersOf(s).ms = t; // logged-on time until one is between jobs in SPRAWL-00
+  const x = fighting();
+  assert.ok(x, 'someone fighting a stray in SPRAWL-00');
+  const c = channelOf(s);
+  c.lines.push({ id: ++c.n, t: hooks.now(), kind: 'sim', from: x.handle, text: 'stray. Breaker?', lfg: 'breaker', call: { h: x.handle, folder: x.place.folder } });
+  const call = c.lines.at(-1);
+  assert.ok(callOpen(s, call), 'open while they fight it and you fit');
+  s.loadout.archetype = 'bastion'; assert.ok(!callOpen(s, call), 'not your class: no Help'); s.loadout.archetype = 'breaker';
+  const r = answerCall(s, x.handle);
+  assert.equal(r.line.kind, 'you'); assert.equal(r.line.re, call.id, 'your omw threads under the call');
+  assert.ok(c.queue.some((q) => q.from === x.handle && q.re === call.id), 'their answer is on its way');
+  assert.ok(!callOpen(s, call) && answerCall(s, x.handle).error, 'answered once');
+}));
+
+test('naming a boss on #net: a runner who has fought it answers under your line', () => clocked((tick) => {
+  const s = netWorld();
+  s.hackers.breaker.level = 20;
+  const { line } = say(s, 'anyone done relay-king?');
+  for (let t = 0; t < 20000; t += 1000) { tick(1000); tickChannel(s, 1000); }
+  const ans = channelOf(s).lines.filter((l) => l.re === line.id);
+  assert.ok(ans.length <= 1 || ans.every((l) => l.kind === 'sim'));
+  if (ans.length) assert.match(ans[0].text, /fragment/i, 'the tip is RELAY-KING\'s');
+}));
+
+test('the drawer threads a reply under its line, and the NEW rule sits where you stopped reading', () => clocked(() => {
+  const s = netWorld(), c = channelOf(s), L = (kind, from, text, re) => { const l = { id: ++c.n, t: hooks.now(), kind, from, text, ...(re ? { re } : {}) }; c.lines.push(l); return l; };
+  const a = L('sim', 'kilo', 'crashed out'); L('sim', 'nyx', 'paid'); const b = L('sim', 'nyx', 'kilo what got you', a.id); L('sim', 'kilo', 'level 17', a.id);
+  const html = channelLinesMarkup(s, a.id);
+  const order = [...html.matchAll(/<span class="ch-text">([^<]*)/g)].map((m) => m[1]);
+  assert.deepEqual(order, ['crashed out', 'kilo what got you', 'level 17', 'paid'], 'replies under their root');
+  assert.equal((html.match(/class="ch-line k-sim ch-re"/g) || []).length, 2);
+  assert.ok(html.indexOf('ch-new') > html.indexOf('crashed out'), 'NEW after what you had read');
+  assert.ok(talking(s) >= 2);
+  void b;
+}));

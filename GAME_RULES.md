@@ -240,8 +240,8 @@ with the last one under them. New protocols clear when you open Protocols. An ac
 rail) and its tile, cleared when you point at the tile; a reward with no tile clears when you open its tab.
 
 **Disconnect.** At 0 Integrity on a run you go home at 1 with everything the visit paid; the Warm cache and the XP
-it held are lost (Visits). The screen holds on the hit for 0.8 s with no word while NET stutters out (it stays dark until the server
-lets you back), drops to static with **NO CARRIER** and the server's name, then clears
+it held are lost (Visits). The screen holds on the hit with no word while NET stutters out (it stays dark until the server
+lets you back), tears (the *Tear*: its bands slip sideways in steps with red and cyan seams; none with Motion off), drops to static with **NO CARRIER** and the server's name, then clears
 onto the map: your signal runs home, HOME's outline draws itself round, and HOME lights with its bar at your Integrity
 (bootfx.mjs `playReboot`; a key skips each). Then the **No carrier** card: the Warm cache's stacks and held XP struck
 through (none, nothing struck), the banked pack as one line of chips under them (lost above, kept below); **Reconnect in** counts down live, rounded up, the longer of the server's wait and your Integrity
@@ -1206,11 +1206,13 @@ three times as often on a Worm server, the **Hunter chase** only beside a sleepi
 floor 2 (half again as often as one board), the rest anywhere, on every floor. SPRAWL-00, rogue servers, lairs and the
 farm have none.
 
-- Walking in opens its board over the map (**Play** on its card brings it back). A board stays the same until it
+- Walking in opens its board beside your room (the *Beside the room*: the map stays lit and slides your room clear of
+  the board, a dashed link between; on a phone the board takes the map's place; **Play** on its card brings it back).
+  Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
 - **Its end** (the *Bar*): the result bar under the board says it (CONTAINED, DECODED…) and the spoils land in it as icon
   chips, each its line on hover; no card over the board. A win plays on the board (Quarantine's saved nodes light
-  outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's answer lines light) with
+  outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's intruder card pops) with
   Bonus. On a phone the bar sticks to the bottom. A right Cryptogram letter drops into its slots.
 - **One rule for all:** played to its end, won or lost, the room is done until it refills (two hours, then a new
   board). It pays once, at its end: a win counts for a Solve contract and pays a kill's XP (Intel, not scaled), half one
@@ -1219,14 +1221,14 @@ farm have none.
 
 | Room | The board | What it pays | Deeper |
 |---|---|---|---|
-| Quarantine, *Wall it in* | A 7×9 grid with a worm outbreak, ★ data nodes and dead slots. Click a node to firewall it; the worm then copies into the open frontier node with the most open neighbours (marked in advance). It ends when the worm can't spread. | Each node it never reached pays this server's code (a ★ three; 6 + level/2 for the whole board). Half or more saved is **Contained**. | Two outbreaks, or a worm that copies twice a turn |
+| Quarantine, *Wall it in* | A 7×9 grid with a worm outbreak, ★ data nodes and dead slots. Place two firewalls a turn (the *Wildfire*); the worm then copies into every open node beside it (all marked in advance). It ends when the worm can't spread. | Each node it never reached pays this server's code (a ★ three; 6 + level/2 for the whole board). Half or more saved is **Contained**. | Two outbreaks, or one firewall a turn |
 | Hunter chase, *Reach the door* | A 5×5 den with walls. You move or wait; the Tracker takes two steps toward you, across first, never around a wall. Cells where it would catch you show red. Undo and Restart. Every den can be won (5 to 12 moves). | Through the door: the real Tracker loses you for the visit, and half a cache's credits. **Caught:** the hunter fight starts. | Floor 3+: a second Tracker in the den |
 | Cascade, *Bring it all down* | A 5×5 rack of nodes charged 1–3. A tap discharges a node and every neighbour gains 1; one past 3 discharges too. Clear it within the fewest taps + 1. | 3 components of the server's families, 2 more for the spare tap. | Floor 3+: two 4×4 racks; a node on a rack's edge (notched) also charges the same slot on the other rack |
 | Ping sweep, *Find the cache* | A 7×7 dark room with a buried cache. **Ping** reads the steps to it and lights that ring; **Dig** digs. A budget of 5. | A cache's credits (its code as credits), a quarter more for each unspent action. | Two caches (budget 8), or four noisy cells that read one off |
 | Packet routing, *Get it through* | 7×5 wire tiles (straight, elbow, tee, empty). Click turns one clockwise, right-click back (a phone's tap: clockwise). Join the source to the sink within the fewest turns (9–14, by search) + 2; lit wire glows. Out of turns shows the fewest route. | Half a cache's code. | — |
 | Deadlock, *Let them all finish* | Six processes round a pool of free locks (A–D), each needing 2–3 and holding some. Give one a free lock it needs; one holding all it needs finishes and returns its locks. **Deadlocked** when none can finish from the pool. One can finish at the start, never more than two at once. | 3 components, as Cascade. | — |
 | Cryptogram, *Read wick's note* | A note of wick's in your own substitution key (cipher letters at 13 px). Pick a cipher letter, then type or tap its letter: right fills every one, wrong is a strike (three lose). Solved letters stay in your key for every later note, won or lost; once no note has three left, wick changes the key. | The note. | — |
-| Terminal, *Name it* | The log sweep: an incident file (a breach log, a transfer log or a process list), its question and three suspects. Click a line to light every line sharing its value; filter the noise; name a suspect. A second wrong answer loses. | A cache's credits, half after a wrong answer; counts for a Sweep contract. | The trick: obvious on floor 2, a decoy on 3, the note at the log's top from 4 |
+| Terminal, *Name it* | The log sweep (the *Narrow it*): eight sessions, each four tags (user, from, service, shift), one the intruder's. Grep its trace for a tag, 3 greps: *match* or *no match*, and the sessions that disagree drop out. Then name one; a wrong name loses. | A cache's credits; counts for a Sweep contract. | Twelve sessions and 4 greps from floor 3 |
 
 ### Rogue servers
 
@@ -1831,7 +1833,12 @@ full stash.
   item level (`liftItem`, `liftFx`). The ones that carry your power (Damage, Crit Damage, Integrity, Regen, Leech, and
   flat damage, heal and shield effects) are also × the **fill** at their item level (`gearFill`: `CONFIG.gearFill`, 1
   to level 6, then one smooth curve: 1.96 at 9.5, 3.14 at 21.5, 5.73 at 50). A fresh blue is a little better each
-  level, never a step. Gear ten levels old loses about a third of fights at your level; twenty, nearly all. Chances stay percentages.
+  level, never a step. Chances stay percentages.
+- **Worn gear keeps up** (`wornLevel`, `CATCH_UP` in gear.mjs; combat.mjs `wornLevels`). A loaded item counts at a level
+  half of the way from its own to yours (two thirds for a unique, a Zero-day or a set piece), its rolls kept
+  (`statsAtLevel`, `ruleAtLevel`; a unique's `statsAt`). A story reward (wick's Old Toolkit, the LOWLIGHT Badge, the Black
+  Ledger) is handed to everyone, so it stays at its own level (`given`). Its datasheet says *worn as Lv N*, and ▲ ▼ compare as worn.
+  Blues ten levels old win about half of fights at your level (a unique's, about three in four); five levels old, most.
 - **Power spikes are earned** (the designer's rule): base power never spikes; a new skill, a talent tier, a capstone, a
   slot, a unique, a set bonus or a tier set does, and the big jumps belong past the level cap. A spike that takes the
   friction away is a problem to fix in its kit.
@@ -2285,8 +2292,12 @@ done on load (as *before the log*), with one pager line.
 
 51 journal entries by 13 writers (`journals.mjs`, the text in `content/journals.mjs`, from docs/journals.md). Each is a
 file in a vault on the floor its header names. Half the traced servers (by seed) hold their floor's earliest unfound
-entry in their vault; opening it reads the entry at once. No pack, no credits, no stats. The first time, a document
-card opens over the map: **Continue** (Enter) or **Ledger ›**.
+entry in their vault; opening it reads the entry at once. No pack, no credits, no stats. The first time, the **Reel** plays
+(`jr-reel.mjs`): the screen goes black and the entry types out a paragraph at a time, held long enough to read, then
+slides away for the next. Enter or a tap finishes the paragraph, then shows the next. After the last come **Continue**
+(Enter) and **Ledger ›**; Esc closes it at once. With Motion off each paragraph comes up whole. It types in the
+writer's medium (cues.mjs `TYPE`): Sabine on a typewriter, moth and Dace on keys, Margit's night desk on a printhead,
+everyone else a tick a word, each with its own sound when the paragraph is whole.
 
 The Ledger's **Journals** entry, n of 51 in the Collection total: a **timeline** (a column a C-year, C−13 to C+30, a
 found entry an amber chip with the writer's initials, an unfound one a dashed **?**, the Cascade an ivory line through
@@ -3129,7 +3140,7 @@ no attaching, detaching or memory pips.
   Tier bar, its number and how you met in the tooltip. Known face: half again a raise, and three quarters of the fee.
   On a room won beside them, the bar climbs from where it was: it fills, a crossed tier's name rolls over, and it fills
   again from empty.
-- **The runner card**: a lone diamond on the map, a row of a counted one's list or a Rail row opens it beside them
+- **The runner card**: a diamond on a road, a row of a counted one's list or a Rail row opens it beside them
   (where it last was when the map doesn't draw them). Its head (the *Badge*): their ASCII bust (from the handle), faction,
   handle, class and level, and the Tier bar; hovering a diamond shows the Badge alone. Then Traits (temperament first), Now (→ a server and its time, or
   Busy with when they're free), After (their trade), **Leaves** (a ring of their stay draining, the minutes left and
@@ -3144,12 +3155,12 @@ no attaching, detaching or memory pips.
   logged-on time). At 0 they disconnect (*Integrity's going. I'm out.*) and are Busy until full. If you drop to 0 you both
   jack out, the hire at whatever Integrity they had. On a server's rooms map a hire is a paper-white tab beside YOU,
   their Integrity under it, and a **With you** row on the card of the room you're in.
-- **On the map**: a place you've revealed on the floor drawn has one small paper-white diamond under it while runners
-  are there, and how many beside it from two up; a runner on the road between two is a hollow diamond of their own,
+- **On the map**: no mark under a place: you meet the runners there in its rooms (a rival, hunting you, keeps a red
+  diamond under it). A runner on the road between two places you've revealed is a hollow diamond of their own,
   gliding along it (runners bunched on one road share one hollow diamond with their count, which opens the list) (`mapmotion.mjs` `runRunners`, `runners-view.mjs` `roadLeft`). A mark never sits on a node or a
   name: under its place if that's clear, else the nearest clear spot round it (`clearSpot`), and a road's stops short
   of the places at its ends (`roadSpot`); your crew isn't drawn. A lone diamond's tooltip says who and what they're
-  doing, and a click opens their card. A counted one's names who's there, and a click opens the list beside it
+  doing, and a click opens their card. A counted one on a road names who's there, and a click opens the list beside it
   (handle, class and level; again, or ×, shuts it); a row opens that runner's card. The picked runner has their own mark and leaves the count.
 - **Revealed** (`runners.mjs` `revealed`, `inSight`): a located server, SPRAWL-00 or an up-link, a hub you've found, an
   exit on your map. A `?` isn't. A runner under a `?`, at a server or hub off your map, or on a road with an unrevealed
@@ -3175,6 +3186,17 @@ no attaching, detaching or memory pips.
   (never at you), your feats (a unique found, a title, every tenth level), and runners telling their real turns (a server
   cleared, a crash, pay, a trade reached), chatting from what they're doing and reacting to you. A line every 20–90 seconds of logged-on time; the last 80 stay on the save. It never
   touches the pager and rolls its own dice.
+  - **A chat room.** A reply sits under the line it answers (the *Threads*: ↳, when that line is one of the last 8).
+    A runner coming on or going off gets a quiet line (*kesh is on · Bastion 14*), and a hello or goodbye under it; one
+    at Known greets you by name. After a crash someone asks what happened and they say (the server and its level); a
+    trade reached gets its congratulations. A world event (an outbreak, a feud, a bounty, a hunt, the choir) brings up
+    to 3 runners in a few seconds and the next line soon after. A runner you won a room with thanks you. Naming a boss
+    gets its tip from a runner at its level; a hello gets one back.
+  - **Calls.** A runner stuck on a stray in SPRAWL-00 asks for a class, half the time yours. While you fit and they're
+    still fighting it, the line carries **Help ›** (`channel help <handle>`): you post *omw*, they answer with the room,
+    and their stray holds until you walk in, as on the map.
+  - **The drawer:** online and talking (spoke in the last 5 minutes) in its head, a NEW rule where you stopped reading,
+    *‹handle› is typing...* for a line due within 4 seconds. Runners' handles are paper white, yours teal.
 
 ### Profile: finger (profile.mjs)
 
