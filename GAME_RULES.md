@@ -3186,6 +3186,17 @@ no attaching, detaching or memory pips.
   (never at you), your feats (a unique found, a title, every tenth level), and runners telling their real turns (a server
   cleared, a crash, pay, a trade reached), chatting from what they're doing and reacting to you. A line every 20–90 seconds of logged-on time; the last 80 stay on the save. It never
   touches the pager and rolls its own dice.
+  - **A chat room.** A reply sits under the line it answers (the *Threads*: ↳, when that line is one of the last 8).
+    A runner coming on or going off gets a quiet line (*kesh is on · Bastion 14*), and a hello or goodbye under it; one
+    at Known greets you by name. After a crash someone asks what happened and they say (the server and its level); a
+    trade reached gets its congratulations. A world event (an outbreak, a feud, a bounty, a hunt, the choir) brings up
+    to 3 runners in a few seconds and the next line soon after. A runner you won a room with thanks you. Naming a boss
+    gets its tip from a runner at its level; a hello gets one back.
+  - **Calls.** A runner stuck on a stray in SPRAWL-00 asks for a class, half the time yours. While you fit and they're
+    still fighting it, the line carries **Help ›** (`channel help <handle>`): you post *omw*, they answer with the room,
+    and their stray holds until you walk in, as on the map.
+  - **The drawer:** online and talking (spoke in the last 5 minutes) in its head, a NEW rule where you stopped reading,
+    *‹handle› is typing...* for a line due within 4 seconds. Runners' handles are paper white, yours teal.
 
 ### Profile: finger (profile.mjs)
 

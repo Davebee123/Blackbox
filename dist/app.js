@@ -5627,7 +5627,7 @@ document.addEventListener('click', (e) => { if (peopleOpen && !e.target.closest(
 
 // #net (channel.mjs): its latest line sits over the prompt (fights too, as one line); click it for the channel, a
 // drawer with the last lines and a field to say something. Muted, the line goes; the drawer still opens with `channel`.
-let chanOpen = false, chanShown = -1;
+let chanOpen = false, chanShown = -1, chanRead = null; // chanRead: the last line seen when the drawer last closed (the NEW rule)
 const chanOff = () => !!(playtest || introOn);
 function channelUi() {
   const c = channelOf(campaign), last = c.lines.at(-1)?.id ?? 0, off = chanOff();
@@ -5641,11 +5641,12 @@ function channelUi() {
   if (!chanOpen) return;
   put('channel-head', PV.channelHead(campaign));
   const box = $('channel-lines'), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40 || chanShown < 0;
-  put('channel-lines', PV.channelLinesMarkup(campaign));
+  put('channel-lines', PV.channelLinesMarkup(campaign, chanRead));
+  put('channel-typing', PV.channelTyping(campaign));
   if (stick || chanShown !== last) { if (stick) box.scrollTop = box.scrollHeight; }
   chanShown = last;
 }
-function setChan(open) { chanOpen = open; if (open) { chanShown = -1; peopleOpen = false; setComms(false); } markDirty(); channelUi(); if (open) $('channel-input').focus({ preventScroll: true }); }
+function setChan(open) { if (!open && chanOpen) chanRead = channelOf(campaign).lines.at(-1)?.id ?? null; chanOpen = open; if (open) { chanShown = -1; peopleOpen = false; setComms(false); } markDirty(); channelUi(); if (open) $('channel-input').focus({ preventScroll: true }); }
 $('net-line').addEventListener('click', (e) => { if (e.target.closest('[data-finger]')) return; e.stopPropagation(); setChan(!chanOpen); });
 $('channel').addEventListener('click', (e) => { if (e.target.closest('[data-chan-close]')) { e.stopPropagation(); setChan(false); } });
 $('channel-form').addEventListener('submit', (e) => {
@@ -5655,7 +5656,7 @@ $('channel-form').addEventListener('submit', (e) => {
   $('channel-input').value = '';
   save(); channelUi();
 });
-document.addEventListener('click', (e) => { if (chanOpen && !e.target.closest('#channel, #net-line, #profile')) { chanOpen = false; markDirty(); } });
+document.addEventListener('click', (e) => { if (chanOpen && !e.target.closest('#channel, #net-line, #profile')) setChan(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && chanOpen && !profileOn) { setChan(false); focusPrompt(); } });
 
 // The profile card (profile.mjs): finger <handle>, a handle clicked in #net or People, or your own from the handle

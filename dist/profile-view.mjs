@@ -5,8 +5,8 @@ import { glyphMarkup } from './protocol-glyphs.mjs';
 import { EMBLEMS } from './class-emblems.mjs';
 import { ARCHETYPES } from './data.mjs';
 import { FACTIONS } from './factions.mjs';
-import { channelOf, muted } from './channel.mjs';
-import { fingerOf, BANNERS, BANNER_IDS, titles, myProfile, shownTitle, PROFILE, hash } from './profile.mjs';
+import { channelOf, muted, callOpen, talking, typing } from './channel.mjs';
+import { fingerOf, BANNERS, BANNER_IDS, titles, myProfile, shownTitle, PROFILE, hash, handleOf } from './profile.mjs';
 import { online, simOn, peopleOn, runnersOn, isFriend } from './presence.mjs';
 import { achievements, totalPoints, bannersOf } from './achievements.mjs';
 import { REWARD_BANNERS, REWARD_BANNER_IDS } from './profile.mjs';
@@ -15,6 +15,8 @@ import { MASTERY } from './mastery.mjs';
 const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 // [Item] in a line: a unique's name in its gold, the rest as written.
 // [Achievement] (achievements.mjs): its name in amber, its rule on hover.
+// Your handle in someone else's line, in your teal.
+const mention = (s, html, l) => { const h = handleOf(s); return l.kind === 'you' || !h ? html : html.replace(new RegExp(`\\b${h.replace(/[^\w]/g, '\\$&')}\\b`, 'g'), `<span class="ch-me">${esc(h)}</span>`); };
 const linked = (l) => esc(l.text).replace(/\[([^\]]+)\]/g, (m, name) => {
   const raw = name.replace(/&#39;/g, "'").replace(/&amp;/g, '&');
   if ((l.items || []).includes(raw)) return `<b class="ch-item" title="Unique">[${name}]</b>`;
@@ -26,19 +28,45 @@ function who(s, l) {
   if (l.kind === 'wire') return '<span class="ch-from wire">wire</span>';
   if (l.kind === 'crew') return `<span class="ch-from crew">${esc(l.from)}</span>`; // a crew's run (ticker.mjs), in threat red
   if (l.kind === 'contact') return `<span class="ch-from contact" style="--fc:${FACTIONS[l.faction]?.color || 'inherit'}">${glyph('f-' + l.faction)}${esc(l.from)}</span>`;
+  if (l.kind === 'pres') return `<button type="button" class="ch-from hacker" data-finger="${esc(l.from)}" title="finger ${esc(l.from)}">${esc(l.from)}</button>`;
   const cls = l.kind === 'you' || l.kind === 'feat' ? (l.from === (s.profile?.handle || 'rookie') ? ' me' : '') : isFriend(s, l.from) ? ' friend' : '';
   return `<button type="button" class="ch-from hacker${cls}" data-finger="${esc(l.from)}" title="finger ${esc(l.from)}">${esc(l.from)}</button>${l.title ? `<i class="ch-title">${esc(l.title)}</i>` : ''}`;
 }
-export function lineMarkup(s, l) {
-  return `<li class="ch-line k-${l.kind}"><time>${hhmm(l.t)}</time>${l.kind === 'feat' ? '<span class="ch-star" aria-hidden="true">★</span>' : ''}${who(s, l)}<span class="ch-text">${linked(l)}</span></li>`;
+// A call you can answer (channel.mjs callOpen): Help › says you're coming; their stray holds until you walk in.
+const helpKey = (s, l) => {
+  if (!l.call) return '';
+  if (!callOpen(s, l)) return l.call.done ? '<span class="ch-help done" aria-hidden="true">Help ›</span>' : '';
+  return `<button type="button" class="ch-help" data-run="channel help ${esc(l.call.h)}" title="${esc(`Help\n#net call\nTell ${l.call.h} you're coming. Their stray waits in SPRAWL-00 until you walk in.\n▸ Win the room together for standing.`)}">Help ›</button>`;
+};
+export function lineMarkup(s, l, reply = false, bare = false) {
+  return `<li class="ch-line k-${l.kind}${reply ? ' ch-re' : ''}"><time>${hhmm(l.t)}</time>${l.kind === 'feat' ? '<span class="ch-star" aria-hidden="true">★</span>' : ''}${who(s, l)}<span class="ch-text">${mention(s, linked(l), l)}</span>${bare ? '' : helpKey(s, l)}</li>`;
+}
+// Replies sit under the line they answer (the *Threads*), when it's one of the last few; older answers stand alone.
+const NEAR = 8;
+function threaded(lines) {
+  const at = new Map(lines.map((l, i) => [l.id, i])), kids = new Map(), top = [];
+  const rootOf = (l) => { let r = l, n = 0; while (r.re && at.has(r.re) && n++ < 6) r = lines[at.get(r.re)]; return r; };
+  for (const l of lines) {
+    const r = l.re && at.has(l.re) ? rootOf(l) : null;
+    if (r && r !== l && l.id - r.id <= NEAR) { if (!kids.has(r.id)) kids.set(r.id, []); kids.get(r.id).push(l); } else top.push(l);
+  }
+  return top.flatMap((l) => [[l, false], ...(kids.get(l.id) || []).map((k) => [k, true])]);
 }
 // The line over the prompt: the latest thing said. Click it for the channel.
 export function tickerMarkup(s) {
   const l = channelOf(s).lines.at(-1);
-  return `<span class="nl-tag">#net</span>${l ? `<span class="nl-line">${lineMarkup(s, l).replace(/^<li[^>]*>|<\/li>$/g, '')}</span>` : '<span class="nl-line quiet">quiet</span>'}`;
+  return `<span class="nl-tag">#net</span>${l ? `<span class="nl-line">${lineMarkup(s, l, false, true).replace(/^<li[^>]*>|<\/li>$/g, '')}</span>` : '<span class="nl-line quiet">quiet</span>'}`;
 }
-export const channelLinesMarkup = (s) => channelOf(s).lines.map((l) => lineMarkup(s, l)).join('') || '<li class="ch-line quiet">Quiet on the net.</li>';
-export const channelHead = (s) => `<span class="ch-name">#net</span><small>${peopleOn(s) ? `${online(s).length} online${simOn(s) && !runnersOn(s) ? ' · simulated' : ''}` : 'the wire and the hubs'}</small><span class="p-acts"><button type="button" class="act dim" data-run="channel ${muted(s) ? 'on' : 'off'}" title="${muted(s) ? 'Show #net\'s line over the prompt' : 'Hide #net\'s line over the prompt'}">${muted(s) ? 'Unmute' : 'Mute'}</button><button type="button" class="act" data-chan-close>Close</button></span>`;
+// read: the last line you'd seen when you last closed the drawer; the NEW rule goes before what came after it.
+export function channelLinesMarkup(s, read = null) {
+  const xs = threaded(channelOf(s).lines);
+  if (!xs.length) return '<li class="ch-line quiet">Quiet on the net.</li>';
+  const cut = read == null ? -1 : xs.findIndex(([l]) => l.id > read);
+  return xs.map(([l, r], i) => (i === cut && i > 0 ? '<li class="ch-new" aria-hidden="true">New</li>' : '') + lineMarkup(s, l, r)).join('');
+}
+// The drawer's foot: who's typing (a line due in a few seconds).
+export const channelTyping = (s) => { const h = typing(s); return h ? `${esc(h)} is typing<i>.</i><i>.</i><i>.</i>` : ''; };
+export const channelHead = (s) => `<span class="ch-name">#net</span><small>${peopleOn(s) ? `<b>${online(s).length}</b> online · ${talking(s)} talking${simOn(s) && !runnersOn(s) ? ' · simulated' : ''}` : 'the wire and the hubs'}</small><span class="p-acts"><button type="button" class="act dim" data-run="channel ${muted(s) ? 'on' : 'off'}" title="${muted(s) ? 'Show #net\'s line over the prompt' : 'Hide #net\'s line over the prompt'}">${muted(s) ? 'Unmute' : 'Mute'}</button><button type="button" class="act" data-chan-close>Close</button></span>`;
 
 // ---------- the card ----------
 // Achievement points, then the few you pinned or earned last (achievements.mjs). Yours open the achievement.

@@ -21,7 +21,7 @@ import { pieceOf } from './faction-gear.mjs';
 import { crewRun } from './ticker.mjs';
 import { achById } from './achievements.mjs';
 
-export const CHANNEL = { keep: 80, everyMs: [20000, 90000], reactMs: [3000, 12000], say: 120, liveMs: 5 * 60000, feuds: 4, turns: 8 };
+export const CHANNEL = { keep: 80, everyMs: [20000, 90000], reactMs: [3000, 12000], say: 120, liveMs: 5 * 60000, feuds: 4, turns: 8, burst: 3, afterBurstMs: [15000, 30000], talkingMs: 5 * 60000 };
 const clock = () => hooks.now?.() ?? Date.now();
 
 export function channelOf(s) {
@@ -41,7 +41,9 @@ function roll(s) {
 const pick = (s, xs) => xs[Math.floor(roll(s) * xs.length)];
 const between = (s, [lo, hi]) => lo + Math.floor(roll(s) * (hi - lo));
 
-// A line: { id, t, kind (wire | contact | sim | you | feat), from, text, title?, faction?, items? }.
+// A line: { id, t, kind (wire | contact | sim | you | feat | pres), from, text, title?, faction?, items?, re?, call? }.
+// re: the id of the line it answers (the drawer threads it under that line); call: a runner's ask for a class, open
+// while they still fight that room (callOpen).
 let trimmed = []; // what the last post pushed off the history, put back if that line is taken back (ambient)
 function post(s, line) {
   const c = channelOf(s);
@@ -57,7 +59,11 @@ function simSay(s, h, text, extra = {}) {
   know(s, h);
   return post(s, { kind: 'sim', from: h, title: simTitle(h)?.name || null, text: voice(h, text, c.n), ...extra });
 }
-function later(s, h, text, extra = {}) { channelOf(s).queue.push({ in: between(s, CHANNEL.reactMs), from: h, text, ...extra }); }
+// A line a few seconds from now. A thread (th: a key) is told in order: its root (root: true) first, each later line
+// answering it; a reply whose root never got said is dropped.
+function later(s, h, text, extra = {}, after = 0) { const q = { in: after + between(s, CHANNEL.reactMs), from: h, text, ...extra }; channelOf(s).queue.push(q); return q.in; }
+// A short exchange between runners: [[handle, text], ...], the first its root.
+function thread(s, key, parts) { let t = 0; parts.forEach(([h, text], i) => { t = later(s, h, text, { th: key, ...(i ? {} : { root: true }) }, t); }); }
 
 // ---------- names ----------
 const placeName = (s, id) => (s.locations || []).find((l) => l.id === id)?.name || 'the net';
@@ -114,16 +120,18 @@ const NEWS = {
     const at = placeName(s, e.location), ev = (s.events || []).find((x) => x.id === e.event);
     if (!ev && !['leak', 'choir'].includes(e.card)) return null; // over before the channel heard of it
     if (e.card === 'courier') return wire(s, ev.unique ? `Word is a courier through ${at} is carrying [${UNIQUES[ev.unique].name}].` : `A courier was seen heading for ${at}.`, ev.unique ? { items: [UNIQUES[ev.unique].name] } : {});
+    if (e.card === 'bounty') reactAll(s, 0.25, () => [`${ev.name}. who's going`, `bounty on ${ev.name}`]);
     if (e.card === 'bounty') return contact(s, 'halcyon', ev.boss ? `REPO MAN is loose on ${at}. The claims department has posted a bounty.` : `Bounty posted on ${ev.name}, last seen on ${at}.`);
-    if (e.card === 'choir') return wire(s, `Something is singing on ${at}. The HOLLOW CHOIR.`);
+    if (e.card === 'choir') { reactAll(s, 0.3, () => ['the choir again', 'is that singing?']); return wire(s, `Something is singing on ${at}. The HOLLOW CHOIR.`); }
     if (e.card === 'outbreak') {
-      reactAll(s, 0.5, (h) => [`${fam(ev.family)} everywhere. double code though`, `${fam(ev.family)} everywhere`]);
+      reactAll(s, 0.35, (h) => [`${fam(ev.family)} everywhere. double code though`, `${fam(ev.family)} everywhere`]);
       const run = crewRun(ev.family); // a crew's run (ticker.mjs): the crew says it, in red
       return run ? post(s, { kind: 'crew', from: run.owner, text: run.line }) : wire(s, `A ${fam(ev.family)} outbreak is spreading. Kills drop double code.`);
     }
     if (e.card === 'leak') return wire(s, `Somebody dumped a vault key for ${at}.`);
     if (e.card === 'darknet') return wire(s, `A broker is listing [${UNIQUES[ev.unique]?.name}] on a darknet channel.`, { items: [UNIQUES[ev.unique]?.name] });
-    if (e.card === 'feud') { reactAll(s, 0.4, (h, x) => [`${short(ev.sides[x.n % 2])} vs ${short(ev.sides[(x.n + 1) % 2])} over ${at}. who's pushing ${short(ev.sides[x.n % 2])}?`, `${at} feud. going ${short(ev.sides[x.n % 2])}`]); return wire(s, `${short(ev.sides[0])} and ${short(ev.sides[1])} are fighting over ${at}.`); }
+    if (e.card === 'feud') { reactAll(s, 0.3, (h, x) => [`${short(ev.sides[x.n % 2])} vs ${short(ev.sides[(x.n + 1) % 2])} over ${at}. who's pushing ${short(ev.sides[x.n % 2])}?`, `${at} feud. going ${short(ev.sides[x.n % 2])}`]); return wire(s, `${short(ev.sides[0])} and ${short(ev.sides[1])} are fighting over ${at}.`); }
+    if (e.card === 'hunt') reactAll(s, 0.25, () => [`${ev.name}, level ${ev.level}. who's in`, `${ev.name} again`]);
     if (e.card === 'hunt') return ev.hunter === 'kestrel' && known(s, 'kestrel') ? contact(s, 'kestrel', `Open ticket on ${ev.name}, last seen on ${at}. It moves every five minutes.`) : wire(s, `${short(ev.hunter)} is hunting ${ev.name}. Last seen on ${at}.`);
     if (e.card === 'shock') return wire(s, ev.mult > 1 ? `${short(ev.hub)} is paying ${ev.mult} times the usual for ${WARE[ev.ware]}.` : `${WARE[ev.ware]} is going cheap at ${short(ev.hub)}.`);
     if (e.card === 'counter') return known(s, ev.foe) ? contact(s, ev.foe, `Sending ${ev.name} at ${at}. Nothing personal.`) : wire(s, `${short(ev.foe)} sent a runner at ${at}.`);
@@ -152,6 +160,8 @@ const NEWS = {
   },
   // A faction's broadcast (broadcasts.mjs): its contact says it.
   broadcast: (s, e) => (CONTACTS[e.faction] ? contact(s, e.faction, e.message) : null),
+  // A room won together (crew.mjs): the runner says thanks a few seconds later.
+  'rooms-good': (s, e) => { if (e.runner && e.standing != null) later(s, e.runner, [`ty ${you(s)}. owe you one`, `${you(s)} ty`, `good run ${you(s)}`]); return null; },
   collected: (s, e) => {
     const name = UNIQUES[e.unique]?.name;
     if (!name) return null;
@@ -161,8 +171,9 @@ const NEWS = {
   'level-up': (s, e) => {
     const cls = clsName(s.loadout?.archetype), L = e.level;
     if (!L) return null;
-    reactOne(s, 0.5, (h) => [`gz ${you(s)}`, `grats on ${L}`, `${cls} ${L} already? nice`][Math.floor(hash(h, 8) * 3)]);
-    return L % 10 === 0 || L === 50 ? post(s, { kind: 'feat', from: you(s), title: shownTitle(s)?.name || null, text: `reached ${cls} ${L}.` }) : null;
+    const feat = L % 10 === 0 || L === 50;
+    reactOne(s, 0.5, (h) => [`gz ${you(s)}`, `grats on ${L}`, `${cls} ${L} already? nice`][Math.floor(hash(h, 8) * 3)], feat ? {} : { re: null });
+    return feat ? post(s, { kind: 'feat', from: you(s), title: shownTitle(s)?.name || null, text: `reached ${cls} ${L}.` }) : null;
   },
   title: (s, e) => {
     const t = titleById(e.titles?.at(-1));
@@ -208,8 +219,14 @@ function ended(s, e, yours) {
   return null;
 }
 // Sim hackers react a few seconds later: one of them (reactOne), or each online with a chance (reactAll, two at most).
-function reactOne(s, p, text, extra) { const on = sims(s); if (on.length && roll(s) < p) { const h = pick(s, on).handle; later(s, h, text(h), extra); } }
-function reactAll(s, p, text) { let n = 0; for (const x of sims(s)) if (n < 2 && roll(s) < p / 2) later(s, x.handle, text(x.handle, { n: n++ })); }
+// Both answer the line posted next (its id, c.n + 1), so the caller posts it right after.
+function reactOne(s, p, text, extra = {}) { const on = sims(s); if (on.length && roll(s) < p) { const h = pick(s, on).handle; later(s, h, text(h), { re: channelOf(s).n + 1, ...extra }); } }
+// A burst: up to CHANNEL.burst of them, and the next ambient line soon after (the net gets loud, then settles).
+function reactAll(s, p, text) {
+  const c = channelOf(s); let n = 0;
+  for (const x of sims(s)) if (n < CHANNEL.burst && roll(s) < p) later(s, x.handle, text(x.handle, { n: n++ }), { re: c.n + 1 }, n * 2500);
+  if (n && c.next != null) c.next = Math.min(c.next, between(s, CHANNEL.afterBurstMs));
+}
 
 // ---------- ambient: a line every so often, only what's true ----------
 // What a sim hacker might say, from where they are, their class and level, and what's up on the net.
@@ -225,7 +242,13 @@ function simLine(s) {
   const x = pick(s, fresh.length ? fresh : on), h = x.handle, L = x.level, need = pick(s, Object.keys(ARCHETYPES).filter((c) => c !== x.cls)), opts = [];
   const live = (s.events || []).filter((ev) => ev.loc || ev.card === 'outbreak' || ev.card === 'shock');
   if (L >= 7) opts.push(() => { const l = simSay(s, h, [`anyone farming KESSLER? need a ${clsName(need)}`, `KESSLER? need ${clsName(need)}`], { lfg: need }); answer(s, l, need); return l; });
-  if (x.place.kind === 'sprawl') opts.push(() => { const l = simSay(s, h, x.place.fighting ? [`stray in ${room(x.place.folder)} won't drop. need a ${clsName(need)}`, `${room(x.place.folder)} stray. ${clsName(need)}?`] : ['SPRAWL-00 is busy tonight', 'SPRAWL-00 is packed'], x.place.fighting ? { lfg: need } : {}); if (x.place.fighting) answer(s, l, need); return l; });
+  // A stray they can't drop: a call. Half the time it's for your class, and you can answer it (callOpen).
+  if (x.place.kind === 'sprawl') opts.push(() => {
+    const ask = x.place.fighting && roll(s) < 0.5 && ARCHETYPES[s.loadout?.archetype] && s.loadout.archetype !== x.cls ? s.loadout.archetype : need;
+    const l = simSay(s, h, x.place.fighting ? [`stray in ${room(x.place.folder)} won't drop. need a ${clsName(ask)}`, `${room(x.place.folder)} stray. ${clsName(ask)}?`] : ['SPRAWL-00 is busy tonight', 'SPRAWL-00 is packed'], x.place.fighting ? { lfg: ask, call: { h, folder: x.place.folder } } : {});
+    if (x.place.fighting && ask !== s.loadout?.archetype) answer(s, l, ask);
+    return l;
+  });
   if (x.place.kind === 'run') opts.push(() => simSay(s, h, ['on a run, back in ten', 'on a run']));
   if (x.place.kind === 'rogue') opts.push(() => simSay(s, h, ["rogue server. signal's bad", 'rogue server. brb']));
   if (x.place.kind === 'home') opts.push(() => simSay(s, h, ['fixing my wall. back soon', 'wall stuff']));
@@ -249,13 +272,13 @@ function simLine(s) {
     if (ev.card === 'courier' || ev.card === 'bounty') opts.push(() => simSay(s, h, [`anyone after ${ev.name}?`, `${ev.name}?`]));
   }
   const prev = channelOf(s).lines.at(-1);
-  if (prev?.kind === 'sim' && prev.from !== h) opts.push(() => simSay(s, h, [`o/ ${prev.from}`, `o/`]));
+  if (prev?.kind === 'sim' && prev.from !== h) opts.push(() => simSay(s, h, [`o/ ${prev.from}`, `o/`], { re: prev.id }));
   return pick(s, opts)();
 }
 // An LFG line: sometimes someone online in that class answers.
 function answer(s, line, need) {
   const who = sims(s).filter((y) => y.cls === need && y.handle !== line.from);
-  if (who.length && roll(s) < 0.4) { const y = pick(s, who); later(s, y.handle, [`${line.from} i can come. ${clsName(need)} ${y.level}`, `${clsName(need)} ${y.level} here`]); }
+  if (who.length && roll(s) < 0.4) { const y = pick(s, who); later(s, y.handle, [`${line.from} i can come. ${clsName(need)} ${y.level}`, `${clsName(need)} ${y.level} here`], { re: line.id }); }
 }
 // The wire on what's up: once every CHANNEL.liveMs a card, at most.
 function liveLine(s) {
@@ -328,12 +351,65 @@ function runnerTurns(s, turns) {
   const c = channelOf(s);
   for (const q of turns) {
     if (q.kind === 'trade' && s.runners?.known?.[q.h]?.settled === q.prev?.trade?.n) continue; // settled with you already (sites.mjs, a runner's trade)
-    const text = TURN[q.kind](s, q);
-    if ((q.kind === 'trade' && roll(s) < 0.8) || (q.kind === 'crash' && roll(s) < 0.2)) { later(s, q.h, text); continue; }
+    const text = TURN[q.kind](s, q), others = sims(s).filter((x) => x.handle !== q.h);
+    if (q.kind === 'trade' && roll(s) < 0.8) { thread(s, `t${q.h}${c.n}`, [[q.h, text], ...others.filter(() => roll(s) < 0.4).slice(0, 2).map((x) => [x.handle, [`gz ${q.h}`, 'finally', `nice ${q.h}`][Math.floor(roll(s) * 3)]])]); continue; }
+    if (q.kind === 'crash' && others.length && roll(s) < 0.5) { // someone asks; they say what it was
+      const y = pick(s, others).handle, at = nodeName(s, q.st.g, q.st.target), lv = q.st.g.nodes[q.st.target]?.level;
+      thread(s, `c${q.h}${c.n}`, [[q.h, text], [y, [`${q.h} what got you`, `${q.h} you ok?`, `rip ${q.h}`]], [q.h, lv ? [`${at} is level ${lv}. too much alone`, `level ${lv}. need a crew for it`] : ['fine. need a minute', 'fine']]]);
+      continue;
+    }
+    if (q.kind === 'crash' && roll(s) < 0.2) { later(s, q.h, text); continue; }
     c.rq = c.rq.filter((x) => x.h !== q.h); // only their latest turn waits
     c.rq.push({ h: q.h, text });
   }
   if (c.rq.length > CHANNEL.turns) c.rq.splice(0, c.rq.length - CHANNEL.turns);
+}
+
+// ---------- who comes on and goes off ----------
+export const comingsForTest = (s, xs) => comings(s, xs);
+// A runner arriving on the net (the cast rotates, runners.mjs castOf) gets a quiet line, says hi, and someone may say it
+// back; one you know greets you by name. One leaving gets a line and maybe a goodbye. c.on: who was on last tick.
+function comings(s, xs) {
+  const c = channelOf(s), now = xs.filter((x) => x.runner), was = c.on;
+  c.on = now.map((x) => x.handle);
+  if (!was || !s.tutorialCompleted) return; // the first look: everyone already here
+  const came = now.filter((x) => !was.includes(x.handle)), left = was.filter((h) => !c.on.includes(h));
+  for (const x of came.slice(0, 1)) {
+    const p = post(s, { kind: 'pres', from: x.handle, text: `is on · ${clsName(x.cls)} ${x.level}` }), r = runnerOf(s, x.handle);
+    const st = s.runners?.known?.[x.handle]?.standing || 0;
+    let t = later(s, x.handle, st >= 50 ? [`o/ ${you(s)}. good to see you`, `${you(s)} o/`] : st >= 25 ? [`o/ ${you(s)}`, 'o/ all'] : ['o/', 'evening'], { re: p.id });
+    for (const y of c.on.filter((h) => h !== x.handle && roll(s) < 0.25).slice(0, 2)) t = later(s, y, [`o/ ${x.handle}`, `hey ${x.handle}`], { re: p.id }, t);
+    if (r) know(s, x.handle);
+  }
+  for (const h of left.slice(0, 1)) {
+    const p = post(s, { kind: 'pres', from: h, text: 'is off' });
+    const y = c.on.find(() => roll(s) < 0.3);
+    if (y) later(s, y, [`later ${h}`, `o7 ${h}`], { re: p.id });
+  }
+}
+
+// ---------- calls you can answer ----------
+// A call is open while you fit it (your class) and its runner still fights that stray (runners.mjs sprawlSpot).
+export function callOpen(s, l) {
+  if (!l?.call || l.call.done || l.lfg !== s.loadout?.archetype) return false;
+  const x = sims(s).find((y) => y.handle === l.call.h);
+  return !!x && x.place.kind === 'sprawl' && x.place.fighting && x.place.folder === l.call.folder;
+}
+// channel help <handle>: you say you're coming, they tell you where. Their stray holds until you walk in.
+export function answerCall(s, h) {
+  const l = [...channelOf(s).lines].reverse().find((x) => x.call?.h === h && callOpen(s, x));
+  if (!l) return { error: `${h} isn't asking for you right now.` };
+  l.call.done = true;
+  const line = post(s, { kind: 'you', from: you(s), title: shownTitle(s)?.name || null, text: `omw ${h}`, re: l.id });
+  later(s, h, [`${you(s)} ty. ${room(l.call.folder)}`, `${room(l.call.folder)}, ${you(s)}. ty`], { re: l.id });
+  return { line, room: room(l.call.folder) };
+}
+// Who has spoken lately (the drawer's head): runners and friends, not the wire or you.
+export const talking = (s) => { const t = clock() - CHANNEL.talkingMs; return new Set(channelOf(s).lines.filter((l) => l.t >= t && (l.kind === 'sim')).map((l) => l.from)).size; };
+// Who is about to say something (the drawer's foot): a line due in the next few seconds from someone on.
+export function typing(s) {
+  const on = new Set(sims(s).map((x) => x.handle)), q = channelOf(s).queue.filter((x) => x.in <= 4000 && on.has(x.from)).sort((a, b) => a.in - b.in)[0];
+  return q?.from || null;
 }
 
 // Every second or so (invasion.mjs tickNetwork), on logged-on time.
@@ -346,7 +422,15 @@ export function tickChannel(s, dt) {
   const due = c.queue.filter((q) => q.in <= 0);
   c.queue = c.queue.filter((q) => q.in > 0);
   const on = new Set(sims(s).map((x) => x.handle));
-  for (const q of due) if (on.has(q.from)) simSay(s, q.from, q.text, { ...(q.items ? { items: q.items } : {}), ...(q.achs ? { achs: q.achs } : {}) });
+  c.th ||= {};
+  for (const q of due.sort((a, b) => a.in - b.in)) {
+    if (!on.has(q.from) || (q.th && !q.root && !c.th[q.th])) continue; // gone, or its thread never started
+    const re = q.th && !q.root ? c.th[q.th] : q.re;
+    const l = simSay(s, q.from, q.text, { ...(q.items ? { items: q.items } : {}), ...(q.achs ? { achs: q.achs } : {}), ...(re ? { re } : {}) });
+    if (q.th && q.root) c.th[q.th] = l.id;
+  }
+  for (const k of Object.keys(c.th)) if (!c.queue.some((q) => q.th === k)) delete c.th[k]; // a thread told out
+  comings(s, sims(s));
   if (c.next == null) c.next = between(s, CHANNEL.everyMs);
   c.next -= dt;
   if (c.next > 0) return;
@@ -360,8 +444,14 @@ export function say(s, raw) {
   if (!text) return { error: 'Say what?' };
   if (/[^\x20-\x7e]/.test(text)) return { error: 'Plain keyboard characters only.' };
   if (text.length > CHANNEL.say) return { error: `${CHANNEL.say} characters a line at most.` };
-  const line = post(s, { kind: 'you', from: you(s), title: shownTitle(s)?.name || null, text });
-  for (const x of sims(s)) if (new RegExp(`\\b${x.handle.replace(/[^\w]/g, '\\$&')}\\b`, 'i').test(text) && roll(s) < 0.8) later(s, x.handle, [`hey ${you(s)}`, `${you(s)}: what's up`, x.place.kind === 'sprawl' ? `busy in ${room(x.place.folder)}, one sec` : 'one sec'][Math.floor(roll(s) * 3)]);
+  const line = post(s, { kind: 'you', from: you(s), title: shownTitle(s)?.name || null, text }), on = sims(s), re = { re: line.id };
+  let named = false;
+  for (const x of on) if (new RegExp(`\\b${x.handle.replace(/[^\w]/g, '\\$&')}\\b`, 'i').test(text) && roll(s) < 0.8) { named = true; later(s, x.handle, [`hey ${you(s)}`, `${you(s)}: what's up`, x.place.kind === 'sprawl' ? `busy in ${room(x.place.folder)}, one sec` : 'one sec'][Math.floor(roll(s) * 3)], re); }
+  // A boss you named: someone who's fought it says how. A hello: someone says it back.
+  const boss = BOSS_TALK.find(([k]) => text.toLowerCase().includes(BOSSES[k].name.toLowerCase().split(' ')[0].replace(/-.*/, '')));
+  const vets = boss ? on.filter((x) => x.level >= boss[1]) : [];
+  if (vets.length && roll(s) < 0.8) later(s, pick(s, vets).handle, phaseLine(boss[0]), re);
+  else if (!named && on.length && /^(o\/|hi|hey|hello|yo|evening|morning)\b/i.test(text) && roll(s) < 0.6) later(s, pick(s, on).handle, [`o/ ${you(s)}`, `hey ${you(s)}`], re);
   return { line };
 }
 export const channelLines = (s) => channelOf(s).lines;
