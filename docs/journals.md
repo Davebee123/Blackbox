@@ -29,6 +29,10 @@ The designer's picks from the prototype:
   type, holds to be read (1.5 s and 25 ms a character), and slides up and away for the next; pips count them. Enter or
   a tap finishes the one typing, then shows the next. **Continue** (Enter) and **Ledger ›** after the last. A bottom
   sheet on a phone. After that it's only in the Ledger, which never types.
+- **Its sound: *By the medium*** (December 2026; *Keys*, *Teletype*, *Typewriter*, *Tick* and *Printhead* alone were
+  the alternatives; cues.mjs `TYPE`). Sabine a typewriter (the bell and the carriage's return when whole), moth and
+  Dace the prompt's keys (Enter), Margit's night desk a dot-matrix printhead (the paper feeding), everyone else a tick
+  a word (Ack's relay). Each a step under the prompt's keys.
 - **The writer's medium,** a light touch in the card and the Ledger: a framed sheet with one muted header line and the
   writer's type. Sabine: typewriter (Courier Prime), *COURANT · CITY DESK · ROTH*. moth (and Dace): lowercase mono,
   *~/notes/2088-03-12.txt*. Margit's night-desk entries: amber mono, *KESSLER SYSTEMS · NIGHT DESK · <date>*. Everyone

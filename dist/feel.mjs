@@ -348,6 +348,7 @@ export function createFeel({ settings, reducedMotion, queued = () => {}, calm = 
     // flies; else contact and tail), starting in delayMs. False if Sound is off or it has none to play.
     attack(key, plan, hit, drawn = true, delayMs = 0) { if (!settings().sound || !sound.attack(THEIR_PICK, key, plan, hit, drawn, delayMs / 1000)) return false; places.duck(); return true; },
     abilityOn: () => !!settings().sound,
+    typer(medium) { return settings().sound ? sound.typer(medium) : null; }, // the Reel's typing (jr-reel.mjs)
     buzz(kind, pattern) { buzz(pattern, kind); }, // a buzz of its own (a key's press, keysfx.mjs)
     say(name, detail, delayMs = 0) { if (settings().sound && name) sound.play(name, detail || {}, slot(Math.max(delayMs, holdUntil - performance.now())) / 1000); },
     // The next ms: every voice waits till it's over (a boss's Toll lands first), then they take turns.

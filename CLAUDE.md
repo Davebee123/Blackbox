@@ -110,7 +110,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     brighter; *Frame* and *Type* were the alternatives); a unique's or set's reason (`why`) stays off the card;
   - journals: one Ledger entry, a timeline over the writers (docs/journals.md); the first find the *Reel* (the screen
     black, a paragraph at a time typed out large in the writer's type, then slid away; *Terminal* and *Title card* were
-    the alternatives; jr-reel.mjs);
+    the alternatives; jr-reel.mjs), its sound *By the medium* (Sabine a typewriter, moth and Dace keys, Margit's night
+    desk a printhead, everyone else a tick a word; cues.mjs TYPE);
   - runners on the map: the *Diamonds* (a hollow one each on the road; none under a place since December 2026, you meet
     them in its rooms, a rival's red one aside; none on a road to a ? or anywhere else you haven't revealed; a diamond
     opens their card to hire them, a counted one on a road the list of who's there; the runner you pick

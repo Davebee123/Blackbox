@@ -10,6 +10,7 @@ import { RIVAL } from './dist/rivals.mjs';
 import { JOURNALS, WRITERS, JOURNAL, journalFor, findJournal, journalCount, headLine } from './dist/journals.mjs';
 import { journalCardMarkup, journalLedgerMarkup } from './dist/journals-view.mjs';
 import { REEL, reelClock, reelHold } from './dist/jr-reel.mjs';
+import { TYPE } from './dist/cues.mjs';
 import { logOf, logTotals } from './dist/collection-log.mjs';
 import { collectionPageMarkup } from './dist/collection-view.mjs';
 
@@ -111,4 +112,14 @@ test('the Reel types a character a beat, pausing after punctuation, and holds a 
   assert.ok(reelHold('x'.repeat(600)) > reelHold('x'.repeat(100)), 'a longer paragraph holds longer');
   // every paragraph types in under 15 s and holds under 20 s
   for (const e of JOURNALS) for (const p of e.text) { assert.ok(reelClock(p).at(-1) < 15000, e.id); assert.ok(reelHold(p) < 20000, e.id); }
+});
+
+test("the Reel's typing is the writer's medium: every medium has a voice, the tick one a word", () => {
+  assert.deepEqual(Object.keys(TYPE).sort(), [...new Set(JOURNALS.map((e) => e.medium))].sort());
+  const calls = [], rec = () => calls.push(1), K = { S: rec, hiss: rec, tone: rec, f: () => ({}) }, o = { dry: {} };
+  for (const [m, v] of Object.entries(TYPE)) {
+    calls.length = 0; v.char(K, o, 0, 'a', ' '); assert.ok(calls.length, `${m}: a letter sounds`);
+    calls.length = 0; v.end(K, o, 0); assert.ok(calls.length, `${m}: the end sounds`);
+  }
+  calls.length = 0; TYPE.plain.char(K, o, 0, 'b', 'a'); assert.equal(calls.length, 0, 'the tick: once a word');
 });

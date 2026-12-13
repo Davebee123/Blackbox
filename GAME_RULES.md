@@ -2295,7 +2295,9 @@ file in a vault on the floor its header names. Half the traced servers (by seed)
 entry in their vault; opening it reads the entry at once. No pack, no credits, no stats. The first time, the **Reel** plays
 (`jr-reel.mjs`): the screen goes black and the entry types out a paragraph at a time, held long enough to read, then
 slides away for the next. Enter or a tap finishes the paragraph, then shows the next. After the last come **Continue**
-(Enter) and **Ledger ›**; Esc closes it at once. With Motion off each paragraph comes up whole.
+(Enter) and **Ledger ›**; Esc closes it at once. With Motion off each paragraph comes up whole. It types in the
+writer's medium (cues.mjs `TYPE`): Sabine on a typewriter, moth and Dace on keys, Margit's night desk on a printhead,
+everyone else a tick a word, each with its own sound when the paragraph is whole.
 
 The Ledger's **Journals** entry, n of 51 in the Collection total: a **timeline** (a column a C-year, C−13 to C+30, a
 found entry an amber chip with the writer's initials, an unfound one a dashed **?**, the Cascade an ivory line through

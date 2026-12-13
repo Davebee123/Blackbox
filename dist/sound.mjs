@@ -8,7 +8,7 @@
 // Voices take any AudioContext and a start time, which is how `renderBoard()` bounces them to a
 // WAV for listening offline.
 import { playAbility, timingOf, warmNoise, kit } from './abilitysound.mjs';
-import { CUES, RING } from './cues.mjs';
+import { CUES, RING, TYPE } from './cues.mjs';
 import { irOf, db } from './voicekit.mjs';
 import { warmMusic } from './fightmusic.mjs';
 import { playAttack, attackTiming } from './virussound.mjs';
@@ -1098,6 +1098,19 @@ export function createSound() {
         src.connect(g).connect(ch.master); src.start(ctx.currentTime + 0.005);
         src.onended = () => { src.disconnect(); g.disconnect(); };
       } catch { /* no audio */ }
+    },
+    // A journal typing out in the Reel (jr-reel.mjs), in its writer's medium (cues.mjs TYPE): { char(c, prev, delay),
+    // end(), stop() } on one bus for the paragraph, or null while sound can't play.
+    typer(medium) {
+      if (held() || !awake() || !banks.get(ctx)?.ready) return null;
+      const T = TYPE[medium] || TYPE.plain, P = player(ctx, ch), gain = db(T.level), mix = { gain, send: 0.06, hall: 0, far: 0, more: 0.2 };
+      let K, o;
+      const h = P.play(ctx.currentTime, (k, b) => { K = k; o = b; }, { ...mix, ring: 30 });
+      return {
+        char(c, prev, delay = 0) { try { T.char(K, o, ctx.currentTime + 0.005 + Math.max(0, delay), c, prev); } catch { /* no audio */ } },
+        end() { h.cut(); try { P.play(ctx.currentTime + 0.005, (k, b, t) => T.end(k, b, t), { ...mix, ring: 3 }); } catch { /* no audio */ } },
+        stop() { h.cut(); },
+      };
     },
     // A key on the prompt: 'char', 'enter', 'back', or a button 'click'.
     key(kind = 'char') {
