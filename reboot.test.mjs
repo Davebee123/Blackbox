@@ -60,7 +60,9 @@ test('a fallen fight room stays down until the whole server reboots', () => {
   R.at = R.graph.entry;
   assert.equal(FP.isUp(s, last), true, 'back once you\'ve left');
   assert.equal(FP.rebootOf(s).pending, false);
-  assert.equal(FP.rebootOf(s).up, rooms.length, 'a fresh round');
+  const deep = FP.roomList(s).filter((x) => x.deep && FP.FIGHTS.includes(x.kind)).length;
+  assert.ok(deep > 0, 'the reboot opened depth 1 (depths.test.mjs)');
+  assert.equal(FP.rebootOf(s).up, rooms.length + deep, 'a fresh round, the new depth\'s rooms with it');
   assert.equal(FP.tick(s).filter((e) => /reboots/.test(e.message)).length, 0, 'said once');
   // A kill after the reboot waits for the next one.
   kill(s, procs[0]);
