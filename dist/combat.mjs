@@ -30,9 +30,10 @@ import { rollRogue, rogueKill } from './rogue.mjs';
 import { raidStart, raidLand, raidCycle, raidShield, raidBroke, raidTaken, raidAbsorb, noteDealt, noteHeal, cleanse, attackTarget, sigint, sigintCheck } from './raid.mjs';
 import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tellSigint, tellSigintCheck, tellOn, tellsOf, overclockMult, hotCharge } from './tells.mjs';
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
+import { landlordLift } from './landlord.mjs';
 import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS } from './data.mjs';
+import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -774,7 +775,7 @@ export const bossOdds = (boss) => (BOSSES[boss]?.raid ? BOSS_LOOT.raid : BOSS_LO
 export const bossDone = (s, boss) => BOSS_LOOT.once.includes(boss) && bossUniques(boss).every((u) => s.collection?.[u.id]);
 export const bossChance = (s, boss) => Math.min(1, (bossOdds(boss).chance + bossOdds(boss).pity * (s.pity?.[boss] || 0)) * (bossUniques(boss).some((u) => u.id === s.listen) ? listenBoost(s) : 1));
 // Does this boss always drop an item (BOSS_LOOT.resident: the Resident's switch)?
-export const sureDrop = (boss) => !!BOSSES[boss] && (boss !== 'resident' || BOSS_LOOT.resident === 'boss');
+export const sureDrop = (boss) => !!BOSSES[boss] && (lootId(boss) !== 'resident' || BOSS_LOOT.resident === 'boss'); // the Landlord pays as the Resident
 // What a boss kill drops (D2's act boss): BOSS_LOOT.items items at its level (a blue, or a yellow BOSS_LOOT.yellow of
 // the time, the first kill's first a yellow; a crew boss one yellow, and BOSS_LOOT.raid.gold a world
 // unique on top), then the roll for its uniques.
@@ -808,7 +809,7 @@ export function bossTable(s, boss) {
   const B = BOSSES[boss], native = lairHeld(B), raid = !!B?.raid, odds = native ? BOSS_LOOT : bossOdds(boss);
   const own = bossUniques(boss).map((u) => u.id), ids = native ? [...own, ...(floorLairBosses(s).includes(boss) ? mine(s)?.uniques || [] : [])] : own;
   return {
-    sure: sureDrop(boss) ? (raid ? 'custom' : 'tuned') : null, items: raid || boss === 'resident' ? 1 : BOSS_LOOT.items, yellow: BOSS_LOOT.yellow, raid, native, own: own.length, gold: raid ? BOSS_LOOT.raid.gold : 0,
+    sure: sureDrop(boss) ? (raid ? 'custom' : 'tuned') : null, items: raid || lootId(boss) === 'resident' ? 1 : BOSS_LOOT.items, yellow: BOSS_LOOT.yellow, raid, native, own: own.length, gold: raid ? BOSS_LOOT.raid.gold : 0,
     chance: native ? lairChance(s, 'you') : bossDone(s, boss) ? 0 : bossChance(s, boss), base: odds.chance, pity: odds.pity, done: !native && bossDone(s, boss),
     uniques: ids.map((id) => ({ id, name: named(s, id) ? UNIQUES[id].name : null, level: UNIQUES[id].level, got: !!s.collection?.[id] })).sort((a, b) => (native ? own.includes(b.id) - own.includes(a.id) : 0) || a.level - b.level), // a lair boss's own come first, in the roll too (nativeBossUnique)
     set: bossSetTable(s, boss),
@@ -2680,7 +2681,7 @@ export function finish(s, result) {
   if (result === 'victory' && e.virus.boss) { // its sure item and its uniques' roll; what it dropped, by id (the demo's end card shows CENTRIFUGE's)
     markOnce(s, 'boss', e.virus.boss); // its first kill, on the report's timeline
     const from = s.nextItem || 0;
-    bossLoot(s, e.virus.boss, e.virus.level);
+    bossLoot(s, lootId(e.virus.boss), e.virus.level);
     s.lastBossDrop = { boss: e.virus.boss, ids: (s.stash || []).filter((it) => Number(String(it.id).slice(1)) > from).map((it) => it.id) };
   }
   if (result === 'victory') winGenes(s, e.virus); // a mutation's rule decodes at two kills (genome.mjs)
@@ -2742,7 +2743,7 @@ export function finish(s, result) {
       const loc = findLocation(s, s.run?.loc);
       if (loc) { loc.state.cleared[e.room] = true; clearedFor(s, loc); } // a faction's server: they like that (factions.mjs)
       // The Resident (run.mjs /core): beat it and the server is yours.
-      if (loc && e.virus.boss === 'resident' && !loc.takenOver) { loc.resident = null; strikeServer(s, loc, 'takeover'); contractTakeover(s, loc); }
+      if (loc && lootId(e.virus.boss) === 'resident' && !loc.takenOver) { loc.resident = null; strikeServer(s, loc, 'takeover'); contractTakeover(s, loc); }
       emit(s, 'victory', `${e.virus.name} down. ${e.room} is open. ${!e.metrics.attackDamage ? 'Nothing got through.' : `Took ${e.metrics.attackDamage} damage.`} Integrity ${d.integrity}/${d.max}.`, { mode: 'run' });
       contractKill(s, { family: e.virus.family, zone: false, level: e.virus.level, strain: e.virus.strain });
       eventKill(s, e.virus.family); // an outbreak's source (events.mjs chains)
@@ -2985,6 +2986,9 @@ export function command(s, input, now = hooks.now?.() ?? Date.now()) {
     const nums = Object.entries(PARTS).filter(([x]) => x !== 'native').map(([x, v]) => `${x} ${v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).map(([g, w]) => `${g}:${w && typeof w === 'object' ? Object.values(w).join('/') : w}`).join(' ') : Array.isArray(v) && !Array.isArray(v[0]) ? v.join(' to ') : Array.isArray(v) ? v.map(([l, y]) => `${l}:${Array.isArray(y) ? y.map((z) => Math.round(z * 100)).join('/') : Math.round(y * 1000) / 1000}`).join(' ') : v}`).join(' · ');
     emit(s, 'info', `Parts: ${nums}.`);
     emit(s, 'info', `Mix at level ${L} (${m.n} fights): ${m.kinds} kinds, signature in ${Math.round(m.sig * 100)}%, ${m.counts.map((n, i) => `${i + 2} parts ${Math.round((n / m.n) * 100)}%`).join(', ')}, a doubled basic in ${Math.round(m.dup * 100)}%. ${m.top}.`);
+  } else if (/^developer landlord (old|new)$/.test(text)) { // who holds a Core: the Landlord (landlord.mjs) or the Resident in acts
+    s.landlord = text.split(' ')[2];
+    emit(s, 'info', s.landlord === 'old' ? 'The Resident in acts holds every Core again. From your next Core fight.' : 'The Landlord holds every Core. From your next Core fight.');
   } else if (/^developer bossrule [abc]$/.test(text)) { // the boss rule for every boss fight (interrupt.mjs, GAME_RULES.md "Solo bosses")
     s.bossRule = text.split(' ')[2];
     emit(s, 'info', `Boss rule ${s.bossRule}: ${BOSS_RULES[s.bossRule].name}. From your next boss fight.`);
@@ -4398,6 +4402,7 @@ export function liftOf(s) {
   const frags = livingParts(s).filter((x) => x.kind === 'fragment').length;
   const liens = (e.virus.liens || 0) * (e.virus.interest || 1); // REPO MAN's Ledger: its Collection grows by each Lien
   for (const p of livingParts(s)) if (p.attack && (p.cipher || p.fanin || p.lien)) p.attack.lift = Math.round(p.attack.amount * ((p.cipher || 0) * stacks + (p.fanin || 0) * frags + (p.lien || 0) * liens));
+  landlordLift(s); // the Landlord's Collection and Repair (landlord.mjs)
 }
 // The cycles a part's attack lands on, from now until `until` (exclusive): its timer, then its interval; a volley
 // (taps: a Repeater, a Prism) on back to back cycles, its next volley an interval after the first.
@@ -4455,7 +4460,7 @@ function scrapeYou(s, p, atk, { chits = 0, shield = 0, buffs = [] }) {
 // Boss rounds (data.mjs ROUNDS): for a solo boss, the round this cycle is in, its hits' multiple, and the cycles until the
 // next round (null: not a solo boss). In act bars they count from the act's first cycle.
 export function roundOf(v, cycle) {
-  const g = BOSSES[v?.boss] && !BOSSES[v.boss].raid ? ROUNDS.grow : 0;
+  const g = BOSSES[v?.boss] && !BOSSES[v.boss].raid && !BOSSES[v.boss].noRounds ? ROUNDS.grow : 0; // the Landlord has none
   if (!g) return null;
   const from = v.actAt || 1, n = Math.floor((Math.max(1, cycle - from + 1) - 1) / ROUNDS.every) + 1; // act bars: each act's rounds start over (acts.mjs)
   return { n, grow: g, mult: (1 + g) ** (n - 1), next: from - 1 + n * ROUNDS.every + 1 - cycle };
@@ -4475,7 +4480,7 @@ function landAttack(s, p) {
     atk.n = (atk.n || 0) + 1;
     // Revoke (Sysop): its heal lands on you instead.
     if (p.revokedUntil >= e.cycle) { emit(s, 'blocked', `${atk.name} is revoked: it heals ${s.who || 'you'} instead.`, { source: p.id }); return heal(s, Math.max(1, Math.round(atk.amount)), `${p.name}'s revoked ${atk.name}`); }
-    const hurt = livingParts(s).filter((x) => x.integrity < x.max && !implanted(s, x) && !mendless(s, x)).sort((a, b) => a.integrity / a.max - b.integrity / b.max)[0]; // mendless: Conficker
+    const hurt = livingParts(s).filter((x) => (x !== p || !atk.others) && x.integrity < x.max && !implanted(s, x) && !mendless(s, x)).sort((a, b) => a.integrity / a.max - b.integrity / b.max)[0]; // mendless: Conficker
     if (!hurt) return emit(s, 'status', `${atk.name} finds nothing to patch${livingParts(s).some((x) => implanted(s, x)) ? ', because a Rootkit Implant blocks it' : ''}.`, { source: p.id });
     const got = Math.min(Math.round(atk.amount), hurt.max - hurt.integrity);
     hurt.integrity += got;

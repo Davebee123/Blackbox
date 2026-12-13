@@ -183,6 +183,22 @@ Measured at 12 (4 seeds, read / misread / blind): worm 75/72/69, ransomware 63/4
 44/50/25, cryptominer 56/59/50, logic bomb 72/69/44. The reader barely beats the blind bot on the worm, ransomware and
 ghostroot: the band test waits on the designer's play.
 
+## The Landlord, on one bar (December 2026, on test)
+
+The designer found the Resident in acts too cumbersome: its danger was a count across the board (parts you hadn't hit),
+with rounds, an enrage an act, three tells and act breaks on top. The test puts every mechanic on a part, so the read
+is the board: pick which threat to break first, and breaking a part ends its rule. One bar, no acts, rounds or tells
+(landlord.mjs; GAME_RULES.md "Solo bosses" has the numbers).
+
+- **Collector ♛**: Collection grows with the damage you've dealt, so the fight's pressure rises toward the kill and
+  stands in for the enrage and rounds. A cut stops one.
+- **Repairs**: heals the most hurt other part. A cut Repair hits the Collector instead.
+- **Leak**: Drip climbs a step each landing. A cut patches it back to its first size.
+
+Ticks at 75%, 50% and 25% give each part three cuts. Measured with the bots at 6 to 30 (3 seeds, 8 subclasses): the reader
+(Repairs, then Leak) wins about 45% to 90%, fights run about 28 to 33 cycles. The other bosses keep their acts until the
+designer has played this.
+
 ## Built: the three solo bosses
 
 | Boss | Its part | Act 1 | Act 2 | Act 3 | The read |

@@ -14,6 +14,7 @@ import { loudWins, blastPays, cashIn } from './order.mjs';
 import { actsOf, nextBeat, unhit } from './acts.mjs';
 import { copyKind, tellOn } from './tells.mjs';
 import { legend } from './combat.mjs';
+import { landlordFirst } from './landlord.mjs';
 import { insured, topFrame, canCall, callingNow, FB, pendingOf, tradeOf, nodesOf, fragsOf, camerasOf, parentOf, leverLeft } from './floorbosses.mjs';
 
 // Against a crew boss only the tank taunts (a taunt pulls its busters onto you): raid.mjs noTaunt.
@@ -51,7 +52,7 @@ const invested = (s, p) => 1 + 0.6 * s.encounter.burns.filter((b) => b.target ==
 const others = (s, p) => livingParts(s).some((x) => x !== p && x.kind === 'system');
 // A part an order lever keeps for last right now (its lever doesn't say now).
 const keptLast = (s, p) => ((p.fuse && !p.fuseAt && !ignores('zipbomb')) || (p.deadman && !p.quiet && !ignores('tripwire'))) && others(s, p) && leverNow(s) !== p && p !== prefer;
-const leverNow = (s) => (!ignores('ward') && cashIn(s)?.part) || (!ignores('tripwire') && loudWins(s)?.part) || (!ignores('zipbomb') && blastPays(s)?.part) || null;
+const leverNow = (s) => (!ignores('ward') && cashIn(s)?.part) || (answers() && landlordFirst(s)) || (!ignores('tripwire') && loudWins(s)?.part) || (!ignores('zipbomb') && blastPays(s)?.part) || null;
 // A boss whose ♛ is worked through the fight (BOSSES work, docs/solo-bosses.md "Working the ♛"), read only (answers):
 // the ♛ is the part to work on while it stands further up its bar than the rest of the boss does, by work.lead (none:
 // the ♛ waits for the others, as on any boss).

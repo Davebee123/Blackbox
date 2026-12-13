@@ -29,6 +29,7 @@ import { ignores } from './genes.mjs';
 import { gainResearch } from './research.mjs';
 import { daemonsOn } from './daemons.mjs';
 import { barsStart } from './acts.mjs';
+import { landlordCut, isLandlord } from './landlord.mjs';
 
 export const TICKS = { at: [0.5, 0.25], small: 20, budget: 3 };
 export const BOSS_RULES = {
@@ -58,11 +59,11 @@ function specOf(v, p) {
   return null;
 }
 export const hasTicks = (v, p) => p.kind !== 'fragment' && !p.spam && !p.noTicks && (specOf(v, p)?.integrity ?? TICKS.small) >= TICKS.small;
-const fresh = () => TICKS.at.map((at) => ({ at, spent: false }));
+const fresh = (v) => (BOSSES[v?.boss]?.ticks || TICKS.at).map((at) => ({ at, spent: false })); // the Landlord's parts: three
 // Every part that carries ticks gets them; a part that joins later (a boss's spawn) gets them on its first hit.
 export function armTicks(s) {
   const v = s.encounter.virus;
-  for (const p of v.parts) if (!p.ticks && hasTicks(v, p)) p.ticks = fresh();
+  for (const p of v.parts) if (!p.ticks && hasTicks(v, p)) p.ticks = fresh(v);
 }
 // The boss rule (BOSS_RULES): set up before the fight is engaged, so (b)'s extra charge is dealt with the rest.
 export function bossRule(s, rule = 'a') {
@@ -103,7 +104,7 @@ export const toCross = (p, t = nextTick(p)) => (t ? Math.max(1, p.integrity - Ma
 export function onHit(s, p, was, dealt, opts = {}) {
   const e = s.encounter, v = e?.virus;
   if (!ticked(e) || dealt <= 0 || opts.blast) return; // a Zip Bomb's blast cuts on its own (blastCut), and spends no tick
-  if (!p.ticks && hasTicks(v, p)) p.ticks = fresh();
+  if (!p.ticks && hasTicks(v, p)) p.ticks = fresh(v);
   if (!p.ticks) return;
   if (!p.ticks.some((t) => t.at === 0.75) && legend(s, 'third-rail')) p.ticks.unshift({ at: 0.75, spent: false }); // Third Rail (a legend)
   const crossed = p.ticks.filter((t) => !t.spent && was > t.at * p.max && p.integrity <= t.at * p.max);
@@ -143,6 +144,7 @@ export function cancelAttack(s, p) {
   p.cutAt = e.cycle; // (the board: its chip fizzles instead of striking)
   if (a.windup) a.wound = 0;
   liensPaid(s, p); // REPO MAN's Collection, cut: its Liens are paid off too
+  landlordCut(s, p); // the Landlord's: the Leak patched, a Repair on the Collector
 }
 // Cancel what the part has due now. Its schedule goes on as if it had landed.
 function cancel(s, p, due, t) {
@@ -175,7 +177,7 @@ function cancel(s, p, due, t) {
 // charge riding it called off and a cast or a seal landing then stopped, as a cut would, with no tick and no interrupt
 // spent. A boss's ♛ part isn't cut (its ticks start phases). Returns the names of what it cut.
 export function blastCut(s, p, by) {
-  const e = s.encounter, due = alive(p) && !p.core ? dueOf(s, p) : [];
+  const e = s.encounter, due = alive(p) && (!p.core || isLandlord(e.virus)) ? dueOf(s, p) : []; // the Landlord's ♛ starts nothing: it cuts like the rest
   if (!due.length) return [];
   const names = [];
   for (const d of due) {
@@ -199,7 +201,7 @@ export function blastCut(s, p, by) {
 export function cutsNow(s) {
   const e = s.encounter;
   if (!ticked(e)) return [];
-  return livingParts(s).filter((p) => p.ticks && dueOf(s, p).length && !p.core).map((p) => ({ part: p.id, need: toCross(p), armor: p.armor || 0, budget: e.cutBudget }));
+  return livingParts(s).filter((p) => p.ticks && dueOf(s, p).length && (!p.core || isLandlord(e.virus))).map((p) => ({ part: p.id, need: toCross(p), armor: p.armor || 0, budget: e.cutBudget }));
 }
 // What a command would do to a part's ticks: 'cut' (crosses one on a cycle it has something due), 'waste', 'both'
 // (two at once, one wasted), or null.
@@ -225,7 +227,7 @@ export const fronted = (s, p) => !ignores('frontend') && livingParts(s).some((x)
 export function interruptMove(s, plan = null) {
   const e = s.encounter;
   if (!ticked(e)) return null;
-  const targets = livingParts(s).filter((p) => p.ticks && !p.core && nextTick(p) && dueOf(s, p).length);
+  const targets = livingParts(s).filter((p) => p.ticks && (!p.core || isLandlord(e.virus)) && nextTick(p) && dueOf(s, p).length);
   const rank = (p) => (telling(s, p) ? 1e6 : 0) + (p.attack?.amount || 0);
   for (const p of targets.sort((a, b) => rank(b) - rank(a))) {
     const t = nextTick(p), need = toCross(p, t), second = p.ticks.find((x) => x !== t && !x.spent);

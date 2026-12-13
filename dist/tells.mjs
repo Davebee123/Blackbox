@@ -119,7 +119,7 @@ export function plannedTells(v) {
   const tier = tierOf(v.level);
   const elite = v.elite && !v.champion;
   let count = tier.count + (elite && tier.count ? TELL.elite.count : 0) + (v.extraTells || 0); // extraTells: a breach gate at heat 2 (breach.mjs), a boss rule (interrupt.mjs)
-  if (v.boss) count = Math.max(count, TELL.boss.count);
+  if (v.boss) count = BOSSES[v.boss]?.noTells ? 0 : Math.max(count, TELL.boss.count); // the Landlord: its parts are the read
   const list = [], c = CLASHES.find((x) => x.id === v.clash), first = c && [c.a, c.b].find((k) => k === 'seal' || k === 'cast');
   // An elite's clash brings its tell first (genes.mjs CLASHES).
   for (let def of first ? [...setOf(v)].sort((a, b) => (b.kind === first) - (a.kind === first)) : setOf(v)) {

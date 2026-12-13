@@ -128,7 +128,7 @@ test('a traced server is the R0 generator\'s graph from its seed: the key, the v
   assert.ok(FP.coreOpen(s));
   assert.equal(loc.takenOver, undefined, 'not yours yet');
   enterRoom(s, g.core); play(s, 'engage');
-  assert.equal(s.encounter.virus.boss, 'resident');
+  assert.equal(s.encounter.virus.boss, 'landlord'); // the Landlord holds the Core (landlord.mjs)
   win(s);
   assert.ok(loc.takenOver, 'taken over');
   assert.equal(FP.isUp(s, g.rooms[g.core]), false, 'its Core quiet');

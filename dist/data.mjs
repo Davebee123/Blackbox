@@ -1077,6 +1077,19 @@ export const BOSSES = {
   resident: { long: { hp: 1.6, dmg: 0.54, enrageAt: 36 }, name: 'Resident', hp: 1.4, dmg: 1, enrageAt: 18, work: { share: 0.5 }, phases: RENT_ACTS,
     acts: Object.fromEntries(Object.entries(RENT_BAR).map(([f, bar]) => [f, { beat: 'rent', every: 4, first: 4, hp: 1.1, enrageAt: 24, bar, ...RENT_OPEN }])),
     actPhases: Object.fromEntries(Object.keys(RENT_BAR).map((f) => [f, RENT_ACTS])) },
+  // The Landlord (December 2026, on test against the Resident in acts; landlord.mjs): one bar, no rounds or tells, three
+  // parts of its own, each with its rule on it, and a cut on each doing something of its own. It stands in for the
+  // Resident in every Core (run.mjs residentId) and pays as the Resident (lootAs); `developer landlord old` brings the old one back.
+  landlord: { resident: true, lootAs: 'resident', own: true,
+    hpLate: [[1, 1], [6, 0.8], [8, 0.8], [12, 1], [20, 1.5], [25, 1.4], [30, 2.2]], healerDmg: [[1, 1], [6, 0.8], [8, 0.75], [12, 1]], // its size and its hits by level (runLate): the same for every family
+    noRounds: true, noTells: true, crown: 'collector', ticks: [0.75, 0.5, 0.25],
+    name: 'Resident', phases: [], hp: 1, dmg: 1, enrageAt: 45, long: { hp: 1.4, dmg: 0.3, enrageAt: 45 },
+    extra: [
+      { id: 'collector', name: 'Collector', role: 'collector', integrity: 70, armor: 1, loot: 'Rent Ledger', attack: { name: 'Collection', effect: 'damage', amount: 14, interval: 5, first: 5 } },
+      { id: 'repairs', name: 'Repairs', role: 'repairs', integrity: 50, armor: 1, loot: 'Toolbag', attack: { name: 'Repair', effect: 'heal', amount: 1, interval: 4, first: 3, others: true } },
+      { id: 'leak', name: 'Leak', role: 'leak', special: true, integrity: 56, loot: 'Drip Tray', attack: { name: 'Drip', effect: 'damage', amount: 6, interval: 2, first: 2, ramp: 3 } },
+    ],
+    signature: { name: 'Collection', rule: 'The Collector\'s Collection hits harder the more damage you have dealt.' } },
   // The three solo bosses (docs/solo-bosses.md) play in acts too: each has a part and a rule of its own, its beat on that
   // part (acts.mjs), and a mechanic an act, from its ♛ part's ticks (combat.mjs bossPhases).
   // RELAY-KING (run.mjs): a worm boss in SPRAWL-00's /net from level 3, back every half hour. Its Relay's Broadcast grows
@@ -1315,6 +1328,10 @@ export const ROUNDS = { every: 4, grow: 0.08 };
 // the Codex show it). A crew boss (raid.mjs) is better: always a yellow, its uniques at `raid`'s odds, and `raid.gold`
 // a kill for a world unique too. once: bosses that drop each of their own uniques only once (bossUnique).
 // resident: 'elite' rolls the Resident like an elite (no sure item: one is met on every takeover), 'boss' like the rest.
+// A boss that pays as another (the Landlord as the Resident): its loot, its pity and its takeover.
+export const lootId = (boss) => BOSSES[boss]?.lootAs || boss;
+// Who holds a Core: the Landlord, or the Resident in acts after `developer landlord old`.
+export const residentId = (s) => (s?.landlord === 'old' ? 'resident' : 'landlord');
 export const BOSS_LOOT = { chance: 0.06, pity: 0.01, yellow: 0.1, items: 1, first: 'custom', raid: { chance: 0.3, pity: 0.1, gold: 0.1 }, once: ['resident'], resident: 'elite' };
 // Elites are puzzles (docs/puzzle-fights.md P3): Integrity and hits down (5.2 and 1.3 before) until the planner wins 85%
 // of them, the difficulty back as their clash (parts.mjs, genes.mjs CLASHES). A server room's elite takes these too.
@@ -1709,7 +1726,7 @@ export function createVirus(key = 'cryptjack', seed = 1, overrides = {}) {
   const boss = BOSSES[overrides.boss] || null, acts = boss?.acts?.beat ? boss.acts : boss?.acts?.[familyId] || null; // a P4 boss's acts (acts.mjs): its own Integrity and enrage
   const solo = long && boss ? CONFIG.length.boss : { hp: 1, dmg: 1 };
   if (boss) for (const p of parts) {
-    p.max = p.integrity = Math.round(p.max * (overrides.bossHp ?? acts?.hp ?? boss.hp) * (long ? boss.long?.hp ?? solo.hp : 1));
+    p.max = p.integrity = Math.round(p.max * (overrides.bossHp ?? acts?.hp ?? boss.hp) * (boss.hpLate ? runLate(level, boss.hpLate) : 1) * (long ? boss.long?.hp ?? solo.hp : 1));
     const dmg = boss.dmg * (boss.healerDmg ? runLate(level, boss.healerDmg) : 1) * (long ? boss.long?.dmg ?? solo.dmg : 1);
     for (const k of ['amount', 'hit', 'rampBy']) if (p.attack?.[k] && (k !== 'amount' || ['damage', 'encrypt'].includes(p.attack.effect))) p.attack[k] = Math.max(1, Math.round(p.attack[k] * dmg));
   }

@@ -663,9 +663,23 @@ signature) carries its own rule, and interrupts at 50% and 25% like every other 
 enrage cycle (24 cycles into each act) every attack lands every cycle, a quarter harder, with a warning three cycles
 before. A phase change flashes on screen.
 
-**The Resident.** Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
+**The Landlord** (on test, landlord.mjs) holds every Core in the Resident's place; `developer landlord old|new` switches
+between them. It pays as the Resident, and beating it takes the server over. One bar: no acts, rounds or tells, an enrage
+at 45 cycles, and the same three parts on every family, each with ticks at 75%, 50% and 25%. Its size and hits go by
+level (`hpLate`, `healerDmg`).
+
+| Part | Its move | A cut on it |
+|---|---|---|
+| Collector ♛ | Collection every 5 cycles, bigger by 25% of your max for each full board's worth of damage you've dealt (heals don't take it back; at most 1.5 boards) | stops it, as any cut |
+| Repairs | Repair every 4 cycles: the most hurt other part gets 12% of its max back | the Collector takes that much instead |
+| Leak | Drip every 2 cycles, a step harder each time it lands | patched: back to its first size |
+
+On the board each part's tag shows its rule: +N on the Collector (what the Collection has grown by), *cut → ♛* on the
+Repairs, +N on the Leak (what the Drip has climbed). The reading bot breaks the Repairs first, then the Leak.
+
+**The Resident** (`developer landlord old`). Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
 the server's family (all three parts) at the server's level, 1.1× Integrity, its ♛ half each act's (taken from its
-other parts). It is the **Landlord**, in acts (below): it charges **Rent** from its ♛ every 4 cycles, 10% of your max
+other parts). In acts (below), it charges **Rent** from its ♛ every 4 cycles, 10% of your max
 Integrity for each of its parts you haven't hit this act, a hit a ◆ absorbs included (a ⌂ marks each; *⌂ n* on its ♛
 counts them; a fragment or a Zombie never counts). Act 2, **Repairs**: each
 Rent that lands puts a ◆ on the part you've hurt least. Act 3, **Eviction**: Rent every 3 cycles. Break the ♛ and it

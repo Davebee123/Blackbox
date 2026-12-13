@@ -1,4 +1,5 @@
 // Markup builders. Pure functions of state; they never change it.
+import { isLandlord, LANDLORD } from './landlord.mjs';
 import { chipTheme } from './chipfx.mjs'; // a part's themed chips (docs/ui.md The fight board)
 import { brewMarkup } from './brews.mjs'; // an armed skill's brew, on its key
 import { masteryLine, thresholdsOf } from './mastery.mjs';
@@ -766,7 +767,7 @@ function partTags(s, p) {
   if (frozenNow(s, p) && !pk) { const k = p.thawAt ?? p.frozen, f = Math.max(0, Math.min(1, (e.cycle - 1) / k)), n = k - e.cycle + 1; tags.push(`<span class="tag frost" title="${esc(`Frozen: off the timeline and immune to damage. Thaws ${n <= 1 ? 'at the end of this cycle' : `in ${n} cycles`}. Its first hit lands 2 cycles after the thaw.`)}">${glyph('clock')}<i class="thaw-bar"><b style="width:${Math.round(f * 100)}%"></b></i></span>`); }
   // The solo bosses (docs/solo-bosses.md): the ♛ part, RELAY-KING's Broadcast, REPO MAN's Liens, HOLLOW CHOIR's Round.
   const v = e.virus;
-  if (p.core && p.integrity > 0) tags.push(`<span class="tag hot crown" title="${esc(`${p.name}\nBoss part\nIt carries the boss's signature. Break every part to end the act.`)}">♛</span>`);
+  if (p.core && p.integrity > 0) tags.push(`<span class="tag hot crown" title="${esc(`${p.name}\nBoss part\nIt carries the boss's signature.${e.actBars ? ' Break every part to end the act.' : ''}`)}">♛</span>`);
   // The act rules on the board (combat.mjs bossPhases): RELAY-KING's Crown Hop and Flood, the Resident's act 3.
   if (p.core && p.integrity > 0 && v.hop === true) tags.push(`<span class="tag hot" title="${esc(`Crown Hop\nBoss rule\nWhen the ${p.name} crosses half, the ♛ hops to the healthiest other part, and the two swap how full they are. Once this act.${answerLine('Bring the other parts down first, so the swap gives little back.')}`)}">${glyph('relay')}hop</span>`);
   if (p.broadcast && p.integrity > 0 && v.flood) tags.push(`<span class="tag hot" title="${esc(`Flood\nBoss rule\nEach ${p.attack?.name || 'Broadcast'} that lands hatches a fragment on every part, up to ${CONFIG.fragmentCap} on the board.${answerLine('Cut the Broadcast, or break parts before it lands.')}`)}">flood</span>`);
@@ -781,6 +782,13 @@ The ${p.name} charges Rent every ${v.rent.every} cycles, more for each part you 
   }
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
   if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection clears all Liens when it lands or is cut.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Break ◆ with strips, burns or helpers. Cut the Collection.')}`)}">§${n}</span>`); }
+  // The Landlord (landlord.mjs): each part's rule, and what a cut on it does.
+  if (isLandlord(v) && p.integrity > 0 && p.attack) {
+    const a = p.attack;
+    if (p.role === 'collector') tags.push(`<span class="tag hot ll" title="${esc(`Collection\nBoss rule\nHits ${a.lift || 0} harder now. Grows with all the damage you deal the boss, up to ${Math.round(LANDLORD.collect * LANDLORD.most * 100)}% of your max.${answerLine('Break it before it grows.')}`)}">+${a.lift || 0}</span>`);
+    if (p.role === 'repairs') tags.push(`<span class="tag hot ll" title="${esc(`Repair\nBoss rule\nHeals the most damaged other part ${Math.round(LANDLORD.heal * 100)}% of its max every ${a.interval} cycles. A cut Repair hits the Collector for ${a.amount} instead.${answerLine('Cut it, then break it.')}`)}">cut → ♛</span>`);
+    if (p.role === 'leak') tags.push(`<span class="tag hot ll" title="${esc(`Drip\nBoss rule\nHits ${a.rampBy || 0} harder each time it lands. A cut Drip is patched back to its first size.${answerLine('Cut it when it climbs.')}`)}">+${(a.step || 0) * (a.rampBy || 0)}</span>`);
+  }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)
   if (p.mimic && v.round && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Round\nBoss rule\nOn its beat the ${p.name} plays back your last three commands: the one you fire on the beat and the two before it. A cycle you hold adds nothing.${answerLine('Hold or fire small in the two cycles before a beat.')}`)}">round</span>`);

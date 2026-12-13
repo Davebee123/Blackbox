@@ -14,9 +14,9 @@ function regionsOf(v) {
 }
 
 test('every boss wears a body of its own, with two moves', () => {
-  for (const id of Object.keys(BOSSES)) for (const family of id === 'resident' ? Object.keys(RESIDENT_SHAPE) : [null]) {
+  for (const id of Object.keys(BOSSES)) for (const family of BOSSES[id].resident || id === 'resident' ? Object.keys(RESIDENT_SHAPE) : [null]) {
     const v = virusOf(id, family), shape = shapeOf(v);
-    assert.equal(shape, id === 'resident' ? RESIDENT_SHAPE[family] : BOSS_SHAPE[id], `${id} wears its own`);
+    assert.equal(shape, BOSSES[id].resident || id === 'resident' ? RESIDENT_SHAPE[family] : BOSS_SHAPE[id], `${id} wears its own`); // the Landlord wears the Resident's
     assert.ok(BOSS_BUILD[shape], `${shape} is modelled`);
     assert.ok(STRIKES[strikeOf(shape)] && STRIKES[strikeOf(shape, true)], `${shape} has moves`);
     assert.notEqual(strikeOf(shape), strikeOf(shape, true), `${shape}'s plain and special parts move differently`);
@@ -31,11 +31,11 @@ test('a plain virus keeps its family body; a Resident of a later family too', ()
 });
 
 test('every part a boss brings is drawn', () => {
-  for (const id of Object.keys(BOSSES)) for (const family of id === 'resident' ? Object.keys(RESIDENT_SHAPE) : [null]) {
+  for (const id of Object.keys(BOSSES)) for (const family of BOSSES[id].resident || id === 'resident' ? Object.keys(RESIDENT_SHAPE) : [null]) {
     const v = virusOf(id, family), seen = regionsOf(v);
-    if (BOSSES[id].own) for (const p of v.parts) assert.ok(seen.has(p.id), `${id}: the ${p.name} is on its model`);
-    else assert.ok(seen.has('B') && seen.has('S'), `${id}: its basic and special parts are on its model`);
-    for (const x of BOSSES[id].extra || []) if (v.parts.some((p) => p.id === x.id)) assert.ok(seen.has(x.id), `${id}: its ${x.name} is on its model`);
+    if (BOSSES[id].own && !BOSSES[id].resident) for (const p of v.parts) assert.ok(seen.has(p.id), `${id}: the ${p.name} is on its model`);
+    else assert.ok(seen.has('B') && seen.has('S'), `${id}: its basic and special parts are on its model`); // the Landlord: its Collector the body's B, its Repairs and Leak its S sides (virus-art.mjs)
+    if (!BOSSES[id].resident) for (const x of BOSSES[id].extra || []) if (v.parts.some((p) => p.id === x.id)) assert.ok(seen.has(x.id), `${id}: its ${x.name} is on its model`);
   }
 });
 
