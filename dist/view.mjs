@@ -321,12 +321,10 @@ export function forecast(s, preview = null) {
   for (const m of crew) out.mates[m.who] = Math.min(m.run.integrity, tank && tank !== m ? 0 : take(m, hits));
   return out;
 }
-// The blinking slice on a bar: from what's left after the hit up to where the bar is now.
 // Halcyon's Claims (faction-gear.mjs): each claim pending as a pip past your Integrity, its payout and when on hover.
 const claimMarks = (s, d) => { let at = d.integrity; return pendingClaims(s).map((c) => { const w = Math.min(c.amount, Math.max(0, d.max - at)), x = at; at += w; const n = c.at - s.encounter.cycle; return w > 0 ? `<i class="claim" style="left:${(x / d.max) * 100}%;width:${(w / d.max) * 100}%" title="${esc(`${c.name}: +${c.amount} ${n <= 0 ? 'this cycle' : n === 1 ? 'next cycle' : `in ${n} cycles`}`)}"></i>` : ''; }).join(''); };
-const lossMark = (now, max, loss) => (loss > 0 && max > 0 ? `<i class="loss" style="left:${((now - loss) / max) * 100}%;width:${(loss / max) * 100}%" title="−${loss} this cycle"></i>` : '');
 // The Mimic's beat this cycle (fightread.mjs beatCopy): what the copy of your selected command takes from your Integrity, a
-// red ghost past the slice this cycle's attacks take (a hit, all of it; a burn, all its ticks). The ◆ and shield it would
+// red ghost at the end of your bar (a hit, all of it; a burn, all its ticks). The ◆ and shield it would
 // strip sit on your status (statusPanel).
 function copyGhost(d, loss, cp) {
   if (cp?.col !== 0 || !d.max) return '';
@@ -334,14 +332,12 @@ function copyGhost(d, loss, cp) {
   return w > 0 ? `<i class="copy-ghost" style="left:${((d.integrity - loss - w) / d.max) * 100}%;width:${(w / d.max) * 100}%" title="${esc(`Mimic: Beat, this cycle. Copies your ${cp.name}: ${cp.text}.`)}"></i>` : '';
 }
 
-// In a breach, healing stops at the Integrity you came into the fight with: the bar past it is fenced off.
 // A Bad Block (the parts plan's P2): the cells your next heals would fill are cracked, as far as it eats.
 const crackMark = (s, d) => { const bb = s.encounter?.badBlock; if (!(bb?.left > 0) || d.integrity >= d.max) return ''; const w = Math.min(bb.left, d.max - d.integrity); return `<i class="cracked-cells" style="left:${(d.integrity / d.max) * 100}%;width:${(w / d.max) * 100}%" title="${esc(`${bb.name}: your next heals lose up to ${bb.left}. Purge, Scrub, Rollback or Rotate Keys clears it.`)}"></i>`; };
 // Your shield (e.shield): a bright teal hatch on your bar, at its end like an absorb (past your Integrity, back over it
 // when there's no room); its number beside your Integrity's. What a hit would cost it shows in the forecast as ever.
 const shieldMark = (s, d) => { const sh = s.encounter?.shield || 0; if (!(sh > 0) || !d.max) return ''; const w = Math.min(sh, d.max), from = Math.max(0, Math.min(d.integrity, d.max - w)); return `<i class="you-shield" style="left:${(from / d.max) * 100}%;width:${(w / d.max) * 100}%" title="${esc(`Shield ${sh}\nYours\nIt takes the damage from attacks before your Integrity does.`)}"></i>`; };
 const shieldNum = (s) => { const sh = s.encounter?.shield || 0; return sh > 0 ? `<em class="ys-num" title="${esc(`Shield ${sh}\nYours\nIt takes the damage from attacks before your Integrity does.`)}">${glyph('shield')}${sh}</em>` : ''; };
-const capMark = (s, d) => { const cap = healCap(s); return cap < d.max ? `<i class="heal-cap" style="left:${(cap / d.max) * 100}%;width:${((d.max - cap) / d.max) * 100}%" title="Healing cap: ${cap}. Heals in this fight can't take you past the Integrity you came in with. Rest at a defrag to raise it."></i>` : ''; };
 
 export function hudMarkup(s, { party = true, preview = null } = {}) {
   const e = s.encounter, v = e.virus;
@@ -362,7 +358,7 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${capMark(s, d)}${crackMark(s, d)}${shieldMark(s, d)}${lossMark(d.integrity, d.max, fc.you)}${copyGhost(d, fc.you, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${crackMark(s, d)}${shieldMark(s, d)}${copyGhost(d, 0, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
     <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span></div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
 }
 // Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
@@ -3711,7 +3707,7 @@ const CREW_PARTY = (s, mates, inFight, fc, actedWho) => `<div class="party">${ma
         // What they mean to do this cycle: the skill (its verb's colour and icon) and the part.
         const a = q && ABILITIES[q.ability], tgt = q?.target && part(s, q.target);
         const intent = !live ? '' : !up ? '<div class="pm-intent dim">down</div>' : a ? `<div class="pm-intent verb-${a.verb}" title="${esc(a.help || a.short || '')}">${glyph(a.verb)}<b>${esc(a.name)}</b>${tgt ? `<span class="pm-at">→ ${esc(tgt.name)}</span>` : ''}${q.last ? '<small>last</small>' : ''}</div>` : '<div class="pm-intent dim">holding</div>';
-        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(subOf(m) ? SUBS[subOf(m)].name : ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span>${fc ? lossMark(m.run.integrity, m.run.max, fc.mates[m.who] || 0) : ''}</span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) || kickMate(s, m.who) : ''}</div>`;
+        return `<div class="pmate${up ? '' : ' down'}${m.who === actedWho ? ' acting' : ''}" data-mate="${esc(m.who)}"><b>${esc(m.who)}</b><small class="pm-cls">${esc(subOf(m) ? SUBS[subOf(m)].name : ARCHETYPES[m.loadout.archetype].name)} <span class="pm-lv">Lv ${hackerLevel(m)}</span></small>${live && up && drawingFire(m) ? '<span class="tag hot pm-tag">drawing fire</span>' : ''}${live && up ? raidMarks(s, m).filter((x) => x.name !== 'Aggro' || !drawingFire(m)).map((x) => `<span class="tag ${x.kind} pm-tag" title="${esc(x.tip)}">${esc(x.name)}</span>`).join('') : ''}<span class="pbar"><span style="width:${pct}%"></span></span><small>${up ? `${sig}/${m.run.max}` : 'down'}</small>${intent}${!inFight ? runMate(s, m.who) || kickMate(s, m.who) : ''}</div>`;
       }).join('')}</div>`;
 // The crew window (app.js floats it, draggable): the crew as they'll join you, live in a run fight
 // (bars, who's down, what each means to do this cycle). Only there when you have a crew.

@@ -260,7 +260,7 @@ test('the forecast: what your command will cost a part, and what the virus will 
   b.attack.due = e.cycle; b.attack.effect = 'damage';
   e.chits = 0; e.shield = 0;
   assert.ok(forecast(s).you > 0, 'an attack landing this cycle costs you');
-  assert.match(hudMarkup(s), /hud-bar mine[^]*class="loss"/);
+  assert.doesNotMatch(hudMarkup(s), /class="loss"/, 'the hit coming isn\'t marked on your bar');
   e.chits = 1;
   assert.equal(forecast(s).you, e.encrypt || 0, 'an armor chit takes the hit');
 });
