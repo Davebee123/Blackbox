@@ -22,12 +22,12 @@
 //               Lost when none can finish from the pool.
 //   cryptogram  "Read wick's note": a note in the player's own substitution key. Name a cipher letter's plain one: right
 //               fills it everywhere and stays in the key; wrong is a strike, three lose.
-//   terminal    "Name it" (floor 2+): the log sweep (logsweep.mjs), an incident file, a question and three suspects. Name
-//               one: right wins; a second wrong answer loses. Its trick deepens by floor (2, 3, 4+).
+//   terminal    "Name it" (floor 2+, the *Narrow it*): eight sessions, each with four tags (user, from, service, shift),
+//               one the intruder's. Grep its trace for a tag (3 greps): match or no match, and every session that
+//               disagrees drops out. Then name one: right wins. Deeper (floor 3+): twelve sessions, 4 greps.
 //   Deeper (floor 3+): the chase has a second Tracker in the den; the cascade has two racks side by side, where a node
 //               discharging on its rack's edge charges the same slot on the other rack.
 import { seeded } from './gear.mjs';
-import { sweepFor } from './logsweep.mjs';
 
 export const PUZZLE_KINDS = ['quarantine', 'chase', 'cascade', 'sweep', 'routing', 'deadlock', 'cryptogram', 'terminal'];
 // Each one's name, its title (what you do), its rule (one line) and how deep its harder boards start.
@@ -39,7 +39,7 @@ export const PUZZLES = {
   routing: { name: 'Packet routing', title: 'Get it through', rule: 'Click turns a tile clockwise, right-click turns it back. Join the source to the sink.', deep: 99 },
   deadlock: { name: 'Deadlock', title: 'Let them all finish', rule: 'Give a process a free lock. One holding all it needs finishes and returns its locks.', deep: 99 },
   cryptogram: { name: 'Cryptogram', title: "Read wick's note", rule: 'Each letter stands for another, the same in every note. A wrong letter costs a strike.', deep: 99 },
-  terminal: { name: 'Log sweep', kick: 'Terminal · log sweep', title: 'Name it', rule: 'Click a line to light every line that shares its value. A second wrong answer loses.', from: 2, deep: 3 },
+  terminal: { name: 'Log sweep', kick: 'Terminal · log sweep', title: 'Name it', rule: 'Grep the intruder\'s trace for a tag. Every session that doesn\'t fit drops out. Then name the intruder\'s session.', from: 2, deep: 3 },
 };
 export const isPuzzle = (kind) => PUZZLE_KINDS.includes(kind);
 const mix = (seed, salt) => ((((seed >>> 0) ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0) || 1);
@@ -607,22 +607,72 @@ function cgGuess(st, C, p) {
   return st.last;
 }
 
-// ---------- the terminal: the log sweep ----------
-// An incident file from the room's seed: its kind (two breach logs in four, a transfer log, a process list) and its
-// trick by floor (2: the obvious one, 3: a decoy, 4+: the note). The answer stays on the board; the page never shows it.
-export const LS = { strikes: 2, kinds: ['auth', 'auth', 'exfil', 'proc'] };
-export function newTerminal(seed, { floor = 2 } = {}) {
-  const r = seeded(mix(seed, 2203)), kind = LS.kinds[Math.floor(r() * LS.kinds.length)];
-  const p = sweepFor({ seed: Math.floor(r() * 2 ** 31) + 1, depth: Math.max(1, floor - 1) }, kind);
-  return { kind: 'terminal', seed, log: p.kind, tier: p.tier, file: p.file, question: p.question, note: p.note, cols: p.cols, rows: p.rows, filters: p.filters, toneCol: p.toneCol, suspects: p.suspects, answer: p.answer, misses: 0, strikes: LS.strikes, wrong: [], done: null, last: null };
+// ---------- the terminal: Narrow it ----------
+// Sessions as tags; the intruder's hidden. Every board can be named for sure: some greps pin one session whatever the
+// answers (nGreps), within the board's greps. The culprit stays on the board; the page never shows it.
+export const NI = { attrs: { user: ['root', 'admin', 'guest'], from: ['LAN', 'VPN', 'WAN'], svc: ['ssh', 'ftp', 'web'], shift: ['night', 'day'] }, n: 8, greps: 3, deepN: 12, deepGreps: 4 };
+export const NI_TAGS = Object.entries(NI.attrs).flatMap(([k, vs]) => vs.map((v) => ({ k, v })));
+const niHas = (c, t) => c[t.k] === t.v;
+const niTag = (v) => NI_TAGS.findIndex((t) => t.v.toLowerCase() === String(v).toLowerCase());
+// The fewest greps that pin one session of `live` whatever the answers (Infinity past cap).
+export function nGreps(cards, live, used = [], cap = 4) {
+  if (live.length <= 1) return 0;
+  if (cap <= 0) return Infinity;
+  let best = Infinity;
+  for (let t = 0; t < NI_TAGS.length && best > 1; t++) {
+    if (used.includes(t)) continue;
+    const y = live.filter((i) => niHas(cards[i], NI_TAGS[t])), n = live.filter((i) => !niHas(cards[i], NI_TAGS[t]));
+    if (!y.length || !n.length || Math.max(y.length, n.length) > 2 ** (cap - 1)) continue;
+    best = Math.min(best, 1 + Math.max(nGreps(cards, y, [...used, t], cap - 1), nGreps(cards, n, [...used, t], cap - 1)));
+  }
+  return best;
 }
-function terminalName(st, a) {
-  if (!st.suspects.includes(a) || st.wrong.includes(a)) return null;
-  const ok = a === st.answer;
-  if (ok) st.done = 'won';
-  else { st.wrong.push(a); st.misses++; if (st.misses >= st.strikes) st.done = 'lost'; }
-  st.last = { name: a, ok };
+export function newTerminal(seed, { floor = 2 } = {}) {
+  const deep = floor >= PUZZLES.terminal.deep, n = deep ? NI.deepN : NI.n, greps = deep ? NI.deepGreps : NI.greps;
+  for (let a = 0; ; a++) {
+    const r = seeded(mix(seed, 2203 + a)), cards = [], seen = new Set();
+    while (cards.length < n) {
+      const c = Object.fromEntries(Object.entries(NI.attrs).map(([k, vs]) => [k, vs[Math.floor(r() * vs.length)]])), key = Object.values(c).join('|');
+      if (!seen.has(key)) { seen.add(key); cards.push({ ...c, tty: `pts/${cards.length}` }); }
+    }
+    const all = cards.map((_, i) => i);
+    if (a < 199 && nGreps(cards, all, [], greps) > greps) continue;
+    return { kind: 'terminal', seed, variant: deep ? 'twin' : 'one', cards, culprit: Math.floor(r() * n), greps, used: [], log: [], live: all, named: null, done: null, last: null };
+  }
+}
+function terminalGrep(st, v) {
+  const t = niTag(v);
+  if (t < 0 || st.used.includes(t) || st.used.length >= st.greps) return null;
+  const hit = niHas(st.cards[st.culprit], NI_TAGS[t]);
+  const out = st.live.filter((i) => niHas(st.cards[i], NI_TAGS[t]) !== hit);
+  st.used.push(t); st.live = st.live.filter((i) => !out.includes(i));
+  const tag = NI_TAGS[t].v;
+  st.log.push({ tag, hit, left: st.live.length });
+  st.last = { grep: tag, hit, left: st.live.length, out };
   return st.last;
+}
+function terminalName(st, tty) {
+  const i = st.cards.findIndex((c) => c.tty === tty);
+  if (i < 0) return null;
+  st.named = i; st.done = i === st.culprit ? 'won' : 'lost';
+  st.last = { name: tty, ok: st.done === 'won' };
+  return st.last;
+}
+// The bot: the grep whose worst answer leaves the fewest greps needed, then the last session standing.
+function terminalBest(st) {
+  if (st.live.length > 1 && st.used.length < st.greps) {
+    let best = Infinity, pick = -1;
+    const left = st.greps - st.used.length - 1;
+    for (let t = 0; t < NI_TAGS.length; t++) {
+      if (st.used.includes(t)) continue;
+      const y = st.live.filter((i) => niHas(st.cards[i], NI_TAGS[t])), n = st.live.filter((i) => !niHas(st.cards[i], NI_TAGS[t]));
+      if (!y.length || !n.length) continue;
+      const w = Math.max(nGreps(st.cards, y, [...st.used, t], left), nGreps(st.cards, n, [...st.used, t], left)) * 100 + Math.max(y.length, n.length);
+      if (w < best) { best = w; pick = t; }
+    }
+    if (pick >= 0) return `grep ${NI_TAGS[pick].v}`;
+  }
+  return `name ${st.cards[st.live[0]].tty}`;
 }
 
 // ---------- one entry point ----------
@@ -641,7 +691,7 @@ export function newPuzzle(kind, seed, { floor = 1, cipher } = {}) {
 }
 // A move on a board, in words (the card's verbs and the terminal's): quarantine "wall 23"; chase "up", "down", "left",
 // "right", "wait", "go 12", "undo", "restart"; cascade "tap 7"; sweep "ping 12", "dig 30"; routing "turn 12", "back 12"
-// (anticlockwise); deadlock "give cron a"; cryptogram "guess q e" (Q stands for e); terminal "name 10.4.2.17". Returns what happened, or
+// (anticlockwise); deadlock "give cron a"; cryptogram "guess q e" (Q stands for e); terminal "grep root", "name pts/3". Returns what happened, or
 // null when the move doesn't go (the board stays as it was).
 export function puzzleMove(st, text) {
   const [verb, arg] = String(text || '').trim().toLowerCase().split(/\s+/), i = Number(arg);
@@ -653,7 +703,7 @@ export function puzzleMove(st, text) {
   const third = String(text || '').trim().toLowerCase().split(/\s+/)[2];
   if (st.kind === 'deadlock') { const p = /^\d+$/.test(arg) ? Number(arg) : PROCS.indexOf(arg), l = LOCKS.indexOf((third || '').toUpperCase()); return verb === 'give' && p >= 0 && p < st.n && l >= 0 ? deadlockGive(st, p, l) : null; }
   if (st.kind === 'cryptogram') return verb === 'guess' && arg?.length === 1 && third?.length === 1 ? cgGuess(st, arg.toUpperCase(), third) : null;
-  if (st.kind === 'terminal') return (verb === 'name' || verb === 'sweep') && arg ? terminalName(st, arg) : null;
+  if (st.kind === 'terminal') return verb === 'grep' && arg ? terminalGrep(st, arg) : verb === 'name' && arg ? terminalName(st, arg) : null;
   if (st.kind === 'chase') {
     if (verb === 'undo') { const h = st.hist.pop(); if (!h) return null; [st.p, st.h, st.moves] = h; if (st.h20 != null) st.h2 = h[3]; st.last = { undo: true }; return st.last; }
     if (verb === 'restart') { if (!st.hist.length) return null; st.p = st.p0; st.h = st.h0; if (st.h20 != null) st.h2 = st.h20; st.moves = 0; st.hist = []; st.last = { restart: true }; return st.last; }
@@ -669,7 +719,7 @@ export function botMove(st) {
   if (st.kind === 'cascade') { const { taps } = cascadeSolve(st.b, Math.max(1, st.taps - st.used)); return `tap ${taps[0] ?? st.b.findIndex(Boolean)}`; }
   if (st.kind === 'sweep') { const m = sweepBest(st); return `${m.mode} ${m.at}`; }
   if (st.kind === 'chase') { const { moves } = chaseSolve(st.walls, st.p, st.h, st.exit, st.h2 ?? null); return moves[0] || 'wait'; }
-  if (st.kind === 'terminal') return `name ${st.answer}`;
+  if (st.kind === 'terminal') return terminalBest(st);
   if (st.kind === 'routing') {
     const step = routeSolve(st).route.find(([i, need]) => (rtMask(st.tiles[i]) & need) !== need);
     if (!step) return null;
@@ -690,7 +740,7 @@ export function puzzleScore(st) {
   if (st.kind === 'routing') return { turns: st.turns, best: st.best, left: st.budget - st.turns };
   if (st.kind === 'deadlock') return { fin: st.fin.filter(Boolean).length, n: st.n };
   if (st.kind === 'cryptogram') return { solved: st.solved.length, misses: st.misses, note: st.note };
-  if (st.kind === 'terminal') return { misses: st.misses, strikes: st.strikes };
+  if (st.kind === 'terminal') return { greps: st.used.length, of: st.greps, named: st.named, culprit: st.culprit };
   return {};
 }
 
@@ -705,14 +755,14 @@ export function cellOf(st, text) {
   return /^\d+$/.test(t) && Number(t) < rows * cols ? Number(t) : null;
 }
 // Whether you've made a move on it yet.
-const STARTED = { quarantine: (st) => st.walls > 0, chase: (st) => st.moves > 0, cascade: (st) => st.used > 0, sweep: (st) => st.pings.length + st.digs.length > 0, routing: (st) => st.turns > 0, deadlock: (st) => st.gives > 0, cryptogram: (st) => st.solved.length + st.misses > 0, terminal: (st) => st.misses > 0 };
+const STARTED = { quarantine: (st) => st.walls > 0, chase: (st) => st.moves > 0, cascade: (st) => st.used > 0, sweep: (st) => st.pings.length + st.digs.length > 0, routing: (st) => st.turns > 0, deadlock: (st) => st.gives > 0, cryptogram: (st) => st.solved.length + st.misses > 0, terminal: (st) => st.used.length > 0 };
 export const puzzleStarted = (st) => !!st && !!STARTED[st.kind]?.(st);
 // The board as text: a header of columns and a row a line.
 const PIPE = { 0: ' ', 1: '╵', 2: '╶', 4: '╷', 8: '╴', 5: '│', 10: '─', 3: '└', 6: '┌', 12: '┐', 9: '┘', 7: '├', 14: '┬', 13: '┤', 11: '┴', 15: '┼' };
 export function boardLines(st) {
   if (st.kind === 'deadlock') return [...st.need.map((_, p) => `${PROCS[p].padEnd(7)}${st.fin[p] ? 'exit 0' : `holds ${st.held[p].map((l) => LOCKS[l]).join(' ') || '-'} · needs ${lockLeft(st, p).map((l) => LOCKS[l]).join(' ')}`}`), `Free: ${st.pool.map((l) => LOCKS[l]).join(' ') || '-'} · give cron a`];
   if (st.kind === 'cryptogram') return [st.text.replace(/[a-z]/g, (c) => st.key[c]), st.text.replace(/[a-z]/g, (c) => (cgKnown(st, c) ? c : '_')), `Strikes ${st.misses}/${st.strikes} · guess q e: Q stands for e`];
-  if (st.kind === 'terminal') return [`${st.file}: ${st.question}`, ...(st.note ? [st.note] : []), st.cols.join('  '), ...st.rows.map((x) => x.cells.join('  ')), `Suspects: ${st.suspects.map((a) => (st.wrong.includes(a) ? `${a} (no)` : a)).join(', ')} · strikes ${st.misses}/${st.strikes} · name <answer>`];
+  if (st.kind === 'terminal') return [...st.cards.map((c, i) => `${c.tty.padEnd(7)}${[c.user, c.from, c.svc, c.shift].join(' ')}${st.live.includes(i) ? '' : ' (out)'}`), `Greps left ${st.greps - st.used.length} · grep root · name pts/3`];
   const [rows, cols] = dimsOf(st), out = ['    ' + Array.from({ length: cols }, (_, c) => colName(c)).join(' ')];
   const next = st.kind === 'quarantine' && !st.done ? new Set(qTargets(st).map((t) => t.to)) : new Set();
   for (let r = 0; r < rows; r++) {
@@ -742,7 +792,7 @@ export function moveLine(st, did) {
   if (st.kind === 'routing') return `${at(did.at)} turns ${did.dir > 0 ? 'clockwise' : 'back'}.${st.done === 'won' ? ' The sink lights.' : ''}`;
   if (st.kind === 'deadlock') return `${PROCS[did.p]} takes ${LOCKS[did.l]}.${did.finished ? ` It finishes and returns ${st.need[did.p].map((l) => LOCKS[l]).join(' ')}.` : ''}${st.done === 'lost' ? ' Deadlock.' : ''}`;
   if (st.kind === 'cryptogram') return did.ok ? `${did.C} is ${did.p}.` : `${did.C} isn't ${did.p}.`;
-  if (st.kind === 'terminal') return did.ok ? `${did.name}: it fits.` : `${did.name}: it doesn't fit.${st.done === 'lost' ? ' The log rotates.' : ''}`;
+  if (st.kind === 'terminal') return did.grep ? `grep ${did.grep}: ${did.hit ? 'match' : 'no match'}. ${did.left} left.` : did.ok ? `${did.name}: it was them.` : `${did.name}: wrong session. It was ${st.cards[st.culprit].tty}.`;
   if (st.kind === 'sweep') return did.mode === 'ping' ? `Ping ${at(did.at)}: ${did.read} ${did.read === 1 ? 'step' : 'steps'}.` : `Dig ${at(did.at)}: ${did.hit ? 'a cache.' : 'nothing.'}`;
   if (did.undo) return 'Undone.';
   if (did.restart) return 'Back to the start.';
