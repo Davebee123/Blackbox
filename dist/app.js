@@ -3612,7 +3612,7 @@ function renderJournal() {
   if (card !== jrReel?.card) { jrReel?.stop(); jrReel = card ? { card, ...playReelOn(card) } : null; }
 }
 let jrReel = null;
-function playReelOn(card) { const r = playReel(card, { still: !canMove() }); return { advance: () => r.advance(), stop: () => r.stop() }; }
+function playReelOn(card) { const medium = /\bm-(\w+)/.exec(card.className)?.[1], r = playReel(card, { still: !canMove(), typer: () => feel.typer(medium) }); return { advance: () => r.advance(), stop: () => r.stop() }; }
 // A found routine's card (routine-finds.mjs, round 25's *Under yours*): once nothing else is up, after any journal's.
 function renderFound() {
   const el = $('rf-find'), want = !!campaign.foundCard && !campaign.journalCard && !SC.sceneNow(campaign) && !introOn && module !== 'combat' && !active(campaign) && !gainOpen();

@@ -29,6 +29,7 @@ YOURS after the opening Sweep, and a first launch's home track after the Trailer
 | A drop, on the spoils card | B Signal: white, blue, yellow, unique, set piece (A) | −30, −26, −21, −15, −16 |
 | An achievement | B Signal, by points | −24 (5) to −16 (50) |
 | Contract delivered | C Coins | −17.5 |
+| A journal typing out (the Reel) | *By the medium*: Sabine a typewriter, moth and Dace keys, Margit's night desk a printhead, the rest a tick a word; each its own end (cues.mjs `TYPE`) | fitted to one level, a step under the prompt's keys |
 | Credits land, supply filled, the retainer, an outpost held | Coins, short | −20 |
 | A boss's entrance | A Toll, on the boot's beats, in the channel's place | −12.5 |
 | A boss's fall | A Resolve on the winning break (your class's flourish over it), in the break's and the blackout clip's place | −12.5 |
