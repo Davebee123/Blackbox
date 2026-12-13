@@ -403,7 +403,7 @@ test('the light boards pay less: half a kill\'s XP; routing and Trace half a cac
   }
 });
 
-test('tiers: picked before the first move, then set; Easy pays half the cache, Hard twice and drops an item; a logic board\'s tier sets its slack', () => {
+test('tiers: picked before the first move, then set; Easy pays half the cache, Hard twice with an even chance at an item; a logic board\'s tier sets its slack', () => {
   const pay = {};
   for (const tier of PZ.TIER_IDS) {
     const { s, loc, room } = serverWith('ricochet');
@@ -421,16 +421,16 @@ test('tiers: picked before the first move, then set; Easy pays half the cache, H
     pay[tier] = end.pay.credits;
     if (tier === 'hard') pay.item = end.rows.some((r) => r.kind === 'loot');
   }
-  // Hard: an item off an elite's table, every time.
+  // Hard: about an even chance at an item off an elite's table.
   let items = 0;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 12; k++) {
     let skip = k; const { s, loc, room } = serverWith('ricochet', 'worm', () => skip-- <= 0);
     play(s, `connect ${loc.name}`); walkIn(s, room.id); FP.boardOf(s, room); FP.act(s, 'play', 'tier hard');
     const b = FP.boardOf(s, room); let end;
     while (!b.done) end = FP.act(s, 'play', PZ.botMove(b)).find((e) => e.type === 'puzzle-end') || end;
     if (end.rows.some((r) => r.kind === 'loot')) items++;
   }
-  assert.equal(items, 6, `Hard dropped ${items} items in 6`);
+  assert.ok(items >= 2 && items <= 10, `Hard dropped ${items} items in 12`);
   assert.ok(Math.abs(pay.easy - pay.normal / 2) <= 1, `Easy half: ${pay.easy} of ${pay.normal}`);
   assert.ok(Math.abs(pay.hard - pay.normal * 2) <= 1, `Hard twice: ${pay.hard} of ${pay.normal}`);
   // Set once the board starts.

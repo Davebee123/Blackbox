@@ -1223,7 +1223,7 @@ farm have none.
   Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
 - **Tiers:** before its first move a board's tier is picked, Normal by default: **Easy** pays half, **Normal** the whole,
-  **Hard** twice and drops an item off an elite's table. The tier sets the board's slack (below); then it's set.
+  **Hard** twice, and half its boards drop an item off an elite's table. The tier sets the board's slack (below); then it's set.
 - **Its end** (the *Bar*): the result bar under the board says it (CONTAINED, DECODED…) and the spoils land in it as icon
   chips, each its line on hover; no card over the board. A win plays on the board (Quarantine's saved nodes light
   outward from your firewalls, the Cryptogram's note glows letter by letter, Log sweep's intruder card pops) with

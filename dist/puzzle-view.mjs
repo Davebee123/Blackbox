@@ -188,7 +188,7 @@ const btn = (verb, label, { arg = null, disabled = false, tip = '', cls = '' } =
 // The tiers (puzzles.mjs TIERS): picked before the board's first move, then the tier's tag. Pay as icons: the cache's
 // share, and Hard's item roll as the loot diamond.
 const TIER_PAY = { easy: '½', normal: '1×', hard: '2×' };
-const tierTip = (t) => ({ easy: 'Easy: Pays half the cache.', normal: 'Normal: Pays the whole cache.', hard: 'Hard: Pays twice the cache and drops an item.' })[t];
+const tierTip = (t) => ({ easy: 'Easy: Pays half the cache.', normal: 'Normal: Pays the whole cache.', hard: 'Hard: Pays twice the cache, with an even chance at an item.' })[t];
 function tierRow(b) {
   const at = b.tier || 'normal';
   return `<span class="pz-tiers" role="group" aria-label="Tier">${TIER_IDS.map((t) => `<button type="button" class="pz-tier t-${t}${t === at ? ' on' : ''}" data-rooms="play" data-arg="tier ${t}" aria-pressed="${t === at}" title="${esc(tierTip(t))}"><b>${TIERS[t].name}</b><span>${spIcon('credits')}${TIER_PAY[t]}${TIERS[t].item ? `<i class="pz-tier-it">${spIcon('loot')}</i>` : ''}</span></button>`).join('')}</span>`;

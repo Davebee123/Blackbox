@@ -1482,7 +1482,8 @@ function finishPuzzle(s, room, b, opts = {}) {
   // A won board deep down may hold one of its floor's uniques (combat.mjs puzzleUnique): into the pack, as a vault's item.
   const gold = won && R.world && !low ? puzzleUnique(s, R.floor || 1, L) : null, got = gold ? addItem(s, gold, `${room.path}: `) : null;
   if (got) { ask('packItem', s, got); say(s, `${itemLabel(got)} goes in your pack.`, 'rooms-good'); }
-  let roll = null; for (let k = 0; won && T.item && !got && !roll && k < 24; k++) roll = rollDrop(s, { kind: 'home', tier: 'elite' }, L); // Hard: an item off an elite's table
+  let roll = null; // Hard: half its boards (by the board's seed) drop an item off an elite's table
+  if (won && T.item && !got && seeded(((b.seed || 1) * 31 + 7) >>> 0)() < T.item) for (let k = 0; !roll && k < 24; k++) roll = rollDrop(s, { kind: 'home', tier: 'elite' }, L);
   const item = roll ? addItem(s, roll, `${room.path}: `) : null;
   if (item) { if (R.world) ask('packItem', s, item); say(s, `${itemLabel(item)} goes in your pack.`, 'rooms-good'); }
   const first = clear(s, room, true);

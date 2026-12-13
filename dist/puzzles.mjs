@@ -17,8 +17,8 @@
 //               disagrees drops out. Then name one: right wins. Deeper (floor 3+): twelve sessions, 4 greps.
 //   trace, juggle, ricochet  the dexterity boards (the page plays them in real time, puzzle-view.mjs dexGame): the
 //               board holds the tier's numbers (DEX) and how it ended. "start", then "end won 3" or "end lost".
-//   Every board has a tier (TIERS), picked before its first move: Easy pays half, Normal the whole, Hard twice and
-//               drops an item. A logic board's tier sets its slack (firewalls a turn, budget, turns, strikes, greps).
+//   Every board has a tier (TIERS), picked before its first move: Easy pays half, Normal the whole, Hard twice with
+//               an even chance at an item. A logic board's tier sets its slack (firewalls a turn, budget, turns, strikes, greps).
 import { seeded } from './gear.mjs';
 
 export const PUZZLE_KINDS = ['quarantine', 'sweep', 'routing', 'cryptogram', 'terminal', 'trace', 'juggle', 'ricochet'];
@@ -34,8 +34,8 @@ export const PUZZLES = {
   juggle: { name: 'Juggle', title: 'Keep them running', rule: 'Tap a process while its level is inside the dashed window to restart it. Too early stalls it, and empty crashes it.', deep: 99 },
   ricochet: { name: 'Ricochet', title: 'Bank the ping', rule: 'Drag from the bottom to aim, and release to fire. The ping bounces off the walls. Hit the node three times.', deep: 99 },
 };
-// A board's tier, picked before its first move: what it pays (times the room's pay) and whether a win drops an item.
-export const TIERS = { easy: { name: 'Easy', pay: 0.5 }, normal: { name: 'Normal', pay: 1 }, hard: { name: 'Hard', pay: 2, item: true } };
+// A board's tier, picked before its first move: what it pays (times the room's pay) and whether a win may drop an item.
+export const TIERS = { easy: { name: 'Easy', pay: 0.5 }, normal: { name: 'Normal', pay: 1 }, hard: { name: 'Hard', pay: 2, item: 0.5 } };
 export const TIER_IDS = Object.keys(TIERS);
 const tierOf = (t) => (TIERS[t] ? t : 'normal');
 export const isPuzzle = (kind) => PUZZLE_KINDS.includes(kind);
