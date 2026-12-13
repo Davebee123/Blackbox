@@ -1065,7 +1065,7 @@ Runners from the cast (docs/runners.md R3) racing you to a traced server's vault
   stand in until you leave. **Reboot n up** on the strip counts the fight rooms still standing, then the countdown; a
   fallen room's card says it waits on the reboot. A Cron Spawner halves the wait. On a **Mapped** server the reboot
   takes it **offline**: leaving the fight jacks you out, and it takes no connection until its rooms are back (*offline ·
-  m:ss* under it on the map). The spoils card comes once the winning break's slow motion ends and its 1s and 0s are gone (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, and that break shows its numbers only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. Enter
+  m:ss* under it on the map). The spoils card comes once the winning break's slow motion ends and its 1s and 0s are gone (and never before the last part bar has drained to its end); the board keeps its chips until the winning number lands, a burn's tick included, and that break shows its numbers only (*Cut to spoils*); what the winning hit still has in flight stays inside the board and fades with it as the log takes its pane. Any other card the win brings (Taken over, Root, a toast) waits until you leave the fight. Enter
 leaves it only once its last row has landed (a click at once); after the win the keys arm nothing, and a skill typed
 there counts as a plain Enter. One respawn in 25 is a **★ rare
   spawn**: two levels up, five kills' worth of XP, usually an item.
