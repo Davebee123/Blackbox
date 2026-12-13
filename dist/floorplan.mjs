@@ -71,7 +71,7 @@ import { codeCredits } from './pays.mjs';
 import { rollObjective, armObjective } from './objectives.mjs';
 import { GENES } from './genes.mjs';
 import { PROGRAMS, SOCKET, buildProgram, uninstallProgram, programCost, buildBlock as programBlock, costLine as programCostLine, codebasesOf } from './sockets.mjs';
-import { PUZZLES, PUZZLE_KINDS, isPuzzle, cipherOf, cgOpen, newPuzzle, puzzleMove, puzzleScore, puzzleStarted, cellOf, boardLines, moveLine } from './puzzles.mjs';
+import { PUZZLES, PUZZLE_KINDS, TIERS, isPuzzle, cipherOf, cgOpen, newPuzzle, puzzleMove, puzzleScore, puzzleStarted, cellOf, boardLines, moveLine } from './puzzles.mjs';
 import { spawnRival, rivalOf, rivalAt, rivalMove, rivalMeet, rivalLeave, rivalFight, rivalArm, rivalWon, rivalLost, rivalLine } from './rivals.mjs';
 import { meetingOf, pulledOut, know, runnerOf } from './runners.mjs';
 import { dealCard, cardLeave, surgeAt, surgeScreen, surgeFight, surgeWon, escortMove, escortArm, escortAfter, packAt, packMove, packFight, packWon, openVaultAt, vaultTaken, vaultMove } from './runcards.mjs';
@@ -116,13 +116,13 @@ export const ROOMS = {
   sockets: { small: 1, medium: 2, large: 3 }, // socket rooms by size (6.1), a process's room first: clear it and it's yours to build in
   // Puzzle rooms (9.11): one, and a second this often by size; what each pays (L: the server's level). A board played
   // to its end (won or lost) stays done until it refills, a cache's two hours. XP: a kill for a win (intel).
-  puzzles: { second: { small: 0.25, medium: 0.5, large: 0.75 }, worm: 3, chase: 2, xp: 1,
+  // Every board's pay is times its tier's (puzzles.mjs TIERS: Easy half, Normal the whole, Hard twice and an item roll).
+  puzzles: { second: { small: 0.25, medium: 0.5, large: 0.75 }, worm: 3, xp: 1,
     code: (L) => 6 + Math.floor(L / 2), // Quarantine: the whole board's worth of the server's code (a node's share of it, ★ three)
-    parts: 3, spare: 2, // Cascade: components, and this many more for each tap left over (Deadlock: parts)
+    parts: 3, // Juggle: components
     cache: 1, budget: 0.25, // Ping sweep: a cache's credits (its code as credits), a quarter more for each of the budget left
-    trail: 0.5, // the chase: half a cache, and the Tracker loses your trail for the visit
-    low: 0.5, // Packet routing, Deadlock and Cryptogram pay less: half a kill's XP
-    route: 0.5, // Packet routing: half a cache's code; Deadlock: Cascade's components; Cryptogram: the note
+    low: 0.5, // Packet routing and Cryptogram pay less: half a kill's XP
+    route: 0.5, // Packet routing and Trace: half a cache's code; Cryptogram: the note; Ricochet: a cache
     terminal: 1.5 }, // the terminal (floor 2+) comes this much more often than one board; it pays a cache
   // The quirks' rooms (netrooms.mjs places them): a Worm server's nest, a Ghostroot server's hidden room. Both optional,
   // never in Rooms n/N. The nest: a Crawler with its brood already out (brood fragments), an elite-lite fight, a kill
@@ -177,8 +177,8 @@ const world = (s) => !!s.rooms?.world;
 // boss: a crew boss's room (KESSLER-FARM-00's three); stash: Root 2's /root on a server you hold (netrooms.mjs);
 // empty, purse: a rogue server's quiet rooms (Empty, and a Stash of a few credits); nest, secret: the quirks' rooms (a
 // Worm server's nest, a Ghostroot server's hidden room).
-export const ROOM_LABEL = { down: 'Way down', up: 'Up', nest: 'Nest', secret: 'Hidden room', socket: 'Socket', entry: 'Entry', process: 'Process', elite: 'Elite', guard: 'Elite', core: 'Core', boss: 'Boss', den: "Hunter's den", cache: 'Cache', vault: 'Vault', rest: 'Rest room', junction: 'Junction', stash: 'Stash', empty: 'Empty', purse: 'Stash', quarantine: 'Quarantine', chase: 'Hunter chase', cascade: 'Cascade', sweep: 'Ping sweep', routing: 'Packet routing', deadlock: 'Deadlock', cryptogram: 'Cryptogram', terminal: 'Terminal' };
-export const MARKS = { down: '▾', up: '▴', nest: '▦', secret: '▧', socket: '⊕', entry: '⌂', process: '▣', elite: '◆▣', guard: '◆▣', core: '♛', boss: '♛', den: '☠', cache: '▤', vault: '▥', rest: '☰', junction: '·', stash: '▤', empty: '·', purse: '¤', quarantine: '⊞', chase: '⇥', cascade: '≋', sweep: '◎', routing: '╬', deadlock: '⊗', cryptogram: '¶', terminal: '≣' };
+export const ROOM_LABEL = { down: 'Way down', up: 'Up', nest: 'Nest', secret: 'Hidden room', socket: 'Socket', entry: 'Entry', process: 'Process', elite: 'Elite', guard: 'Elite', core: 'Core', boss: 'Boss', den: "Hunter's den", cache: 'Cache', vault: 'Vault', rest: 'Rest room', junction: 'Junction', stash: 'Stash', empty: 'Empty', purse: 'Stash', quarantine: 'Quarantine', sweep: 'Ping sweep', routing: 'Packet routing', cryptogram: 'Cryptogram', terminal: 'Terminal', trace: 'Trace', juggle: 'Juggle', ricochet: 'Ricochet' };
+export const MARKS = { down: '▾', up: '▴', nest: '▦', secret: '▧', socket: '⊕', entry: '⌂', process: '▣', elite: '◆▣', guard: '◆▣', core: '♛', boss: '♛', den: '☠', cache: '▤', vault: '▥', rest: '☰', junction: '·', stash: '▤', empty: '·', purse: '¤', quarantine: '⊞', sweep: '◎', routing: '╬', cryptogram: '¶', terminal: '≣', trace: '∿', juggle: '⫼', ricochet: '⟋' };
 // Rooms that hold something you take, and refill (a puzzle room's board, played to its end, refills like a cache).
 export const STOCKED = ['cache', 'stash', 'purse', 'secret', ...PUZZLE_KINDS];
 export { PUZZLES, PUZZLE_KINDS, isPuzzle };
@@ -298,7 +298,7 @@ export function addRestRoom(g) {
 }
 // Puzzle rooms (9.11), a server's from its seed: kinds, each a new leaf room on a free cell off a branch room (never off
 // the entry, a vault, the Core, the den, a guard post or a socket, never beside the Core, never left of the entry or above
-// the top row, so no address moves). The chase only beside the den (off a room next to it). g.puzzles marks it done
+// the top row, so no address moves). g.puzzles marks it done
 // (also an older save's graph: netrooms.mjs puzzleRoomsRestore). The same graph, seed and kinds always add the same rooms.
 export function addPuzzles(g, kinds, seed, spare = []) {
   if (g.puzzles != null) return [];
@@ -313,8 +313,8 @@ export function addPuzzles(g, kinds, seed, spare = []) {
   for (let q = 0; q < queue.length; q++) {
     const kind = queue[q];
     if (all().some((x) => x.kind === kind)) continue; // never two of a kind on a server
-    let pool = kind === 'chase' ? (g.den ? neighbours(g, g.den).map((id) => R[id]).filter((x) => x && okAnchor(x)) : []) : all().filter((x) => okAnchor(x) && !spine.has(x.id));
-    if (!pool.length && kind !== 'chase') pool = all().filter(okAnchor);
+    let pool = all().filter((x) => okAnchor(x) && !spine.has(x.id));
+    if (!pool.length) pool = all().filter(okAnchor);
     if (!pool.length) { if (more.length) queue.push(more.shift()); continue; } // no room for it: another kind in its place
     pool.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
     const a = pool[Math.floor(r() * pool.length)], cells = free(a), [cx, cy] = cells[Math.floor(r() * cells.length)];
@@ -401,11 +401,11 @@ export function markQueue(g) {
   return g;
 }
 // Which puzzles a server gets, from its seed: one, two this often by its size (ROOMS.puzzles.second), never two of a
-// kind. Quarantine leans to Worm-family servers, the chase comes only where a Tracker sleeps, the terminal from floor 2
+// kind. Quarantine leans to Worm-family servers, the terminal from floor 2
 // (PUZZLES.terminal.from); the rest anywhere.
 export function puzzleKinds(g, seed, { size = 'medium', worm = false, floor = 1 } = {}) {
   const P = ROOMS.puzzles, r = seeded(((seed || 1) * 9173 + 41) >>> 0);
-  const n = 1 + (r() < (P.second[size] ?? 0.5) ? 1 : 0), w = { quarantine: worm ? P.worm : 1, chase: g.hunter === 'track' && g.den ? P.chase : 0, cascade: 1, sweep: 1, routing: 1, deadlock: 1, cryptogram: 1, terminal: floor >= PUZZLES.terminal.from ? P.terminal : 0 }, out = [];
+  const n = 1 + (r() < (P.second[size] ?? 0.5) ? 1 : 0), w = { quarantine: worm ? P.worm : 1, sweep: 1, routing: 1, trace: 1, juggle: 1, ricochet: 1, cryptogram: 1, terminal: floor >= PUZZLES.terminal.from ? P.terminal : 0 }, out = [];
   while (out.length < n) {
     const left = PUZZLE_KINDS.filter((k) => w[k] > 0 && !out.includes(k)), sum = left.reduce((a, k) => a + w[k], 0);
     if (!left.length) break;
@@ -1433,6 +1433,14 @@ function playPuzzle(s, room, text, opts = {}) {
   const b = boardOf(s, room);
   if (!text) return say(s, [`${P.name}: ${P.title}. ${P.rule}`, ...boardLines(b)].join('\n'), 'rooms-out');
   const [verb, ...more] = String(text).trim().toLowerCase().split(/\s+/), cell = more.length ? cellOf(b, more.join(' ')) : null;
+  if (verb === 'tier') { // a tier, picked before the first move: the same seed's board at that tier
+    const t = more[0];
+    if (!TIERS[t] || puzzleStarted(b)) return deny(s, puzzleStarted(b) ? `${P.name}: the tier is set once you start.` : `${P.name}: easy, normal or hard.`);
+    const had = R.puzzles[room.id];
+    had.board = newPuzzle(room.kind, puzzleSeed(R, room, had.n), { floor: R.floor || 1, cipher: room.kind === 'cryptogram' ? cipherOf(s) : undefined, tier: t });
+    emit(s, 'puzzle', `${P.name}: ${TIERS[t].name}.`, { room: room.id, kind: room.kind, last: { tier: t }, done: null });
+    return { tier: t };
+  }
   const did = puzzleMove(b, cell == null ? String(text).trim().toLowerCase() : `${verb} ${cell}`);
   if (!did) return deny(s, `${P.name}: that move doesn't go.`);
   if (b.kind === 'cryptogram' && did.ok && b.kseed === cipherOf(s).seed) { const key = cipherOf(s).solved; if (!key.includes(did.p)) key.push(did.p); } // into your key, win or lose
@@ -1443,11 +1451,9 @@ function playPuzzle(s, room, text, opts = {}) {
 // The end of a board: done until it refills, its first end counts as the room cleared, and it pays once.
 //   Quarantine  the server's code for the nodes it never reached (the whole board ROOMS.puzzles.code(L), a ★ three
 //               shares); half or more saved is a win.
-//   Cascade     components (ROOMS.puzzles.parts, +spare for each tap left over), on a win.
 //   Ping sweep  a cache (its code as credits) for the caches found, a quarter more for each of the budget left.
-//   The chase   a win: half a cache (credits), and the Tracker loses your trail for the rest of the visit. A loss: it's on you, and
-//               the fight starts here.
-//   Packet routing  half a cache's code, on a win. Deadlock: Cascade's components, on a win. Terminal: a cache (credits). Cryptogram: the note itself.
+//   Packet routing and Trace  half a cache's code. Juggle: components. Terminal and Ricochet: a cache (credits).
+//   Cryptogram: the note itself. All on a win, times the tier's share; a Hard win also rolls an elite's item.
 // A win pays a kill's XP (intel), half one on the last three; only the first four roll the floor's uniques.
 function finishPuzzle(s, room, b, opts = {}) {
   const R = s.rooms, P = ROOMS.puzzles, L = (R.world ? ask('level', s) : undefined) ?? R.level, sc = puzzleScore(b), won = b.done === 'won', now = nowOf();
@@ -1460,13 +1466,13 @@ function finishPuzzle(s, room, b, opts = {}) {
   const cash = (c, k) => Math.round((c.credits + codeCredits(c.code)) * k); // a cache's credits and its code as credits (docs/pays.md)
   const pay = { credits: 0, code: 0, parts: 0, material: R.code || serverCodeOf(s) };
   if (room.kind === 'quarantine') pay.code = Math.round((P.code(L) * sc.saved) / Math.max(1, sc.total));
-  if (room.kind === 'cascade' && won) pay.parts = P.parts + P.spare * sc.spare;
   if (room.kind === 'sweep' && sc.found) pay.credits = cash(cache(), (sc.found / sc.caches) * P.cache * (1 + P.budget * sc.left));
-  if (room.kind === 'chase' && won) pay.credits = cash(cache(), P.trail);
-  if (room.kind === 'routing' && won) pay.code = Math.max(1, Math.round(cache().code * P.route));
-  if (room.kind === 'deadlock' && won) pay.parts = P.parts; // as Cascade's (no taps to spare)
-  if (room.kind === 'terminal' && won) pay.credits = cash(cache(), 1);
-  const low = ['routing', 'deadlock', 'cryptogram'].includes(room.kind);
+  if ((room.kind === 'routing' || room.kind === 'trace') && won) pay.code = Math.max(1, Math.round(cache().code * P.route));
+  if (room.kind === 'juggle' && won) pay.parts = P.parts;
+  if ((room.kind === 'terminal' || room.kind === 'ricochet') && won) pay.credits = cash(cache(), 1);
+  const T = TIERS[b.tier] || TIERS.normal; // the tier: its share of the pay, and Hard's item roll
+  for (const k of ['credits', 'code', 'parts']) if (pay[k]) pay[k] = Math.max(1, Math.round(pay[k] * T.pay));
+  const low = ['routing', 'cryptogram'].includes(room.kind);
   if (R.world) ask('puzzlePay', s, room, { ...pay, won }); // into the pack (credits, code), components at once, and a won board's set roll (netrooms.mjs)
   else { R.credits += pay.credits; s.server.credits += pay.credits; if (pay.code) gainCode(s, { [pay.material]: pay.code }, `${room.path}: `); if (pay.parts) gainComponents(s, pay.parts); }
   const xp = won ? xpFor(s, L, low ? P.xp * P.low : P.xp) : 0; // a kill's worth: a contract (Solve) is what pays for the minutes
@@ -1476,24 +1482,20 @@ function finishPuzzle(s, room, b, opts = {}) {
   // A won board deep down may hold one of its floor's uniques (combat.mjs puzzleUnique): into the pack, as a vault's item.
   const gold = won && R.world && !low ? puzzleUnique(s, R.floor || 1, L) : null, got = gold ? addItem(s, gold, `${room.path}: `) : null;
   if (got) { ask('packItem', s, got); say(s, `${itemLabel(got)} goes in your pack.`, 'rooms-good'); }
+  let roll = null; for (let k = 0; won && T.item && !got && !roll && k < 24; k++) roll = rollDrop(s, { kind: 'home', tier: 'elite' }, L); // Hard: an item off an elite's table
+  const item = roll ? addItem(s, roll, `${room.path}: `) : null;
+  if (item) { if (R.world) ask('packItem', s, item); say(s, `${itemLabel(item)} goes in your pack.`, 'rooms-good'); }
   const first = clear(s, room, true);
-  const h = hunterOf(s), caught = room.kind === 'chase' && !won && !!h && !h.down; // a lost chase with the Tracker up: its fight, here
-  const head = { quarantine: won ? 'Contained' : 'Overrun', cascade: won ? 'Rack down' : 'Out of taps', sweep: won ? 'Cache found' : 'Out of budget', chase: won ? 'Through the door' : 'Caught', routing: won ? 'Packet through' : 'Out of turns', deadlock: won ? 'All finished' : 'Deadlocked', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Named' : 'Wrong session' }[room.kind];
-  const line = { quarantine: `${sc.saved} of ${sc.total} saved`, cascade: won ? `${sc.used} taps, fewest ${sc.best}` : `${sc.left} nodes still up`, sweep: `${sc.found} of ${sc.caches} found, ${sc.left} of the budget left`, chase: won ? `${sc.moves} moves, fewest ${sc.best}` : `after ${sc.moves} moves`,
-    routing: won ? `${sc.turns} turns, fewest ${sc.best}` : `fewest ${sc.best}`, deadlock: `${sc.fin} of ${sc.n} finished`, cryptogram: won ? b.text?.replace(/\.$/, '') : `${sc.solved} letters into your key`, terminal: won ? `${b.cards?.[b.culprit]?.tty} in ${sc.greps} grep${sc.greps === 1 ? '' : 's'}` : `it was ${b.cards?.[b.culprit]?.tty}` }[room.kind];
+  const head = { quarantine: won ? 'Contained' : 'Overrun', sweep: won ? 'Cache found' : 'Out of budget', routing: won ? 'Packet through' : 'Out of turns', cryptogram: won ? 'Decoded' : 'Garbled', terminal: won ? 'Named' : 'Wrong session', trace: won ? 'Signal locked' : 'Trace ran out', juggle: won ? 'All running' : 'Crashed', ricochet: won ? 'Node hit' : 'Out of pings' }[room.kind];
+  const line = { quarantine: `${sc.saved} of ${sc.total} saved`, sweep: `${sc.found} of ${sc.caches} found, ${sc.left} of the budget left`,
+    routing: won ? `${sc.turns} turns, fewest ${sc.best}` : `fewest ${sc.best}`, cryptogram: won ? b.text?.replace(/\.$/, '') : `${sc.solved} letters into your key`, terminal: won ? `${b.cards?.[b.culprit]?.tty} in ${sc.greps} grep${sc.greps === 1 ? '' : 's'}` : `it was ${b.cards?.[b.culprit]?.tty}`, trace: TIERS[b.tier]?.name, juggle: TIERS[b.tier]?.name, ricochet: TIERS[b.tier]?.name }[room.kind];
   const rows = [{ label: line, qty: '', kind: won ? 'score' : 'lost' },
     ...(pay.code ? [{ label: MATERIALS[pay.material]?.name || pay.material, qty: `+${pay.code}`, kind: 'code', pack: !!R.world }] : []),
     ...(pay.credits ? [{ label: 'Credits', qty: `+${pay.credits}`, kind: 'credits', pack: !!R.world }] : []),
     ...(pay.parts ? [{ label: 'Components', qty: `+${pay.parts}`, kind: 'loot' }] : []),
-    ...(room.kind === 'chase' && won && h && !h.down ? [{ label: 'The Tracker loses your trail', sub: 'for the rest of this visit', qty: '', kind: 'score' }] : [])].map((x) => ({ ...x, text: `${x.qty ? `${x.qty} ` : ''}${x.label}` }));
+    ...(item ? [{ label: itemLabel(item), qty: '', kind: 'loot' }] : [])].map((x) => ({ ...x, text: `${x.qty ? `${x.qty} ` : ''}${x.label}` }));
   R.log.push(`${room.path}: ${head}. ${line}.`);
-  emit(s, 'puzzle-end', `${head.toUpperCase()} · ${line}.`, { room: room.id, kind: room.kind, won, head, line, rows, pay, xp, first, name: room.path, fight: caught });
-  if (room.kind !== 'chase' || !h || h.down) return;
-  if (won) { h.lost = true; if (h.awake) h.returning = true; return; }
-  // Caught: the Tracker is on you, here, and the fight starts (no slipping past it: it has you).
-  h.at = room.id; h.awake = true; h.returning = false;
-  R.stats.hunted++; R.visit.caught = true; R.visit.pending = room.id;
-  fight(s, room, { as: 'hunter', pause: !!opts.pause });
+  emit(s, 'puzzle-end', `${head.toUpperCase()} · ${line}.`, { room: room.id, kind: room.kind, won, head, line, rows, pay, xp, first, name: room.path, tier: b.tier });
 }
 
 // A program by its id or name (harvester, cron-spawner, Cron Spawner, cron).

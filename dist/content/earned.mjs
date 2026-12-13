@@ -16,9 +16,9 @@ export default {
   "last-mile": { floor: 8, state: "mapped" },
   // The floors' own (a sidegrade each).
   "regular": { floor: 1, n: 150, on: [{ kind: "sprawl" }] },
-  "dead-end": { floor: 2, n: 5, on: [{ kind: "puzzle", id: "chase", floor: 2 }] },
-  "one-way": { floor: 2, n: 10, on: [{ kind: "puzzle", id: "chase", floor: 2 }] },
-  "turnout": { floor: 2, n: 15, on: [{ kind: "puzzle", id: "chase", floor: 2 }] },
+  "dead-end": { floor: 2, n: 5, on: [{ kind: "puzzle", id: "ricochet", floor: 2 }] },
+  "one-way": { floor: 2, n: 10, on: [{ kind: "puzzle", id: "ricochet", floor: 2 }] },
+  "turnout": { floor: 2, n: 15, on: [{ kind: "puzzle", id: "ricochet", floor: 2 }] },
   "honeycomb": { floor: 3, state: "mapped", kind: "Honeypot", n: 5 },
   "ice-pick": { floor: 4, n: 10, on: [{ kind: "cold-quick", floor: 4 }] },
   "rime": { floor: 4, n: 25, on: [{ kind: "cold-quick", floor: 4 }] },

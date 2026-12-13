@@ -126,7 +126,7 @@ const listed = () => (LIST ||= [ // the list as written; achievements() (below, 
   A('x-hubs', 'explore', 'Five Points', 'Find every faction hub.', 10, { progress: (s) => of(hubsOpen(s) ? FACTION_IDS.filter((f) => hubFound(s, f)).length : 0, FACTION_IDS.length) }),
   A('x-traced', 'explore', 'Bloodhound', 'Trace 100 servers.', 25, { progress: (s) => of(tracedN(s), 100) }),
   A('x-hours', 'explore', "Squatter's Rights", 'Play for 100 hours.', 25, { progress: (s) => of(hours(s), 100) }),
-  A('x-cascade', 'explore', 'Rack Down', 'Win Cascade 25 times.', 10, { group: 'Boards', progress: (s) => of(count('cascade')(s), 25) }),
+  A('x-cascade', 'explore', 'Plate Spinner', 'Win Juggle 25 times.', 10, { group: 'Boards', progress: (s) => of(count('cascade')(s), 25) }),
   A('x-quarantine', 'explore', 'Contained', 'Win Quarantine 25 times.', 10, { group: 'Boards', progress: (s) => of(count('quarantine')(s), 25) }),
   A('x-threads', 'explore', 'Loose Ends', 'Finish 5 threads.', 10, { progress: (s) => of((s.threads?.list || []).filter((t) => t.state === 'done').length, 5) }),
   ...Object.entries(FLOOR_ACH).map(([n, [name, pts]]) => A('x-floor-' + n, 'explore', name, `Reach floor ${n}, ${FLOORS[n - 1].name}.`, pts, { group: 'Floors', has: (s) => floor(s) >= Number(n) || (n === '5' && titled(s, 'deepwalker')), reward: { sticker: 'floor-' + n, ...(n === '5' ? { title: 'deepwalker' } : {}), ...(n === '8' ? { casing: 'matte' } : {}) } })),
@@ -289,14 +289,14 @@ const NOT_DEMO = new Set(['o-dropin']);
 // cache's two hours, floorplan.mjs ROOMS.respawn.cache) of logged-on time from the floor's band. Contracts: the most
 // the earned pieces at or under the cap ask (their level is where the count is meant to fill). Uniques: those at or
 // under the cap. Traced: the server slots on the demo's floors (each traced once).
-export const BOARDS = { chase: { floor: 2, n: 2 }, cascade: { n: 3 }, quarantine: { n: 4 } };
+export const BOARDS = { ricochet: { floor: 2, n: 2 }, juggle: { n: 4 }, quarantine: { n: 3 } };
 const REFILL_H = 2;
 const hoursTo = (from, to) => { let m = 0; for (let l = from; l < to; l++) m += levelMinutes(l); return m / 60; };
 export function demoReach(d = DEMO) {
   if (!d) return null;
   const wins = (k) => BOARDS[k].n * (1 + Math.floor(hoursTo(BOARDS[k].floor ? FLOORS[BOARDS[k].floor - 1].band[0] : 1, d.level) / REFILL_H));
   return {
-    hours: hoursTo(1, d.level), chase: wins('chase'), cascade: wins('cascade'), quarantine: wins('quarantine'),
+    hours: hoursTo(1, d.level), ricochet: wins('ricochet'), cascade: wins('juggle'), quarantine: wins('quarantine'),
     contracts: Math.max(0, ...Object.entries(EARN).filter(([id, e]) => e.on?.some((x) => x.kind === 'contract') && (UNIQUES[id]?.level || 1) <= d.level).map(([, e]) => e.n)),
     uniques: Object.values(UNIQUES).filter((u) => (u.level || 1) <= d.level).length,
     traced: FLOORS.slice(0, d.floor).reduce((n, f) => n + f.servers, 0),
@@ -338,7 +338,7 @@ export function tickAchievements(s, now = clock()) {
     if (e.id <= S.seen) continue;
     if (e.type === 'contract-done') S.n.contracts++;
     if (e.type === 'takeover') S.n.takeovers++;
-    if (e.type === 'puzzle-end' && e.won && (e.kind === 'cascade' || e.kind === 'quarantine')) S.n[e.kind]++;
+    if (e.type === 'puzzle-end' && e.won && (e.kind === 'juggle' || e.kind === 'quarantine')) S.n[e.kind === 'juggle' ? 'cascade' : e.kind]++; // (Juggle counts under the cut Cascade's key)
     if (e.type === 'located' && !e.hub) S.n.traced++;
   }
   S.seen = s.serial || 0;

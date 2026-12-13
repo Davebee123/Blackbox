@@ -23,7 +23,7 @@ export const JOB_VARS = {
   exfil: {},
   heist: { server: 'the server with the Tracker', file: 'the file name', label: 'what it is, lower case', Label: 'the same, capitalised' },
   grind: { count: 'how many to kill', virus: 'the virus family, lower case (cryptominer)' },
-  solve: { boards: 'what to win: "2 puzzle boards" or "a Cascade board"' },
+  solve: { boards: 'what to win: "2 puzzle boards" or "a Juggle board"' },
   decode: { count: 'how many parts' },
   sweeps: { logs: 'what to sweep: "a server\'s incident log" or "2 servers\' incident logs"' },
   interrupt: { count: 'how many attacks' },

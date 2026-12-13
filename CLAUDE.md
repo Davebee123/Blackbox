@@ -339,6 +339,10 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     *Crawl* and *Budget* were the alternatives);
   - Log sweep: the *Narrow it* (December 2026: sessions as tag cards, three greps answering match or no match, then name
     one; *Replay*, a guess-the-commands board, was the alternative);
+  - puzzle rooms (December 2026): the Hunter chase, Cascade and Deadlock cut; three real-time boards in their place,
+    *Trace*, *Juggle* and *Ricochet* (dexgame.mjs, drawn in the rooms map's parts; Handshake, Filter and Tune were too
+    easy, Fork and Patience too slow to grasp); every board has a tier, *Easy* half pay, *Normal*, *Hard* twice and an
+    item, Hard only a little harder than Normal;
   - a puzzle's panel: *Beside the room* (December 2026: the map stays lit and slides your room clear, a dashed amber
     link to the board, mono title, the rule in its tooltip; *Pane* and *Board* were the alternatives);
   - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on

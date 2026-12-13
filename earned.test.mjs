@@ -172,10 +172,10 @@ test('every event-counted piece pays at its count: the floors\' own and the cros
     earnEvent(s, ctx(E.n - 1));
     assert.equal(got(s, u.id), 1, `${u.id}: at ${E.n}`);
   }
-  // A floor's own counts on that floor only: Switchback's Hunter chase boards on Backhaul.
+  // A floor's own counts on that floor only: Switchback's Ricochet boards on Backhaul.
   const t = at(12);
-  earnEvent(t, { kind: 'puzzle', id: 'chase', floor: 3 });
-  earnEvent(t, { kind: 'puzzle', id: 'cascade', floor: 2 });
+  earnEvent(t, { kind: 'puzzle', id: 'ricochet', floor: 3 });
+  earnEvent(t, { kind: 'puzzle', id: 'juggle', floor: 2 });
   assert.equal(earnedOf(t, 'dead-end').n, 0);
   assert.equal(earnedOf(t, 'sampler').n, 0, 'before its band');
 });

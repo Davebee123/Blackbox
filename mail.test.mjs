@@ -450,10 +450,10 @@ test('activity contracts: each from its level, and each counts what it wraps', a
   assert.equal(ACTIVITY.interrupt.from, 10);
   const s = contractor();
   const job = (type, more) => { const j = { id: s.mail.next++, type, got: 0, reward: { credits: 1 }, ...more }; s.mail.jobs.push(j); return j; };
-  const solve = job('solve', { count: 2 }), named = job('solve', { count: 1, kind: 'cascade' }), decode = job('decode', { count: 1 }), sweeps = job('sweeps', { count: 1 }), intr = job('interrupt', { count: 2 }), hold = job('hold', { count: 1 });
+  const solve = job('solve', { count: 2 }), named = job('solve', { count: 1, kind: 'juggle' }), decode = job('decode', { count: 1 }), sweeps = job('sweeps', { count: 1 }), intr = job('interrupt', { count: 2 }), hold = job('hold', { count: 1 });
   contractDid(s, 'solve', 'quarantine');
   assert.equal(named.got, 0, 'a named board only counts its kind');
-  contractDid(s, 'solve', 'cascade');
+  contractDid(s, 'solve', 'juggle');
   assert.ok(ready(s, solve) && ready(s, named));
   for (const what of ['decode', 'sweeps', 'interrupt', 'interrupt', 'hold']) contractDid(s, what);
   assert.ok(ready(s, decode) && ready(s, sweeps) && ready(s, intr) && ready(s, hold));
