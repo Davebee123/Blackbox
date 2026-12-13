@@ -63,7 +63,7 @@ test('every piece comes from an achievement (the mattress aside), and the achiev
 test('the new achievements: boards won, servers traced, hours played, a LOWLIGHT job, 1 Integrity', () => {
   const s = fresh();
   tickAchievements(s);
-  for (let i = 0; i < 25; i++) s.logs.push({ id: ++s.serial, type: 'puzzle-end', kind: 'cascade', won: true });
+  for (let i = 0; i < 25; i++) s.logs.push({ id: ++s.serial, type: 'puzzle-end', kind: 'juggle', won: true });
   s.logs.push({ id: ++s.serial, type: 'puzzle-end', kind: 'quarantine', won: false });
   tickAchievements(s);
   assert.ok(s.achievements.got['x-cascade']);
@@ -147,7 +147,7 @@ test('the page: Rig → House, the picker with its count, locked tiles as the re
   const html = housePageMarkup(s);
   assert.match(html, /Furniture <small class="hs-count">1\/20<\/small>/);
   assert.match(html, /data-hs-pick="mattress"[^>]*class|class="hs-tile out" data-hs-pick="mattress"/);
-  assert.match(html, /hs-tile locked[\s\S]*?<pre class="hs-mini"[^>]*>[^█<]+<\/pre><span class="hs-name">\?\?\?[\s\S]*?Win Cascade 25 times\./);
+  assert.match(html, /hs-tile locked[\s\S]*?<pre class="hs-mini"[^>]*>[^█<]+<\/pre><span class="hs-name">\?\?\?[\s\S]*?Win Juggle 25 times\./);
   assert.match(houseMarkup(s), /class="hs-next"[^>]*--f:0\.000[^>]*>[\s\S]*?<b>0<\/b>\/50/, 'the next floor fills toward its points');
   assert.match(houseMarkup(s, { fresh: new Set(['street']) }), /hs-floor hs-new" data-floor="street"><pre class="hs-shell" aria-hidden="true"><span style="--i:0">/, 'a floor just opened draws in a line at a time');
   assert.match(html, /Closer than a thread\./, 'a hidden one gives its hint');

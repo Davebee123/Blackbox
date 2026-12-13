@@ -112,7 +112,8 @@ import { noCarrier, NC } from './nocarrier.mjs';
 import * as UI from './uiscale.mjs';
 import { playTravel } from './travelfx.mjs';
 import { playRoomFx, VAULT } from './roomfx.mjs';
-import { liftHold, playLift, stopWorld } from './worldfx.mjs';
+import { liftHold, playLift, depthHold, playDepth, stopWorld } from './worldfx.mjs';
+import { depthOf as deepOf } from './depths.mjs';
 import * as TS from './textspace.mjs';
 import { hiddenNear } from './floors.mjs';
 import { CUT, playBoot, stopBoot, capture as bootHold, bootLines, playCut, stopCut, leaving, playConnect, stopConnect, connecting, whenConnected, playHangup, stopHangup, hangingUp, whenHome, playReboot, rebootingNow, REBOOT, BOOT, BOOT_LOCK } from './bootfx.mjs';
@@ -774,7 +775,7 @@ const paid = createPaid({
   say: (n, d, ms = 0) => feel.say(n, d, ms),
   calm: () => !lu.showing() && lu.pending() === 0 && luCalm({ fighting: active(campaign), ended: !!ended || ending, spoils: !$('spoils').hidden, gainModal: gainOpen(), booting: !!shell.booting || introOn || !!tk || connecting() || !$('tip').hidden }),
 });
-const pzFx = createPuzzleFx({ canMove: () => canMove(), sound: (sign, ms) => { feel.beat(ms); feel.add(sign, null); feel.beat(0); }, play: (arg) => { if (module === 'rooms' && campaign.rooms) roomsClick('play', arg); }, redraw: () => { feel.key('click'); markDirty(); } });
+const pzFx = createPuzzleFx({ canMove: () => canMove(), sound: (sign, ms) => { feel.beat(ms); feel.add(sign, null); feel.beat(0); }, play: (arg) => { if (module === 'rooms' && campaign.rooms) roomsClick('play', arg); }, redraw: () => { feel.key('click'); markDirty(); }, board: () => { const r = campaign.rooms && panelRoom(campaign); return r ? campaign.rooms.puzzles?.[r.id]?.board || null : null; } });
 // The immersive shell (CRT, boot, status line). `?shell=plain` or `shell plain` turns it off.
 const shellParam = params.get('shell');
 const shellOn = () => (shellParam || campaign.settings.shell || 'immersive') !== 'plain';
@@ -1719,7 +1720,6 @@ document.addEventListener('click', (e) => {
   if ((e.target.closest?.('[data-fp-pop-close]') || bg) && popOf(campaign)) { closePop(campaign); markDirty(); }
 });
 // The chase's keys: the arrows move, space waits (not while you type).
-const CHASE_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', ' ': 'wait' };
 document.addEventListener('keydown', (e) => {
   // SCAN on a room's chip (floorplan-view.mjs): Enter or space scans; the chip around it walks.
   const sb = e.target.closest?.('.fp-scanbtn');
@@ -1728,7 +1728,6 @@ document.addEventListener('keydown', (e) => {
   if (g && (e.key === 'Enter' || e.key === ' ') && g.tagName !== 'BUTTON') { e.preventDefault(); roomsClick(g.dataset.rooms, g.dataset.arg); return; }
   const t = e.target.closest?.('[data-fp-sel]');
   if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pickRoom(campaign, t.dataset.fpSel); markDirty(); }
-  if (module === 'rooms' && campaign.rooms && CHASE_KEYS[e.key] && !e.target.closest?.('input, textarea, button') && panelRoom(campaign)?.kind === 'chase' && !document.querySelector('#pz-panel.pz-busy')) { e.preventDefault(); roomsClick('play', CHASE_KEYS[e.key]); return; }
   if (e.key === 'Escape' && module === 'rooms' && campaign.rooms && panelRoom(campaign) && !gainOpen()) { closePanel(campaign); markDirty(); return; }
   if (e.key === 'Escape' && module === 'rooms' && campaign.rooms && document.getElementById('th-panel') && !gainOpen()) { thUi.closed = campaign.threads?.said?.n ?? null; markDirty(); return; } // a thread's dialogue (threads-view.mjs)
   if (e.key === 'Escape' && module === 'rooms' && campaign.rooms && popOf(campaign)) { closePop(campaign); markDirty(); }
@@ -3726,8 +3725,16 @@ function render(force = false) {
     const paths = (a, b) => ({ wide: stepPath(campaign, a, b, false), tall: stepPath(campaign, a, b, true) });
     if (at && was.at && at !== was.at && stepPath(campaign, was.at, at, false)) traceHop(campaign, was.at, at); // the traceroute (floorplan-view.mjs)
     const liveAt = at && was.at && at !== was.at && FP.isUp(campaign, FP.hereOf(campaign)) ? at : null; // a live virus in the room you stepped into: the Hum and the Split
-    if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1, virus: !!liveAt }); // the step: the Line, in the floor's material
-    if (play && at && was.at && at !== was.at) playTravel(paths(was.at, at), 'you', { virus: liveAt });
+    // Through a way down or up (depths.mjs): the floor lift's ride and its Plumb in place of the step, the depth's name
+    // low on its ground the first time this visit.
+    const dFrom = at && was.at && at !== was.at ? deepOf(R.graph.rooms[was.at]) : 0, dTo = at && was.at && at !== was.at ? deepOf(R.graph.rooms[at]) : 0, ride = dFrom !== dTo;
+    if (ride && module === 'rooms') {
+      const fl = R.floor || 1, from = fl + dFrom, to = fl + dTo, held = play ? depthHold($('app')) : null, first = dTo > 0 && !(R.visit.depthSeen ||= {})[dTo];
+      if (dTo) R.visit.depthSeen[dTo] = true;
+      feel.add('channel', null, null, { voice: 'lift', from, to });
+      if (play) afterDraw.push(() => { playDepth($('app'), held, dTo > dFrom); if (first) TS.playDepthLabel($('app'), `Depth ${dTo}`, `${R.name} · lv ${R.level + dTo}`, { from, to }); });
+    } else if (module === 'rooms' && at && was.at && at !== was.at) feel.add('channel', null, null, { voice: 'step', floor: R.floor || 1, virus: !!liveAt }); // the step: the Line, in the floor's material
+    if (play && at && was.at && at !== was.at && !ride) playTravel(paths(was.at, at), 'you', { virus: liveAt });
     if (play && hAt && was.hAt && hAt !== was.hAt && (hSeen || was.hSeen) && FP.seenOf(campaign, hAt) && FP.seenOf(campaign, was.hAt)) playTravel(paths(was.hAt, hAt), 'hunter');
     // Rooms you've just seen or just discovered resolve on the map (floorplan.css .resolve), never the map you connect to.
     const seen = R ? { ...R.seen } : {};

@@ -43,6 +43,27 @@ export function liftHold(app) {
   Object.assign(clone.style, { left: `${(r.left - hr.left) / k}px`, top: `${(r.top - hr.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px` });
   return { clone };
 }
+// A server's depth (depths.mjs): the rooms map as it stands before the step through a way down or up, and after the
+// new depth is drawn, the ride without its shaft: the old map leaves the way you go, the new comes in from the other side.
+export function depthHold(app) {
+  const svg = [...app.querySelectorAll('.fp-svg')].find((s) => s.getBoundingClientRect().width);
+  if (!svg) return null;
+  const host = svg.parentElement, hr = host.getBoundingClientRect(), r = svg.getBoundingClientRect(), k = hr.width / (host.offsetWidth || hr.width) || 1;
+  const clone = svg.cloneNode(true);
+  clone.removeAttribute('id'); clone.setAttribute('aria-hidden', 'true'); clone.classList.add('wfx-held');
+  Object.assign(clone.style, { position: 'absolute', pointerEvents: 'none', left: `${(r.left - hr.left) / k}px`, top: `${(r.top - hr.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px` });
+  return { clone };
+}
+export function playDepth(app, held, down) {
+  const svg = [...app.querySelectorAll('.fp-svg')].find((s) => s.getBoundingClientRect().width), dy = down ? 1 : -1, T = LIFT;
+  const end = run(T.inDelay + T.inFor + 40);
+  if (held && svg) {
+    svg.parentElement.append(keep(held.clone));
+    play(held.clone, [{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${-T.outDy * dy}px)`, opacity: 0 }], 0, T.out, 'cubic-bezier(.5,0,.8,.4)', 'forwards');
+  }
+  if (svg) play(svg, [{ transform: `translateY(${T.inDy * dy}px)`, opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], T.inDelay, T.inFor, 'cubic-bezier(.3,.7,.3,1)', 'backwards');
+  return end;
+}
 // After the new floor is drawn. phone: no car.
 export function playLift(app, held, from, to, { phone = false } = {}) {
   const n = Math.abs(to - from), dy = to > from ? 1 : -1, ride = rideMs(n), T = LIFT;

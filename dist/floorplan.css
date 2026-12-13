@@ -161,7 +161,11 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-room.look-vault:is(.t-hot, .t-amber) { --t: #ffe066; }
 .fp-room.look-rest:is(.t-hot, .t-amber) { --t: #7fdc7a; }
 .fp-room.look-hall:is(.t-hot, .t-amber) { --t: #e6e1d6; }
-.fp-room:is(.look-core, .look-socket, .look-vault, .look-rest, .look-hall):is(.t-hot, .t-amber) .fp-body { fill: color-mix(in srgb, var(--t) 12%, #120d08); }
+.fp-room.look-down:is(.t-hot, .t-amber) { --t: var(--hot); } /* a way down (depths.mjs): red, where it gets harder */
+.fp-room.windfall:is(.t-hot, .t-amber) { --t: var(--next); } /* a Windfall: gold, the depth's prize */
+.fp-room.windfall.t-amber .fp-body { filter: drop-shadow(0 0 6px rgba(255, 216, 92, 0.45)); }
+.fp-room.shut { opacity: 0.5; } /* a way down the next reboot opens */
+.fp-room:is(.look-core, .look-socket, .look-vault, .look-rest, .look-hall, .look-down):is(.t-hot, .t-amber) .fp-body { fill: color-mix(in srgb, var(--t) 12%, #120d08); }
 .fp-icon { color: var(--t); pointer-events: none; }
 .fp-room.t-gray .fp-icon { opacity: 0.6; }
 .fp-plate { fill: rgba(0, 0, 0, 0.45); pointer-events: none; }
@@ -376,7 +380,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 /* the puzzle's card: hairline-framed, its edge toward your room lit; mono heads like the rest of the screen */
 #pz-panel .pz-card { width: min(640px, 58cqw); gap: var(--s3); padding: var(--s4) var(--s5) var(--s5); background: color-mix(in srgb, var(--bg) 94%, transparent);
   border-left: 2px solid var(--amber); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
-#pz-panel.k-chase .pz-card { border-left-color: var(--hot); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
 #pz-panel .pz-card > .sp-corner, #pz-panel .pz-boot { display: none; }
 #pz-panel .pz-head { grid-template-columns: auto 1fr; align-items: baseline; column-gap: 14px; }
 #pz-panel .pz-head h1 { display: flex; align-items: center; gap: var(--s3); font: 700 15px/1.2 var(--mono); letter-spacing: 1.6px; text-transform: uppercase; cursor: help; }
@@ -386,7 +389,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 /* its corner marks sit on the edge, not past it, so the card never scrolls by a pixel */
 .pz-card > .sp-corner.tl, .pz-card > .sp-corner.tr { top: 0; } .pz-card > .sp-corner.bl, .pz-card > .sp-corner.br { bottom: 0; }
 .pz-card > .sp-corner.tl, .pz-card > .sp-corner.bl { left: 0; } .pz-card > .sp-corner.tr, .pz-card > .sp-corner.br { right: 0; }
-.pz-panel.k-chase .pz-card { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 91, 61, 0.1), inset 0 2px 0 var(--hot); }
 .pz-head { position: relative; display: grid; gap: var(--s1); padding-right: 36px; }
 .pz-kick { font: var(--kicker); letter-spacing: var(--kicker-track); text-transform: uppercase; color: var(--amber-soft); }
 .pz-kick .pz-at { color: var(--dim); } .pz-kick .pz-var { color: var(--hot); }
@@ -451,43 +453,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .pz-svg .pz-flow.flow-run { animation: none; }
 .pz-svg .flow { pointer-events: none; }
 .pz-next text { font-size: 12px; font-weight: 700; fill: var(--hot); }
-/* The chase */
-.pz-frame { fill: none; stroke: var(--amber-deep); stroke-width: 3; }
-.pz-room .pz-chip { fill: color-mix(in srgb, var(--amber) 2%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 15%, var(--bg)); stroke-width: 1; }
-.pz-room.reach .pz-chip { fill: url(#fp-g-node); stroke: var(--amber-soft); stroke-width: 1.4; }
-.pz-room.reach.danger .pz-chip { fill: url(#fp-g-hot); stroke: rgba(255, 91, 61, 0.75); }
-.pz-room.reach.danger:hover .pz-chip { stroke: var(--hot); }
-.pz-wall { stroke: var(--amber); stroke-width: 5; stroke-linecap: square; }
-.pz-wallglow { stroke: color-mix(in srgb, var(--amber) 22%, transparent); stroke-width: 14; stroke-linecap: round; }
-.pz-doorway { fill: color-mix(in srgb, var(--amber) 6%, transparent); stroke: var(--amber); stroke-width: 1.4; stroke-dasharray: 4 4; pointer-events: none; }
-.pz-gap { stroke: color-mix(in srgb, var(--amber) 1%, var(--bg)); stroke-width: 9; }
-.pz-door { stroke: var(--amber); stroke-width: 2.2; stroke-dasharray: 4 4; }
-.pz-doorword { font-size: 11px; font-weight: 700; letter-spacing: 2px; fill: var(--amber); }
-.pz-you { pointer-events: none; }
-.pz-you .body { fill: url(#fp-g-here); stroke: var(--you); stroke-width: 2; }
-.pz-you .ring { fill: none; stroke: var(--you); stroke-width: 1.6; opacity: 0.45; }
-.pz-you text { font-size: 12px; font-weight: 700; letter-spacing: 1px; fill: var(--you); }
-.pz-trk { pointer-events: none; }
-.pz-trk .bg { fill: #140503; stroke: var(--hot); stroke-width: 1.4; }
-.pz-trk .px { fill: var(--hot); }
-.pz-trk.caught .bg { filter: url(#fp-glow); stroke-width: 2.4; }
-.pz-trail { fill: none; stroke: var(--hot); stroke-width: 2; stroke-dasharray: 3 5; opacity: 0.5; pointer-events: none; }
-.pz-ghostpath { fill: none; stroke: var(--hot); stroke-width: 2; stroke-dasharray: 4 4; opacity: 0.9; pointer-events: none; }
-.pz-ghostbox { fill: none; stroke: var(--hot); stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none; }
-.pz-ghostbox.caught { stroke-dasharray: none; stroke-width: 3; filter: url(#fp-glow); }
-.pz-keys { font: 11px var(--mono); color: var(--dim); display: flex; gap: var(--s2); align-items: center; }
-.pz-keys kbd { font: 11px var(--mono); border: 1px solid var(--line-strong); color: var(--muted); border-radius: 2px; padding: 0 5px; }
-/* The cascade */
-.pz-c .v1 .pz-chip { stroke: color-mix(in srgb, var(--amber) 43%, var(--bg)); }
-.pz-c .v2 .pz-chip { stroke: var(--amber-soft); fill: color-mix(in srgb, var(--amber) 9%, var(--bg)); }
-.pz-c .v3 .pz-chip { stroke: var(--hot); fill: url(#fp-g-hot); stroke-width: 1.8; }
-.pz-c .v3 .pz-hair { stroke: var(--hot); }
-.pz-num { font-size: 19px; font-weight: 700; fill: var(--bright); }
-.pz-c .v3 .pz-num { fill: #ffd2c8; }
-.pz-pip { fill: color-mix(in srgb, var(--amber) 15%, var(--bg)); pointer-events: none; }
-.pz-pip.on { fill: var(--amber); }
-.pz-c .v3 .pz-pip.on { fill: var(--hot); }
-.pz-slot { fill: color-mix(in srgb, var(--amber) 4%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 15%, var(--bg)); }
 /* The ping sweep */
 .pz-cell .pz-chip { fill: color-mix(in srgb, var(--amber) 2%, var(--bg)); stroke: color-mix(in srgb, var(--amber) 12%, var(--bg)); stroke-width: 1; }
 .pz-cell[data-rooms]:hover .pz-chip { stroke: var(--amber); filter: none; fill: color-mix(in srgb, var(--amber) 7%, var(--bg)); }
@@ -525,13 +490,8 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   body:not(.no-motion) .pz-svg .pz-flow.flow-run { animation: flow-run var(--flow-t) linear infinite; }
   body:not(.no-motion) .pz-halo { animation: pz-pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-  body:not(.no-motion) .pz-you .ring { animation: fp-ring 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-  body:not(.no-motion) .pz-c .v3 .pz-hum { animation: pz-hum 1.4s ease-in-out infinite; }
 }
 @keyframes pz-pulse { 0% { opacity: 0.55; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.5); } }
-@keyframes pz-hum { 50% { opacity: 1; } }
-/* A charge about to blow hums: its outline lighter, a copy over it faded by opacity. */
-.pz-c .pz-hum { fill: none; stroke: #ff8a6e; stroke-width: 1.8; opacity: 0; pointer-events: none; }
 
 /* ---- phone: one column; the map stands up (the spine runs top to bottom) ---- */
 @media (max-width: 900px) {
@@ -586,37 +546,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .rt-end.snk .pz-chip { fill: color-mix(in srgb, var(--amber) 8%, var(--bg)); stroke: rgba(255, 216, 92, 0.55); stroke-dasharray: 4 3; } .rt-end.snk text { fill: rgba(255, 216, 92, 0.7); }
 .rt-end.snk.won .pz-chip { fill: color-mix(in srgb, var(--amber) 22%, var(--bg)); stroke: var(--next); stroke-dasharray: none; } .rt-end.snk.won text { fill: var(--next); }
 .rt-ghost { fill: none; stroke: var(--next); stroke-width: 2; stroke-dasharray: 3 6; opacity: 0.6; pointer-events: none; }
-/* ---- Deadlock: held locks steel, wanted ones dashed, a give you can make amber; a give that finishes, gold ---- */
-.dl-svg.tall { display: none; }
-.dl-ring { fill: none; stroke: color-mix(in srgb, var(--amber) 28%, transparent); stroke-width: 1.6; stroke-dasharray: 6 8; --flow-t: 1.2s; }
-.dl-name { font: 600 12px var(--mono); fill: var(--bright); letter-spacing: 0.5px; }
-.dl-count { font: 600 11px var(--mono); fill: var(--muted); }
-.dl-proc.done .pz-chip { fill: color-mix(in srgb, var(--amber) 8%, var(--bg)); stroke: var(--amber-deep); }
-.dl-proc.done .dl-name { fill: var(--muted); }
-.dl-exit { font: 600 12px var(--mono); fill: var(--amber); letter-spacing: 1px; }
-.dl-proc.stuck .pz-chip { stroke: rgba(255, 91, 61, 0.6); fill: url(#fp-g-hot); }
-.dl-proc:has(.dl-lock.can:hover, .dl-lock.can:focus-visible) .pz-chip { stroke: var(--amber); }
-.dl-proc:has(.dl-lock.can[data-fin]:hover, .dl-lock.can[data-fin]:focus-visible) .pz-chip { stroke: var(--next); filter: url(#fp-glow); }
-.dl-lock .sh { fill: none; stroke-width: 2; }
-.dl-lock .bd { stroke-width: 1.4; }
-.dl-lock .bd, .dl-lock .sh { pointer-events: all; }
-.dl-lock text { font: 700 11px var(--mono); }
-.dl-lock.held .sh, .dl-lock.free .sh { stroke: var(--steel); } .dl-lock.held .bd, .dl-lock.free .bd { fill: #0c181c; stroke: var(--steel); } .dl-lock.held text, .dl-lock.free text { fill: var(--steel); }
-.dl-lock.want .sh { stroke: #4a3c22; stroke-dasharray: 2 2; } .dl-lock.want .bd { fill: none; stroke: #4a3c22; stroke-dasharray: 3 2; } .dl-lock.want text { fill: var(--dim); }
-.dl-lock.want.can { cursor: pointer; }
-.dl-lock.want.can .sh, .dl-lock.want.can .bd { stroke: var(--amber-soft); } .dl-lock.want.can text { fill: var(--amber); }
-.dl-lock.can:hover .bd, .dl-lock.can:focus-visible .bd { stroke: var(--amber); stroke-dasharray: none; fill: color-mix(in srgb, var(--amber) 13%, var(--bg)); }
-.dl-lock.can:hover .sh, .dl-lock.can:focus-visible .sh { stroke: var(--amber); stroke-dasharray: none; }
-.dl-lock.can[data-fin]:hover .bd, .dl-lock.can[data-fin]:hover .sh, .dl-lock.can[data-fin]:focus-visible .bd { stroke: var(--next); }
-.dl-lock.can[data-fin]:hover text { fill: var(--next); }
-.dl-lock:focus { outline: none; }
-.dl-pool .pz-chip { fill: #0c1114; stroke: rgba(134, 182, 198, 0.45); stroke-width: 1.4; stroke-dasharray: 4 3; }
-.dl-free { font: 600 10px var(--mono); letter-spacing: 2px; fill: var(--steel); opacity: 0.8; }
-.dl-pool.lost .pz-chip { stroke: var(--hot); stroke-dasharray: none; fill: #1e0a06; }
-.dl-pool.lost .dl-free { fill: var(--hot); opacity: 1; font-size: 12px; }
-.dl-none { font: 600 14px var(--mono); fill: var(--dim); }
-.dl-token rect { fill: #0c181c; stroke: var(--steel); stroke-width: 1.4; filter: url(#fp-glow); }
-.dl-token text { font: 700 10px var(--mono); fill: var(--steel); }
 /* ---- Cryptogram: your key's letters dim amber, this note's bright ---- */
 .cg-board { display: grid; gap: var(--s6); padding: var(--s5) var(--s4) var(--s4); user-select: none; -webkit-user-select: none; }
 .cg-note { display: flex; flex-wrap: wrap; gap: var(--s5) 18px; align-items: flex-end; margin: 0; }
@@ -650,7 +579,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .cg-keybar i.sol { background: var(--amber); border-color: var(--amber); }
 .pz-stat b small { font-size: 12px; color: var(--muted); font-weight: 500; }
 @media (max-width: 640px) {
-  .dl-svg.wide { display: none; } .dl-svg.tall { display: block; }
   .cg-c { width: 18px; } .cg-c b { font-size: 15px; }
   .cg-note { gap: var(--s4) 12px; }
   .cg-board { padding: var(--s3) 0; }
@@ -759,10 +687,6 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .fp-obj-pay .rw { padding: 1px 6px; } .fp-obj-pay .rw b { font: 600 11px var(--mono); }
 .part-bar .ptick.phase.held { background: var(--bg); box-shadow: inset 0 0 0 2px var(--hot), 0 0 0 1px var(--bg); } /* a P4 boss's ♛: leave it above this tick until the beat plays (acts.mjs) */
 
-/* Two racks (a deeper cascade): each in its frame; a slot on its rack's edge carries a notch (it charges its twin). */
-.pz-rackframe { fill: none; stroke: var(--line-strong); stroke-dasharray: 4 4; }
-.pz-twin { stroke: var(--amber-soft); stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
-.pz-c .v3 .pz-twin { stroke: var(--hot); }
 /* The terminal (the *Narrow it*): sessions as cards of tags, the greps under them, the trace's answers under those. */
 .ni-board { padding: 10px; font-family: var(--mono); }
 .ni-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -858,3 +782,81 @@ html:not([data-sfx-floor]) .fp-pool { display: none; }
 .sp-row:is(.k-stop, .k-home) { border-left-color: var(--hot); } .sp-row:is(.k-stop, .k-home) :is(.sp-ico, .sp-t) { color: var(--hot); } .sp-row.k-home .sp-qty { color: var(--hot); } /* k-home: an invader at HOME on the Back card */
 .fp-room.fp-split { --you: var(--hot); --t: var(--hot); pointer-events: none; } /* the Split (travelfx.mjs): your room copied in the threat's red */
 .fp-room.fp-split .fp-body { fill: url(#fp-g-hot); }
+
+/* ---- The tiers (puzzles.mjs TIERS): picked before the first move, then a tag. Pay as icons, Hard's item roll amber. ---- */
+.pz-tiers { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-btn); overflow: hidden; }
+.pz-tier { display: grid; gap: 1px; padding: 3px 10px 4px; min-width: 64px; background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); cursor: pointer; text-align: left; }
+.pz-tier:first-child { border-left: 0; }
+.pz-tier b { font: 600 11px var(--mono); letter-spacing: 1px; text-transform: uppercase; }
+.pz-tier span { display: inline-flex; align-items: center; gap: 3px; font: 600 11px var(--mono); color: var(--dim); }
+.pz-tier .sp-ico { width: 11px; height: 11px; }
+.pz-tier:hover, .pz-tier:focus-visible { color: var(--bright); background: color-mix(in srgb, var(--amber) 6%, transparent); }
+.pz-tier.on { background: var(--amber); color: color-mix(in srgb, var(--amber) 4%, var(--bg)); }
+.pz-tier.on span { color: color-mix(in srgb, var(--amber) 4%, var(--bg)); }
+.pz-tier-it { display: inline-flex; font-style: normal; color: var(--amber); }
+.pz-tier.on .pz-tier-it { color: inherit; }
+.pz-tier-tag { font: 600 10px var(--mono); letter-spacing: 1.4px; text-transform: uppercase; padding: 2px 7px; border: 1px solid var(--line-strong); border-radius: 2px; color: var(--muted); }
+.pz-tier-tag.t-hard { border-color: var(--amber-soft); color: var(--amber); }
+
+/* ---- The dexterity boards (dexgame.mjs): the rooms map's parts in real time. Teal is you, gold what you're after,
+   steel what blocks, red what bites. The loop writes transforms only; these classes flip on events. ---- */
+.dx-host { position: relative; }
+.dx-root { position: relative; display: grid; gap: var(--s3); }
+.dx-svg { display: block; width: 100%; height: auto; max-height: min(420px, calc(100cqh - 220px)); margin: 0 auto; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.dx-svg text { font-family: var(--mono); pointer-events: none; }
+.dx-stats { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s5); align-items: center; order: -1; }
+.dx-bar { position: relative; display: inline-block; width: 84px; height: 6px; border: 1px solid var(--line-strong); border-radius: 2px; background: var(--inset); overflow: hidden; vertical-align: middle; margin-right: 6px; }
+.dx-bar span { position: absolute; inset: 0; background: var(--amber); transform-origin: 0 50%; }
+.dx-go { position: absolute; left: 50%; top: 55%; translate: -50% -50%; padding: 10px 22px; border: 1px solid var(--amber); border-radius: var(--r-btn);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--amber); font: 700 12px var(--mono); letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+.dx-go:hover, .dx-go:focus-visible { background: var(--amber); color: var(--bg); }
+.dx-go[hidden] { display: none; }
+.dx-root.won .dx-svg, .dx-root.lost .dx-svg { cursor: default; }
+.dx-root.lost .dx-svg { opacity: 0.75; }
+.dx-tl, .dx-sig, .dx-reach, .dx-ping, .dx-shield, .dx-node, .dx-aim { pointer-events: none; }
+/* Trace: the run part of the trace goes dark behind the signal; the lock pad at its end, gold. */
+.dx-seg { stroke: color-mix(in srgb, var(--amber) 55%, transparent); stroke-width: 2; stroke-linecap: round; }
+.dx-seg.run { stroke: color-mix(in srgb, var(--amber) 14%, transparent); }
+.dx-via { fill: var(--bg); stroke: color-mix(in srgb, var(--amber) 45%, transparent); stroke-width: 1.2; }
+.dx-pad .pz-chip { fill: color-mix(in srgb, var(--amber) 10%, var(--bg)); stroke: var(--amber); stroke-width: 1.4; }
+.dx-pad text { font-size: 8px; font-weight: 700; letter-spacing: 1px; fill: var(--amber); }
+.dx-pad.lock .pz-chip { stroke: var(--next); fill: color-mix(in srgb, var(--next) 10%, var(--bg)); }
+.dx-lockg { fill: none; stroke: var(--next); stroke-width: 1.4; }
+.dx-root.won .dx-pad.lock .pz-chip { fill: color-mix(in srgb, var(--next) 35%, var(--bg)); }
+.dx-sig polygon { fill: var(--bright); stroke: var(--amber); stroke-width: 1.4; }
+.dx-sig.held polygon { fill: #fff6dc; stroke: var(--next); }
+.dx-tl { fill: var(--amber); }
+.dx-tl.you { fill: var(--you); }
+.dx-reach circle { fill: none; stroke: var(--you); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.6; }
+.dx-reach.on circle { stroke-dasharray: none; stroke-width: 2; opacity: 1; fill: color-mix(in srgb, var(--you) 8%, transparent); }
+/* Juggle: each process a tall chip, its level a column, its window dashed; in the window it lights amber, under it red. */
+.dx-clk-bed { fill: var(--inset); }
+.dx-clk { fill: var(--amber); transform-box: fill-box; transform-origin: 0 50%; }
+.dx-proc { cursor: pointer; transition: opacity 0.2s; }
+.dx-proc .pz-chip { fill: url(#fp-g-node); stroke: color-mix(in srgb, var(--amber) 35%, var(--bg)); stroke-width: 1.4; }
+.dx-proc .dx-win { fill: color-mix(in srgb, var(--amber) 6%, transparent); stroke: var(--amber-soft); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.dx-proc .dx-lv { fill: color-mix(in srgb, var(--amber) 70%, var(--bg)); transform-box: fill-box; transform-origin: 50% 100%; }
+.dx-nm { font-size: 11px; font-weight: 700; fill: var(--bright); letter-spacing: 0.5px; }
+.dx-pid { font-size: 9px; fill: var(--dim); }
+.dx-zz { font-size: 10px; letter-spacing: 1px; fill: var(--dim); opacity: 0; }
+.dx-proc.off { opacity: 0.32; cursor: default; }
+.dx-proc.off .dx-lv { opacity: 0; } .dx-proc.off .dx-zz { opacity: 1; }
+.dx-proc.ready .pz-chip { stroke: var(--amber); }
+.dx-proc.ready .dx-win { fill: color-mix(in srgb, var(--amber) 18%, transparent); stroke: var(--amber); stroke-dasharray: none; }
+.dx-proc.ready .dx-lv { fill: var(--amber); }
+.dx-proc.low .dx-lv { fill: var(--hot); } .dx-proc.low .pz-chip { stroke: rgba(255, 91, 61, 0.7); }
+.dx-proc.dead .pz-chip { fill: url(#fp-g-hot); stroke: var(--hot); stroke-width: 2; } .dx-proc.dead .dx-nm { fill: var(--hot); }
+/* Ricochet: the arena's frame, steel shields, the gold node, your launcher, aim and ping teal. */
+.dx-arena { fill: none; stroke: var(--line-strong); stroke-width: 1.2; }
+.dx-shield polygon { fill: #0c181c; stroke: var(--steel); stroke-width: 1.6; }
+.dx-shield path { stroke: color-mix(in srgb, var(--steel) 45%, transparent); stroke-width: 1; }
+.dx-node .pz-chip { fill: color-mix(in srgb, var(--next) 14%, var(--bg)); stroke: var(--next); stroke-width: 1.6; }
+.dx-node circle { fill: var(--next); }
+.dx-aim { opacity: 0; transition: opacity 0.12s; }
+.dx-aim.on { opacity: 1; }
+.dx-aim line { stroke: var(--you); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.dx-aim path { fill: none; stroke: var(--you); stroke-width: 1.5; }
+.dx-ping { opacity: 0; } .dx-ping.on { opacity: 1; }
+.dx-ping circle { fill: #d9fffa; stroke: var(--you); stroke-width: 1.6; }
+.dx-base .pz-chip { fill: url(#fp-g-here); stroke: var(--you); stroke-width: 1.6; }
+.dx-base circle { fill: var(--you); }

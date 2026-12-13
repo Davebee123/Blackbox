@@ -25,75 +25,9 @@ test('every board is the same from its seed, and another seed draws another', ()
   for (const kind of PZ.PUZZLE_KINDS) for (const floor of [1, 5]) {
     const a = PZ.newPuzzle(kind, 4242, { floor }), b = PZ.newPuzzle(kind, 4242, { floor }), c = PZ.newPuzzle(kind, 4243, { floor });
     assert.deepEqual(a, b, `${kind} floor ${floor}`);
-    if (kind !== 'cryptogram') assert.notDeepEqual({ ...a, seed: 0 }, { ...c, seed: 0 }, `${kind}: a new seed, a new board`); // (a cryptogram draws one of a few notes)
+    if (kind !== 'cryptogram' && !PZ.isDex(kind)) assert.notDeepEqual({ ...a, seed: 0 }, { ...c, seed: 0 }, `${kind}: a new seed, a new board`); // (a cryptogram draws one of a few notes)
     assert.deepEqual(JSON.parse(JSON.stringify(a)), a, `${kind}: a board is plain data (a save holds it)`);
   }
-});
-
-test('every chase is searched: winnable, its fewest moves 5 to 12, walking straight at the door loses, and the solver\'s moves win in exactly that many', () => {
-  for (const seed of SEEDS) {
-    const b = PZ.newChase(seed);
-    assert.ok(b.best >= 5 && b.best <= 12, `seed ${seed}: fewest ${b.best}`);
-    assert.equal(PZ.chaseSolve(b.walls, b.p0, b.h0, b.exit).best, b.best);
-    assert.equal(PZ.chaseStraight(b.walls, b.p0, b.h0, b.exit), false, `seed ${seed}: straight at the door is caught`);
-    assert.ok(b.walls.length >= 6 && b.walls.length <= 10);
-    const { moves } = PZ.chaseSolve(b.walls, b.p, b.h, b.exit);
-    for (const m of moves) assert.ok(PZ.puzzleMove(b, m), m);
-    assert.equal(b.done, 'won');
-    assert.equal(b.moves, b.best);
-  }
-});
-
-test('the Tracker\'s rule: across toward you if it\'s open, else up or down, else it stands; two steps, caught on either', () => {
-  // Tracker at A1 (0), you at C3 (12), no walls: across to B1, across to C1.
-  assert.deepEqual(PZ.trackerTurn([], 0, 12).path, [0, 1, 2]);
-  // A wall between A1 and B1: it goes down instead, then across.
-  assert.deepEqual(PZ.trackerTurn(['0-1'], 0, 12).path, [0, 5, 6]);
-  // Walled in both ways: it stands (it never goes around).
-  assert.deepEqual(PZ.trackerTurn(['0-1', '0-5'], 0, 12).path, [0, 0, 0]);
-  // Same column: up or down only. You two below: it lands on you on its second step.
-  const t = PZ.trackerTurn([], 2, 12);
-  assert.deepEqual(t.path, [2, 7, 12]); assert.equal(t.caught, true);
-  // One step away: caught on the first step, it stops there.
-  assert.deepEqual(PZ.trackerTurn([], 7, 12), { h: 12, caught: true, path: [7, 12] });
-  // The board shows where it would catch you, and undo and restart take moves back.
-  const b = PZ.newChase(99);
-  const reach = PZ.chaseReach(b);
-  for (const i of Object.keys(reach).map(Number)) assert.equal(PZ.chaseDanger(b, i), i !== b.exit && (i === b.h || PZ.trackerTurn(b.walls, b.h, i).caught));
-  const p0 = b.p, h0 = b.h, { moves } = PZ.chaseSolve(b.walls, b.p, b.h, b.exit);
-  PZ.puzzleMove(b, moves[0]);
-  assert.equal(b.moves, 1);
-  PZ.puzzleMove(b, 'undo');
-  assert.deepEqual([b.p, b.h, b.moves], [p0, h0, 0]);
-  PZ.puzzleMove(b, moves[0]); PZ.puzzleMove(b, moves[1]);
-  assert.equal(b.moves, 2);
-  PZ.puzzleMove(b, 'restart');
-  assert.deepEqual([b.p, b.h, b.moves, b.hist.length], [b.p0, b.h0, 0, 0]);
-});
-
-test('every cascade is clearable in its fewest taps (and not fewer); it allows one more; a tap discharges wave by wave', () => {
-  for (const seed of SEEDS.slice(0, 24)) {
-    const b = PZ.newCascade(seed), n = b.b.filter(Boolean).length;
-    assert.ok(n >= 12 && n <= 18, `seed ${seed}: ${n} nodes`);
-    assert.ok(b.best >= 3, `seed ${seed}: fewest ${b.best}`);
-    assert.equal(b.taps, b.best + 1);
-    assert.ok(b.b.every((v) => v >= 0 && v <= 3));
-    const { taps } = PZ.cascadeSolve(b.b);
-    assert.equal(taps.length, b.best);
-    assert.equal(PZ.cascadeSolve(b.b, b.best - 1).best, 0, 'no fewer taps clear it');
-    for (const i of taps) PZ.puzzleMove(b, `tap ${i}`);
-    assert.equal(b.done, 'won', `seed ${seed}`);
-  }
-  // The chain: a 3 beside a tap goes past 3 and discharges in the next wave, its other neighbours +1.
-  const rack = Array(25).fill(0);
-  rack[0] = 1; rack[1] = 3; rack[2] = 1; rack[6] = 2;
-  const frames = PZ.discharge(rack, 0);
-  assert.deepEqual(frames.map((f) => f.wave), [[0], [1]]);
-  assert.deepEqual([rack[0], rack[1], rack[2], rack[6]], [0, 0, 2, 3], 'B1 went (past 3), C1 and B2 took +1 from it');
-  // Out of taps with nodes left: lost.
-  const b = PZ.newCascade(5);
-  for (let k = 0; k < b.taps && !b.done; k++) PZ.puzzleMove(b, `tap ${b.b.findIndex(Boolean)}`);
-  assert.ok(b.done === 'won' || (b.done === 'lost' && b.used === b.taps));
 });
 
 test('quarantine (the Wildfire): two firewalls, then the worm copies into every open node beside it; it ends when it can\'t spread, and what it never reached pays', () => {
@@ -152,21 +86,20 @@ test('ping sweep: a ping reads the steps across plus down, pings and digs share 
   for (const seed of SEEDS) { const x = PZ.newSweep(seed); while (!x.done) PZ.puzzleMove(x, PZ.botMove(x)); assert.equal(x.done, 'won', `seed ${seed}`); }
 });
 
-test('deeper floors (4 and down): two outbreaks or one firewall a turn; two caches (a budget of 8) or noisy cells that read one off. Floors 1 to 3: the plain boards', () => {
+test('deeper floors (4 and down): two outbreaks or one; two caches (a budget of 8) or noisy cells that read one off. Floors 1 to 3: the plain boards', () => {
   const seen = { quarantine: new Set(), sweep: new Set() };
   for (const seed of SEEDS) {
     for (const floor of [1, 2, 3]) { assert.equal(PZ.newQuarantine(seed, { floor }).variant, 'one'); assert.equal(PZ.newSweep(seed, { floor }).variant, 'one'); }
     const q = PZ.newQuarantine(seed, { floor: 4 }), p = PZ.newSweep(seed, { floor: 6 });
     seen.quarantine.add(q.variant); seen.sweep.add(p.variant);
     if (q.variant === 'twin') { assert.equal(q.starts.length, 2); assert.equal(q.cells.filter((v) => v === PZ.Q.INF).length, 2); }
-    if (q.variant === 'fast') { assert.equal(q.per, 1); const n = q.cells.filter((v) => v === PZ.Q.INF).length, w = PZ.qBest(q), m = PZ.qTargets(q).filter((t) => t.to !== w).length; const did = PZ.puzzleMove(q, `wall ${w}`); assert.equal(did.spread.length, m, 'it copies after each firewall'); assert.equal(q.cells.filter((v) => v === PZ.Q.INF).length, n + m); }
     if (p.variant === 'twin') { assert.equal(p.caches.length, 2); assert.equal(p.budget, 8); assert.ok(PZ.pDist(p.caches[0], p.caches[1]) >= 3); }
     if (p.variant === 'noisy') {
       assert.equal(Object.keys(p.noise).length, PZ.P.noisy);
       for (const i of Object.keys(p.noise).map(Number)) assert.equal(Math.abs(PZ.sweepRead(p, i) - PZ.pDist(i, p.caches[0])), 1, 'a noisy cell reads one off');
     }
   }
-  assert.deepEqual([...seen.quarantine].sort(), ['fast', 'twin']);
+  assert.deepEqual([...seen.quarantine].sort(), ['one', 'twin']);
   assert.deepEqual([...seen.sweep].sort(), ['noisy', 'twin']);
   // Two caches: a ping reads the nearest one still buried, and both are needed.
   const two = SEEDS.map((x) => PZ.newSweep(x, { floor: 5 })).find((x) => x.variant === 'twin');
@@ -206,14 +139,14 @@ const puzzlesOf = (g) => Object.values(g.rooms).filter((x) => FP.isPuzzle(x.kind
 const walkIn = (s, id) => { const R = s.rooms; R.at = FP.neighbours(R.graph, id).find((x) => !FP.isPuzzle(R.graph.rooms[x].kind)); R.screen = null; R.visit.walked[R.at] = true; FP.go(s, id); };
 function serverWith(kind, family = 'worm', ok = () => true) {
   for (let k = 0; k < 300; k++) {
-    const t = traced(family, { seed: 500 + k * 61, depth: kind === 'chase' ? 3 : 1 + (k % 3), template: kind === 'chase' ? ['mirror', 'archive', 'lab'][k % 3] : null });
+    const t = traced(family, { seed: 500 + k * 61, depth: 1 + (k % 3) });
     const room = puzzlesOf(t.R.graph).find((x) => x.kind === kind);
     if (room && ok(t, room)) return { ...t, room };
   }
   throw new Error('no server with ' + kind);
 }
 
-test('placement: one or two a server from its seed, never two of a kind, new rooms off a branch (never the entry, the Core, a vault, a guard post, the den or a socket), Quarantine leaning Worm, the chase only beside a Tracker\'s den', () => {
+test('placement: one or two a server from its seed, never two of a kind, new rooms off a branch (never the entry, the Core, a vault, a guard post, the den or a socket), Quarantine leaning Worm', () => {
   const tally = { worm: { quarantine: 0, n: 0 }, other: { quarantine: 0, n: 0 } }, counts = new Set();
   for (let k = 0; k < 90; k++) {
     const family = ['worm', 'ransomware', 'ghostroot'][k % 3], tmpl = ['relay', 'mailhub', 'mirror', 'archive', 'lab'][k % 5];
@@ -228,7 +161,6 @@ test('placement: one or two a server from its seed, never two of a kind, new roo
       const a = g.rooms[links[0]];
       assert.ok(![g.entry, g.core, ...g.vaults].includes(a.id) && !['guard', 'socket', 'den', 'entry', 'core', 'vault'].includes(a.kind), `${x.kind} hangs off ${a.kind}`);
       assert.ok(![g.entry, g.core, ...g.vaults, g.den].includes(x.id));
-      if (x.kind === 'chase') { assert.equal(g.hunter, 'track'); assert.ok(FP.neighbours(g, g.den).includes(a.id), 'the chase beside the den'); }
       if (g.core) assert.ok(Math.abs(g.rooms[g.core].x - x.x) + Math.abs(g.rooms[g.core].y - x.y) > 1, 'never beside the Core (Root 2 and 4 build there)');
     }
     assert.equal(Object.keys(FP.distances(g, g.entry)).length, Object.values(g.rooms).filter(FP.onMap).length, 'still all connected (a hidden room only once it opens)');
@@ -249,19 +181,19 @@ test('placement: one or two a server from its seed, never two of a kind, new roo
 });
 
 test('fog: a puzzle room is a ? like any other until you\'ve been in it; then its own icon and its state (ready, in play, solved or failed with its refill)', () => {
-  const { s, loc, room } = serverWith('cascade');
+  const { s, loc, room } = serverWith('juggle');
   play(s, `connect ${loc.name}`);
   const R = s.rooms;
   R.seen[room.id] = 'shape';
   const chipOf = (html) => html.match(new RegExp(`<g class="fp-room [^"]*" data-room="${room.id}"[\\s\\S]*?</g></g>|<g class="fp-room [^"]*" data-room="${room.id}"[^>]*>[\\s\\S]*?(?=<g class="fp-room|<path class="fp-route|<g class="fp-bits|</svg>)`)) ?.[0] || '';
   let chip = chipOf(roomsMarkup(s));
-  assert.match(chip, /k-fog/); assert.doesNotMatch(chip, /fp-i-cascade|Cascade|CASCADE/i);
+  assert.match(chip, /k-fog/); assert.doesNotMatch(chip, /fp-i-juggle|Juggle|JUGGLE/i);
   assert.match(FP.treeLines(s).join('\n'), new RegExp(`\\? ${FP.addrOf(s, room.id)}  \\?`));
   walkIn(s, room.id);
   assert.ok(FP.known(s, room.id));
   assert.equal(FP.puzzleState(s, room), 'ready');
   chip = chipOf(roomsMarkup(s));
-  assert.match(chip, /k-cascade/); assert.match(chip, /fp-i-cascade/);
+  assert.match(chip, /k-juggle/); assert.match(chip, /fp-i-juggle/);
   const b = FP.boardOf(s, room);
   FP.act(s, 'play', PZ.botMove(b));
   assert.equal(FP.puzzleState(s, room), b.done ? 'won' : 'live');
@@ -271,7 +203,7 @@ test('fog: a puzzle room is a ? like any other until you\'ve been in it; then it
   const html = roomsMarkup(s);
   assert.match(chipOf(html), /SOLVED/);
   assert.match(chipOf(html), /fp-respawn amber/, 'its refill ring');
-  assert.match(FP.roomsCommand(s, 'ls').map((e) => e.message).join('\n'), /puzzle · Cascade · solved · ↻ 1:59:\d\d|puzzle · Cascade · solved · ↻ 2:00:00/);
+  assert.match(FP.roomsCommand(s, 'ls').map((e) => e.message).join('\n'), /puzzle · Juggle · solved · ↻ 1:59:\d\d|puzzle · Juggle · solved · ↻ 2:00:00/);
 });
 
 test('play: walking in opens its board; moves by the card\'s verbs or the terminal; it ends once, pays once, counts as cleared, and stays done until it refills (two hours) with a new board', () => {
@@ -318,15 +250,14 @@ test('play: walking in opens its board; moves by the card\'s verbs or the termin
   assert.equal(R.puzzles[room.id].n, 1);
 });
 
-test('what each pays: Cascade components (more for a tap left over), Ping sweep a cache (more for the budget left), a lost board nothing but what Quarantine saved', () => {
+test('what each pays: Juggle components, Ping sweep a cache (more for the budget left), a lost board nothing but what Quarantine saved', () => {
   {
-    const { s, loc, room } = serverWith('cascade');
+    const { s, loc, room } = serverWith('juggle');
     play(s, `connect ${loc.name}`); walkIn(s, room.id);
     const b = FP.boardOf(s, room), parts = s.components;
     let end;
     while (!b.done) end = FP.act(s, 'play', PZ.botMove(b)).find((e) => e.type === 'puzzle-end') || end;
-    assert.equal(b.used, b.best, 'the solver used the fewest');
-    assert.equal(s.components - parts, FP.ROOMS.puzzles.parts + FP.ROOMS.puzzles.spare, 'components, one tap spare');
+    assert.equal(s.components - parts, FP.ROOMS.puzzles.parts, 'components');
     assert.equal(end.pay.parts, s.components - parts);
   }
   {
@@ -351,48 +282,12 @@ test('what each pays: Cascade components (more for a tap left over), Ping sweep 
   }
 });
 
-test('the chase, with the real Tracker: through the door it loses your trail for the visit (and a small cache); caught, the hunter fight starts right there', () => {
-  const { s, loc, room } = serverWith('chase');
-  play(s, `connect ${loc.name}`);
-  const R = s.rooms, g = R.graph;
-  walkIn(s, room.id);
-  const h = FP.hunterOf(s);
-  assert.ok(h && h.kind === 'track');
-  const b = FP.boardOf(s, room), pack = s.run.pack.length;
-  for (const m of PZ.chaseSolve(b.walls, b.p, b.h, b.exit, b.h2 ?? null).moves) FP.act(s, 'play', m);
-  assert.equal(b.done, 'won');
-  assert.ok(h.lost, 'it lost your trail');
-  assert.equal(s.run.pack.length, pack + 1, 'half a cache: credits (its code as credits)');
-  // Back to its den and asleep, and walking past it doesn't wake it again this visit.
-  Object.assign(h, { at: h.den, awake: false, returning: false, count: 0 });
-  const by = FP.neighbours(g, g.den).find((id) => id !== room.id && !FP.isPuzzle(g.rooms[id].kind));
-  R.at = FP.neighbours(g, by).find((x) => x !== g.den) || by; R.screen = null;
-  if (R.at !== by) FP.go(s, by); else FP.wait(s);
-  assert.equal(h.awake, false, 'it stays asleep');
-  // A fresh board (two hours on, a new visit): caught.
-  FP.jackOut(s); clock += 2 * 3600000 + 60000;
-  play(s, `connect ${loc.name}`);
-  walkIn(s, room.id);
-  const c = FP.boardOf(s, s.rooms.graph.rooms[room.id]);
-  assert.equal(c.done, null);
-  const toward = () => { const reach = PZ.chaseReach(c); const hit = Object.keys(reach).map(Number).find((i) => PZ.chaseDanger(c, i)); if (hit != null) return `go ${hit}`; const d = (i) => PZ.pDist(i, c.h); return `go ${Object.keys(reach).map(Number).filter((i) => i !== c.exit).sort((x, y) => d(x) - d(y))[0] ?? c.p}`; };
-  let ev = [];
-  for (let n = 0; n < 30 && !c.done; n++) ev = FP.act(s, 'play', toward(), { pause: true });
-  assert.equal(c.done, 'lost');
-  assert.ok(active(s), 'the fight is on');
-  assert.equal(s.encounter.rooms.as, 'hunter');
-  assert.equal(s.encounter.rooms.room, room.id, 'right there');
-  assert.ok(ev.some((e) => e.type === 'engage'));
-  assert.equal(FP.hunterOf(s).at, room.id);
-});
-
 test('the bot plays them: every board it walks into ends, and it never stalls on one', () => {
   for (const kind of PZ.PUZZLE_KINDS) {
     const { s, loc, room } = serverWith(kind);
     play(s, `connect ${loc.name}`);
     walkIn(s, room.id);
     botStep(s);
-    if (active(s)) continue; // (a chase the solver lost would be a fight: it never is)
     assert.notEqual(FP.puzzleState(s, room), 'ready', kind);
     assert.notEqual(FP.puzzleState(s, room), 'live', kind);
   }
@@ -435,7 +330,7 @@ test('an older save: its traced servers gain their puzzle rooms from their seed,
   assert.deepEqual(placePuzzles(l2, g2), [], 'a graph with them is done');
 });
 
-// ---------- Packet routing, Deadlock, Cryptogram ----------
+// ---------- Packet routing, Cryptogram ----------
 test('packet routing: every board is unlit at the start, its fewest 9 to 14 turns (budget +2), the solver joins it in exactly that; out of turns loses; back turns anticlockwise', () => {
   for (const seed of SEEDS.slice(0, 20)) {
     const b = PZ.newRouting(seed);
@@ -455,34 +350,6 @@ test('packet routing: every board is unlit at the start, its fewest 9 to 14 turn
   for (let k = 0; !b.done; k++) PZ.puzzleMove(b, `turn ${off[0]}`);
   assert.equal(b.done, 'lost', 'turns spent away from the route: out of turns');
   assert.match(PZ.boardLines(b).join('\n'), /Turns left 0/);
-});
-
-test('deadlock: exactly one can finish at the start, at most two at any point, three or more decoys, random gives win 4–30%; its finish order wins; a decoy give can deadlock it', () => {
-  let lost = 0;
-  for (const seed of SEEDS.slice(0, 12)) {
-    const b = PZ.newDeadlock(seed);
-    assert.equal(b.need.map((_, p) => p).filter((p) => PZ.canFinish(b, p)).length, 1, `seed ${seed}: one to start`);
-    const sol = PZ.lockSolve(b);
-    assert.ok(sol.ok && Math.max(...sol.steps) <= 2, `seed ${seed}: solvable, a clear chain`);
-    assert.ok(b.need.map((_, p) => p).filter((p) => !PZ.canFinish(b, p) && PZ.lockLeft(b, p).some((l) => b.pool.includes(l))).length >= 3, 'decoys');
-    const rate = PZ.lockRandomRate(b);
-    assert.ok(rate >= PZ.DL.rate[0] && rate <= PZ.DL.rate[1], `seed ${seed}: random play wins ${rate}`);
-    const w = structuredClone(b);
-    while (!w.done) assert.ok(PZ.puzzleMove(w, PZ.botMove(w)));
-    assert.equal(w.done, 'won'); assert.ok(w.fin.every(Boolean)); assert.deepEqual(w.pool.length, b.pool.length + b.held.flat().length, 'every lock back in the pool');
-    // Blunder: always feed a process that can't finish.
-    const x = structuredClone(b);
-    for (let g = 0; !x.done && g < 40; g++) {
-      const p = x.need.map((_, q) => q).find((q) => !x.fin[q] && !PZ.canFinish(x, q) && PZ.lockLeft(x, q).some((l) => x.pool.includes(l)));
-      const q = p ?? x.need.map((_, k) => k).find((k) => PZ.canFinish(x, k)), l = PZ.lockLeft(x, q).find((y) => x.pool.includes(y));
-      PZ.puzzleMove(x, `give ${PZ.PROCS[q]} ${PZ.LOCKS[l].toLowerCase()}`);
-    }
-    if (x.done === 'lost') { lost++; assert.match(PZ.moveLine(x, x.last), /Deadlock\.$/); }
-  }
-  assert.ok(lost > 0, 'a board can be lost');
-  const b = PZ.newDeadlock(5), held = b.held.map((h) => h.slice());
-  assert.equal(PZ.puzzleMove(b, 'give cron z'), null, 'no such lock');
-  assert.deepEqual(b.held, held, 'a move that doesn\'t go changes nothing');
 });
 
 test('cryptogram: one key a player (none to itself), a right letter fills it, a wrong one strikes, three lose; the key carries between notes and survives a loss; read every note and wick changes it', () => {
@@ -519,8 +386,8 @@ test('cryptogram: one key a player (none to itself), a right letter fills it, a 
   const t = {}; assert.deepEqual(PZ.cipherOf(t).solved, []); const seed = t.cipher.seed; PZ.cipherOf(t); assert.equal(t.cipher.seed, seed, 'safe to run twice');
 });
 
-test('the three new boards pay less: half a kill\'s XP; routing half a cache\'s code, deadlock Cascade\'s components, cryptogram the note', () => {
-  for (const kind of ['routing', 'deadlock', 'cryptogram']) {
+test('the light boards pay less: half a kill\'s XP; routing and Trace half a cache\'s code, Juggle components, Ricochet a cache, cryptogram the note', () => {
+  for (const kind of ['routing', 'cryptogram', 'trace', 'juggle', 'ricochet']) {
     const { s, loc, room } = serverWith(kind);
     play(s, `connect ${loc.name}`); walkIn(s, room.id);
     const b = FP.boardOf(s, room), parts = s.components;
@@ -529,64 +396,88 @@ test('the three new boards pay less: half a kill\'s XP; routing half a cache\'s 
     assert.ok(end.won, kind);
     const kill = s.logs.find((e) => e.type === 'xp' && e.message.includes(`${PZ.PUZZLES[kind].name} solved`));
     assert.ok(kill?.amount > 0 && kill.kind === 'intel', `${kind}: XP as intel`);
-    if (kind === 'routing') { assert.ok(end.pay.code >= 1 && end.pay.code <= 2); assert.equal(end.pay.credits, 0); }
-    if (kind === 'deadlock') assert.equal(s.components - parts, FP.ROOMS.puzzles.parts, 'as Cascade pays (docs/pays.md)');
+    if (kind === 'routing' || kind === 'trace') { assert.ok(end.pay.code >= 1 && end.pay.code <= 2, kind); assert.equal(end.pay.credits, 0); }
+    if (kind === 'juggle') assert.equal(s.components - parts, FP.ROOMS.puzzles.parts);
+    if (kind === 'ricochet') { assert.ok(end.pay.credits > 0); assert.equal(end.pay.code, 0); }
     if (kind === 'cryptogram') { assert.equal(end.pay.code + end.pay.credits + end.pay.parts, 0); assert.equal(end.line, b.text.replace(/\.$/, ''), 'the note, decoded'); }
   }
 });
 
+test('tiers: picked before the first move, then set; Easy pays half the cache, Hard twice with an even chance at an item; a logic board\'s tier sets its slack', () => {
+  const pay = {};
+  for (const tier of PZ.TIER_IDS) {
+    const { s, loc, room } = serverWith('ricochet');
+    play(s, `connect ${loc.name}`); walkIn(s, room.id);
+    FP.boardOf(s, room);
+    const ev = FP.act(s, 'play', `tier ${tier}`);
+    assert.ok(ev.some((e) => e.type === 'puzzle'), tier);
+    const b = FP.boardOf(s, room);
+    assert.equal(b.tier, tier); assert.deepEqual(b.p, PZ.DEX.ricochet[tier], 'the tier\'s numbers');
+    const pack = s.run.pack.length, items = (s.inventory || []).length;
+    let end;
+    while (!b.done) end = FP.act(s, 'play', PZ.botMove(b)).find((e) => e.type === 'puzzle-end') || end;
+    assert.ok(end.won && end.tier === tier);
+    assert.ok(FP.act(s, 'play', 'tier easy').some((e) => e.type === 'warning'), 'done: no tier to pick');
+    pay[tier] = end.pay.credits;
+    if (tier === 'hard') pay.item = end.rows.some((r) => r.kind === 'loot');
+  }
+  // Hard: about an even chance at an item off an elite's table.
+  let items = 0;
+  for (let k = 0; k < 12; k++) {
+    let skip = k; const { s, loc, room } = serverWith('ricochet', 'worm', () => skip-- <= 0);
+    play(s, `connect ${loc.name}`); walkIn(s, room.id); FP.boardOf(s, room); FP.act(s, 'play', 'tier hard');
+    const b = FP.boardOf(s, room); let end;
+    while (!b.done) end = FP.act(s, 'play', PZ.botMove(b)).find((e) => e.type === 'puzzle-end') || end;
+    if (end.rows.some((r) => r.kind === 'loot')) items++;
+  }
+  assert.ok(items >= 2 && items <= 10, `Hard dropped ${items} items in 12`);
+  assert.ok(Math.abs(pay.easy - pay.normal / 2) <= 1, `Easy half: ${pay.easy} of ${pay.normal}`);
+  assert.ok(Math.abs(pay.hard - pay.normal * 2) <= 1, `Hard twice: ${pay.hard} of ${pay.normal}`);
+  // Set once the board starts.
+  const { s, loc, room } = serverWith('quarantine');
+  play(s, `connect ${loc.name}`); walkIn(s, room.id);
+  const b = FP.boardOf(s, room);
+  FP.act(s, 'play', PZ.botMove(b));
+  assert.ok(FP.act(s, 'play', 'tier hard').some((e) => e.type === 'warning' && /set once you start/.test(e.message)));
+  assert.equal(FP.boardOf(s, room).tier, 'normal');
+  // A logic board's slack by tier.
+  assert.deepEqual(PZ.TIER_IDS.map((t) => PZ.newQuarantine(77, { tier: t })).map((q) => [q.per, q.win]), [[3, 0.5], [2, 0.5], [2, 0.6]]);
+  const sw = PZ.TIER_IDS.map((t) => PZ.newSweep(77, { tier: t })); assert.ok(sw[0].budget > sw[1].budget); assert.equal(sw[2].budget, sw[1].budget); assert.equal(sw[2].variant, 'noisy', 'Hard: noisy cells');
+  const rt = PZ.TIER_IDS.map((t) => PZ.newRouting(77, { tier: t }).budget); assert.ok(rt[0] > rt[1] && rt[1] > rt[2]);
+  const cg = PZ.TIER_IDS.map((t) => PZ.newCryptogram(77, undefined, t).strikes); assert.ok(cg[0] > cg[1] && cg[1] > cg[2]);
+  const tm = PZ.TIER_IDS.map((t) => PZ.newTerminal(77, { tier: t })); assert.ok(tm[0].greps > tm[1].greps); assert.ok(tm[2].cards.length > tm[1].cards.length && tm[2].greps > tm[1].greps, 'Hard: more sessions, a grep more');
+});
+
+test('the dexterity boards: the page plays them; the board takes "start", then "end won N" or "end lost", once', () => {
+  for (const kind of PZ.DEX_KINDS) {
+    const b = PZ.newPuzzle(kind, 9, { tier: 'easy' });
+    assert.equal(PZ.puzzleStarted(b), false);
+    assert.equal(PZ.puzzleMove(b, 'end won'), null, 'not before it starts');
+    assert.ok(PZ.puzzleMove(b, 'start')); assert.equal(PZ.puzzleMove(b, 'start'), null);
+    assert.equal(PZ.puzzleStarted(b), true);
+    PZ.puzzleMove(b, 'end won 4');
+    assert.equal(b.done, 'won'); assert.equal(PZ.puzzleScore(b).score, 4);
+    assert.equal(PZ.puzzleMove(b, 'end lost'), null, 'once');
+  }
+});
+
+test('an older save: the cut boards (the chase, Cascade, Deadlock) become dexterity boards in their rooms, their old boards dropped', () => {
+  const { s, loc, room } = serverWith('juggle');
+  play(s, `connect ${loc.name}`); walkIn(s, room.id);
+  FP.boardOf(s, room);
+  const t = JSON.parse(JSON.stringify(s)), R = t.locations.find((x) => x.id === loc.id).floorplan;
+  R.graph.rooms[room.id].kind = 'cascade';
+  assert.ok(R.puzzles[room.id]);
+  puzzleRoomsRestore(t);
+  assert.equal(R.graph.rooms[room.id].kind, 'juggle');
+  assert.equal(R.puzzles[room.id], undefined, 'its old board dropped');
+  R.graph.rooms[room.id].kind = 'deadlock'; puzzleRoomsRestore(t);
+  assert.equal(R.graph.rooms[room.id].kind, 'trace');
+  puzzleRoomsRestore(t);
+  assert.equal(R.graph.rooms[room.id].kind, 'trace', 'twice is once');
+});
+
 // ---------- deeper boards (floor 3+) and the terminal (floor 2+) ----------
-test('a deeper chase has two Trackers: winnable, fewest 5 to 12, straight at the door loses, the solver wins in exactly that many; either one catches you', () => {
-  assert.equal(PZ.newChase(SEEDS[0], { floor: 2 }).h2, undefined, 'one Tracker above floor 3');
-  for (const seed of SEEDS.slice(0, 20)) {
-    const b = PZ.newChase(seed, { floor: 3 });
-    assert.equal(b.variant, 'twin');
-    assert.ok(b.h2 != null && b.h2 !== b.h && b.h2 !== b.exit && b.h2 !== b.p, `seed ${seed}`);
-    assert.ok(b.best >= 5 && b.best <= 12, `seed ${seed}: fewest ${b.best}`);
-    assert.equal(PZ.chaseSolve(b.walls, b.p0, b.h0, b.exit, b.h20).best, b.best);
-    assert.equal(PZ.chaseStraight(b.walls, b.p0, b.h0, b.exit, b.h20), false, `seed ${seed}: straight loses`);
-    const { moves } = PZ.chaseSolve(b.walls, b.p, b.h, b.exit, b.h2);
-    for (const m of moves) PZ.puzzleMove(b, m);
-    assert.equal(b.done, 'won', `seed ${seed}`);
-    assert.equal(b.moves, b.best);
-  }
-  // The second one alone catches you: step into a room where only it lands.
-  for (const seed of SEEDS) {
-    const b = PZ.newChase(seed, { floor: 3 }), reach = PZ.chaseReach(b);
-    const at = Object.keys(reach).map(Number).find((i) => i !== b.exit && !PZ.trackerTurn(b.walls, b.h, i).caught && i !== b.h && (i === b.h2 || PZ.trackerTurn(b.walls, b.h2, i).caught));
-    if (at == null) continue;
-    assert.ok(PZ.chaseDanger(b, at), 'the board marks it');
-    PZ.puzzleMove(b, `go ${at}`);
-    assert.equal(b.done, 'lost');
-    PZ.puzzleMove(b, 'undo');
-    return;
-  }
-  assert.fail('no den where the second Tracker alone catches you');
-});
-
-test('a deeper cascade has two racks: an edge node charges its twin on the other rack, an inner one doesn\'t; every rack is cleared in its fewest taps', () => {
-  const T = PZ.C.twin, W = 2 * T.cols, N = T.rows * W;
-  assert.equal(PZ.newCascade(SEEDS[0], { floor: 2 }).b.length, PZ.C.rows * PZ.C.cols, 'one rack above floor 3');
-  const b = Array(N).fill(0); b[0] = 1; b[T.cols] = 1; // A1 and its twin E1
-  PZ.discharge(b, 0);
-  assert.equal(b[T.cols], 2, 'the corner charges its twin');
-  const inner = W + 1, c = Array(N).fill(0); c[inner] = 1; c[inner + T.cols] = 1;
-  PZ.discharge(c, inner);
-  assert.equal(c[inner + T.cols], 1, 'an inner node keeps to its rack');
-  const seam = Array(N).fill(0); seam[T.cols - 1] = 1; seam[T.cols] = 1; // D1 beside E1, across the gap
-  assert.ok(!PZ.twinNeighbours(T.cols - 1).includes(T.cols) || T.cols - 1 === 0, 'the racks never touch side by side');
-  for (const seed of SEEDS.slice(0, 12)) {
-    const d = PZ.newCascade(seed, { floor: 3 });
-    assert.equal(d.variant, 'twin');
-    assert.equal(d.b.length, N);
-    assert.ok(d.best >= PZ.C.fewest && d.taps === d.best + 1, `seed ${seed}`);
-    for (const k of [0, 1]) assert.ok(d.b.some((v, i) => v && PZ.rackOf(i) === k), `seed ${seed}: both racks charged`);
-    for (const i of PZ.cascadeSolve(d.b).taps) PZ.puzzleMove(d, `tap ${i}`);
-    assert.equal(d.done, 'won', `seed ${seed}`);
-    assert.equal(d.used, d.best);
-  }
-});
-
 test('the terminal (Narrow it): a grep answers match or no match and drops the sessions that disagree; naming one ends it; deeper boards have twelve sessions and 4 greps; every board can be named for sure', () => {
   for (const seed of SEEDS.slice(0, 20)) for (const floor of [2, 3]) {
     const b = PZ.newPuzzle('terminal', seed, { floor });

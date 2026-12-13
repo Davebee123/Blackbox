@@ -9,23 +9,29 @@
 const colName = (n) => (n < 26 ? String.fromCharCode(65 + n) : colName(Math.floor(n / 26) - 1) + String.fromCharCode(65 + (n % 26)));
 const ADDRS = new WeakMap();
 export function addrsOf(g) {
-  const rooms = Object.values(g?.rooms || {}).filter((r) => !r.concealed), had = ADDRS.get(g); // a hidden room has no address until it opens
-  if (had && had.n === rooms.length) return had.map;
-  const x0 = Math.min(0, ...rooms.map((r) => r.x)), y0 = Math.min(...rooms.map((r) => r.y), ...(g.sockets != null ? [-1] : []));
-  const map = {}, used = new Set();
-  for (const r of [...rooms].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)))) {
-    const base = `${colName(r.x - x0)}${r.y - y0 + 1}`;
-    let a = base;
-    for (let k = 1; used.has(a); k++) a = base + String.fromCharCode(97 + k);
-    used.add(a); map[r.id] = a;
+  const all = Object.values(g?.rooms || {}).filter((r) => !r.concealed), had = ADDRS.get(g); // a hidden room has no address until it opens
+  if (had && had.n === all.length) return had.map;
+  const map = {};
+  // Each depth (depths.mjs) is its own map, its addresses its own; the server's own rooms keep theirs.
+  for (const d of [...new Set(all.map((r) => r.deep || 0))]) {
+    const rooms = all.filter((r) => (r.deep || 0) === d), used = new Set();
+    const x0 = Math.min(0, ...rooms.map((r) => r.x)), y0 = Math.min(...rooms.map((r) => r.y), ...(g.sockets != null && !d ? [-1] : []));
+    for (const r of [...rooms].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)))) {
+      const base = `${colName(r.x - x0)}${r.y - y0 + 1}`;
+      let a = base;
+      for (let k = 1; used.has(a); k++) a = base + String.fromCharCode(97 + k);
+      used.add(a); map[r.id] = a;
+    }
   }
-  if (g) ADDRS.set(g, { n: rooms.length, map });
+  if (g) ADDRS.set(g, { n: all.length, map });
   return map;
 }
-// A room by its address, as typed (c2, C2), or null.
-export function byAddr(g, text) {
+// A room by its address, as typed (c2, C2), or null: on the depth you stand on (depth), else the server's own.
+export function byAddr(g, text, depth = 0) {
   const a = String(text || '').trim().toUpperCase(), m = addrsOf(g);
-  return /^[A-Z]+\d+[A-Z]?$/.test(a) ? Object.keys(m).find((id) => m[id].toUpperCase() === a) || null : null;
+  if (!/^[A-Z]+\d+[A-Z]?$/.test(a)) return null;
+  const ids = Object.keys(m).filter((id) => m[id].toUpperCase() === a);
+  return ids.find((id) => (g.rooms[id]?.deep || 0) === depth) || ids[0] || null;
 }
 // The rooms you can reach from the entry without going through the Core (a no-rest map job's rooms; where a
 // contract's item can go), never a quirk's optional room (a nest, a hidden room).

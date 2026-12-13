@@ -114,8 +114,8 @@ teal, violet or a threat's red.
   command; the Now column is a band with a playhead that turns red 1.5 s before the cycle ends. A faint dot grid (12 px) sits behind the board.
 - **Who's aiming where:** round initials in a rail down each row's left edge (yours teal, a crewmate's violet). While
   you type a command that names a part, your avatar moves there first (dashed if it would go through, red if not).
-- **Previews:** before a cycle resolves, every bar shows what it's about to lose as a blinking white slice (the chits
-  about to break blink too), following what you're typing. Timeline chips name the attack, or a three-letter code where
+- **Previews:** before a cycle resolves, a part's chits about to break blink, following what you're typing. Your
+  Integrity bar and a crewmate's carry no preview slice and no healing-cap fence (the designer, December 2026). Timeline chips name the attack, or a three-letter code where
   the name won't fit (Surge → SRG), never an ellipsis.
 - **Themed chips** (chipfx.mjs `CHIP_THEMES`; each theme in docs/chip-themes.md): a part with a theme plays it faint
   inside its own chips, under the text, in the chip's colour and white: nothing at +2 and +3, faint at +1, stronger in
