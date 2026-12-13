@@ -1086,8 +1086,8 @@ export const BOSSES = {
     name: 'Resident', phases: [], hp: 1, dmg: 1, enrageAt: 45, long: { hp: 1.4, dmg: 0.3, enrageAt: 45 },
     extra: [
       { id: 'collector', name: 'Collector', role: 'collector', integrity: 70, armor: 1, loot: 'Rent Ledger', attack: { name: 'Collection', effect: 'damage', amount: 14, interval: 5, first: 5 } },
-      { id: 'repairs', name: 'Repairs', role: 'repairs', integrity: 50, armor: 1, loot: 'Toolbag', attack: { name: 'Repair', effect: 'heal', amount: 1, interval: 4, first: 3, others: true } },
-      { id: 'leak', name: 'Leak', role: 'leak', special: true, integrity: 56, loot: 'Drip Tray', attack: { name: 'Drip', effect: 'damage', amount: 6, interval: 2, first: 2, ramp: 3 } },
+      { id: 'repairs', name: 'Super', role: 'repairs', integrity: 50, armor: 1, loot: 'Toolbag', attack: { name: 'Fix-up', effect: 'heal', amount: 1, interval: 4, first: 3, others: true } },
+      { id: 'leak', name: 'Memory Leak', role: 'leak', special: true, integrity: 56, loot: 'Heap Dump', attack: { name: 'Bloat', effect: 'damage', amount: 6, interval: 2, first: 2, ramp: 3 } },
     ],
     signature: { name: 'Collection', rule: 'The Collector\'s Collection hits harder the more damage you have dealt.' } },
   // The three solo bosses (docs/solo-bosses.md) play in acts too: each has a part and a rule of its own, its beat on that

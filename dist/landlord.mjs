@@ -4,12 +4,12 @@
 //
 //   Collector ♛  Collection every 5 cycles, bigger by a share of your max for the share of its board you've dealt
 //                (heals don't take it back). Cut: it misses, as any cut.
-//   Repairs      Repair every 4 cycles: the most hurt other part gets a share of its max back. Cut: the Collector takes
+//   Super        Fix-up every 4 cycles: the most hurt other part gets a share of its max back. Cut: the Collector takes
 //                that much instead.
-//   Leak         Drip every 2 cycles, a step harder each time it lands. Cut: patched, back to its first size.
+//   Memory Leak  Bloat every 2 cycles, a step harder each time it lands. Cut: patched, back to its first size.
 import { emit, livingParts, hit, defender } from './combat.mjs';
 
-export const LANDLORD = { collect: 0.25, most: 1.5, heal: 0.12 }; // collect: the Collection's growth at a full board dealt, of your max (most: the cap on that share); heal: a Repair, of its target's max
+export const LANDLORD = { collect: 0.25, most: 1.5, heal: 0.12 }; // collect: the Collection's growth at a full board dealt, of your max (most: the cap on that share); heal: a Fix-up, of its target's max
 export const isLandlord = (v) => v?.boss === 'landlord';
 const role = (s, r) => livingParts(s).find((p) => p.role === r) || null;
 
@@ -19,10 +19,10 @@ export function dealtShare(s) {
   v.boardMax ||= v.parts.reduce((n, p) => n + (p.kind === 'fragment' ? 0 : p.max), 0);
   return Math.min(LANDLORD.most, d / Math.max(1, v.boardMax));
 }
-// The part a Repair goes to: the most hurt other part (null: none hurt).
+// The part a Fix-up goes to: the most hurt other part (null: none hurt).
 export const repairTarget = (s, p) => livingParts(s).filter((x) => x !== p && x.kind !== 'fragment' && x.integrity < x.max).sort((a, b) => a.integrity / a.max - b.integrity / b.max)[0] || null;
 
-// The Collection's size and the Repair's, now (combat.mjs liftOf: before a landing and the board's chips).
+// The Collection's size and the Fix-up's, now (combat.mjs liftOf: before a landing and the board's chips).
 export function landlordLift(s) {
   const v = s.encounter?.virus;
   if (!isLandlord(v)) return;
@@ -31,20 +31,20 @@ export function landlordLift(s) {
   if (r?.attack) { const t = repairTarget(s, r) || c || r; r.attack.amount = Math.max(1, Math.round(t.max * LANDLORD.heal)); }
 }
 
-// A Landlord part's move is cut (interrupt.mjs cancelAttack): the Leak is patched, a cut Repair lands on the Collector.
+// A Landlord part's move is cut (interrupt.mjs cancelAttack): the Memory Leak is patched, a cut Fix-up lands on the Collector.
 export function landlordCut(s, p) {
   if (!isLandlord(s.encounter?.virus) || !p.attack) return;
   if (p.role === 'leak') {
     const was = p.attack.step || 0;
     p.attack.step = 0;
-    emit(s, 'status', was ? `PATCHED. The ${p.name}'s Drip is back to its first size.` : `PATCHED. The ${p.name}'s Drip stays at its first size.`, { target: p.id, patched: true });
+    emit(s, 'status', was ? `PATCHED. The ${p.name}'s ${p.attack.name} is back to its first size.` : `PATCHED. The ${p.name}'s ${p.attack.name} stays at its first size.`, { target: p.id, patched: true });
   } else if (p.role === 'repairs') {
     const c = role(s, 'collector');
     if (!c) return;
-    const n = p.attack.amount, r = hit(s, c, n, { by: 'Repairs', server: true, flat: true, pierce: true, noHook: true });
-    emit(s, 'status', `MISAPPLIED. The cut Repair hits the ${c.name}: −${r?.dealt ?? n}.`, { target: c.id, misapplied: true, amount: r?.dealt ?? n });
+    const n = p.attack.amount, r = hit(s, c, n, { by: p.name, server: true, flat: true, pierce: true, noHook: true });
+    emit(s, 'status', `MISAPPLIED. The cut ${p.attack.name} hits the ${c.name}: −${r?.dealt ?? n}.`, { target: c.id, misapplied: true, amount: r?.dealt ?? n });
   }
 }
 
-// The planner, read only (planner.mjs leverNow): the Repairs first (it undoes the rest), then the Leak.
+// The planner, read only (planner.mjs leverNow): the Super first (it undoes the rest), then the Memory Leak.
 export const landlordFirst = (s) => (isLandlord(s.encounter?.virus) ? role(s, 'repairs') || role(s, 'leak') : null);

@@ -786,8 +786,8 @@ The ${p.name} charges Rent every ${v.rent.every} cycles, more for each part you 
   if (isLandlord(v) && p.integrity > 0 && p.attack) {
     const a = p.attack;
     if (p.role === 'collector') tags.push(`<span class="tag hot ll" title="${esc(`Collection\nBoss rule\nHits ${a.lift || 0} harder now. Grows with all the damage you deal the boss, up to ${Math.round(LANDLORD.collect * LANDLORD.most * 100)}% of your max.${answerLine('Break it before it grows.')}`)}">+${a.lift || 0}</span>`);
-    if (p.role === 'repairs') tags.push(`<span class="tag hot ll" title="${esc(`Repair\nBoss rule\nHeals the most damaged other part ${Math.round(LANDLORD.heal * 100)}% of its max every ${a.interval} cycles. A cut Repair hits the Collector for ${a.amount} instead.${answerLine('Cut it, then break it.')}`)}">cut → ♛</span>`);
-    if (p.role === 'leak') tags.push(`<span class="tag hot ll" title="${esc(`Drip\nBoss rule\nHits ${a.rampBy || 0} harder each time it lands. A cut Drip is patched back to its first size.${answerLine('Cut it when it climbs.')}`)}">+${(a.step || 0) * (a.rampBy || 0)}</span>`);
+    if (p.role === 'repairs') tags.push(`<span class="tag hot ll" title="${esc(`${a.name}\nBoss rule\nHeals the most damaged other part ${Math.round(LANDLORD.heal * 100)}% of its max every ${a.interval} cycles. A cut ${a.name} hits the Collector for ${a.amount} instead.${answerLine('Cut it, then break it.')}`)}">cut → ♛</span>`);
+    if (p.role === 'leak') tags.push(`<span class="tag hot ll" title="${esc(`${a.name}\nBoss rule\nHits ${a.rampBy || 0} harder each time it lands. A cut ${a.name} is patched back to its first size.${answerLine('Cut it when it climbs.')}`)}">+${(a.step || 0) * (a.rampBy || 0)}</span>`);
   }
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)

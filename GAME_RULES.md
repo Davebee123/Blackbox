@@ -671,11 +671,11 @@ level (`hpLate`, `healerDmg`).
 | Part | Its move | A cut on it |
 |---|---|---|
 | Collector ♛ | Collection every 5 cycles, bigger by 25% of your max for each full board's worth of damage you've dealt (heals don't take it back; at most 1.5 boards) | stops it, as any cut |
-| Repairs | Repair every 4 cycles: the most hurt other part gets 12% of its max back | the Collector takes that much instead |
-| Leak | Drip every 2 cycles, a step harder each time it lands | patched: back to its first size |
+| Super | Fix-up every 4 cycles: the most hurt other part gets 12% of its max back | the Collector takes that much instead |
+| Memory Leak | Bloat every 2 cycles, a step harder each time it lands | patched: back to its first size |
 
 On the board each part's tag shows its rule: +N on the Collector (what the Collection has grown by), *cut → ♛* on the
-Repairs, +N on the Leak (what the Drip has climbed). The reading bot breaks the Repairs first, then the Leak.
+Super, +N on the Memory Leak (what the Bloat has climbed). The reading bot breaks the Super first, then the Memory Leak.
 
 **The Resident** (`developer landlord old`). Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
 the server's family (all three parts) at the server's level, 1.1× Integrity, its ♛ half each act's (taken from its

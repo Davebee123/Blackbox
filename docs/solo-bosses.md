@@ -192,11 +192,12 @@ is the board: pick which threat to break first, and breaking a part ends its rul
 
 - **Collector ♛**: Collection grows with the damage you've dealt, so the fight's pressure rises toward the kill and
   stands in for the enrage and rounds. A cut stops one.
-- **Repairs**: heals the most hurt other part. A cut Repair hits the Collector instead.
-- **Leak**: Drip climbs a step each landing. A cut patches it back to its first size.
+- **Super**: its Fix-up heals the most hurt other part. A cut Fix-up hits the Collector instead.
+- **Memory Leak**: its Bloat climbs a step each landing. A cut patches it back to its first size.
 
-Ticks at 75%, 50% and 25% give each part three cuts. Measured with the bots at 6 to 30 (3 seeds, 8 subclasses): the reader
-(Repairs, then Leak) wins about 45% to 90%, fights run about 28 to 33 cycles. The other bosses keep their acts until the
+Ticks at 75%, 50% and 25% give each part three cuts. Measured with the bots (3 seeds, 8 subclasses), against the
+Resident in acts: at 8 the reader wins 83% (100%), at 12 46% (63%), at 20 38% (54%); fights run about 29 cycles (45).
+The blind bot does about as well as the reader, so breaking the Super first isn't clearly the best play for a bot. The other bosses keep their acts until the
 designer has played this.
 
 ## Built: the three solo bosses
