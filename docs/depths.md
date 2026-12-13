@@ -30,6 +30,8 @@ blue and yellow odds rise 25% a depth.
 | **Forked** | 2–3 | Three copies of one of its parts in place of its parts. |
 | **Fast clock** | 3 | Each cycle lasts 3 seconds. |
 
+Nothing below is optional, Hot's part included: going down is the choice (the designer, December 2026).
+
 **Windfall** (one depth in four): a gold cache, five caches' credits and three items (one yellow, two blues) at the
 depth's level. It fills again with each reboot.
 
@@ -41,5 +43,4 @@ ground (the *Label*: DEPTH n, the server and its level). worldfx.mjs `playDepth`
 
 ## Not yet
 
-- Hot as a choice (an optional part for a better drop) waits on a fight rule for parts that can be left standing.
 - Tuning by play, and the planner beyond keeping the balance tests green.
