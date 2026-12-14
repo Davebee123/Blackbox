@@ -1240,9 +1240,8 @@ three times as often on a Worm server, the **Terminal** from
 floor 2 (half again as often as one board), the rest anywhere, on every floor. SPRAWL-00, rogue servers, lairs and the
 farm have none.
 
-- Walking in opens its board beside your room (the *Beside the room*: the map stays lit and slides your room clear of
-  the board, a dashed link between; on a phone the board takes the map's place; **Play** on its card brings it back).
-  Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
+- Walking in opens its board on a screen of its own in the map's place (the *Screen*; **Play** on its card brings it
+  back). Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
 - **Tiers:** before its first move a board's tier is picked, Normal by default: **Easy** pays half, **Normal** the whole,
   **Hard** twice, and half its boards drop an item off an elite's table. The tier sets the board's slack (below); then it's set.
