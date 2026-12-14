@@ -30,7 +30,7 @@ import { rollRogue, rogueKill } from './rogue.mjs';
 import { raidStart, raidLand, raidCycle, raidShield, raidBroke, raidTaken, raidAbsorb, noteDealt, noteHeal, cleanse, attackTarget, sigint, sigintCheck } from './raid.mjs';
 import { tellStart, tellCycle, tellLand, tellBroke, chargeNow, tellIntents, tellSigint, tellSigintCheck, tellOn, tellsOf, overclockMult, hotCharge } from './tells.mjs';
 import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './interrupt.mjs';
-import { landlordLift } from './landlord.mjs';
+import { landlordLift, isLandlord, residentMove, residentLand, residentTaken, residentPower, residentBounce, residentBend, residentUsed } from './landlord.mjs';
 import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
 import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
@@ -353,6 +353,7 @@ export function damageMultiplier(s, p, opts = {}) {
   m *= overclockMult(s); // an Overclock that landed: every part takes double (tells.mjs, breaches only)
   if (p.loud) m *= CONFIG.tripwire.taken; // a Tripwire tripped: the loud parts take more from everything (loud both ways)
   if (e.virus?.boss) m *= nativeTaken(s, p); // BACK ORIFICE's Round robin, SLEEPWALKER's dozer (nativeacts.mjs)
+  if (e.virus?.boss) m *= residentTaken(s); // a Resident's Bouncer (landlord.mjs)
   if (e.virus.weakKnown && e.virus.weakPoint === p.id) m *= CONFIG.weakMultiplier;
   m *= leanDealt(e, p); // the server's leaning: Venting, Wind-up (leanings.mjs)
   if (bodyRules(e) && hooks.roomTaken) m *= hooks.roomTaken(s, p); // a room body's cut to what a part takes (families.mjs: Adware's Banner)
@@ -1681,7 +1682,7 @@ export function encounterVirus(s, key, seed, opts = {}) {
   if (opts.strain) over.strain = opts.strain;
   if (opts.grade) over.grade = opts.grade;
   if (opts.elite) { over.elite = true; if (opts.eliteHp) over.eliteHp = opts.eliteHp; }
-  if (opts.boss) { over.boss = opts.boss; if (opts.bossHp) over.bossHp = opts.bossHp; }
+  if (opts.boss) { over.boss = opts.boss; if (opts.bossHp) over.bossHp = opts.bossHp; if (opts.residentSeed) over.residentSeed = opts.residentSeed; if (opts.pair) over.pair = opts.pair; } // a Resident's pick (landlord.mjs)
   if (opts.genes) over.genes = opts.genes; // forced rolled genes (genesim.mjs probes)
   if (opts.basic) over.basic = opts.basic; // a forced basic (parts.mjs: genesim.mjs probes, the playtest page)
   if (Array.isArray(opts.exe)) over.exe = opts.exe; // forced .exe builds (exe.mjs: the playtest page, the tests)
@@ -3459,6 +3460,7 @@ export function hit(s, p, base, opts = {}) {
   const marks = [crit && on(s, p, 'exposed') && 'exposed', opts.dot && !opts.flat && on(s, p, 'tagged') && 'tagged', !opts.flat && on(s, p, 'quarantined') && 'quarantined'].filter(Boolean);
   if (e.virus.weakKnown && e.virus.weakPoint === p.id) notes.push('weak point');
   if (dealt > 0 && holdsPart(e, p)) dealt = Math.min(dealt, Math.max(0, p.integrity - 1)); // Uptime: the virus can't be broken (objectives.mjs)
+  if (cmd && dealt > 0) residentBounce(s, p, dealt); // a Resident's Bouncer: your hit on another part bounces (landlord.mjs)
   const above = p.integrity >= p.max / 4;
   p.integrity -= dealt;
   if (above && p.integrity > 0 && p.integrity < p.max / 4) daemonsOn(s, 'low', { part: p.id }); // Reaper
@@ -3983,7 +3985,7 @@ function useAbility(s, intent, auto = false) {
     emit(s, 'warning', `${auto === 'program' ? '⟳ Your program' : auto ? 'Auto-repeat' : 'Command'} failed: ${error}`);
     return;
   }
-  if (auto !== 'daemon') intent = bendCommand(s, intent);
+  if (auto !== 'daemon') intent = residentBend(s, bendCommand(s, intent)); // the Decoy's bend, a Resident's Shuffle (landlord.mjs)
   const id = intent.ability;
   const a = id === 'spike' ? { ...ABILITIES.spike, name: spikeName(s) } : ABILITIES[id];
   intent = fbAim(s, intent, a); // RECURSION: a one-part command reaches only the top frame
@@ -4006,6 +4008,7 @@ function useAbility(s, intent, auto = false) {
   emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)
   const base = target ? skillBase(s, id, target) : 0;
   e.lastSkill = id;
+  if (auto !== 'daemon') residentUsed(s, id); // a Resident's DDoser: an infected key hurts you (landlord.mjs)
   e.lastCmd = { id, cycle: e.cycle, target: intent.target || null }; // what the Mimic plays back (tells.mjs)
   fbCommand(s); // Muscle Memory's rhythm
   e.cmdLog = [...(e.cmdLog || []).slice(-2), e.lastCmd]; // a Mimic.exe plays back the dearer of your last two
@@ -4402,7 +4405,7 @@ export function liftOf(s) {
   const frags = livingParts(s).filter((x) => x.kind === 'fragment').length;
   const liens = (e.virus.liens || 0) * (e.virus.interest || 1); // REPO MAN's Ledger: its Collection grows by each Lien
   for (const p of livingParts(s)) if (p.attack && (p.cipher || p.fanin || p.lien)) p.attack.lift = Math.round(p.attack.amount * ((p.cipher || 0) * stacks + (p.fanin || 0) * frags + (p.lien || 0) * liens));
-  landlordLift(s); // the Landlord's Collection and Repair (landlord.mjs)
+  landlordLift(s); // a Resident's Collection and its parts' moves (landlord.mjs)
 }
 // The cycles a part's attack lands on, from now until `until` (exclusive): its timer, then its interval; a volley
 // (taps: a Repeater, a Prism) on back to back cycles, its next volley an interval after the first.
@@ -4469,7 +4472,8 @@ function landAttack(s, p) {
   const e = s.encounter;
   const atk = p.attack;
   liftOf(s);
-  const power = attackAmount(p) * (roundOf(e.virus, e.cycle)?.mult ?? 1) * (turboOn(e)?.taken ?? 1) * c2Gnaw(s, p) * (e.soft || 1) * gapTaken(levelGap(s)) * (p.boosted ? CONFIG.reactiveBonus : 1) * (on(s, p, 'throttled') ? (hasTalent(s, 'backpressure') ? 0.25 : SKILLS.throttled) * (p.rateCard?.until >= e.cycle ? SKILLS.throttled ** (p.rateCard.n - 1) : 1) : 1) * mechPower(s, p, true) * fbPower(s, p, atk);
+  if (residentLand(s, p)) return; // a Resident's move that isn't a hit (landlord.mjs)
+  const power = attackAmount(p) * residentPower(s, p) * (roundOf(e.virus, e.cycle)?.mult ?? 1) * (turboOn(e)?.taken ?? 1) * c2Gnaw(s, p) * (e.soft || 1) * gapTaken(levelGap(s)) * (p.boosted ? CONFIG.reactiveBonus : 1) * (on(s, p, 'throttled') ? (hasTalent(s, 'backpressure') ? 0.25 : SKILLS.throttled) * (p.rateCard?.until >= e.cycle ? SKILLS.throttled ** (p.rateCard.n - 1) : 1) : 1) * mechPower(s, p, true) * fbPower(s, p, atk);
   // A hit: a damage attack, or a special that also hits (the Scrambler's Scramble). Its size is `hit`, scaled like the rest.
   const hits = atk.effect === 'damage' || !!atk.hit, hitPower = atk.hit ? (power * atk.hit) / Math.max(1, atk.amount) : power;
   p.boosted = false;
@@ -5403,6 +5407,7 @@ export function intents(s, columns = 4) {
   const told = tellIntents(s, columns);
   const charged = new Set(told.filter((t) => t.tell === 'charge').map((t) => `${t.source}@${t.col}`));
   liftOf(s);
+  const res = isLandlord(e.virus);
   for (const p of attackers(s)) {
     const hidden = timersHidden(s, p);
     let boosted = p.boosted;
@@ -5413,7 +5418,8 @@ export function intents(s, columns = 4) {
       const col = due - e.cycle;
       if (a.grow) a.bonus = (bonus0 || 0) + a.grow * Math.max(0, col);
       const tap = p.taps ? { tap: ((a.tap || 0) + k) % p.taps + 1, taps: p.taps } : {}; // which hit of its volley
-      if (col >= 0 && !charged.has(`${p.id}@${col}`)) out.push({ source: p.id, name: a.name, effect: a.effect, amount: Math.round(attackAmount(p) * c2Gnaw(s, p) * (boosted ? CONFIG.reactiveBonus : 1) * mechPower(s, p, false, k > 0)), ...(a.hit ? { hit: Math.round(a.hit * (boosted ? CONFIG.reactiveBonus : 1)) } : {}), col, hidden, kind: p.kind, ...tap, ...(p.backlog ? { syn: true } : {}), ...(p.scrape ? { scrape: true } : {}), ...(p.badblock ? { bad: true } : {}), ...(due === a.due && delayHeld(p) ? { held: true } : {}) }); // held: already delayed, it lands there
+      const mv = res ? residentMove(s, p, k) : null; // a Resident's part: its move that landing (landlord.mjs)
+      if (col >= 0 && !charged.has(`${p.id}@${col}`)) out.push({ source: p.id, name: mv?.name ?? a.name, effect: mv?.effect ?? a.effect, amount: mv && mv.effect !== 'damage' && mv.effect !== 'heal' ? mv.amount : Math.round(attackAmount(p) * c2Gnaw(s, p) * (boosted ? CONFIG.reactiveBonus : 1) * mechPower(s, p, false, k > 0) * (res ? residentPower(s, p) : 1)), ...(mv?.to ? { toName: mv.to.name } : {}), ...(a.hit ? { hit: Math.round(a.hit * (boosted ? CONFIG.reactiveBonus : 1)) } : {}), col, hidden, kind: p.kind, ...tap, ...(p.backlog ? { syn: true } : {}), ...(p.scrape ? { scrape: true } : {}), ...(p.badblock ? { bad: true } : {}), ...(due === a.due && delayHeld(p) ? { held: true } : {}) }); // held: already delayed, it lands there
       if (a.ramp) a.step = (a.step || 0) + 1;
       boosted = false;
     });

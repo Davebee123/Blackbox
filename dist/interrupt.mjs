@@ -144,7 +144,7 @@ export function cancelAttack(s, p) {
   p.cutAt = e.cycle; // (the board: its chip fizzles instead of striking)
   if (a.windup) a.wound = 0;
   liensPaid(s, p); // REPO MAN's Collection, cut: its Liens are paid off too
-  landlordCut(s, p); // the Landlord's: the Leak patched, a Repair on the Collector
+  landlordCut(s, p); // a Resident's part: what its cut stops (landlord.mjs)
 }
 // Cancel what the part has due now. Its schedule goes on as if it had landed.
 function cancel(s, p, due, t) {

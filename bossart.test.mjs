@@ -34,7 +34,7 @@ test('every part a boss brings is drawn', () => {
   for (const id of Object.keys(BOSSES)) for (const family of BOSSES[id].resident || id === 'resident' ? Object.keys(RESIDENT_SHAPE) : [null]) {
     const v = virusOf(id, family), seen = regionsOf(v);
     if (BOSSES[id].own && !BOSSES[id].resident) for (const p of v.parts) assert.ok(seen.has(p.id), `${id}: the ${p.name} is on its model`);
-    else assert.ok(seen.has('B') && seen.has('S'), `${id}: its basic and special parts are on its model`); // the Landlord: its Collector the body's B, its Repairs and Leak its S sides (virus-art.mjs)
+    else assert.ok(seen.has('B') && seen.has('S'), `${id}: its basic and special parts are on its model`); // a Resident: its Collector the body's B, its two drawn parts its S sides (virus-art.mjs)
     if (!BOSSES[id].resident) for (const x of BOSSES[id].extra || []) if (v.parts.some((p) => p.id === x.id)) assert.ok(seen.has(x.id), `${id}: its ${x.name} is on its model`);
   }
 });

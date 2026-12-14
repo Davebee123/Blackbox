@@ -1465,6 +1465,7 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .ability.moment { border-color: rgba(241, 185, 47, 0.75); box-shadow: inset 0 0 0 1px rgba(241, 185, 47, 0.35); }
 /* A key a landed tell knocked offline (tells.mjs). */
 .ability.offline { border-color: rgba(255, 92, 92, 0.6); }
+.ability.infected { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); } /* a Resident's DDoser (landlord.mjs) */
 /* A part left Open by a tell you read: +50% from everyone. */
 .pmark.m-open { color: #ffd85c; border-color: rgba(255, 216, 92, 0.6); background: rgba(255, 216, 92, 0.12); }
 .mhit { fill: transparent; stroke: none; pointer-events: all; }

@@ -343,7 +343,7 @@ WORLD_hook('fight', (s, room, as) => {
     if (job) { const B = BOSSES[job], lv = B.band ? Math.min(B.band[1], Math.max(B.band[0], hackerLevel(s))) : Math.max(level, B.floor || 1); // band: at your level inside it (PAGE NINE, 6 to 8)
       return { key: 'random', seed, opts: { mode: 'run', room: room.path, level: lv, family: B.family, boss: job, mutation: null, name: B.name }, size: 'boss', name: B.name, level: lv, family: B.family, boss: job, author: B.author || R.author }; }
     const name = `${loc.temp ? 'KILL SWITCH' : 'RESIDENT'} · ${loc.name}`;
-    return { key: 'random', seed, opts: { mode: 'run', room: room.path, level, family: loc.family, boss: residentId(s), ...(loc.starter ? { bossHp: RESIDENT.starterHp } : {}), mutation: armoredAt(loc) ? 'armored' : null, name, author: R.author }, size: 'boss', name, level, family: loc.family, author: R.author };
+    return { key: 'random', seed, opts: { mode: 'run', room: room.path, level, family: loc.family, boss: residentId(s), residentSeed: loc.seed || 1, ...(loc.starter ? { bossHp: RESIDENT.starterHp } : {}), mutation: armoredAt(loc) ? 'armored' : null, name, author: R.author }, size: 'boss', name, level, family: loc.family, author: R.author };
   }
   if (room.kind === 'guard' && (loc.quirk === 'hoard' || armoredAt(loc))) {
     const rare = !as && !!R.rare[room.id], level = levelOf(loc) + (rare ? FP.ROOMS.rareLevel : 0); // a rare spawn two levels up, as any guard post's

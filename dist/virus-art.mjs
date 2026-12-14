@@ -257,7 +257,7 @@ export function createArt({ getState, canMove, getSelected, getNowSources, break
     const r = rng(hash(v.id)), jit = (x, f = 0.15) => x * (1 - f + r() * f * 2);
     const B = (v.parts.find((p) => !p.special && p.kind !== 'fragment') || v.parts[0])?.id || 'pulse';
     const specialBase = v.parts.find((p) => p.special)?.id.replace(/[ab]$/, '') || B;
-    const S = v.boss === 'landlord' ? (side = 1) => (side < 0 ? 'repairs' : 'leak') // the Landlord on a Resident's body: its Repairs and Leak a side each
+    const S = v.boss === 'landlord' ? (side = 1) => (v.parts.filter((p) => p.id !== B)[side < 0 ? 0 : 1]?.id || B) // a Resident's body: its two drawn parts a side each (landlord.mjs)
       : (side = 1) => `${specialBase}@${side < 0 ? 'L' : 'R'}`;
     const breathe = anim({ k: 'breathe', c: [0, 0, 0], amp: 0.06, speed: 2.2 });
     const shape = shapeOf(v);

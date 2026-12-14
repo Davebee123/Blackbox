@@ -663,19 +663,26 @@ signature) carries its own rule, and interrupts at 50% and 25% like every other 
 enrage cycle (24 cycles into each act) every attack lands every cycle, a quarter harder, with a warning three cycles
 before. A phase change flashes on screen.
 
-**The Landlord** (on test, landlord.mjs) holds every Core in the Resident's place; `developer landlord old|new` switches
-between them. It pays as the Resident, and beating it takes the server over. One bar: no acts, rounds or tells, an enrage
-at 45 cycles, and the same three parts on every family, each with ticks at 75%, 50% and 25%. Its size and hits go by
-level (`hpLate`, `healerDmg`).
+**The Residents** (landlord.mjs) hold every Core; `developer landlord old|new` switches back to the Resident in acts and
+forward. A Resident pays as the Resident, and beating it takes the server over. One bar: no acts, rounds or tells, an
+enrage at 45 cycles. Every Resident is the **Collector ♛** and two parts drawn from a pool of six by the server's seed, so
+a server always has the same one. Each part's move is on the board ahead of time, ticks at 75%, 50% and 25% give it three
+cuts, and a cut is what answers it. Size and hits go by level (`hpLate`, `healerDmg`).
 
 | Part | Its move | A cut on it |
 |---|---|---|
-| Collector ♛ | Collection every 5 cycles, bigger by 25% of your max for each full board's worth of damage you've dealt (heals don't take it back; at most 1.5 boards) | stops it, as any cut |
-| Super | Fix-up every 4 cycles: the most hurt other part gets 12% of its max back | the Collector takes that much instead |
-| Memory Leak | Bloat every 2 cycles, a step harder each time it lands | patched: back to its first size |
+| Collector ♛ | Collection every 5 cycles, bigger by 25% of your max for each full board's worth of damage you've dealt (heals don't take it back; at most 1.5 boards) | stops it |
+| Defragger | Defrag (a hit) and Lockout in turn, every 3 cycles. Lockout takes every skill but key 1 offline for 2 cycles | stops the Lockout; the next move is a Defrag |
+| Reimager | ◆◆◆. Patch (another part gets 10% of its max) and Reimage in turn, every 4 cycles. Reimage brings a broken part back at 40% with its ◆; with none broken it Patches | stops the Reimage |
+| Bouncer | Bounce every 4 cycles: while it holds, every part takes 25% less and your commands' hits on the other parts bounce 25% back (never your last point) | drops it until its next Bounce |
+| Shuffler | Shuffle every 5 cycles: a hit, then for 3 cycles your commands at the most hurt part land on the healthiest | no shuffle |
+| DDoser | Infect every 4 cycles: your last skill (not key 1) deals you 3% of your max each use, 3% more each time (never your last point), until cut or the DDoser breaks | cleans the key |
+| Hotrod | Nitro every 4 cycles: the other parts hit 25% harder until its next, and each comes a cycle sooner | ends the Nitro |
 
-On the board each part's tag shows its rule: +N on the Collector (what the Collection has grown by), *cut → ♛* on the
-Super, +N on the Memory Leak (what the Bloat has climbed). The reading bot breaks the Super first, then the Memory Leak.
+On the board each part's tag shows its rule (+N on the Collector, *lockout next*, *reimage* and the part it would bring
+back, −25% ↩ or *down*, the Shuffle's pair, ☣ and the infected key, +25% *on*), and a shuffled part wears ⇢ and where
+your hits go. An infected key is red; under Lockout the keys are offline and *Locked out* is on the status strip. The
+reading bot breaks the Hotrod first, then the Reimager, the Bouncer, the Defragger, the DDoser and the Shuffler.
 
 **The Resident** (`developer landlord old`). Opening a server's vault unseals its **Core**, where the Resident waits: the owner's process, a boss of
 the server's family (all three parts) at the server's level, 1.1× Integrity, its ♛ half each act's (taken from its

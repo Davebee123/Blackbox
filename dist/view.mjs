@@ -1,5 +1,5 @@
 // Markup builders. Pure functions of state; they never change it.
-import { isLandlord, LANDLORD } from './landlord.mjs';
+import { isLandlord, LANDLORD, residentMove, shufflePair, shuffleOn, infectedKey, guardUp, nitroOn, silencedNow, brokenOf } from './landlord.mjs';
 import { chipTheme } from './chipfx.mjs'; // a part's themed chips (docs/ui.md The fight board)
 import { brewMarkup } from './brews.mjs'; // an armed skill's brew, on its key
 import { masteryLine, thresholdsOf } from './mastery.mjs';
@@ -154,10 +154,10 @@ function strainTags(s, v) {
 }
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const ICON = { damage: 'server', encrypt: 'event-lock', scramble: 'scan', replicate: 'mutation', heal: 'shell-shield', mirror: 'interrupt', reboot: 'pulse-node', deliver: 'loot', unpack: 'mutation', redeploy: 'pulse-node', raise: 'pulse-node', blowout: 'event-warning', fuse: 'event-warning', buffer: 'shell-shield', thaw: 'event-warning', boot: 'pulse-node' };
+const ICON = { damage: 'server', encrypt: 'event-lock', scramble: 'scan', replicate: 'mutation', heal: 'shell-shield', mirror: 'interrupt', reboot: 'pulse-node', deliver: 'loot', unpack: 'mutation', redeploy: 'pulse-node', raise: 'pulse-node', blowout: 'event-warning', fuse: 'event-warning', buffer: 'shell-shield', thaw: 'event-warning', boot: 'pulse-node', silence: 'event-lock', guard: 'shell-shield', infect: 'injector', haste: 'overload', reimage: 'pulse-node' };
 const icon = (name) => `style="--icon:url('ui/icons/${name}.svg')"`;
-const effectLabel = (i) => (i.effect === 'damage' ? `−${i.amount}` : i.effect === 'fuse' || i.effect === 'blowout' ? `−${i.amount}` : i.effect === 'raise' ? '+zombie' : i.effect === 'buffer' ? `+${i.amount}` : i.effect === 'thaw' ? 'joins' : i.effect === 'boot' ? `${i.amount} hp` : (i.hit ? `−${i.hit} · ` : '') + (i.effect === 'encrypt' ? `+${i.amount}` : i.effect === 'scramble' ? `${i.amount} cyc` : i.effect === 'heal' ? `+${i.amount} hp` : i.effect === 'mirror' ? `${i.amount}% back` : i.effect === 'reboot' || i.effect === 'redeploy' ? `${i.amount} hp` : i.effect === 'deliver' ? '+box' : i.effect === 'unpack' ? `${i.amount} drop` : '+frag'));
-const TARGETS = { damage: 'Integrity', encrypt: 'damage every cycle, stacking, until it breaks', scramble: 'your attacks may hit you', replicate: 'spawns a fragment', heal: 'to its most damaged part', mirror: 'your command at one part goes to the part it points at', reboot: 'comes back, unless its twin is broken first', deliver: 'a Package on the board', unpack: 'two Droppers', redeploy: 'the Courier comes back, unless the Loader is broken first', raise: 'a broken Zombie comes back at full, unless the C&C is broken first', blowout: 'it burns out and hits you, unless you break it first', thaw: 'it thaws at the end of this cycle and joins the fight', boot: 'it boots with the signature\'s attack, unless you break it first' };
+const effectLabel = (i) => (i.effect === 'damage' ? `−${i.amount}` : i.effect === 'fuse' || i.effect === 'blowout' ? `−${i.amount}` : i.effect === 'raise' ? '+zombie' : i.effect === 'buffer' ? `+${i.amount}` : i.effect === 'thaw' ? 'joins' : i.effect === 'boot' || i.effect === 'reimage' ? `${i.amount} hp` : i.effect === 'silence' ? `${i.amount} cyc` : i.effect === 'guard' ? `−${i.amount}%` : i.effect === 'infect' ? 'key' : i.effect === 'haste' ? `+${i.amount}%` : (i.hit ? `−${i.hit} · ` : '') + (i.effect === 'encrypt' ? `+${i.amount}` : i.effect === 'scramble' ? `${i.amount} cyc` : i.effect === 'heal' ? `+${i.amount} hp` : i.effect === 'mirror' ? `${i.amount}% back` : i.effect === 'reboot' || i.effect === 'redeploy' ? `${i.amount} hp` : i.effect === 'deliver' ? '+box' : i.effect === 'unpack' ? `${i.amount} drop` : '+frag'));
+const TARGETS = { damage: 'Integrity', encrypt: 'damage every cycle, stacking, until it breaks', scramble: 'your attacks may hit you', replicate: 'spawns a fragment', heal: 'to its most damaged part', mirror: 'your command at one part goes to the part it points at', reboot: 'comes back, unless its twin is broken first', deliver: 'a Package on the board', unpack: 'two Droppers', redeploy: 'the Courier comes back, unless the Loader is broken first', raise: 'a broken Zombie comes back at full, unless the C&C is broken first', blowout: 'it burns out and hits you, unless you break it first', thaw: 'it thaws at the end of this cycle and joins the fight', boot: 'it boots with the signature\'s attack, unless you break it first', silence: 'every skill but key 1 offline', guard: 'every part takes less, and your hits on the others bounce', infect: 'your last skill hurts you when used', haste: 'the other parts hit harder and sooner', reimage: 'a broken part comes back' };
 let runMode = false;
 const effectTarget = new Proxy(TARGETS, { get: (t, k) => (k === 'damage' && runMode ? 'Integrity' : t[k]) });
 
@@ -782,13 +782,8 @@ The ${p.name} charges Rent every ${v.rent.every} cycles, more for each part you 
   }
   if (p.broadcast && p.attack && p.integrity > 0) { const n = livingParts(s).filter((x) => x.kind === 'fragment').length, each = Math.round(p.attack.amount * (p.fanin || 0)); tags.push(`<span class="tag hot" title="${esc(`Broadcast\nBoss rule\nThe ${p.name}'s ${p.attack.name} deals ${each} more damage for each fragment on the board.${answerLine('Clear the fragments before it lands, or cut it.')}`)}">${glyph('relay')}×${n}</span>`); }
   if (p.lien && p.integrity > 0) { const n = v.liens || 0, each = Math.round(p.attack ? p.attack.amount * p.lien * (v.interest || 1) : 0); tags.push(`<span class="tag hot liens" title="${esc(`Lien\nBoss rule\nEach of your commands that a ◆ absorbs puts a Lien on the ${p.name}. Each Lien adds ${each} damage to its ${p.attack?.name || 'Collection'}${v.interest > 1 ? ' (Interest: it counts twice)' : ''}. A Collection clears all Liens when it lands or is cut.${v.repo ? ' One that lands puts a ◆ back for each Lien.' : ''}${answerLine('Break ◆ with strips, burns or helpers. Cut the Collection.')}`)}">§${n}</span>`); }
-  // The Landlord (landlord.mjs): each part's rule, and what a cut on it does.
-  if (isLandlord(v) && p.integrity > 0 && p.attack) {
-    const a = p.attack;
-    if (p.role === 'collector') tags.push(`<span class="tag hot ll" title="${esc(`Collection\nBoss rule\nHits ${a.lift || 0} harder now. Grows with all the damage you deal the boss, up to ${Math.round(LANDLORD.collect * LANDLORD.most * 100)}% of your max.${answerLine('Break it before it grows.')}`)}">+${a.lift || 0}</span>`);
-    if (p.role === 'repairs') tags.push(`<span class="tag hot ll" title="${esc(`${a.name}\nBoss rule\nHeals the most damaged other part ${Math.round(LANDLORD.heal * 100)}% of its max every ${a.interval} cycles. A cut ${a.name} hits the Collector for ${a.amount} instead.${answerLine('Cut it, then break it.')}`)}">cut → ♛</span>`);
-    if (p.role === 'leak') tags.push(`<span class="tag hot ll" title="${esc(`${a.name}\nBoss rule\nHits ${a.rampBy || 0} harder each time it lands. A cut ${a.name} is patched back to its first size.${answerLine('Cut it when it climbs.')}`)}">+${(a.step || 0) * (a.rampBy || 0)}</span>`);
-  }
+  // A Resident (landlord.mjs): each part's rule, and what a cut on it does.
+  if (isLandlord(v) && p.integrity > 0) for (const [text, tip] of residentTags(s, p)) tags.push(`<span class="tag hot ll" title="${esc(tip)}">${esc(text)}</span>`);
   for (const x of p.integrity > 0 ? floorTags(s, p) : []) tags.push(x); // the floor 2 and 3 bosses (floorbosses.mjs)
   for (const x of p.integrity > 0 ? nativeTags(s, p) : []) tags.push(x); // floor 2's lair bosses' act rules (nativeacts.mjs)
   if (p.mimic && v.round && p.integrity > 0) tags.push(`<span class="tag hot" title="${esc(`Round\nBoss rule\nOn its beat the ${p.name} plays back your last three commands: the one you fire on the beat and the two before it. A cycle you hold adds nothing.${answerLine('Hold or fire small in the two cycles before a beat.')}`)}">round</span>`);
@@ -796,6 +791,22 @@ The ${p.name} charges Rent every ${v.rent.every} cycles, more for each part you 
   for (const [text, tip, kind] of bodyTags(s, p)) tags.push(`<span class="tag ${kind}" title="${esc(tip)}">${kind === 'adpay' ? glyph('credits', 'tag-ico') : ''}${esc(text)}</span>`); // an Ad's pay: the credits icon // a server room's bodies (families.mjs)
   // A packed part: no tag of its own rule says what it is. Its ??? tag, its veil and what you put on it stay.
   return (pk ? tags.filter((t) => /^<span class="tag (packed|you|daemon)\b/.test(t) || t.includes(`title="${VEIL_NOTE}"`)) : tags).join('');
+}
+
+// A Resident's part tags (landlord.mjs): [text, tooltip], each tooltip its rule, what a cut does and the answer.
+function residentTags(s, p) {
+  const v = s.encounter.virus, a = p.attack, L = LANDLORD, out = [], pc = (x) => Math.round(x * 100);
+  const x = shuffleOn(s), named = (id) => v.parts.find((q) => q.id === id)?.name;
+  if (x && x.from === p.id) { const n = x.until - s.encounter.cycle + 1; out.push([`⇢ ${named(x.to)}`, `Shuffled\nBoss rule\nMoves your hits on the ${p.name} to the ${named(x.to)} for ${n} more ${n === 1 ? 'cycle' : 'cycles'}.${answerLine('Hit another part until it ends.')}`]); }
+  if (!a) return out;
+  if (p.role === 'collector') out.push([`+${a.lift || 0}`, `Collection\nBoss rule\nHits ${a.lift || 0} harder now. Grows with all the damage you deal the boss, up to ${pc(L.collect * L.most)}% of your max.${answerLine('Break it before it grows.')}`]);
+  if (p.role === 'defragger') { const next = residentMove(s, p).name; out.push([next === 'Lockout' ? 'lockout next' : 'lockout', `Lockout\nBoss rule\nTakes every skill but key 1 offline for ${L.silence} cycles. The ${p.name} casts it every other move, between Defrags.${answerLine('Cut the Lockout.')}`]); }
+  if (p.role === 'reimager') { const b = brokenOf(s, p); out.push([b ? `reimage ${b.name}` : 'reimage', `Reimage\nBoss rule\nBrings a broken part back at ${pc(L.restore)}% with its ◆. The ${p.name} casts it every other move while a part is broken, and heals another part ${pc(L.heal)}% otherwise.${answerLine('Cut the Reimage.')}`]); }
+  if (p.role === 'bouncer') out.push([guardUp(s) ? `−${pc(1 - L.taken)}% ↩` : 'down', `Bounce\nBoss rule\nCuts the damage every part takes by ${pc(1 - L.taken)}% while it holds. Bounces ${pc(L.bounce)}% of your hits on the other parts back at you. A cut drops it until its next Bounce.${answerLine('Hit the Bouncer, or cut it.')}`]);
+  if (p.role === 'shuffler') { const y = shufflePair(s); out.push([y ? `${y.from.name} ⇢ ${y.to.name}` : 'shuffle', `Shuffle\nBoss rule\nHits you, then for ${L.shuffle} cycles moves your hits on the most hurt part to the healthiest.${y ? ` Next, the ${y.from.name}'s go to the ${y.to.name}.` : ''}${answerLine('Cut the Shuffle.')}`]); }
+  if (p.role === 'ddoser') { const k = infectedKey(s), nm = k && (k.id === 'spike' ? spikeName(s) : ABILITIES[k.id]?.name); out.push([k ? `☣ ${nm}` : '☣', `Infect\nBoss rule\nInfects your last skill. Each use of it deals you ${pc(L.infect)}% of your max, ${pc(L.infect)}% more each time. A cut cleans the key.${answerLine('Cut the Infect, or rest the key.')}`]); }
+  if (p.role === 'hotrod') out.push([nitroOn(s) ? `+${pc(L.nitro - 1)}% on` : `+${pc(L.nitro - 1)}%`, `Nitro\nBoss rule\nMakes the other parts hit ${pc(L.nitro - 1)}% harder and come a cycle sooner, until its next Nitro. A cut ends it.${answerLine('Break it first.')}`]);
+  return out;
 }
 
 // Your own effects: shields up, helpers running.
@@ -830,6 +841,7 @@ export function statusSpans(s) {
   if (e.corrupt) add('Corrupted', e.cycle + e.corrupt.left - 1, 'hot', `Deals ${e.corrupt.amount} damage to you every cycle.${answerLine('Cleanse it with Purge, Scrub or Rollback.')}`, `−${e.corrupt.amount}`, 'st-poisoned');
   if (e.hung >= e.cycle) add('Hung', e.hung, 'hot', 'Stops your command from firing this cycle.', '', 'stall');
   add('Throttled', e.throttledUntil ?? -1, 'hot', `Lowers the damage of your hits to ${Math.round(TELL.copy.throttled * 100)}%. Burns and helpers deal full damage.`, `${Math.round(TELL.copy.throttled * 100)}% hits`, 'st-throttled');
+  if (silencedNow(s)) add('Locked out', e.silenced, 'hot', 'Keeps every skill but key 1 from firing.', '', 'cut'); // a Resident's Lockout (landlord.mjs)
   for (const [id, until] of Object.entries(e.locked || {})) add(`${ABILITIES[id]?.name || id} offline`, until, 'hot', 'Keeps this skill from firing.', '', 'cut');
   if (e.lockArmed) add('Lock armed', e.cycle, 'hot', `Locks the first command you fire for 3 cycles, key 1 included.${answerLine('Fire a skill that is cooling anyway.')}`, '', 'lock');
   if (e.virus?.buffs?.overclock >= e.cycle) add('Overclocked', e.virus.buffs.overclock, 'hot', 'Doubles the damage every part of the virus takes. Every attack comes a cycle sooner.', '×2', 'damage');
@@ -1302,7 +1314,8 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
     const dark = fighting && a.proc && !lit;
     // Its moment is on the board (situations.mjs): an amber border, and the moment in its tooltip.
     const moment = fighting && !wait && !dark ? situationOf(s, id) : null;
-    const offline = fighting && e.locked?.[id] >= e.cycle;
+    const offline = fighting && (e.locked?.[id] >= e.cycle || (id !== 'spike' && silencedNow(s))); // a Resident's Lockout: every key but 1
+    const infected = fighting && infectedKey(s)?.id === id; // a Resident's DDoser
     const wiped = fighting && e.wiped?.[id] >= e.cycle; // a Wiper's Wipe (families.mjs)
     const junk = fighting && junkKey(s) === id; // a Junker's junk process (mechanics.mjs): firing the key clears it
     // The charge bar along the bottom: full when it's ready, filling back up while it recharges.
@@ -1321,7 +1334,8 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       fighting && armed === id && !queued && ['you', 'Armed: Enter or its key fires it, and Esc drops it.'],
       junk && ['hot', 'Junk process: a dead key holds this skill. Firing it clears the junk, and that is your command this cycle.'],
       wiped && ['hot', `Wiped for ${e.wiped[id] - e.cycle + 1} more ${e.wiped[id] - e.cycle + 1 === 1 ? 'cycle' : 'cycles'}.`],
-      offline && ['hot', 'Offline: a tell knocked this skill out.'],
+      offline && ['hot', silencedNow(s) && !(e.locked?.[id] >= e.cycle) ? 'Offline: Locked out.' : 'Offline: a tell knocked this skill out.'],
+      infected && ['hot', `Infected: using it deals you ${Math.round(LANDLORD.infect * (infectedKey(s).n + 1) * 100)}% of your max.`],
       lit && ['amber', 'Lit: usable now.'],
       dark && ['muted', 'Waiting for its moment.'],
       moment && id !== 'sigint' && ['amber', `Now: ${moment}.`], // SIGINT's windows say it whole, below
@@ -1330,7 +1344,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       ...(id === 'sigint' && !queued && !offline && !wiped ? sigintLines(s) : []),
     ].filter(Boolean);
     const isArmed = fighting && armed === id && !queued, brew = isArmed && brews ? brewMarkup(id, spikeWord(s)) : '';
-    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', wiped && 'wiped', queued && 'queued', takes && 'armd', isArmed && 'armed', brew && 'brewing'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${brew}${count}<span class="charge" style="width:${charge}%"></span></button>`;
+    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', infected && 'infected', wiped && 'wiped', queued && 'queued', takes && 'armd', isArmed && 'armed', brew && 'brewing'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${brew}${count}<span class="charge" style="width:${charge}%"></span></button>`;
   });
   // The next thing your level will unlock, as a faint slot.
   const nx = nextUnlock(s);
