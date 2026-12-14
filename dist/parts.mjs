@@ -41,7 +41,9 @@ export const PARTS = {
   // playtest pages, Codex cards and probes, but a wild virus rolls none until the designer has played one and kept it
   // (give it its own weight here). At 0.5 they came in about 40% of wild fights from level 10, and the kits', crew,
   // pace and sets balance tests moved with them. `developer parts mech 0.5` rolls them all for a session.
-  weight: { mimic: 4, coldstore: 0.5, tripwire: 1.5, zipbomb: 0.5, damper: 1 },
+  // The Mirror (twin) at 0: a part coming back from the dead felt bad (the designer, December 2026). It stays a boss's
+  // (BACK ORIFICE's act 3, SWARMLINE's buyer), never a wild fight's or a server room's.
+  weight: { mimic: 4, coldstore: 0.5, tripwire: 1.5, zipbomb: 0.5, damper: 1, twin: 0 },
   mech: 0,
   // The spread (docs/variety-plan.md 1.2): a strain's mechanics parts roll as a third on wild viruses of its lineage,
   // from its level and depth (data.mjs spreadOf), at this weight (the others' 1). Nowhere else: PARTS.mech holds there.

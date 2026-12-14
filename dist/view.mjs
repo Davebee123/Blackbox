@@ -85,7 +85,8 @@ import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
-import { usable, hooks } from './combat.mjs';
+import { usable, hooks, hasBuffer, bufferOf, bufferCost } from './combat.mjs';
+import { BUFFER } from './data.mjs';
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
 import { daemonText } from './daemons.mjs';
@@ -359,7 +360,7 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${crackMark(s, d)}${shieldMark(s, d)}${copyGhost(d, 0, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${crackMark(s, d)}${shieldMark(s, d)}${copyGhost(d, 0, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}${bufferMeter(s)}</div></div>${statusPanel(s, cp)}</div>
     <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span></div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
 }
 // Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
@@ -434,6 +435,13 @@ function roomBossTag(s) {
 
 // Clock Speed (gear.mjs STATS.clock, capped at 25%): a thin meter under your bar that fills each cycle by your Clock Speed
 // and flashes the cycle it pays out (every cooldown ticks one extra cycle). It starts empty every fight; hidden without the stat.
+// Buffer (the Breaker's, combat.mjs bufferOf): amber pips under your bar, the Overload it would fire now in its tooltip.
+function bufferMeter(s) {
+  if (!hasBuffer(s) || !active(s)) return '';
+  const n = bufferOf(s), hit = BUFFER.overload.base + BUFFER.overload.per * Math.max(1, n);
+  const tip = `Buffer: Fills by 1 when you Bash, Exploit, break a part's last ◆ or land a critical strike. Overload spends it all, and Flood costs ${BUFFER.flood}.${answerLine(n ? `Overload now: ${hit} base damage.` : 'Fill it before you Overload.')}`;
+  return `<div class="buffer-meter${n >= BUFFER.max ? ' full' : ''}" title="${esc(tip)}" data-tt-kind="Resource" role="img" aria-label="${esc(`Buffer ${n} of ${BUFFER.max}`)}">${Array.from({ length: BUFFER.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<span class="bf-k">Buffer</span></div>`;
+}
 function clockMeter(s) {
   const e = s.encounter, rate = gearStat(s, 'clock');
   if (!e || !rate) return '';
@@ -1312,7 +1320,8 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
     const queued = fighting && (e.queue?.ability === id || (id === 'fork' && e.queue?.fork));
     // Procs: a lit key only works while its window is open; unlit, it waits.
     const lit = fighting && a.proc && procOpen(s, a.proc);
-    const dark = fighting && a.proc && !lit;
+    const owe = fighting ? bufferCost(s, id) : 0, short = owe > bufferOf(s); // a Buffer spender you can't afford yet: dark, like a proc
+    const dark = fighting && ((a.proc && !lit) || short);
     // Its moment is on the board (situations.mjs): an amber border, and the moment in its tooltip.
     const moment = fighting && !wait && !dark ? situationOf(s, id) : null;
     const offline = fighting && (e.locked?.[id] >= e.cycle || (id !== 'spike' && silencedNow(s))); // a Resident's Lockout: every key but 1
@@ -1338,7 +1347,8 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       offline && ['hot', silencedNow(s) && !(e.locked?.[id] >= e.cycle) ? 'Offline: Locked out.' : 'Offline: a tell knocked this skill out.'],
       infected && ['hot', `Infected: using it deals you ${Math.round(LANDLORD.infect * (infectedKey(s).n + 1) * 100)}% of your max.`],
       lit && ['amber', 'Lit: usable now.'],
-      dark && ['muted', 'Waiting for its moment.'],
+      short && ['muted', `Needs ${owe} Buffer.`],
+      dark && !short && ['muted', 'Waiting for its moment.'],
       moment && id !== 'sigint' && ['amber', `Now: ${moment}.`], // SIGINT's windows say it whole, below
       wait && ['muted', `Ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`],
       takes && ['steel', `Armor takes this hit: it breaks ${takes} ◆ and deals no damage. ${crack ? 'Crack it first.' : 'Break its ◆ first.'}`],

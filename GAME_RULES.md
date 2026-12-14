@@ -212,7 +212,7 @@ breaks before your turn, your command goes at the next threat.
 
 Each class makes one, and anyone's hits cash it in: **Exposed** (+25% crit chance on it, 2 cycles; Breaker),
 **Tagged** (burns tick +50% and its timer shows through a veil; Infiltrator), **Throttled** (its attacks deal half) and
-**Quarantined** (+25% damage while its attack is held; Bastion), **Hooked** (+6 on every hit, helpers and burns too;
+**Quarantined** (+25% damage while its attack is held; Bastion), **Hooked** (+6 on every hit, helpers, burns and a crew's too, summed into one Hook hit before the virus's turn;
 Operator). An Operator runs at most 6 helpers at once.
 
 On the board every status you put on a part is a 20px chip under its bar, the cycles left on its corner: teal, a burn
@@ -337,7 +337,7 @@ when the server is built. Every number is a named constant in `PARTS`; `develope
 - **One stranger a fight.** At most one part you've never met (research 0), and a fight with one is never four parts.
 - **One lever a fight** (docs/puzzle-levers.md 5). From level 6 every wild fight (every invasion too) carries one
   **lever**, a part whose rule makes the default move the wrong one: a beat (Mimic, Decoy), a part to break last
-  (Tripwire, Zip Bomb, Hotspot), a part to break first (Lockbox, Mutex, C2 Node, Packer) or twins (Mirror). A fight
+  (Tripwire, Zip Bomb, Hotspot), a part to break first (Lockbox, Mutex, C2 Node, Packer). A fight
   that already brings a stranger may have none, and a server fight with an objective has none (Objectives).
 - **An elite's clash** (docs/puzzle-levers.md 4). From level 7 an elite carries two levers whose answers pull against
   each other, and no other lever but its floor's native. A ⇄ tag names both; its tooltip says the pull and the answer.
@@ -424,7 +424,7 @@ A basic with no attack is its signature's **fallback**: break the signature firs
 | Family | Third part (from level) | Rule |
 |---|---|---|
 | Ransomware | **Lockbox** (3): 16, ◆ | Wards the Encryptor: it loses at most 25% of its max a cycle. The damage past the cap is **held** in the Lockbox (*held N*), and when the Lockbox breaks half of it lands on the Encryptor, through ◆. Break it the cycle half of it finishes the Encryptor (*cash in*). Break the Encryptor first and the Lockbox takes over its attack (Fallback). |
-| Worm | **Mirror** (3): 18, ◆, Splice 3 every 4 | Twinned with the Replicator: break one while the other lives and 3 cycles later it reboots at 40% with its armor, once. Break both close together. |
+| Worm | **Mirror** (3): 18, ◆, Splice 3 every 4 | A boss's only (BACK ORIFICE, SWARMLINE): a wild fight or server room never rolls it (`PARTS.weight` 0). Twinned with the Replicator: break one while the other lives and 3 cycles later it reboots at 40% with its armor, once. Break both close together. |
 | Ghostroot | **Decoy** (4): 18, ◆1, veiled | **The bent beat:** every 4 cycles from cycle 3 your command at one part goes to the part the Decoy points at (*→ Pulse Node*; the pointer moves each beat). Pointing at itself, 50% of a hit bounces back at you. Where it points shows once its ◆ is stripped or it's Tagged. Area commands and ones on you aren't bent; Sudo, Unmask and Echo Cancel go straight through. |
 | Ransomware, Worm | **Zip Bomb** (5): 14, bare | Break it and its fuse burns 2 cycles, then it goes off **both ways**: 20% of your max to you unless a ◆ or a shield takes it, and every part of the virus loses a ◆ and 20% of its max and has its move that cycle cut (no tick spent). Break it last, or early when the blast pays (*blast pays*). |
 | Ransomware, Ghostroot | **Hotspot** (6): 14, bare | A hit from your command on it turns the virus's next attack 2+ cycles away into a *Hot Charge*. Burns and helpers don't set it off. |
@@ -1611,8 +1611,8 @@ SIGINT faint on the keys they will take. A phone shows only the keys you have.
 
 | Skill | What it does | Cooldown |
 |---|---|---:|
-| `overload <part>` | Deals 40 damage. A critical strike resets the cooldown. | 3 |
-| `flood <part>` | Deals 38 damage, doubled against a target with no armor. | 6 |
+| `overload <part>` | Deals 40 damage. A critical strike resets the cooldown. With Buffer: spends it all for 15, plus 22 a point. | 3 (none with Buffer) |
+| `flood <part>` | Deals 38 damage, doubled against a target with no armor. With Buffer: costs 3. | 6 (none with Buffer) |
 | `exploit <part>` | Deals 15 damage and Exposes the target for 2 cycles. | 2 |
 | `crack <part>` | Breaks 3 ◆ on the target. | 2 |
 | `rate-limit <part>` | Deals 45 damage and Throttles the target (its next attack deals half); 15 more if its attack is due this cycle. Breaks 2 ◆ on an armored part. | 3 |
@@ -1627,6 +1627,11 @@ SIGINT faint on the keys they will take. A phone shows only the keys you have.
 | `hook <part>` | Deals 10 and Hooks the target for 4 cycles. | 3 |
 | `spawn <part>` | A small helper deals 7 a cycle for 3 cycles. | 1 |
 | `botnet <part>` | Three small helpers deal 4 a cycle each for 3 cycles. | 5 |
+
+**Buffer** (the Breaker's, `BUFFER`; combat.mjs `bufferGain`; off until the designer keeps it, `?buffer` turns it on): a meter of 5 points, empty at each fight's start, five amber
+pips under your bar. Bash, Exploit, breaking a part's last ◆ (your hit, a burn's or a helper's) and a critical strike fill
+it a point each. Overload spends it all and Flood 3, and neither has a cooldown. A crewmate's is its own. The planner
+holds Overload until 4 points or a hit that finishes its part.
 
 ### Subclasses
 
@@ -3546,7 +3551,7 @@ the bonus that goes struck through.
 The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number;
 yours and a crew's counted apart; a command you typed always plays its own, however small); a burn's tick, and the
 program's or a crew's hit under 10% of its part (as tough as it would be solo, in a crew fight), show only their number;
-a helper's hit plays a small jab (its helper lunging into the part) and Hooked's extra hit a pull (its own number, the
+a helper's hit plays a small jab (its helper lunging into the part) and Hooked's one summed hit a cycle a pull (its own number, the
 hook's icon); two numbers of one kind on one part within 0.65 s sum into one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
 charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At

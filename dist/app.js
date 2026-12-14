@@ -1,5 +1,5 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
-import { CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
+import { bufferOn, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
 import * as V from './view.mjs';
@@ -141,6 +141,7 @@ const playtest = DEMO ? null : params.get('playtest');
 // A test bench (bench.mjs, ?bench=<name>): its own save under blackbox-bench-<name>, developer mode on. The real save
 // is never read, written or reset from a bench.
 const { key: KEY, bench: BENCH } = BK.pageSave(location.search, DEMO);
+if (!DEMO && params.has('buffer')) bufferOn(); // ?buffer: the Breaker's meter (data.mjs BUFFER), on for this session
 const DEV = !DEMO && (params.has('dev') || !!BENCH); // developer commands (and window.__bb, for tests)
 // The bench itself (bench.mjs) loads only on a bench or with ?dev.
 const BN = BENCH || DEV ? await import('./bench.mjs') : null;

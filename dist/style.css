@@ -5716,3 +5716,10 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .bigbar .you-shield { position: absolute; top: 0; bottom: 0; z-index: 1; display: block; background: #d8fbf4; box-shadow: inset 2px 0 0 #0a0805, 0 0 8px rgba(127, 209, 199, 0.6); cursor: help; }
 .hud-bar .bar-top .ys-num { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; padding: 0 5px; border: 1px solid var(--you); border-radius: var(--r-tag); color: #d8fbf4; font: 600 12px var(--mono); font-style: normal; vertical-align: 3px; cursor: help; }
 .hud-bar .bar-top .ys-num .glyph { width: 11px; height: 11px; margin: 0; }
+
+/* Buffer (the Breaker's): five amber pips under your bar, lit as it fills (view.mjs bufferMeter). Amber: what you use. */
+.buffer-meter { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 0 10px; font: 600 10px var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.buffer-meter i { display: block; width: 14px; height: 8px; border: 1px solid var(--amber-deep); background: var(--inset); }
+.buffer-meter i.on { background: var(--amber); border-color: var(--amber); }
+.buffer-meter .bf-k { margin-left: 4px; }
+.buffer-meter.full .bf-k { color: var(--amber); }

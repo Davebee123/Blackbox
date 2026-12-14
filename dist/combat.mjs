@@ -33,7 +33,7 @@ import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './i
 import { landlordLift, isLandlord, residentMove, residentLand, residentTaken, residentPower, residentBounce, residentBend, residentUsed } from './landlord.mjs';
 import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
+import { BUFFER, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -245,6 +245,7 @@ export function hasTalent(s, id) {
 }
 // Cooldowns after talents.
 function talentCooldown(s, id) {
+  if (bufferCost(s, id)) return 0; // a Buffer spender: the meter is its cost
   if (id === 'sigint' && legend(s, 'sigkill')) return 5; // SIGKILL (a legend)
   if (id === 'failover' && legend(s, 'flatline') && s.encounter && defender(s).integrity < defender(s).max / 4) return 0; // Flatline (a legend)
   if (id === 'inject' && legend(s, 'reinfection')) return (ABILITIES.inject.cooldown || 0) + 1;
@@ -327,6 +328,18 @@ export const hookHit = (s, p) => (on(s, p, 'hooked') ? scaled(s, SKILLS.hooked +
 export const buffed = (e, k) => e.buffs?.[k] >= e.cycle;
 
 // opts.mine: your own hit (your buffs apply). Armor isn't a multiplier: see hit().
+// Buffer (data.mjs BUFFER): the Breaker's meter, one a fighter (a crewmate's under its name). bufferSpend: what the
+// Overload in flight spent, for its damage.
+export const hasBuffer = (s) => BUFFER.on && classOf(s) === BUFFER.cls;
+export const bufferOf = (s) => (s.who ? s.encounter?.buffers?.[s.who] : s.encounter?.buffer) || 0;
+const setBuffer = (s, n) => { const e = s.encounter, v = Math.max(0, Math.min(BUFFER.max, n)); if (s.who) (e.buffers ||= {})[s.who] = v; else e.buffer = v; return v; };
+export function bufferGain(s, why) {
+  if (!hasBuffer(s) || !s.encounter) return;
+  const was = bufferOf(s);
+  if (was < BUFFER.max) emit(s, 'buffer', `Buffer ${setBuffer(s, was + 1)}/${BUFFER.max}${why ? ` (${why})` : ''}.`, { amount: 1 });
+}
+// What an ability costs in Buffer now (0: none), and what you'd spend.
+export const bufferCost = (s, id) => (hasBuffer(s) ? (ABILITIES[id]?.buffer === 'all' ? 1 : ABILITIES[id]?.buffer || 0) : 0);
 // Breaker Momentum: stacks still running, and the damage they add (Chain Exploit +2% a stack per rank).
 export const momentumStacks = (s) => { const m = s.encounter?.momentum; return m && m.until >= s.encounter.cycle ? m.stacks : 0; };
 // Positive Feedback (a legend): a ◆ you break refreshes the Momentum you have.
@@ -382,6 +395,7 @@ export function damageMultiplier(s, p, opts = {}) {
 export function skillBase(s, id, p) {
   const a = ABILITIES[id];
   let base = a?.damage || 0;
+  if (id === 'overload' && hasBuffer(s)) base = BUFFER.overload.base + BUFFER.overload.per * (s.encounter?.bufferSpend ?? Math.max(1, bufferOf(s)));
   if (id === 'overload') base = (base + (hasTalent(s, 'boost-clock') ? 10 : 0)) * (hasTalent(s, 'hair-trigger') ? 0.85 : 1); // Boost Clock, Hair Trigger
   const e = s.encounter;
   if (id === 'rate-limit') base += (p?.attack && p.attack.due <= e?.cycle ? a.due : 0); // choke it as it sends: more if its attack is due now
@@ -2912,6 +2926,8 @@ export function validate(s, intent) {
   const why = mechValidate(s, intent); // Sandboxed: no direct hits
   if (why) return why;
   const wait = intent.ignoreCooldown ? 0 : readyIn(s, intent.ability);
+  const cost = intent.ignoreCooldown ? 0 : bufferCost(s, intent.ability);
+  if (cost && bufferOf(s) < cost) return `${a.name} needs ${cost} Buffer. You have ${bufferOf(s)}.`;
   if (wait) return `${a.name} is ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`;
   if (a.target !== 'none' && !alive(part(s, intent.target))) return 'That part is already broken.';
   if (intent.target && frozenNow(s, part(s, intent.target)) && !fxHas(s, 'reach')) { const p = part(s, intent.target), n = p.thawAt - e.cycle + 1; return `The ${p.name} is frozen. It thaws in ${n} ${n === 1 ? 'cycle' : 'cycles'}.`; }
@@ -3244,6 +3260,7 @@ export const implanted = (s, p) => (s.encounter?.burns || []).some((b) => b.id =
 export function stripMark(s, p) {
   daemonsOn(s, 'stripped', { part: p.id }); // Crowbar
   if (s.encounter) classEach('stripped', s, p); // Crypter (3), Domain Admin (3) (sets.mjs)
+  if (s.encounter) bufferGain(s, '◆ broken');
   const c = s.encounter?.commanding;
   if (c && c.id && !c.auto && c.target === p.id) p.strippedBy = { who: s.who || '', id: c.id, cycle: c.at ?? s.encounter.cycle };
 }
@@ -3511,7 +3528,7 @@ export function hit(s, p, base, opts = {}) {
     // Spillway (spill): up to its number (a skill's number, grown with your level) of what was left after that.
     const sw = opts.mine && !opts.overkill ? fxHas(s, 'spill') : null, more = sw ? Math.min(scaled(s, Number(sw.fx.value) || 0), raw - dealt - (next ? spill : 0)) : 0, to = more > 0 ? soonestAttacker(s) : null;
     if (to && alive(to)) hit(s, to, more, { by: sw.it?.name || sw.name, overkill: true, pierce: true, noHook: true });
-  } else if (on(s, p, 'hooked') && !opts.noHook) hit(s, p, hookHit(s, p), { by: 'Hook', noHook: true });
+  } else if (on(s, p, 'hooked') && !opts.noHook) { const h = (s.encounter.hookDue ||= {}); h[p.id] = (h[p.id] || 0) + hookHit(s, p); } // summed, one Hook hit a cycle (settleHooks)
   // Wire Wrap (momentum-cleave): armed by a break that left your Momentum full, your next skill's hit lands on every other part too.
   const wrap = e.fxs?.cleave;
   if (wrap && wrap.at < e.cycle && raw > 0 && opts.mine && !opts.dot && !opts.by && e.commanding) {
@@ -4006,7 +4023,10 @@ function useAbility(s, intent, auto = false) {
   if (a.once && ((id === 'implant' && legend(s, 'long-tail')) || (id === 'crontab' && legend(s, 'cron-farm')))) { const on = ((e.onceOn ||= {})[id] ||= []); if (e.once[id]) legendFire(s, id === 'implant' ? 'long-tail' : 'cron-farm'); on.push(intent.target); }
   if (a.once) e.once[id] = true;
   emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)
+  const cost = intent.ignoreCooldown || auto === 'daemon' ? 0 : bufferCost(s, id); // Buffer (data.mjs BUFFER): spent as it fires
+  if (cost) { e.bufferSpend = ABILITIES[id].buffer === 'all' ? bufferOf(s) : cost; setBuffer(s, bufferOf(s) - e.bufferSpend); }
   const base = target ? skillBase(s, id, target) : 0;
+  e.bufferSpend = null;
   e.lastSkill = id;
   if (auto !== 'daemon') residentUsed(s, id); // a Resident's DDoser: an infected key hurts you (landlord.mjs)
   e.lastCmd = { id, cycle: e.cycle, target: intent.target || null }; // what the Mimic plays back (tells.mjs)
@@ -4064,7 +4084,9 @@ function useAbility(s, intent, auto = false) {
   // Overload: a crit resets its cooldown.
   if (charging && legend(s, 'red-zone')) { delete e.readyAt.segfault; legendFire(s, 'red-zone'); emit(s, 'proc', 'Red Zone: Segfault is ready again.', { ability: 'segfault' }); }
   if (id === 'backstab' && res?.crit && alive(target) && e.weakHit?.[target.id] && legend(s, 'knife-edge')) { delete e.weakHit[target.id]; legendFire(s, 'knife-edge'); emit(s, 'status', `Knife Edge: Weak Spot is fresh on the ${target.name}.`, { target: target.id }); }
-  if (id === 'overload' && res?.crit) { delete e.readyAt.overload; emit(s, 'proc', 'Overload lands a critical strike and is ready again.', { ability: 'overload' }); }
+  if (res?.crit && auto !== 'daemon') bufferGain(s, 'crit');
+  if (hasBuffer(s) && BUFFER.gain.includes(id) && auto !== 'daemon') bufferGain(s);
+  if (id === 'overload' && res?.crit && !hasBuffer(s)) { delete e.readyAt.overload; emit(s, 'proc', 'Overload lands a critical strike and is ready again.', { ability: 'overload' }); }
   if (a.proc) delete e.procs[a.proc]; // Shatter, Retaliate, Opening spend their window
   if (a.lifesteal && res?.dealt) heal(s, Math.max(1, Math.round(res.dealt * a.lifesteal * restoreMult(s) * classMult('drawn', s))), a.name, { drawn: true }); // drawn: a class's heals from its hits (the Sysop alone heals from what it would have dealt)
   if (a.all) for (const p of livingParts(s)) hit(s, p, a.all * powerOf(s) * (a.fragx && p.kind === 'fragment' ? a.fragx : 1), { mine: true, by: a.name }); // fragments take more (Fork Bomb, Garbage Collect)
@@ -4964,12 +4986,21 @@ export function stepCycle(s) {
   return since(s, first);
 }
 
+// Hook: what every hit on a Hooked part added this cycle (yours, burns, helpers, a crew's) lands as one hit before the
+// virus's part, so a Hooked part breaking to it never fires.
+function settleHooks(s) {
+  const e = s.encounter, due = e.hookDue;
+  if (!due) return;
+  e.hookDue = null;
+  for (const [id, n] of Object.entries(due)) { const p = part(s, id); if (n > 0 && p && alive(p)) hit(s, p, n, { by: 'Hook', noHook: true }); }
+}
 // The rest of a cycle once everyone has acted (the virus's part), in three pieces so a stepped
 // cycle can land its attacks one at a time.
 // The start of the virus's part of a cycle: the kill check, encryption, a Sleeper waking,
 // echoes. True if the fight ended.
 function cycleStart(s) {
   const e = s.encounter;
+  settleHooks(s);
   if (virusIntegrity(s).current === 0) {
     finish(s, 'victory');
     return true;

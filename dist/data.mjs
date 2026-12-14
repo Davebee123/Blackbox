@@ -223,12 +223,12 @@ export const ABILITIES = {
   // you do lights up a key for a cycle or two), a reactive window (usable right after an event),
   // or an execute. proc: the event that opens it; window: how many cycles it stays lit.
   // Breaker: burst, crits, breaking armor
-  overload: { cls: 'breaker', verb: 'hit', name: 'Overload', target: 'part', damage: 40, cooldown: 3, icon: 'overload', short: '40 damage; crits reset it', help: 'overload <part> — Deals 40 damage to the target. A critical strike resets the cooldown.' },
+  overload: { cls: 'breaker', verb: 'hit', name: 'Overload', target: 'part', damage: 40, cooldown: 3, buffer: 'all', icon: 'overload', short: '40 damage; crits reset it', help: 'overload <part> — Deals 40 damage to the target. A critical strike resets the cooldown.' },
   exploit: { cls: 'breaker', verb: 'debuff', name: 'Exploit', target: 'part', damage: 15, status: 'exposed', cycles: 1, cooldown: 2, icon: 'exploit', short: '15 damage, Exposes 2 cycles', help: 'exploit <part> — Deals 15 damage and Exposes the target for 2 cycles. Attacks against an Exposed target have a 25% higher chance to critically strike.' },
   crack: { cls: 'breaker', verb: 'debuff', name: 'Crack', target: 'part', damage: 0, strip: 3, cooldown: 2, icon: 'shell-shield', short: 'Breaks 3 ◆', help: 'crack <part> — Breaks 3 ◆ on the target.' },
   // noAnswer: a follow-up, not an answer to a tell (tells.mjs): its hit never calls one off.
   shatter: { cls: 'breaker', verb: 'hit', name: 'Shatter', target: 'part', damage: 38, shards: 12, scales: ['shards'], proc: 'stripped', window: 1, noAnswer: true, cooldown: 0, icon: 'overload', short: '38 damage; shards hit 12', help: 'shatter <part> — Deals 38 damage to the target, and its shards deal 12 damage to every other part with no armor. Usable only for 1 cycle after you break the target\'s last ◆.' },
-  flood: { cls: 'breaker', verb: 'hit', name: 'Flood', target: 'part', damage: 38, cooldown: 6, icon: 'overload', short: '38 damage, ×2 vs no armor', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor.' },
+  flood: { cls: 'breaker', verb: 'hit', name: 'Flood', target: 'part', damage: 38, cooldown: 6, buffer: 3, icon: 'overload', short: '38 damage, ×2 vs no armor', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor.' },
   segfault: { cls: 'breaker', verb: 'hit', name: 'Segfault', target: 'part', damage: 30, execute: 3, below: 0.3, cooldown: 3, icon: 'spike', short: '30 damage, ×3 under 30%', help: 'segfault <part> — Deals 30 damage to the target. Deals triple damage to a target under 30% of its max Integrity.' },
   'fork-bomb': { cls: 'breaker', verb: 'hit', name: 'Fork Bomb', target: 'none', damage: 0, strip: 3, bareHit: 16, fragx: 3, scales: ['bareHit'], cooldown: 4, icon: 'overload', short: 'Breaks 3 ◆ on all; 16 to bare', help: 'fork-bomb — Breaks 3 ◆ on every armored part and deals 16 damage to every part with no armor. Fragments take triple damage.' },
   'thermal-runaway': { cls: 'breaker', verb: 'burn', name: 'Thermal Runaway', target: 'part', damage: 0, tick: 4, grow: 4, ticks: 4, cooldown: 4, icon: 'injector', short: 'Burn 4→16', help: 'thermal-runaway <part> — Burns the target for 4, 8, 12 and 16 damage over 4 cycles.' },
@@ -260,7 +260,7 @@ export const ABILITIES = {
   implant: { cls: 'infiltrator', verb: 'burn', name: 'Rootkit Implant', target: 'part', damage: 0, tick: 10, ticks: 99, once: true, cooldown: 0, icon: 'injector', short: 'Burn 10 until it breaks', help: 'implant <part> — Burns the target for 10 damage every cycle until it breaks. The target cannot be healed or grow while burning. Usable once per fight.' },
   // Operator: helpers, and what you do with them
   deploy: { cls: 'operator', verb: 'burn', name: 'Deploy', target: 'part', damage: 0, helper: 12, ticks: 4, cooldown: 4, icon: 'command', short: 'Helper: 12 ×4', help: 'deploy <part> — Sends a helper that deals 12 damage to the target every cycle for 4 cycles. It moves to another part if the target breaks.' },
-  hook: { cls: 'operator', verb: 'debuff', name: 'Hook', target: 'part', damage: 10, status: 'hooked', cycles: 4, cooldown: 3, icon: 'injector', short: '10 damage; hits on it +6', help: 'hook <part> — Deals 10 damage and Hooks the target for 4 cycles. Every hit on a Hooked part deals 6 additional damage, including helpers and burns.' },
+  hook: { cls: 'operator', verb: 'debuff', name: 'Hook', target: 'part', damage: 10, status: 'hooked', cycles: 4, cooldown: 3, icon: 'injector', short: '10 damage; hits on it +6', help: 'hook <part> — Deals 10 damage and Hooks the target for 4 cycles. Every hit on a Hooked part adds 6 damage, helpers and burns included. The extra lands as one hit each cycle.' },
   botnet: { cls: 'operator', verb: 'burn', name: 'Botnet', target: 'part', damage: 0, helper: 4, helpers: 3, ticks: 3, cooldown: 5, icon: 'command', short: '3 helpers: 4 ×3 each', help: 'botnet <part> — Sends three small helpers that each deal 4 damage to the target every cycle for 3 cycles.' },
   spawn: { cls: 'operator', verb: 'burn', name: 'Spawn', target: 'part', damage: 0, helper: 7, ticks: 3, cooldown: 1, icon: 'command', short: 'Helper: 7 ×3', help: 'spawn <part> — Sends a small helper that deals 7 damage to the target every cycle for 3 cycles.' },
   jam: { cls: 'operator', verb: 'hit', name: 'Jam', target: 'attack', damage: 15, cooldown: 2, icon: 'interrupt', short: '15 damage; Jams it', help: 'jam <part> — Deals 15 damage and Jams the target until its next attack. If one of your helpers is on it, spends that helper to delay the attack 1 cycle.' },
@@ -353,6 +353,11 @@ const ON_WORD = { start: 'As a fight starts', half: 'Below half', quarter: 'Belo
 export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every ${d.cd} cycles` : `${ON_WORD[d.on] || d.on}${d.once ? ' · once a fight' : ''}`; };
 
 // Shared numbers for statuses and passives.
+// Buffer (the Breaker's, December 2026; GAME_RULES.md Buffer): a meter that fills with small hits and empties into big
+// ones. Bash, Exploit, a part's last ◆ broken and a crit fill it a point each; Overload spends it all, Flood a share.
+// A spender's cooldown (its ABILITIES entry) holds only with the meter off (combat.mjs talentCooldown).
+// Off until the designer keeps it: ?buffer turns it on for a session (app.js).
+export const BUFFER = { on: false, cls: 'breaker', max: 5, gain: ['spike', 'exploit'], overload: { base: 15, per: 22 }, flood: 3 };
 export const SKILLS = {
   exposed: 25, // Exposed: +25% crit chance on hits against it (Breaker)
   tagged: 1.5, // Tagged: burns on it tick +50% (Infiltrator)
@@ -2104,4 +2109,11 @@ export function presetBar(arch, sub, level, list, known = null) {
   for (const id of list) if (out.length < slots && fight(id) && !out.includes(id)) out.push(id);
   for (const id of skillOrder(arch, sub)) if (out.length < slots && fight(id) && !out.includes(id)) out.push(id);
   return out;
+}
+
+// Buffer on (?buffer, app.js; buffer.test.mjs): the meter, and Overload's and Flood's text for it.
+export function bufferOn() {
+  BUFFER.on = true;
+  Object.assign(ABILITIES.overload, { short: '15 + 22 a Buffer', help: 'overload <part> — Spends all your Buffer to deal 15 damage to the target, plus 22 for each point spent. Needs 1 Buffer.' });
+  Object.assign(ABILITIES.flood, { short: '38, ×2 vs no armor; 3 Buffer', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor. Costs 3 Buffer.' });
 }
