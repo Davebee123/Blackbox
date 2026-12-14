@@ -12,7 +12,8 @@
 // turns not yet told) }. Speaking on #net is how you come to know a runner (runners.mjs know).
 import { hooks, UNIQUES, hackerLevel } from './combat.mjs';
 import { ARCHETYPES, BOSSES, FAMILIES } from './data.mjs';
-import { FACTIONS, FACTION_IDS, hubFound, rep, REP_TIERS } from './factions.mjs';
+import { FACTIONS, FACTION_IDS, hubFound, hubsOf, rep, REP_TIERS } from './factions.mjs';
+import { quote, WARES } from './market.mjs';
 import { online } from './presence.mjs';
 import { tickRunners, know, nodeName, runnerOf, stateOf } from './runners.mjs';
 import { MATERIALS } from './gear.mjs';
@@ -438,20 +439,84 @@ export function tickChannel(s, dt) {
   ambient(s);
 }
 
-// say <text> (or 'text): your line, with your handle and title. A sim hacker you name answers now and then.
+// ---------- talking to the net: what a runner understands (TALK) ----------
+// Each topic: a pattern, who may answer (the runner you named, else someone online it suits), the chance they do, and
+// the answer, from real state (their room, a hub's price, a unique's source). The first topic that matches and has an
+// answer is the one answered; nothing matched, a question gets a shrug now and then.
+let uni = null; const UNI = () => (uni ||= Object.values(UNIQUES).filter((u) => u.name.length >= 5).sort((a, b) => b.name.length - a.name.length)); // the longest name first, built once
+const WARE_WORD = [['cipher', 'cipher'], ['worm', 'worm'], ['kernel', 'kernel'], ['exploit', 'exploit'], ['component', 'salvage'], ['salvage', 'salvage']];
+const CLASS_WORD = (t) => Object.keys(ARCHETYPES).find((c) => t.includes(ARCHETYPES[c].name.toLowerCase()));
+const free = (x) => (x.place.kind === 'sprawl' && !x.place.fighting) || x.place.kind === 'hub' || (x.place.kind === 'server' && x.place.stage === 'hub');
+// Where someone is, as they'd say it.
+function whereSaid(s, x) {
+  const p = x.place;
+  if (p.kind === 'sprawl') return p.fighting ? `${room(p.folder)} on SPRAWL-00. stray won't drop` : `${room(p.folder)} on SPRAWL-00`;
+  if (p.kind === 'travel') return `heading for ${p.words}`;
+  if (p.kind === 'hub') return `at ${p.words}, floor ${p.floor}`;
+  if (p.kind === 'server') return p.fighting ? `working ${p.words}` : `on ${p.words}`;
+  if (p.kind === 'consortium') return `on ${p.locName}`;
+  if (p.kind === 'crew') return `right here with you ${you(s)}`;
+  return { run: 'on a run', rogue: 'on a rogue server', home: 'home, fixing my wall' }[p.kind] || 'around';
+}
+export const TALK = [
+  { id: 'rude', re: /\b(noobs?|n00bs?|idiots?|stfu|trash|losers?|morons?|scrubs?|shut up|clowns?)\b/, p: 0.7, say: (s) => ['ok', 'rude', `${you(s)} is having a night`, '...', 'cool'] },
+  { id: 'boss', p: 0.8, test: (s, t) => BOSS_TALK.find(([k]) => t.includes(BOSSES[k].name.toLowerCase().replace(/^the /, '').split(' ')[0].replace(/-.*/, ''))), // THE FOREMAN by foreman
+    who: (s, on, m) => on.filter((x) => x.level >= m[1]), say: (s, x, m) => phaseLine(m[0]) },
+  { id: 'item', p: 0.75, test: (s, t) => UNI().find((u) => t.includes(u.name.toLowerCase())), who: (s, on, u) => on.filter((x) => x.level >= u.level),
+    say: (s, x, u) => { const src = (u.sources || []).find((y) => SOURCE[y.kind]); return src ? `[${u.name}] drops ${SOURCE[src.kind]}${src.floor ? ` on floor ${src.floor}` : ''}. level ${u.level}` : `[${u.name}]? never seen one drop`; },
+    extra: (u) => ({ items: [u.name] }) },
+  { id: 'price', p: 0.8, test: (s, t) => /\b(price|prices|sell|selling|sells|buy|buying|worth|pays?|cheap)\b/.test(t) && WARE_WORD.find(([k]) => t.includes(k)),
+    say: (s, x, [, w], t) => {
+      const hubs = hubsOf(s).map((h) => h.faction);
+      if (!hubs.length) return 'find a hub first';
+      const buying = /\b(buy|buying|cheap)\b/.test(t) && !WARES[w].sellOnly, q = hubs.map((f) => [f, quote(s, f, w)]);
+      const [f, best] = q.sort((a, b) => (buying ? a[1].buy - b[1].buy : b[1].sell - a[1].sell))[0], ware = (MATERIALS[w]?.short || WARES[w].name).toLowerCase();
+      return buying ? [`cheapest ${ware} is at ${short(f)}, ${best.buy} a unit`, `${short(f)}. ${best.buy} for ${ware}`] : [`${short(f)} pays best for ${ware}, ${best.sell} a unit`, `${ware} sells at ${short(f)}. ${best.sell}`];
+    } },
+  { id: 'lfg', re: /\b(lfg|lfm|need (a |an )?(help|hand|healer|tank|breaker|bastion|infiltrator|operator)|help me|anyone free|who'?s free|group up)\b/, p: 0.7,
+    who: (s, on, m, t) => { const c = CLASS_WORD(t), fit = c ? on.filter((x) => x.cls === c) : on; return fit.filter(free).length ? fit.filter(free) : fit; },
+    say: (s, x) => (free(x) ? [`free. ${whereSaid(s, x)}. ${clsName(x.cls)} ${x.level}`, `${clsName(x.cls)} ${x.level}, free. ${whereSaid(s, x)}`] : [`busy. ${whereSaid(s, x)}`, `can't, ${whereSaid(s, x)}`]) },
+  { id: 'where', re: /\b(where|wya|wru|whereabouts)\b/, p: 0.75, say: (s, x) => whereSaid(s, x) },
+  { id: 'level', re: /\b(lvl|level|what class|which class)\b/, p: 0.7, say: (s, x) => [`${clsName(x.cls)} ${x.level}`, `${x.level}. ${clsName(x.cls)}`] },
+  { id: 'goal', re: /\b(what are you after|what you after|what'?s your goal|your trade|why are you)\b/, p: 0.75, who: (s, on) => on.filter((x) => runnerOf(s, x.handle)),
+    say: (s, x) => { const { trade } = stateOf(s, runnerOf(s, x.handle)); return [`${trade.what}. frozen on floor ${trade.floor}. ${Math.round(trade.part * 100)}% of the way`, `floor ${trade.floor}. ${trade.what} is stuck there`]; } },
+  { id: 'news', re: /\b(what'?s (up|good|going on|happening)|any news|news\?|anything (good|happening|going on))\b/, p: 0.7,
+    say: (s) => {
+      const ev = (s.events || []).find((e) => ['feud', 'hunt', 'courier', 'bounty', 'outbreak', 'shock'].includes(e.card));
+      if (!ev) return ['quiet tonight', 'nothing much'];
+      const at = placeName(s, ev.loc);
+      if (ev.card === 'feud') return `${short(ev.sides[0])} and ${short(ev.sides[1])} fighting over ${at}`;
+      if (ev.card === 'outbreak') return `${fam(ev.family)} outbreak. double code`;
+      if (ev.card === 'shock') return ev.mult > 1 ? `${short(ev.hub)} paying ${ev.mult}x for ${WARE[ev.ware]}` : `${WARE[ev.ware]} cheap at ${short(ev.hub)}`;
+      return `${ev.name} on ${at}`;
+    } },
+  { id: 'thanks', re: /\b(ty|thx|tyvm|thanks|thank you)\b/, p: 0.5, say: () => ['np', 'anytime', 'yw'] },
+  { id: 'gg', re: /\b(gg|gz|grats|congrats)\b/, p: 0.5, say: () => ['gg', 'ty'] },
+  { id: 'bye', re: /^(bye|gn|later|cya|o7|night|logging off|off for)\b/, p: 0.6, say: (s) => [`later ${you(s)}`, `o7 ${you(s)}`, 'gn'] },
+  { id: 'hello', re: /^(o\/|hi|hey|hello|yo|evening|morning|sup)\b/, p: 0.6, say: (s, x, m, t, named) => (named ? [`hey ${you(s)}`, `${you(s)}: what's up`, x.place.kind === 'sprawl' ? `busy in ${room(x.place.folder)}, one sec` : 'one sec'] : [`o/ ${you(s)}`, `hey ${you(s)}`]) },
+  { id: 'lol', re: /\b(lol|lmao|haha+|rofl)\b/, p: 0.25, say: () => ['lol', 'lmao'] },
+];
+// say <text> (or 'text): your line, with your handle and title. Who it names or what it asks may get an answer (TALK).
 export function say(s, raw) {
   const text = String(raw ?? '').replace(/\s+/g, ' ').trim();
   if (!text) return { error: 'Say what?' };
   if (/[^\x20-\x7e]/.test(text)) return { error: 'Plain keyboard characters only.' };
   if (text.length > CHANNEL.say) return { error: `${CHANNEL.say} characters a line at most.` };
   const line = post(s, { kind: 'you', from: you(s), title: shownTitle(s)?.name || null, text }), on = sims(s), re = { re: line.id };
-  let named = false;
-  for (const x of on) if (new RegExp(`\\b${x.handle.replace(/[^\w]/g, '\\$&')}\\b`, 'i').test(text) && roll(s) < 0.8) { named = true; later(s, x.handle, [`hey ${you(s)}`, `${you(s)}: what's up`, x.place.kind === 'sprawl' ? `busy in ${room(x.place.folder)}, one sec` : 'one sec'][Math.floor(roll(s) * 3)], re); }
-  // A boss you named: someone who's fought it says how. A hello: someone says it back.
-  const boss = BOSS_TALK.find(([k]) => text.toLowerCase().includes(BOSSES[k].name.toLowerCase().split(' ')[0].replace(/-.*/, '')));
-  const vets = boss ? on.filter((x) => x.level >= boss[1]) : [];
-  if (vets.length && roll(s) < 0.8) later(s, pick(s, vets).handle, phaseLine(boss[0]), re);
-  else if (!named && on.length && /^(o\/|hi|hey|hello|yo|evening|morning)\b/i.test(text) && roll(s) < 0.6) later(s, pick(s, on).handle, [`o/ ${you(s)}`, `hey ${you(s)}`], re);
+  const t = text.toLowerCase(), named = on.find((x) => new RegExp(`\\b${x.handle.replace(/[^\w]/g, '\\$&')}\\b`, 'i').test(text));
+  if (!on.length) return { line };
+  for (const k of TALK) {
+    const m = k.test ? k.test(s, t) : k.re.exec(t);
+    if (!m) continue;
+    const pool = named ? [named] : k.who ? k.who(s, on, m, t) : on;
+    if (!pool.length) continue; // nobody it suits: the next topic may still answer
+    if (roll(s) >= (named ? Math.max(k.p, 0.8) : k.p)) return { line, topic: k.id };
+    const x = pick(s, pool), said = k.say(s, x, m, t, !!named);
+    if (said) later(s, x.handle, said, { ...re, ...(k.extra?.(m) || {}) });
+    return { line, topic: k.id };
+  }
+  if (named && roll(s) < 0.8) later(s, named.handle, [`hey ${you(s)}`, `${you(s)}: what's up`, 'one sec'], re);
+  else if (/\?$/.test(text) && roll(s) < 0.35) later(s, pick(s, on).handle, ['no idea', '?', 'dunno', 'ask at a hub'], re);
   return { line };
 }
 export const channelLines = (s) => channelOf(s).lines;
