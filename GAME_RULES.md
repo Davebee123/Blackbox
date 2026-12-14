@@ -3227,8 +3227,14 @@ no attaching, detaching or memory pips.
     A runner coming on or going off gets a quiet line (*kesh is on · Bastion 14*), and a hello or goodbye under it; one
     at Known greets you by name. After a crash someone asks what happened and they say (the server and its level); a
     trade reached gets its congratulations. A world event (an outbreak, a feud, a bounty, a hunt, the choir) brings up
-    to 3 runners in a few seconds and the next line soon after. A runner you won a room with thanks you. Naming a boss
-    gets its tip from a runner at its level; a hello gets one back.
+    to 3 runners in a few seconds and the next line soon after. A runner you won a room with thanks you.
+  - **Talking to them** (`TALK`). A line you say may get an answer under it, from the runner you named (most times) or
+    from someone online it suits, always from real state: *where* (their real place), a ware and *sell* or *buy* (the
+    best price at the hubs you've found), a unique's name (its source and level, from a runner at that level), a boss
+    (its tip, from a runner at its level), *lfg* or *need a ‹class›* (one of that class, free and where, or busy and
+    where), *level*, *what are you after* (their trade), *news* (a live event, else quiet), thanks, gg, hello, bye, lol,
+    and rudeness (a cold shoulder). The first topic that matches answers; anything else, a question gets a shrug now
+    and then.
   - **Calls.** A runner stuck on a stray in SPRAWL-00 asks for a class, half the time yours. While you fit and they're
     still fighting it, the line carries **Help ›** (`channel help <handle>`): you post *omw*, they answer with the room,
     and their stray holds until you walk in, as on the map.
