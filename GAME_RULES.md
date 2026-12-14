@@ -3777,8 +3777,11 @@ Checked by `node balance.mjs` (docs/BALANCE.md, `balance.test.mjs`), `farmsim.mj
 The save is `SAVE_VERSION` 69 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
 so it is safe to run twice; nothing a save held is lost.
 
-- **Settings → Save** is a strip across the top of Settings (its version, Export save, Import save, Feedback; Reset game
-  at its far end), so it shows on any screen.
+- **Settings → Save** is a strip across the top of Settings (its version, Export save, Import save, Feedback, Unstick;
+  Reset game at its far end), so it shows on any screen.
+- **Unstick** (Settings → Save, or `stuck`; `stuck.mjs`): saves with the known stuck states cleared (a network server
+  left in the rooms playtest's slot, a room screen left open at home), reloads onto the map, and puts one Log line up
+  naming what it cleared. Nothing a fight, a pack or a reward gave is undone.
 - **Backup** (Settings → Save, `backup.mjs`): **Export save** downloads `blackbox-<handle>-<date>.json`; **Import save**
   reads one through `restore`, asks (*Replace this game with …?*) and reloads onto it. A save from a newer
   `SAVE_VERSION` is refused. It is how a demo save reaches the full game. After the class pick the game asks the
