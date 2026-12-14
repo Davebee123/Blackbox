@@ -1411,7 +1411,7 @@ until a relay pings it or it sends an invader at you).
 At 100% the server is **located**: an ordinary server at its slot, with its own ? neighbours; contracts aimed at it
 follow it there. Its card shows the way you're tracing it now on top, with a pip for each step still needed, then the
 other ways, shaded with a lock in the icon's place until you have them. Your first server is always SPRAWL-00's
-neighbour nearest level 3 (`CONFIG.zone.firstLevel`); reaching level 4 with nothing traced traces it for you, and at 5 wick pages you with one you
+neighbour nearest level 1 (`CONFIG.zone.firstLevel`); reaching level 4 with nothing traced traces it for you, and at 5 wick pages you with one you
 haven't cracked.
 
 **Relays** (Halcyon sells them; the storyline gives you one) go on a server you've taken over (`relay <server>`, or its
