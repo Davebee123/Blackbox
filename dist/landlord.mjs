@@ -1,9 +1,9 @@
 // The Residents (December 2026; docs/solo-bosses.md "The Residents"): the boss in every server's Core (data.mjs BOSSES.landlord,
-// its id kept from the test boss). One bar, with no acts, rounds or tells. Every Resident is the Collector ♛ and two parts
+// its id kept from the test boss). One bar, with no acts, rounds or tells. Every Resident is the Collector and two parts
 // drawn from the pool by the server's seed (residentPair), so a server always has the same one. Each part's move is on
 // the board ahead of time, and cutting it (interrupt.mjs cancelAttack → landlordCut) is what pays.
 //
-//   Collector ♛  Collection every 5 cycles, bigger by a share of your max for the share of its board you've dealt.
+//   Collector  Collection every 5 cycles, bigger by a share of your max for the share of its board you've dealt.
 //   Defragger    Defrag (a hit), then Lockout (every skill but key 1 offline for 2 cycles), in turn. Cut: no Lockout.
 //   Reimager     ◆◆◆. Patch (heals another part), then Reimage (a broken part back at 40%) while one is broken. Cut: no Reimage.
 //   Bouncer      While its Bounce holds, every part takes 25% less and your hits on the others bounce 25% back. Cut: down till its next.

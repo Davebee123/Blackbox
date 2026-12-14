@@ -155,3 +155,14 @@ test('a move that is not a hit leaves the hit its size', () => {
   until(s, d); hold(s); until(s, d); hold(s); // Defrag, then Lockout
   assert.equal(intents(s, 8).find((i) => i.source === 'defragger' && i.name === 'Defrag').amount, first);
 });
+
+test('on the board a Resident wears no ♛, and its tags are glyphs and numbers', async () => {
+  const { boardMarkup } = await import('./dist/view.mjs');
+  for (const pair of [['defragger', 'reimager'], ['bouncer', 'shuffler'], ['ddoser', 'hotrod']]) {
+    const s = resident(pair), html = boardMarkup(s, 'collector');
+    assert.ok(!/class="tag hot crown"/.test(html), pair.join('+'));
+    const tags = [...html.matchAll(/<span class="tag hot ll[^"]*" title="[^"]*">(.*?)<\/span>/g)].map((m) => m[1]);
+    assert.equal(tags.length, 3, pair.join('+'));
+    for (const t of tags) assert.ok(/^<svg|^<span class="g/.test(t) && !/[a-z]{3,}/i.test(t.replace(/<[^>]*>/g, '')), t);
+  }
+});

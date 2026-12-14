@@ -187,7 +187,7 @@ ghostroot: the band test waits on the designer's play.
 
 The designer found the Resident in acts too cumbersome, and the test Landlord put every mechanic on a part. The
 Residents keep that: one bar, no acts, rounds or tells, the read is the board, and breaking a part ends its rule. Each
-is the Collector ♛ (Collection grows with the damage you've dealt, standing in for the enrage) and two parts drawn from a
+is the Collector (Collection grows with the damage you've dealt, standing in for the enrage) and two parts drawn from a
 pool of six by the server's seed (landlord.mjs; GAME_RULES.md "Solo bosses" has the numbers). Each part's move is on the
 board ahead of time, and cutting it is the point of the part:
 

@@ -5118,6 +5118,7 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .tag.limcap .glyph, .tag.damper .glyph, .tag.frost .glyph, .tag.standby .glyph, .tag.packed .glyph { width: 10px; height: 10px; margin: 0; }
 .tag.damper s { text-decoration-thickness: 1.5px; }
 .tag.damper.off { opacity: 0.5; }
+.tag.ll.off { opacity: 0.45; } /* a Resident's rule at rest (landlord.mjs) */
 .part-bar .capline { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px solid var(--steel); box-shadow: 0 0 4px var(--steel-glow); pointer-events: auto; }
 .thaw-bar { position: relative; display: inline-block; width: 30px; height: 5px; border: 1px solid var(--steel); }
 .thaw-bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--steel); }
