@@ -5612,6 +5612,7 @@ export function restore(raw) {
   try {
     const s = bindRooms(structuredClone(raw));
     const was = s.version;
+    if (s.roomsPlay?.world) delete s.roomsPlay; // a network server left in the playtest's slot (events.mjs withRooms, fixed): the run's own rooms take over; keyed on the field
     // v23: the Sysadmin is the Bastion now. Its level, tree and bar come along.
     // Smash is Flood now: on the bar and anything keyed by it.
     for (const bar of Object.values(s.loadout?.equipped || {})) if (Array.isArray(bar)) bar.forEach((id, i) => { if (id === 'smash') bar[i] = 'flood'; if (id === 'kill-process') bar[i] = 'rate-limit'; });
