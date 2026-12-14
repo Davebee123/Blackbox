@@ -14,7 +14,8 @@ import { player } from './genesim.mjs';
 
 // The kinds you can meet by level (the plan's "After" column for the levels P1 builds, less the Cryptominer's Rig,
 // Cooler and its natives, which come with P3).
-const KINDS = { 1: 6, 2: 6, 3: 11, 4: 12, 5: 16, 6: 17, 7: 17, 8: 20, 9: 21, 10: 22, 11: 22, 12: 23 };
+// Less the Mirror from 3 (a boss's only since December 2026: PARTS.weight 0).
+const KINDS = { 1: 6, 2: 6, 3: 10, 4: 11, 5: 15, 6: 16, 7: 16, 8: 19, 9: 20, 10: 21, 11: 21, 12: 22 };
 const SIGS = new Set(Object.values(FAMILIES).map((f) => f.parts.find((p) => p.special).id));
 const kindOf = (p) => (p.copy ? p.id.slice(0, -1) : p.id);
 // 300 fights at a level, as the plan measured them: a veteran (every part met) or a new player (nothing researched).
@@ -851,7 +852,7 @@ test('SPRAWL-00\'s outer ring: every stray at CONFIG.zone.fullFrom or more bring
       if (room === KING_ROOM) continue;
       const [key, seed, opts] = spawnFight(s, zoneOf(s), sp, room), v = encounterVirus(s, key, seed, opts);
       if (sp.level < CONFIG.zone.fullFrom) { assert.equal(v.parts.length, 2, `${room} at ${sp.level}`); continue; }
-      const open = FAMILIES[sp.family].parts.some((p) => p.pool === 'third' && (p.from || 1) <= sp.level);
+      const open = FAMILIES[sp.family].parts.some((p) => p.pool === 'third' && (p.from || 1) <= sp.level && (PARTS.weight[p.gene] ?? 1) > 0); // a weight-0 third (the Mirror) never rolls
       if (open) { outer++; assert.ok(v.parts.length >= 3, `${room}: ${v.parts.map((p) => p.id)}`); }
     }
   }
