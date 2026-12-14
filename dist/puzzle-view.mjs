@@ -225,9 +225,8 @@ function resultOf(s, room, b, ui = pzUi) {
   const chip = (r, i) => `<span class="pz-chip k-${r.kind}" style="--i:${i}" title="${esc(r.text || r.label)}">${spIcon(r.sico || (r.kind === 'score' || r.kind === 'lost' ? 'found' : r.kind))}<b>${esc(r.kind === 'score' || r.kind === 'lost' ? short(r.label) : r.qty || r.label)}</b></span>`;
   return `<div class="pz-result ${won ? 'win' : 'lose'}${sp.length ? ' paid' : ''}" role="status"><b>${esc(head)}</b>${sp.map(chip).join('')}${at ? `<span class="pz-fresh" title="Fresh board in">↻ ${clock(at)}</span>` : ''}<button type="button" class="btn small" data-pz-close>Close</button></div>`;
 }
-// The panel beside your room (the *Beside the room*: the map stays lit and slides so your room sits clear of the
-// board, a dashed link from it to the panel; besideRoom): the room's address and kind, its title (its one rule in the
-// title's tooltip), the board, its numbers and verbs. On a phone it takes the map's place.
+// The puzzle's own screen, in the map's place (the *Screen*): the room's address and kind, its title (its one rule in
+// the title's tooltip), the board, its numbers and verbs.
 export function puzzlePanel(s, ui = pzUi) {
   const room = panelRoom(s, ui);
   if (!room) return '';
@@ -287,28 +286,6 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
     }
     hold(700);
   }
-  // Beside the room: the map slides (translate, eased the first time) so your room stands level with the panel, in the
-  // clear between the left rail and the panel, with a dashed link across. Measured once a frame after a render, never
-  // in a loop; a render keeps the last slide at once, so nothing jumps. Off where the panel is in the page's flow.
-  let slide = null; // { dx, dy, link: [left, top, width] } while a panel is up
-  const besideLink = (map, l) => { let i = map.querySelector(':scope > .pz-link'); if (!i) { i = document.createElement('i'); i.className = 'pz-link'; i.setAttribute('aria-hidden', 'true'); map.append(i); } i.style.cssText = `left:${l[0]}px;top:${l[1]}px;width:${l[2]}px`; };
-  function besideRoom(p) {
-    const map = p?.closest('.fp-map');
-    if (!map) { slide = null; return; }
-    if (slide) { map.style.setProperty('--pz-dx', `${slide.dx}px`); map.style.setProperty('--pz-dy', `${slide.dy}px`); if (slide.link) besideLink(map, slide.link); }
-    requestAnimationFrame(() => {
-      if (!p.isConnected || getComputedStyle(p).position !== 'absolute') return;
-      const ring = [...map.querySelectorAll('.fp-you-ring')].map((x) => x.getBoundingClientRect()).find((r) => r.width > 0), card = p.querySelector('.pz-card')?.getBoundingClientRect();
-      if (!ring || !card) return;
-      const mr = map.getBoundingClientRect(), rail = map.querySelector('.fp-ctrack')?.getBoundingClientRect(), was = slide || { dx: 0, dy: 0 };
-      const left = Math.max(mr.left, rail?.width ? rail.right : mr.left), cx = (ring.left + ring.right) / 2, cy = (ring.top + ring.bottom) / 2;
-      const dx = Math.round(was.dx + (left + card.left) / 2 - cx), dy = Math.round(was.dy + (card.top + card.bottom) / 2 - cy);
-      const half = (ring.right - ring.left) / 2, x0 = (left + card.left) / 2 + half + 6;
-      slide = { dx, dy, link: card.left - x0 > 24 ? [Math.round(x0 - mr.left), Math.round((card.top + card.bottom) / 2 - mr.top), Math.round(card.left - x0)] : null };
-      map.style.setProperty('--pz-dx', `${dx}px`); map.style.setProperty('--pz-dy', `${dy}px`);
-      if (slide.link) besideLink(map, slide.link); else map.querySelector(':scope > .pz-link')?.remove();
-    });
-  }
   // Packet routing: a right-click turns a tile back. Cryptogram: click a cipher letter, then type its plain one.
   const busy_ = () => !!document.querySelector('#pz-panel.pz-busy');
   document.addEventListener('contextmenu', (e) => { const t = e.target.closest?.('.rt-tile[data-arg]'); if (!t) return; e.preventDefault(); if (!busy_()) play(t.dataset.arg.replace('turn', 'back')); });
@@ -359,7 +336,6 @@ export function createPuzzleFx({ canMove = () => true, sound = () => {}, play = 
       dexOf(p, key);
       if (key && key !== lastKey && canMove()) enter(p);
       lastKey = key;
-      besideRoom(p);
     },
     // A move on the board (the 'puzzle' event), after it renders.
     move(e) {
