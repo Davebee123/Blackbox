@@ -1,7 +1,8 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
 import { bufferOn, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
-import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed } from './combat.mjs';
+import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed, emit } from './combat.mjs';
+import { unstick, stuckLine, STUCK_KEY } from './stuck.mjs';
 import * as V from './view.mjs';
 import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, wordAbility, BAR_KEYS } from './combat.mjs';
 import { luCalm } from './levelup-view.mjs';
@@ -153,6 +154,7 @@ let campaign = load();
 if (active(campaign) && (campaign.encounter.rooms || campaign.encounter.mode === 'breach')) campaign.encounter.autoPaused = false; // a room or breach fight reloaded waits for your first order, as it opened (restore pauses it)
 migrateEffects(campaign); // the old Effects setting becomes its Screen effects level (screenfx.mjs)
 GX.migrateGraphics(campaign); GX.applyAuto(campaign, F.isPhone()); // the Graphics settings; Auto reads the device (graphics.mjs)
+{ let f = null; try { f = JSON.parse(sessionStorage.getItem(STUCK_KEY)); sessionStorage.removeItem(STUCK_KEY); } catch {} if (Array.isArray(f)) emit(campaign, 'info', stuckLine(f)); } // after Unstick's reload (stuck.mjs)
 if (DEV) Object.defineProperty(window, '__bb', { get: () => campaign }); // dev only: the live state, for tests
 // The scanner (scanner.mjs): its own clock, saved as it changes; the radio sits in the Listening Post's Tune window
 // (render mounts it).
@@ -2708,8 +2710,9 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   if (text === 'window on' || text === 'window off') { campaign.settings.window = text === 'window on'; save(); markDirty(); return notice(`Window ${text.slice(7)}.`); }
   if (text.startsWith('weather')) { const w = text.split(' ')[1]; outside.force(w === 'auto' ? null : w); return notice(`Weather: ${w && w !== 'auto' ? w : 'follows the clock'}.`); }
   if (text === 'reset game' || text === 'new game') return resetGame();
+  if (text === 'stuck' || text === 'unstick' || text === 'reloadui') return unstickGame();
   if (text === 'help' && !active(campaign)) return keyCard();
-  if (text === 'help') return notice('In a fight, key 1 is your plain hit, keys 2 to 0 fire your skills, - is SIGINT, hold skips a move and now ends the cycle at once. On a run, use ls, cd, cat, pull, unlock, attack and jack out. For gear, use load, unload and deconstruct. For your server, use restore and intercept. On the net, use connect, relay, detach and mail. The pages are map, mail, loadout and system. Change the screen with shell immersive|plain|boot, and start over with reset game.', false, null, true);
+  if (text === 'help') return notice('In a fight, key 1 is your plain hit, keys 2 to 0 fire your skills, - is SIGINT, hold skips a move and now ends the cycle at once. On a run, use ls, cd, cat, pull, unlock, attack and jack out. For gear, use load, unload and deconstruct. For your server, use restore and intercept. On the net, use connect, relay, detach and mail. The pages are map, mail, loadout and system. Change the screen with shell immersive|plain|boot, start over with reset game, and get unstuck with stuck.', false, null, true);
 
   if (fighting && !realSave && turnLocked() && isOrder(text)) return bufferPress(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // one entry a turn (turnLocked): the last press waits for it
   if (fighting && !realSave && !acked && !document.hidden && isOrder(text)) return ackOrder(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // the press shows first, the turn a frame later
@@ -2772,6 +2775,15 @@ function benchRun(text) {
   markDirty();
 }
 
+// Unstick (stuck.mjs): save with the known stuck states cleared, then reload onto the map; its Log line after.
+function unstickGame() {
+  if (coop?.live()) return notice('Leave the co-op session first (coop leave).', true);
+  if (playtest || testHold) return location.reload(); // nothing of these is saved
+  const fixed = unstick(own());
+  try { sessionStorage.setItem(STUCK_KEY, JSON.stringify(fixed)); } catch {}
+  clearTimeout(saveTimer); store(JSON.stringify(own())); swapping = true; // saved now: pagehide's save can't undo it
+  location.reload();
+}
 // Start over: a fresh level-1 server and level-1 classes. Settings stay. Asks twice.
 function resetGame() {
   const now = Date.now();

@@ -83,6 +83,7 @@ Common developer commands (with `?dev` or on a bench; the **Dev** drawer above t
 | `developer levelup preview`, `developer thread preview`, `developer scene <id>`, `terminal preview` | Plays the level-up, a thread's windows, a transmission, a boot look. |
 | `crew sim <class…>`, `online sim` | Bot crewmates in your fights; the old simulated pool on a save with no network. |
 | `reset game` (twice) | Starts over from level 1. Settings stay. |
+| `stuck` | Saves with known stuck states cleared and reloads onto the map (`stuck.mjs`). |
 
 ## Tests and landing
 
@@ -332,6 +333,7 @@ comment saying what it does.
 | `dist/bench.mjs`, `dist/bench-key.mjs` | The test bench and the Dev drawer (loaded only on a bench or with `?dev`); `build()` is shared with the simulations. The save keys. |
 | `dist/arena.mjs` | The Arena: every fightable thing from the data tables, and `developer fight`. |
 | `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps, the designer's links, the play-data tooltip (`PLAY_DATA_TIP`) and when the end card may open (`endReady`). |
+| `dist/stuck.mjs` | Unstick: the stuck states a save can carry, cleared before the reload (`unstick`), and its Log line. |
 | `dist/backup.mjs` | Export and import of the save, the feedback report, and a save at risk: a broken one kept aside (`keepBroken`), the warning line. |
 | `dist/timeline.mjs` | The report's play timeline (`s.timeline`): minutes of play to each level, first boss kill, floor, chain step and the end card; disconnects; the last thing done. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |
