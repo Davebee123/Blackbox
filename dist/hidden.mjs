@@ -66,7 +66,7 @@ export function hiddenLead(s, n, amount, why = '') {
 }
 // A place's trace along its links (floors.mjs hiddenNear): every ? linked to it, or one (one: the most traced, so they
 // come one at a time; then its family's, then the lowest level). Until you've found a server, the one nearest
-// CONFIG.zone.firstLevel comes first: your first server is SPRAWL-00's level-3 neighbour, its Resident no pushover (firstFind).
+// CONFIG.zone.firstLevel comes first: your first server is SPRAWL-00's level-1 neighbour (firstFind).
 // Returns the nodes it moved.
 export const firstFind = (s) => !(s.locations || []).some((l) => !l.rogue && !l.zone && !l.member);
 export const firstRank = (a, b) => Math.abs(a.level - CONFIG.zone.firstLevel) - Math.abs(b.level - CONFIG.zone.firstLevel) || a.level - b.level;

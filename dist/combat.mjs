@@ -1822,7 +1822,7 @@ export function firstTime(s, id, why, kind = 'build', share = 0.5) {
   gainXp(s, deedXpFor(s, hackerLevel(s), share), why, kind);
 }
 // Out of SPRAWL-00 (WoW's starter-zone breadcrumb): by level 4 you've traced a server (SPRAWL-00's
-// neighbour nearest level 3, hidden.mjs firstRank), and at 5 wick points you at one you haven't cracked yet.
+// neighbour nearest level 1, hidden.mjs firstRank), and at 5 wick points you at one you haven't cracked yet.
 function breadcrumb(s, level) {
   const tame = (s.locations || []).filter((l) => !l.rogue && !l.member);
   if (level === 4 && !tame.length) { const h = hiddenNear(s, { id: CONFIG.zone.id }).sort((a, b) => firstRank(a, b) || b.lead - a.lead)[0]; addLocation(s, h?.family || 'worm', 1, h?.via || null, h?.slot || null); }
