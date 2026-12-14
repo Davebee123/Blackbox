@@ -1465,6 +1465,7 @@ body.grain-off #crt::after, [data-form='phone'] body:not(.grain-on) #crt::after 
 .ability.moment { border-color: rgba(241, 185, 47, 0.75); box-shadow: inset 0 0 0 1px rgba(241, 185, 47, 0.35); }
 /* A key a landed tell knocked offline (tells.mjs). */
 .ability.offline { border-color: rgba(255, 92, 92, 0.6); }
+.ability.infected { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); } /* a Resident's DDoser (landlord.mjs) */
 /* A part left Open by a tell you read: +50% from everyone. */
 .pmark.m-open { color: #ffd85c; border-color: rgba(255, 216, 92, 0.6); background: rgba(255, 216, 92, 0.12); }
 .mhit { fill: transparent; stroke: none; pointer-events: all; }
@@ -5117,6 +5118,7 @@ p.impl { margin: 6px 0 0; padding: 4px 2px; border-bottom: 1px dotted color-mix(
 .tag.limcap .glyph, .tag.damper .glyph, .tag.frost .glyph, .tag.standby .glyph, .tag.packed .glyph { width: 10px; height: 10px; margin: 0; }
 .tag.damper s { text-decoration-thickness: 1.5px; }
 .tag.damper.off { opacity: 0.5; }
+.tag.ll.off { opacity: 0.45; } /* a Resident's rule at rest (landlord.mjs) */
 .part-bar .capline { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px solid var(--steel); box-shadow: 0 0 4px var(--steel-glow); pointer-events: auto; }
 .thaw-bar { position: relative; display: inline-block; width: 30px; height: 5px; border: 1px solid var(--steel); }
 .thaw-bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--steel); }

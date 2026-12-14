@@ -1871,9 +1871,15 @@ function rowVoice(el, node, at, plain) {
 }
 // Rewards land in one place: a centred card (a toast for small things). A card already up queues the next.
 let gainQueue = [];
+// A won fight plays out first: a card that came with its batch (Taken over, Contract delivered, a toast) waits until you
+// leave the fight, so the kill, a boss's Blackout and the spoils card are never covered (go() lets them out).
+let winHold = false, afterFight = [];
+function whenFightLeft(fn) { if (winHold) afterFight.push(fn); else fn(); }
+function fightLeft() { winHold = false; const q = afterFight; afterFight = []; if (q.length) setTimeout(() => q.forEach((f) => f()), 450); }
 function showGain(kicker, name, rows, toast, lead = '', go = !toast) {
   const el = $('gain');
   if (!el) return;
+  if (winHold) return whenFightLeft(() => showGain(kicker, name, rows, toast, lead, go));
   if (gainOpen()) { gainQueue.push([kicker, name, rows, toast, lead, go]); return; } // never over a card that waits for Enter
   if (connecting()) return whenConnected(() => showGain(kicker, name, rows, toast, lead, go)); // never over the connect
   clearTimeout(gainTimer);
@@ -2228,10 +2234,11 @@ function react(events) {
   if (actEnd) actBreak.prime();
   if (last) feel.wordless(true); // Cut to spoils: numbers only
   const bossFall = !!(won && last && BOSSES[campaign.encounter?.virus?.boss] && !last.who); // a boss going down: Resolve and the Blackout
+  if (won && module === 'combat' && won.mode !== 'test') winHold = true; // the batch's cards wait for the fight to be left (whenFightLeft)
   // The wall stopping a weak invasion is quiet: a log line and a pager entry, no sound or float (invasion.mjs).
   const hush = !active(campaign) && events.some((e) => e.type === 'invasion-cleared' && e.quiet);
   const fx = canMove();
-  if (events.some((e) => e.type === 'engage')) { barsBefore = null; wonEnc = null; hideSpoils(); fightFrom = events.find((e) => e.type === 'engage').id; masteryWas = masteryNow(); }
+  if (events.some((e) => e.type === 'engage')) { if (winHold) fightLeft(); barsBefore = null; wonEnc = null; hideSpoils(); fightFrom = events.find((e) => e.type === 'engage').id; masteryWas = masteryNow(); }
   if (won) { const batch = [...campaign.logs.filter((e) => e.id >= fightFrom && e.id < events[0].id && (e.type === 'loot' || e.type === 'xp' || e.type === 'fresh' || e.type === 'mastery')), ...V.wonBatch(events, won)]; dyingUntil = 0; wonBatch = batch; wonEnc = campaign.encounter; }
   // Every damage instance gets its own number, with an icon for its source, one after another in the order
   // they resolved (dmgfx.mjs). Effects minimal or Motion off: all at once, stacked.
@@ -2498,7 +2505,7 @@ function react(events) {
       case 'harvest': feel.add('pack', null); break;
       case 'consortium-siege': case 'consortium-raid': case 'consortium-roam': feel.add('prewarn', null); break;
       case 'outpost-held': feel.add('paid', null); notice(e.message); break;
-      case 'takeover': flash('TAKEN OVER'); feel.add('bosswin', null); if (e.receipt) receiptCard(e, events); else rewardCard('Taken over', e, events); break;
+      case 'takeover': { const take = (now) => { flash('TAKEN OVER'); if (now) feel.add('bosswin', null); else feel.say('bosswin', null); if (e.receipt) receiptCard(e, events); else rewardCard('Taken over', e, events); }; if (winHold) whenFightLeft(() => take(false)); else take(true); break; } // off a won fight its word, sound and card come once you leave it
       case 'root': feel.add('earned', null); rewardCard(`Root ${e.root}`, e, events); break;
       case 'streak': feel.add('win', null); rewardCard('Streak', e, events); break;
       case 'rotation': feel.add(e.rare ? 'prewarn' : 'good', null); break;
@@ -2842,6 +2849,7 @@ function go(name, quiet = false) {
   if (name !== 'rooms') stopConnect();
   if (name !== 'map') stopHangup();
   module = name;
+  if (name !== 'combat' && winHold) fightLeft();
   if (name === 'map') heldBack(); // the first trace, waiting for the map (*Trace: Held*)
   if (name === 'rooms' && revealNote) { const m = revealNote; revealNote = null; setTimeout(() => notice(m), 0); } // a hidden room that opened while you fought
   if (name === 'rooms' && hiddenLater) { const id = hiddenLater; hiddenLater = null; if (!hiddenFx(id)) feel.say('fresh'); }

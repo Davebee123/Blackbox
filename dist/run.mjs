@@ -4,7 +4,7 @@
 // Trace, quirk folders) no longer runs on the real game; nothing has deleted it yet.
 // Pure like the combat engine: state in, events out.
 import { gainComponents } from './salvage.mjs';
-import { CONFIG, FAMILIES, GUARDS, QUIRKS, MONTHS, SKILLS, SERVER, XP, BOSSES, layerOf, lifted } from './data.mjs';
+import { CONFIG, FAMILIES, GUARDS, QUIRKS, MONTHS, SKILLS, SERVER, XP, BOSSES, layerOf, lifted, residentId } from './data.mjs';
 // A run's flat Integrity cost at your level: lifted with your Integrity (data.mjs lift).
 const cost = (s, n) => lifted(n, hackerLevel(s));
 import { hasSpecial, armoredAt, SPECIAL } from './specials.mjs';
@@ -940,7 +940,7 @@ const procFight = (s, loc, proc, room) => ['random', proc.seed, { mode: 'run', r
 export const spawnFight = (s, loc, sp, room) => ['random', sp.seed, { mode: 'run', room, level: sp.level, family: sp.family, zone: true, ...(sp.bounty || sp.boss || !tagOf(sp.name) ? { name: sp.bounty ? sp.name : sp.name.toUpperCase() } : { tag: tagOf(sp.name) }), ...(sp.boss ? { boss: sp.boss, mutation: null } : {}), ...(loc.rogue ? { wild: loc.id, strain: sp.strain, grade: sp.grade, elite: sp.elite, eliteHp: sp.eliteHp } : sp.grade ? { grade: sp.grade } : {}), ...(sp.calm ? { mutation: null } : {}), ...(loc.zone && !sp.boss && sp.level >= CONFIG.zone.fullFrom ? { minParts: 3 } : {})}]; // SPRAWL-00's outer ring: three parts (CONFIG.zone.fullFrom)
 // A traced server's guarded folder: its Resident in /core, or its guard.
 const guardFight = (s, loc, room) => (layoutOf(loc)[room].resident
-  ? ['random', (loc.seed * 7 + 31) >>> 0, { mode: 'run', room, level: residentLevel(loc), family: loc.family, boss: 'resident', ...(loc.starter ? { bossHp: RESIDENT.starterHp } : {}), mutation: armoredAt(loc) ? 'armored' : null, name: `RESIDENT · ${loc.name}` }]
+  ? ['random', (loc.seed * 7 + 31) >>> 0, { mode: 'run', room, level: residentLevel(loc), family: loc.family, boss: residentId(s), residentSeed: loc.seed || 1, ...(loc.starter ? { bossHp: RESIDENT.starterHp } : {}), mutation: armoredAt(loc) ? 'armored' : null, name: `RESIDENT · ${loc.name}` }]
   : [layoutOf(loc)[room].guard, loc.seed + room.length, { mode: 'run', room, level: levelOf(loc), ...(loc.quirk === 'hoard' || armoredAt(loc) ? { mutation: 'armored' } : {}) }]);
 
 // The rogue server: attack the virus in this folder.

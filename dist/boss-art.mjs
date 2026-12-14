@@ -14,7 +14,7 @@ export const BOSS_SHAPE = {
   'nb-mirrorshade': 'shades', 'nb-sleepwalker': 'walker', 'nb-echolalia': 'horn',
 };
 export const RESIDENT_SHAPE = { worm: 'cobra', ransomware: 'strongbox', ghostroot: 'elder' };
-export const bossShape = (v) => (v?.boss === 'resident' ? RESIDENT_SHAPE[v.art] || RESIDENT_SHAPE[v.family] : BOSS_SHAPE[v?.boss]) || null;
+export const bossShape = (v) => (v?.boss === 'resident' || v?.boss === 'landlord' ? RESIDENT_SHAPE[v.art] || RESIDENT_SHAPE[v.family] : BOSS_SHAPE[v?.boss]) || null;
 
 // How each body attacks (virus-art.mjs STRIKES): its plain parts' move, and its special part's.
 export const BOSS_STRIKES = {

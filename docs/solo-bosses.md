@@ -183,6 +183,29 @@ Measured at 12 (4 seeds, read / misread / blind): worm 75/72/69, ransomware 63/4
 44/50/25, cryptominer 56/59/50, logic bomb 72/69/44. The reader barely beats the blind bot on the worm, ransomware and
 ghostroot: the band test waits on the designer's play.
 
+## The Residents (December 2026)
+
+The designer found the Resident in acts too cumbersome, and the test Landlord put every mechanic on a part. The
+Residents keep that: one bar, no acts, rounds or tells, the read is the board, and breaking a part ends its rule. Each
+is the Collector (Collection grows with the damage you've dealt, standing in for the enrage) and two parts drawn from a
+pool of six by the server's seed (landlord.mjs; GAME_RULES.md "Solo bosses" has the numbers). Each part's move is on the
+board ahead of time, and cutting it is the point of the part:
+
+- **Defragger**: Defrag and Lockout in turn. Lockout takes every skill but key 1 offline for 2 cycles. Cut the Lockout.
+- **Reimager**: heavily armored; Patch and Reimage in turn, Reimage only while a part is broken. Cut the Reimage.
+- **Bouncer**: while its Bounce holds, every part takes 25% less and hits on the others bounce 25% back. Hit it, or cut it.
+- **Shuffler**: a hit, then 3 cycles of your hits on the most hurt part landing on the healthiest. No random targets.
+- **DDoser**: infects your last skill; each use hurts you, more each time. A cut cleans the key.
+- **Hotrod**: the other parts hit harder and sooner. Kill it first, or cut it.
+
+The Super and the Memory Leak left with the test Landlord (the Reimager covers healing). The designer's *Firewall* is the
+Bouncer (Bastion has a Firewall) and the *Obfuscator* the Shuffler (a ghostroot part has the name).
+
+Measured with the reading bot (24 seeds, 8 subclasses; the seed picks the pair): 88% at 8, 60% at 12, 41% at 20, fights
+33 to 41 cycles. The test Landlord was 83%, 46% and 38% over about 29; the Resident in acts 100%, 63% and 54%. By pair at
+12 and 20 the Reimager with the Bouncer is hardest (19% and 13%: the ◆◆◆ and the 25% stack), the Hotrod with the
+DDoser easiest (75% and 59%). Untuned: the designer plays it first.
+
 ## Built: the three solo bosses
 
 | Boss | Its part | Act 1 | Act 2 | Act 3 | The read |
