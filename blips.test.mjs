@@ -2,7 +2,7 @@
 // 5 minutes logged on, beside the events; and the history list (section 5). Missing a blip costs nothing.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fresh, command, addLocation } from './dist/combat.mjs';
+import { fresh, command, addLocation, restore } from './dist/combat.mjs';
 import { play } from './dist/run.mjs';
 import * as FP from './dist/floorplan.mjs';
 import { roomsFor } from './dist/netrooms.mjs';
@@ -98,6 +98,27 @@ test('a sighting: a ★ rare spawn due in a named room within minutes; met, it c
   tickEvents(t, c.ms);
   assert.equal(locOf(t, c).floorplan.rare[c.room], false);
   assert.equal(historyOf(t)[0].how, 'missed');
+});
+
+test('a sighting dealt while you walk another server leaves you on it; jacking out goes home', () => {
+  const s = world(), [on, other] = s.locations;
+  for (const r of Object.values(on.floorplan.graph.rooms)) if (FP.FIGHTS.includes(r.kind)) on.floorplan.down[r.id] = Date.now();
+  play(s, 'connect ' + on.id);
+  assert.equal(s.rooms, on.floorplan);
+  const b = dealBlip(s, 'sighting');
+  assert.equal(b.loc, other.id, 'on the server you are not on');
+  assert.ok(!Object.hasOwn(s, 'roomsPlay'), 'the playtest slot stays empty');
+  assert.equal(s.rooms, on.floorplan, 'still on your run');
+  s.rooms.screen = null; FP.act(s, 'jackout');
+  assert.ok(!s.run && s.rooms === null, 'home: no server');
+});
+
+test('a save with a network server left in the playtest slot loads on the run', () => {
+  const s = world(), loc = s.locations[0];
+  const raw = JSON.parse(JSON.stringify({ ...s, roomsPlay: loc.floorplan }));
+  const t = restore(raw);
+  assert.ok(!t.roomsPlay && t.rooms === null, 'the slot is cleared');
+  assert.ok(restore(JSON.parse(JSON.stringify(t))), 'twice is safe');
 });
 
 test('blips come about every 5 minutes logged on, beside the events, from level 3; logged-off time piles none up', () => {

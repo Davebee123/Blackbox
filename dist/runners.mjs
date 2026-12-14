@@ -274,7 +274,8 @@ export function nodeName(s, g, id) {
   if (!n) return 'the net';
   if (n.kind === 'hub') return FACTIONS[n.hub]?.short || 'a hub';
   if (n.kind === 'entry') return g.n === 1 ? 'SPRAWL-00' : `the up-link to floor ${g.n - 1}`;
-  return locAt(s, id)?.name || `a ${KINDS[n.template] || 'server'} on floor ${g.n}`;
+  const k = KINDS[n.template] || 'server';
+  return locAt(s, id)?.name || `${/^[aeiou]/i.test(k) ? 'an' : 'a'} ${k} on floor ${g.n}`;
 }
 export const kindName = (g, id) => KINDS[g.nodes[id]?.template] || 'server';
 // The Rail's short place: a located server's name, a hub by its faction; a server you haven't located is only its floor.

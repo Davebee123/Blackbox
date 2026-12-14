@@ -650,8 +650,9 @@ const roomSpots = (s, test) => {
 };
 const taken = (s, loc, room) => blipsOf(s).some((b) => b.loc === loc && b.room === room);
 const roomName = (s, b) => { const l = (s.locations || []).find((x) => x.id === b.loc), r = l?.floorplan?.graph.rooms[b.room]; return r ? `${r.path} (${addrsOf(l.floorplan.graph)[r.id] || '?'})` : 'a room'; };
-// Run fn with the rooms engine looking at R (its clocks read s.rooms), then put back what was there.
-const withRooms = (s, R, fn) => { const was = s.rooms; s.rooms = R; try { return fn(); } finally { s.rooms = was; } };
+// Run fn with the rooms engine looking at R (its clocks read s.rooms), then put back what was there. It swaps the
+// playtest's slot itself: writing back s.rooms on a run would leave the run's server in it, and the game in the playtest.
+const withRooms = (s, R, fn) => { const had = Object.hasOwn(s, 'roomsPlay'), was = s.roomsPlay; s.roomsPlay = R; try { return fn(); } finally { if (had) s.roomsPlay = was; else delete s.roomsPlay; } };
 const RUMOUR = {
   courier: (w) => `Couriers are moving through ${w}.`,
   bounty: (w) => `Halcyon is asking about something loose near ${w}.`,
