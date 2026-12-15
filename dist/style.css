@@ -5741,10 +5741,8 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .cmeter .gst { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 .cmeter .boom { width: 18px; height: 18px; border: 1.5px solid #ffd86e; border-radius: 50%; }
 
-/* Chains (view.mjs trayMarkup, the board's row): the next step's key edged amber with its step on the corner, the key
-   that finishes one lit; the steps left as dashed amber chips on your row. Amber: what you use. */
+/* Chains (view.mjs trayMarkup): the next step's key edged amber with its step on the corner, the key that finishes one
+   lit. Amber: what you use. */
 .ability.chain { border-color: var(--amber-deep); }
 .ability.chain.fin { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
 .ability .chain-n { position: absolute; right: 4px; bottom: 6px; font: 600 10px var(--mono); font-style: normal; color: var(--amber); pointer-events: none; }
-.intent.chain-ghost { border: 1px dashed var(--amber-deep); background: none; color: var(--muted); }
-.intent.chain-ghost.fin { border-color: var(--amber); color: var(--amber); }

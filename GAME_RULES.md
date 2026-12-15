@@ -1638,8 +1638,7 @@ spender has no cooldown while its meter is on, and the planners hold a spend-all
 
 **Chains** (data.mjs `CHAINS`; combat.mjs `chainDone`; on with the meters): three skills fired on back-to-back cycles,
 in order, with nothing between; the last one gets an extra. Your basic hit counts, a skill can repeat if it's ready, and
-a chain starts over once it's done. The next step's key is edged amber with its step (2/3), the finisher lit, and the
-steps left sit on your row of the board. Every chain is known for now (drops and the subclasses' chains come later).
+a chain starts over once it's done. The next step's key is edged amber with its step (2/3), and the finisher is lit. Every chain is known for now (drops and the subclasses' chains come later).
 - Breaker: **Fault Line** (Bash, Crack, Overload: every ◆ breaks first), **Exposed Core** (Crack, Exploit, Overload: a sure crit at double), **Flashover** (Exploit, Bash, Flood: free, double through armor), **Jackhammer** (Bash ×3: every ◆ breaks first), **Aftershock** (Overload, Bash, Overload: free, the first one's points), **Double Tap** (Bash, Bash, Overload: 2 more points).
 - Bastion: **Pressure Valve** (Firewall, Rate Limit, Retaliate: + all your shield soaked), **Return to Sender** (Firewall, Ban, Retaliate: delays its attack 2), **Clean Room** (Purge, Firewall, Ban: heals what it deals), **Stonewall** (Ban, Ban, Retaliate: half as a shield), **Double Back** (Retaliate, Ban, Retaliate: + the last hit again).
 - Infiltrator: **Slow Leak** (Tag, Inject, Keepalive: burns double until they end), **Dwell Time** (Inject, Keepalive, Backdoor: 2 more points), **Marked for Deletion** (Poke, Tag, Backdoor: double on a Tagged part), **Needle** (Poke, Poke, Backdoor: leaves an Inject), **Backtrace** (Backdoor, Poke, Backdoor: double on a burning part).
