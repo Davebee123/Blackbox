@@ -58,7 +58,7 @@ Every playtest URL runs on a fresh state that is never saved. The real save is n
 | `/?dev` | The real game with developer commands on (and `window.__bb`, the live state, for tests). |
 | `/?bench=<name>` | A test bench: its own save (`blackbox-bench-<name>`), developer mode on, a BENCH tag. Add `&as=<subclass\|class>&level=<n>` to start as that character, `&curve=8` for an 8% level curve. |
 | `/?bench=arena` | A bench with the Dev drawer open on the **Arena**: every fight, searchable. `&as=<subclass>&level=<n>` builds that character (again whenever they change). |
-| `/?buffer` | The Breaker's Buffer on for the session (data.mjs `bufferOn`), off until the designer keeps it. Goes with any other flag. |
+| `/?buffer` | The class meters on for the session (data.mjs `metersOn`), off until the designer keeps them. Goes with any other flag. |
 | `/?playtest=cryptjack` | A paused fight against a fixture or strain (`splinter`, `ghostroot`…); `random` for a wild one. `&level=`, `&cls=`, `&sub=`, `&family=`, `&seed=`. Type `resume`. |
 | `/?playtest=boss:<id>` | A paused boss fight (`resident`, `repoman`, `choir`…), geared for `&level=` (10 by default). `&family=worm\|ransomware` for the Resident, `&cls=`, `&sub=`, `&seed=`. |
 | `/?playtest=part:<id>` | A fight with that part, at the level it opens (or `&level=`); `part:<id>.exe` its .exe build. |
@@ -152,7 +152,8 @@ comment saying what it does.
 | `dist/glyphs.mjs` | The game's line-drawn 16×16 icon set. |
 | `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/view.mjs` `statusPanel` | The statuses on you as squares in the HUD's Status column: each one's glyph, number and tooltip (`statusChip`). |
-| `dist/view.mjs` `bufferMeter` | The Breaker's Buffer (combat.mjs `bufferGain`, `bufferCost`; data.mjs `BUFFER`): five amber pips under your bar, the Overload it would fire in its tooltip. |
+| `dist/view.mjs` `classMeter` | A class meter (combat.mjs `meterGain`, `meterCost`, `meterHolds`; data.mjs `METERS`): five amber pips under your bar in the class's shape, the spender's damage now in its tooltip. |
+| `dist/meterfx.mjs` | A class meter's fills and spends: keeps the pip row across re-renders and plays a change once, each class its own way. |
 | `dist/view.mjs` `gearSquare` | Your conditional gear as one amber square leading Status: the count that holds, red for a cost, every rule in its tooltip. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |
 

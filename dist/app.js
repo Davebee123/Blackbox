@@ -1,5 +1,5 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
-import { bufferOn, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
+import { metersOn, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed, emit } from './combat.mjs';
 import { unstick, stuckLine, STUCK_KEY } from './stuck.mjs';
@@ -17,6 +17,7 @@ import { createArt } from './virus-art.mjs';
 import { createKeysFx, HEAVY, READY, bandAt, PACE, turnReadyAt, tooSoon as graceOn } from './keysfx.mjs';
 import { createStage } from './stage.mjs';
 import * as BFX from './boardfx.mjs';
+import { syncMeter } from './meterfx.mjs';
 import { codexPageMarkup, codexEntry } from './codex-view.mjs';
 import { collectionPageMarkup, finds as findsLog } from './collection-view.mjs';
 import { createFeel } from './feel.mjs';
@@ -142,7 +143,7 @@ const playtest = DEMO ? null : params.get('playtest');
 // A test bench (bench.mjs, ?bench=<name>): its own save under blackbox-bench-<name>, developer mode on. The real save
 // is never read, written or reset from a bench.
 const { key: KEY, bench: BENCH } = BK.pageSave(location.search, DEMO);
-if (!DEMO && params.has('buffer')) bufferOn(); // ?buffer: the Breaker's meter (data.mjs BUFFER), on for this session
+if (!DEMO && params.has('buffer')) metersOn(); // ?buffer: the class meters (data.mjs METERS), on for this session
 const DEV = !DEMO && (params.has('dev') || !!BENCH); // developer commands (and window.__bb, for tests)
 // The bench itself (bench.mjs) loads only on a bench or with ?dev.
 const BN = BENCH || DEV ? await import('./bench.mjs') : null;
@@ -3834,6 +3835,7 @@ function render(force = false) {
   renderCrewWin(s, side);
   if (combatLike && hasFight) {
     put('hud', V.hudMarkup(s, { party: !side, preview: aimPreview }) + (F.isPhone() ? V.crewLineMarkup(s) : '')); // a phone: the crew as thin violet lines under your bar
+    syncMeter($('hud'), s.encounter, canMove()); // a class meter's row kept across re-renders, its fill or spend played once (meterfx.mjs)
     actBreak.rehold(); // an act's end: the boss's figure and bar held through its breath (Act goes dark)
     { const st = $('hud').querySelector('.stake-in'); if (st && stakeShown !== s.encounter) { stakeShown = s.encounter; if (canMove()) { st.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' }); st.classList.add('ringed'); } } } // the stake arrives with the fight: one fade-in, one ring
     art.wake(); // the virus picture's loop rests between fights (virus-art.mjs)

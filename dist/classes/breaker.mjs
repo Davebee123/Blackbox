@@ -23,8 +23,8 @@
 // needed (a crewmate's encounter is a copy of the leader's at engage, so nothing is made at start).
 // Part state (Bit Rot, Exposed Wiring) lives on the shared parts and remembers whose it is.
 import { sustained, subOf, subEdge, hasTalent, rank, capValue, emit, hit, rand, part, alive, livingParts, attackers, soonestAttacker, on, buffed, openProc, scaled, powerOf, defender, momentumStacks, classOf, missChance, patchDelay, toIntent, readyIn, damageMultiplier, gearStat, edge, previewDamage, ignoresArmor, usable, stripMark, mirrorOn, intents, heal, healScaled, fxOn } from '../combat.mjs';
-import { ABILITIES, SKILLS, EDGE, BUFFER } from '../data.mjs';
-import { alliesOf, legend, legendFire, hasBuffer, bufferOf, skillBase } from '../combat.mjs';
+import { ABILITIES, SKILLS, EDGE } from '../data.mjs';
+import { alliesOf, legend, legendFire, meterHolds } from '../combat.mjs';
 import { tellOn, tellOpen, tellAnswer, chargeSize } from '../tells.mjs';
 import { subs } from './breaker.data.mjs';
 
@@ -439,9 +439,8 @@ function event(s, when, ctx) {
 }
 
 // ---------- the planner ----------
-// Buffer (combat.mjs): the planner holds Overload until the meter is nearly full, or it would finish its part.
-const spendNow = (s, p) => !hasBuffer(s) || bufferOf(s) >= BUFFER.max - 1 || (bare(p) && estimate(s, p, skillBase(s, 'overload', p)) >= p.integrity);
-const ok = (s, text) => !toIntent(s, text).error && (!text.startsWith('overload ') || spendNow(s, part(s, text.slice(9))));
+// Buffer (combat.mjs meterHolds): the planner holds Overload until the meter is nearly full, or it would finish its part.
+const ok = (s, text) => !toIntent(s, text).error && !meterHolds(s, text);
 const bare = (p) => alive(p) && !p.armor;
 // Damage a hit of `base` (before your power) would do to p now, with your multipliers.
 const estimate = (s, p, base) => Math.floor((base * powerOf(s) + gearStat(s, 'damage')) * damageMultiplier(s, p, { mine: true }));

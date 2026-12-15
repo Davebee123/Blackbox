@@ -223,12 +223,12 @@ export const ABILITIES = {
   // you do lights up a key for a cycle or two), a reactive window (usable right after an event),
   // or an execute. proc: the event that opens it; window: how many cycles it stays lit.
   // Breaker: burst, crits, breaking armor
-  overload: { cls: 'breaker', verb: 'hit', name: 'Overload', target: 'part', damage: 40, cooldown: 3, buffer: 'all', icon: 'overload', short: '40 damage; crits reset it', help: 'overload <part> — Deals 40 damage to the target. A critical strike resets the cooldown.' },
+  overload: { cls: 'breaker', verb: 'hit', name: 'Overload', target: 'part', damage: 40, cooldown: 3, icon: 'overload', short: '40 damage; crits reset it', help: 'overload <part> — Deals 40 damage to the target. A critical strike resets the cooldown.' },
   exploit: { cls: 'breaker', verb: 'debuff', name: 'Exploit', target: 'part', damage: 15, status: 'exposed', cycles: 1, cooldown: 2, icon: 'exploit', short: '15 damage, Exposes 2 cycles', help: 'exploit <part> — Deals 15 damage and Exposes the target for 2 cycles. Attacks against an Exposed target have a 25% higher chance to critically strike.' },
   crack: { cls: 'breaker', verb: 'debuff', name: 'Crack', target: 'part', damage: 0, strip: 3, cooldown: 2, icon: 'shell-shield', short: 'Breaks 3 ◆', help: 'crack <part> — Breaks 3 ◆ on the target.' },
   // noAnswer: a follow-up, not an answer to a tell (tells.mjs): its hit never calls one off.
   shatter: { cls: 'breaker', verb: 'hit', name: 'Shatter', target: 'part', damage: 38, shards: 12, scales: ['shards'], proc: 'stripped', window: 1, noAnswer: true, cooldown: 0, icon: 'overload', short: '38 damage; shards hit 12', help: 'shatter <part> — Deals 38 damage to the target, and its shards deal 12 damage to every other part with no armor. Usable only for 1 cycle after you break the target\'s last ◆.' },
-  flood: { cls: 'breaker', verb: 'hit', name: 'Flood', target: 'part', damage: 38, cooldown: 6, buffer: 3, icon: 'overload', short: '38 damage, ×2 vs no armor', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor.' },
+  flood: { cls: 'breaker', verb: 'hit', name: 'Flood', target: 'part', damage: 38, cooldown: 6, icon: 'overload', short: '38 damage, ×2 vs no armor', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor.' },
   segfault: { cls: 'breaker', verb: 'hit', name: 'Segfault', target: 'part', damage: 30, execute: 3, below: 0.3, cooldown: 3, icon: 'spike', short: '30 damage, ×3 under 30%', help: 'segfault <part> — Deals 30 damage to the target. Deals triple damage to a target under 30% of its max Integrity.' },
   'fork-bomb': { cls: 'breaker', verb: 'hit', name: 'Fork Bomb', target: 'none', damage: 0, strip: 3, bareHit: 16, fragx: 3, scales: ['bareHit'], cooldown: 4, icon: 'overload', short: 'Breaks 3 ◆ on all; 16 to bare', help: 'fork-bomb — Breaks 3 ◆ on every armored part and deals 16 damage to every part with no armor. Fragments take triple damage.' },
   'thermal-runaway': { cls: 'breaker', verb: 'burn', name: 'Thermal Runaway', target: 'part', damage: 0, tick: 4, grow: 4, ticks: 4, cooldown: 4, icon: 'injector', short: 'Burn 4→16', help: 'thermal-runaway <part> — Burns the target for 4, 8, 12 and 16 damage over 4 cycles.' },
@@ -353,11 +353,28 @@ const ON_WORD = { start: 'As a fight starts', half: 'Below half', quarter: 'Belo
 export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every ${d.cd} cycles` : `${ON_WORD[d.on] || d.on}${d.once ? ' · once a fight' : ''}`; };
 
 // Shared numbers for statuses and passives.
-// Buffer (the Breaker's, December 2026; GAME_RULES.md Buffer): a meter that fills with small hits and empties into big
-// ones. Bash, Exploit, a part's last ◆ broken and a crit fill it a point each; Overload spends it all, Flood a share.
-// A spender's cooldown (its ABILITIES entry) holds only with the meter off (combat.mjs talentCooldown).
-// Off until the designer keeps it: ?buffer turns it on for a session (app.js).
-export const BUFFER = { on: false, cls: 'breaker', max: 5, gain: ['spike', 'exploit'], overload: { base: 15, per: 22 }, flood: 3 };
+// Class meters (December 2026; GAME_RULES.md Class meters): one a class, five points, empty at a fight's start, one a
+// fighter (a crewmate's under its name). gain: skills that fill a point as they hit (the rest: combat.mjs meterGain's
+// callers). spend: its spenders, all of it or a cost; a spender has no cooldown while the meter is on (talentCooldown).
+// hit: a spender's base, and that much more a point spent (Converge: on each helper's hit). text: its key's words.
+// Off until the designer keeps it: ?buffer turns them all on for a session (app.js).
+export const METER = { on: false, max: 5 };
+export const METERS = {
+  breaker: { name: 'Buffer', gain: ['spike', 'exploit'], spend: { overload: 'all', flood: 3 }, hit: { overload: [15, 22] },
+    rule: (s) => `Fills by 1 when you ${s} or Exploit, break a part's last ◆, or land a critical strike. Overload spends it all, and Flood costs 3.`,
+    text: { overload: { short: '15 + 22 a Buffer', help: 'overload <part> — Spends all your Buffer to deal 15 damage to the target, plus 22 for each point spent. Needs 1 Buffer.' },
+      flood: { short: '38, ×2 vs no armor; 3 Buffer', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor. Costs 3 Buffer.' } } },
+  bastion: { name: 'Backpressure', spend: { retaliate: 'all' }, hit: { retaliate: [20, 20] },
+    rule: () => 'Fills by 1 when Rate Limit hits a part whose attack lands this cycle, and when your shield soaks a hit. Retaliate spends it all.',
+    text: { retaliate: { proc: null, short: '20 + 20 a point, + last hit', help: 'retaliate <part> — Spends all your Backpressure to deal 20 damage to the target, plus 20 for each point spent and the damage of the last attack that hit you. Needs 1 Backpressure.' } } },
+  infiltrator: { name: 'Payload', spend: { backdoor: 'all' }, hit: { backdoor: [12, 20] },
+    rule: () => 'Fills by 1 each cycle your burns deal damage, and by 2 when two or more of them do. Backdoor spends it all.',
+    text: { backdoor: { short: '12 + 20 a Payload, ignores ◆', help: 'backdoor <part> — Spends all your Payload to deal 12 damage to the target, plus 20 for each point spent, ignoring armor, and 12 more if it is burning. Needs 1 Payload.' } } },
+  // Converge takes Botnet's key and name (typed `converge` or `botnet`): every helper moves to the target and strikes.
+  operator: { name: 'Swarm', spend: { botnet: 'all' }, hit: { botnet: [0, 5] }, alias: { converge: 'botnet' },
+    rule: () => 'Fills by 1 each cycle your helpers land a hit, and by 2 when three or more are out. Converge spends it all.',
+    text: { botnet: { name: 'Converge', verb: 'hit', helper: 0, helpers: 0, short: 'Helpers strike; +5 a Swarm', help: 'converge <part> — Spends all your Swarm. Every helper moves to the target and strikes it at once, dealing 5 more damage for each point spent. Needs 1 Swarm.' } } },
+};
 export const SKILLS = {
   exposed: 25, // Exposed: +25% crit chance on hits against it (Breaker)
   tagged: 1.5, // Tagged: burns on it tick +50% (Infiltrator)
@@ -2111,9 +2128,8 @@ export function presetBar(arch, sub, level, list, known = null) {
   return out;
 }
 
-// Buffer on (?buffer, app.js; buffer.test.mjs): the meter, and Overload's and Flood's text for it.
-export function bufferOn() {
-  BUFFER.on = true;
-  Object.assign(ABILITIES.overload, { short: '15 + 22 a Buffer', help: 'overload <part> — Spends all your Buffer to deal 15 damage to the target, plus 22 for each point spent. Needs 1 Buffer.' });
-  Object.assign(ABILITIES.flood, { short: '38, ×2 vs no armor; 3 Buffer', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor. Costs 3 Buffer.' });
+// Class meters on (?buffer, app.js; meters.test.mjs): the meters, and their spenders' words and rules.
+export function metersOn() {
+  METER.on = true;
+  for (const m of Object.values(METERS)) for (const [id, o] of Object.entries(m.text)) for (const [k, v] of Object.entries(o)) { if (v === null || v === 0) delete ABILITIES[id][k]; else ABILITIES[id][k] = v; }
 }

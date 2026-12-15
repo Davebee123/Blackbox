@@ -1618,20 +1618,23 @@ SIGINT faint on the keys they will take. A phone shows only the keys you have.
 | `rate-limit <part>` | Deals 45 damage and Throttles the target (its next attack deals half); 15 more if its attack is due this cycle. Breaks 2 ◆ on an armored part. | 3 |
 | `firewall` | Shields you from the next 16 damage; soaking a whole hit lights Retaliate. In a crew, draws every attack for 3 cycles. | 4 |
 | `purge <part>` | Burns 6 a cycle for 4 cycles, each tick healing you 2. Clears your encryption and Corrupted. | 4 |
-| `retaliate <part>` | Deals twice the last attack that reached you or your shield, up to 60. The cycle after you're hit. | lit |
+| `retaliate <part>` | Deals twice the last attack that reached you or your shield, up to 60. The cycle after you're hit. With Backpressure: spends it all for 20, plus 20 a point and the last hit. | lit (none with Backpressure) |
 | `inject <part>` | Burns 20 a cycle for 4 cycles. Reapplying refreshes it (one Inject a part). | 3 |
-| `backdoor <part>` | Deals 24 through armor, 12 more if the target is burning. | 4 |
+| `backdoor <part>` | Deals 24 through armor, 12 more if the target is burning. With Payload: spends it all for 12, plus 20 a point. | 4 (none with Payload) |
 | `keepalive <part>` | Every burn on the target ticks once now and lasts 2 cycles longer. | 3 |
 | `tag <part>` | Deals 10 and Tags the target for 4 cycles. | 3 |
 | `deploy <part>` | A helper deals 12 a cycle for 4 cycles; it moves on if the part breaks. | 4 |
 | `hook <part>` | Deals 10 and Hooks the target for 4 cycles. | 3 |
 | `spawn <part>` | A small helper deals 7 a cycle for 3 cycles. | 1 |
-| `botnet <part>` | Three small helpers deal 4 a cycle each for 3 cycles. | 5 |
+| `botnet <part>` | Three small helpers deal 4 a cycle each for 3 cycles. With Swarm: Converge instead. | 5 (none with Swarm) |
 
-**Buffer** (the Breaker's, `BUFFER`; combat.mjs `bufferGain`; off until the designer keeps it, `?buffer` turns it on): a meter of 5 points, empty at each fight's start, five amber
-pips under your bar. Bash, Exploit, breaking a part's last ◆ (your hit, a burn's or a helper's) and a critical strike fill
-it a point each. Overload spends it all and Flood 3, and neither has a cooldown. A crewmate's is its own. The planner
-holds Overload until 4 points or a hit that finishes its part.
+**Class meters** (data.mjs `METERS`; combat.mjs `meterGain`; off until the designer keeps them, `?buffer` turns them on):
+5 points, empty at each fight's start, five amber pips under your bar in the class's shape. A crewmate's is its own. A
+spender has no cooldown while its meter is on, and the planners hold a spend-all spender until 4 points or a finishing hit.
+- **Buffer** (Breaker, cracked plates): +1 for Bash, Exploit, a part's last ◆ broken (yours, a burn's or a helper's) and a crit. Overload spends it all for 15 + 22 a point; Flood costs 3.
+- **Backpressure** (Bastion, shields): +1 when Rate Limit hits a part whose attack is due this cycle, and +1 when your shield soaks a hit. Retaliate spends it all for 20 + 20 a point, plus the last hit that reached you; it needs no hit first.
+- **Payload** (Infiltrator, hex cells): +1 a cycle your burns deal damage, +2 when two or more do. Backdoor spends it all for 12 + 20 a point, through armor, +12 on a burning part.
+- **Swarm** (Operator, dots): +1 a cycle your helpers land a hit, +2 with three or more out. **Converge** takes Botnet's key (`converge` or `botnet`): spends it all, and every helper moves to the target and strikes it at once, 5 more each a point. It needs a helper out. Extra Nodes and Node Pool do nothing to it, nor Hair Trigger to Overload.
 
 ### Subclasses
 

@@ -27,7 +27,7 @@
 // On the encounter: e.opOnce { [talent]: cycle }, the cycle a once-a-cycle talent last fired.
 import { alliesOf, subOf, subEdge, hasTalent, rank, capValue, emit, hit, heal, part, alive, livingParts, helpersOn, helperCap, on, buffed, scaled, soonestAttacker, classOf, attackAmount, toIntent, usable, intents, defender, previewDamage, readyIn, patchDelay, restoreMult, openProc, attackers, fxOn, delayAttack, delayHeld, heldNote } from '../combat.mjs';
 import { ABILITIES } from '../data.mjs';
-import { legend, legendFire } from '../combat.mjs';
+import { legend, legendFire, meterHolds } from '../combat.mjs';
 import { chargeNow, tellOn, tellOpen, landsAt, tellAnswer, chargeSize } from '../tells.mjs';
 
 const A = (id) => ABILITIES[id];
@@ -177,7 +177,7 @@ function resolveHeld(s) {
 }
 
 // ---------- the planner ----------
-const ok = (s, text) => !toIntent(s, text).error;
+const ok = (s, text) => !toIntent(s, text).error && !meterHolds(s, text); // Swarm: Converge held to 4+
 const firstOk = (s, list) => list.find((c) => c && ok(s, c)) || null;
 const landingNow = (s) => intents(s).filter((i) => i.col === 0 && !i.hidden);
 const queued = (s, p) => helpersOn(s, p).reduce((n, h) => n + h.damage * h.left, 0);
