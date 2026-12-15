@@ -375,6 +375,27 @@ export const METERS = {
     rule: () => 'Fills by 1 each cycle your helpers land a hit, and by 2 when three or more are out. Converge spends it all.',
     text: { botnet: { name: 'Converge', verb: 'hit', helper: 0, helpers: 0, short: 'Helpers strike; +5 a Swarm', help: 'converge <part> — Spends all your Swarm. Every helper moves to the target and strikes it at once, dealing 5 more damage for each point spent. Needs 1 Swarm.' } } },
 };
+// A subclass's hooks into its class's meter (December 2026, with the meters): one more way to fill it (feed: its
+// tooltip sentence; the fills themselves live where the skill does) and a second spender. hit: a direct hit's base and
+// that much more a point (skillBase); extra: what a skill with its own damage adds a point, read where it deals it.
+export const SUB_METERS = {
+  demolitionist: { feed: 'Every ◆ you break fills 1, up to 2 a cycle.', spend: { 'logic-bomb': 'all' }, extra: { 'logic-bomb': [20, 14, 8, 6] },
+    text: { 'logic-bomb': { short: 'Bomb: 20 + 14 a Buffer', help: 'logic-bomb <part> — Spends all your Buffer to plant a bomb on the target that goes off after 2 cycles, dealing 20 damage plus 14 for each point spent, and 8 plus 6 for each point to every other part. Needs 1 Buffer.' } } },
+  overclocker: { feed: 'Each Overvolt strike that deals damage fills 1.', spend: { segfault: 'all' }, hit: { segfault: [10, 18] },
+    text: { segfault: { short: '10 + 18 a Buffer, ×3 low', help: 'segfault <part> — Spends all your Buffer to deal 10 damage to the target, plus 18 for each point spent. Deals triple damage to a target under 30% of its max Integrity, 5% higher for each point. Needs 1 Buffer.' } } },
+  warden: { feed: 'Suspend on an attack due this cycle fills 1, a Throttled attack landing 1, and Harden blocking one 2.', spend: { blowback: 'all' }, extra: { blowback: 12 },
+    text: { blowback: { short: 'Hits taken + 12 a point', help: 'blowback <part> — Spends all your Backpressure to deal every attack that has hit you since your last Blowback, up to 70, plus 12 for each point spent. Makes Retaliate usable next cycle. Breaks 2 ◆ on an armored target. Needs 1 Backpressure.' } } },
+  sysop: { feed: 'A heal that runs past your max fills 1, once a cycle.', spend: { reclaim: 'all' }, hit: { reclaim: [15, 15] },
+    text: { reclaim: { short: '15 + 15 a point, heals 50%', help: 'reclaim <part> — Spends all your Backpressure to deal 15 damage to the target, plus 15 for each point spent, and heals you for 50% of the damage dealt. Breaks 2 ◆ on an armored target. Needs 1 Backpressure.' } } },
+  payload: { feed: 'A burn spreading to a new part fills 1.', spend: { detonate: 'all' }, extra: { detonate: 0.15 },
+    text: { detonate: { short: 'Burns now, +50% and 15% a point', help: 'detonate <part> — Spends all your Payload. Every burn on the target deals all its remaining damage at once, increased by 50%, and by 15% more for each point spent. Needs 1 Payload.' } } },
+  phantom: { feed: 'An attack that misses you fills 2, and your critical strike 1.', spend: { backstab: 'all' }, hit: { backstab: [14, 18] },
+    text: { backstab: { short: '14 + 18 a Payload; crits', help: 'backstab <part> — Spends all your Payload to deal 14 damage to the target, plus 18 for each point spent. Always critically strikes a part whose attack lands this cycle. Needs 1 Payload.' } } },
+  herder: { feed: 'With five or more helpers out, they fill 1 more a cycle.', spend: { 'kill-switch': 'all' }, extra: { 'kill-switch': 4 },
+    text: { 'kill-switch': { short: 'Cash in, +4 each a point', help: 'kill-switch — Spends all your Swarm. All your helpers deal their remaining damage at once, plus their Last Gasp, and 4 more each for every point spent. Each part hit counts it as a hit from you, calling off a charge. Needs 1 Swarm.' } } },
+  hijacker: { feed: 'Each helper you spend (Jam, Barrier, Hijack, Blackhole) fills 1.', spend: { replay: 'all' }, extra: { replay: 12 },
+    text: { replay: { short: 'Its attack + 12 a point', help: "replay <part> — Spends all your Swarm. Turns the target's own attack against it, dealing 25 to 40 damage and ignoring armor, plus 12 for each point spent. If the target is winding up a charge, replays the charged attack instead, up to 80. Needs 1 Swarm." } } },
+};
 export const SKILLS = {
   exposed: 25, // Exposed: +25% crit chance on hits against it (Breaker)
   tagged: 1.5, // Tagged: burns on it tick +50% (Infiltrator)
@@ -2131,5 +2152,5 @@ export function presetBar(arch, sub, level, list, known = null) {
 // Class meters on (?buffer, app.js; meters.test.mjs): the meters, and their spenders' words and rules.
 export function metersOn() {
   METER.on = true;
-  for (const m of Object.values(METERS)) for (const [id, o] of Object.entries(m.text)) for (const [k, v] of Object.entries(o)) { if (v === null || v === 0) delete ABILITIES[id][k]; else ABILITIES[id][k] = v; }
+  for (const m of [...Object.values(METERS), ...Object.values(SUB_METERS)]) for (const [id, o] of Object.entries(m.text)) for (const [k, v] of Object.entries(o)) { if (v === null || v === 0) delete ABILITIES[id][k]; else ABILITIES[id][k] = v; }
 }

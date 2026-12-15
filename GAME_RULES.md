@@ -1635,6 +1635,15 @@ spender has no cooldown while its meter is on, and the planners hold a spend-all
 - **Backpressure** (Bastion, shields): +1 when an attack hits you or your shield, and +1 when Rate Limit hits a part whose attack is due this cycle. Retaliate spends it all for 20 + 20 a point, plus the last hit that reached you; it needs no hit first.
 - **Payload** (Infiltrator, hex cells): +1 a cycle your burns deal damage, +2 when two or more do. Backdoor spends it all for 12 + 20 a point, through armor, +12 on a burning part.
 - **Swarm** (Operator, dots): +1 a cycle your helpers land a hit, +2 with three or more out. **Converge** takes Botnet's key (`converge` or `botnet`): spends it all, and every helper moves to the target and strikes it at once, 5 more each a point. It needs a helper out. Extra Nodes and Node Pool do nothing to it, nor Hair Trigger to Overload.
+- **Subclasses** (data.mjs `SUB_METERS`): each adds a fill and a second spender (all of it, no cooldown).
+  Demolitionist: every ◆ you break, up to 2 a cycle (in place of the last ◆); Logic Bomb goes off for 20 + 14 a point, 8 + 6 on every other part.
+  Overclocker: each Overvolt strike that deals damage; Segfault 10 + 18 a point, triple under 30% of max and 5% more a point.
+  Warden: Suspend on an attack due this cycle 1, a Throttled attack landing 1, Harden blocking one 2; Blowback + 12 a point.
+  Sysop: a heal past your max, once a cycle; Reclaim 15 + 15 a point, healing half.
+  Payload: Wormable spreading, Propagate copying; Detonate +15% a point on its +50%.
+  Phantom: an attack missing you 2, your crit 1; Backstab 14 + 18 a point.
+  Herder: 1 more a cycle with five or more helpers out; Kill Switch +4 each a point.
+  Hijacker: each helper you spend (Jam, Barrier, Hijack, Blackhole); Replay + 12 a point.
 
 ### Subclasses
 

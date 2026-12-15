@@ -33,7 +33,7 @@ import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './i
 import { landlordLift, isLandlord, residentMove, residentLand, residentTaken, residentPower, residentBounce, residentBend, residentUsed } from './landlord.mjs';
 import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { METER, METERS, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
+import { METER, METERS, SUB_METERS, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -330,7 +330,25 @@ export const buffed = (e, k) => e.buffs?.[k] >= e.cycle;
 // opts.mine: your own hit (your buffs apply). Armor isn't a multiplier: see hit().
 // Class meters (data.mjs METERS): one a fighter (a crewmate's under its name), filled by its class's moves and spent by
 // its spenders. meterSpend: what the spender in flight spent, for its damage.
-export const meterOf = (s) => (METER.on && METERS[classOf(s)]) || null;
+const MERGED = new Map(); // a class's meter with its subclass's hooks, made once
+export function meterOf(s) {
+  const m = METER.on && METERS[classOf(s)];
+  if (!m) return null;
+  const sub = subOf(s), sb = sub && SUB_METERS[sub];
+  if (!sb) return m;
+  if (!MERGED.has(sub)) MERGED.set(sub, { ...m, sub, feed: sb.feed, spend: { ...m.spend, ...sb.spend }, hit: { ...m.hit, ...sb.hit }, extra: { ...sb.extra } });
+  return MERGED.get(sub);
+}
+// A subclass's hook on (the meter on and that subclass picked), and what a skill with its own damage adds a point.
+export const subMeter = (s, sub) => !!METER.on && subOf(s) === sub && !!METERS[classOf(s)];
+export const meterExtra = (s, id) => meterOf(s)?.extra?.[id];
+// Demolitionist: every ◆ you break fills one, up to 2 a cycle.
+export function meterChips(s, n) {
+  const e = s.encounter;
+  if (!e || !subMeter(s, 'demolitionist') || !n) return;
+  const used = e.chipFill?.cycle === e.cycle ? e.chipFill.n : 0, k = Math.min(n, 2 - used);
+  if (k > 0) { e.chipFill = { cycle: e.cycle, n: used + k }; meterGain(s, '◆ broken', k); }
+}
 export const hasMeter = (s) => !!meterOf(s);
 export const meterNow = (s) => (s.who ? s.encounter?.meters?.[s.who] : s.encounter?.meter) || 0;
 const setMeter = (s, n) => { const e = s.encounter, v = Math.max(0, Math.min(METER.max, n)); if (s.who) (e.meters ||= {})[s.who] = v; else e.meter = v; return v; };
@@ -417,7 +435,7 @@ export function skillBase(s, id, p) {
   if (id === 'flood' && p && !(p.armor > 0)) base *= 2;
   if (id === 'exploit' && hasTalent(s, 'sharp-exploit')) base = 20;
   // Segfault: an execute, triple on a part under 30% of its max.
-  if (id === 'segfault' && p && p.integrity < p.max * a.below) base *= a.execute;
+  if (id === 'segfault' && p && p.integrity < p.max * (a.below + (meterOf(s)?.hit?.segfault ? 0.05 * spent : 0))) base *= a.execute; // Buffer: 5% higher a point
   // Retaliate: twice the attack that reached you (it's already your size: no power scaling).
   if (id === 'retaliate' && hasMeter(s)) return base * powerOf(s) + (e?.struck || 0); // Backpressure: the last hit that reached you on top
   if (id === 'retaliate') return Math.min(scaled(s, a.cap), 2 * (e?.procs?.struck?.amount || 0));
@@ -3277,7 +3295,7 @@ export const implanted = (s, p) => (s.encounter?.burns || []).some((b) => b.id =
 export function stripMark(s, p) {
   daemonsOn(s, 'stripped', { part: p.id }); // Crowbar
   if (s.encounter) classEach('stripped', s, p); // Crypter (3), Domain Admin (3) (sets.mjs)
-  if (s.encounter && classOf(s) === 'breaker') meterGain(s, '◆ broken');
+  if (s.encounter && classOf(s) === 'breaker' && !subMeter(s, 'demolitionist')) meterGain(s, '◆ broken'); // a Demolitionist's every ◆ instead (meterChips)
   const c = s.encounter?.commanding;
   if (c && c.id && !c.auto && c.target === p.id) p.strippedBy = { who: s.who || '', id: c.id, cycle: c.at ?? s.encounter.cycle };
 }
@@ -3382,6 +3400,7 @@ export function hit(s, p, base, opts = {}) {
     p.armor -= 1;
     if (!p.armor) { p.patchAt = e.cycle + patchDelay(s); stripMark(s, p); openProc(s, 'stripped', { part: p.id }); }
     classEach('chipped', s, p, 1, opts);
+    meterChips(s, 1);
     feedback(s);
     opts = { ...opts, pierce: true };
   }
@@ -3393,7 +3412,7 @@ export function hit(s, p, base, opts = {}) {
     const heavy = (opts.chits > 1 || (opts.mine && !opts.dot && !opts.by && (base >= CONFIG.heavyHit * powerOf(s) - 1e-9 || fxFire(s, 'hit', { target: p, do: 'shatter' }).length))) && p.armor > 1; // (base is already your size; Shellshock breaks two)
     p.armor -= heavy ? 2 : 1;
     p.lastDamaged = e.cycle;
-    if (!opts.server) { classEach('chipped', s, p, heavy ? 2 : 1, opts); feedback(s); } // Debris Field (dist/classes)
+    if (!opts.server) { classEach('chipped', s, p, heavy ? 2 : 1, opts); meterChips(s, heavy ? 2 : 1); feedback(s); } // Debris Field (dist/classes)
     if (!p.armor) { p.patchAt = e.cycle + patchDelay(s) + (p.phase ? 1 : 0); stripMark(s, p); if (!opts.server) openProc(s, 'stripped', { part: p.id }); }
     const patchNote = `Its armor is broken, and it patches in ${patchDelay(s)} ${patchDelay(s) === 1 ? 'cycle' : 'cycles'}`;
     // Your command's own hit says whose it was: a big hit spent on ◆ reads as absorbed, not as a miss (app.js floats
@@ -4103,7 +4122,7 @@ function useAbility(s, intent, auto = false) {
   // Overload: a crit resets its cooldown.
   if (charging && legend(s, 'red-zone')) { delete e.readyAt.segfault; legendFire(s, 'red-zone'); emit(s, 'proc', 'Red Zone: Segfault is ready again.', { ability: 'segfault' }); }
   if (id === 'backstab' && res?.crit && alive(target) && e.weakHit?.[target.id] && legend(s, 'knife-edge')) { delete e.weakHit[target.id]; legendFire(s, 'knife-edge'); emit(s, 'status', `Knife Edge: Weak Spot is fresh on the ${target.name}.`, { target: target.id }); }
-  if (res?.crit && auto !== 'daemon' && classOf(s) === 'breaker') meterGain(s, 'crit');
+  if (res?.crit && auto !== 'daemon' && (classOf(s) === 'breaker' || subMeter(s, 'phantom'))) meterGain(s, 'crit');
   if (meterOf(s)?.gain?.includes(id) && auto !== 'daemon') meterGain(s);
   if (dueNow && res && auto !== 'daemon') meterGain(s, 'held a hit');
   if (id === 'overload' && res?.crit && !hasMeter(s)) { delete e.readyAt.overload; emit(s, 'proc', 'Overload lands a critical strike and is ready again.', { ability: 'overload' }); }
@@ -4174,9 +4193,12 @@ function useAbility(s, intent, auto = false) {
   if (recalled) {
     const h = recalled;
     e.helpers.splice(e.helpers.indexOf(h), 1);
+    if (subMeter(s, 'hijacker')) meterGain(s, 'helper spent');
     if (id === 'barrier') { const amount = h.damage * h.left; e.shield = (e.shield || 0) + amount; emit(s, 'status', `Barrier turns a helper into a ${amount} shield (${e.shield} in all).`, { mark: 'shield', ability: id }); }
   }
-  const moved = a.delay && target ? delayAttack(s, target, a.delay) : 0; // a class hook answering a tell needs it (Suspend, Spoofed ACK)
+  const dueThen = !!target?.attack && target.attack.due <= e.cycle;
+  const moved = a.delay && target ? delayAttack(s, target, a.delay) : 0;
+  if (id === 'suspend' && moved && dueThen && subMeter(s, 'warden')) meterGain(s, 'held a hit'); // a class hook answering a tell needs it (Suspend, Spoofed ACK)
   if (moved) {
     fbSlowed(s, target, 'delay'); // the Gavel's bid withdrawn, Cascade Failure (floorbosses.mjs)
     if (target.attack.ramp && target.attack.step) { target.attack.step = 0; emit(s, 'status', `${target.attack.name} resets, and its ramp starts over.`, { target: target.id }); }
@@ -4209,7 +4231,7 @@ function useAbility(s, intent, auto = false) {
   if (id === 'crack') {
     const n = Math.min(a.strip + (hasTalent(s, 'pressure-test') ? 1 : 0), target.armor); // Pressure Test: 4
     target.armor -= n;
-    if (n) { classEach('chipped', s, target, n, { mine: true }); feedback(s); }
+    if (n) { classEach('chipped', s, target, n, { mine: true }); meterChips(s, n); feedback(s); }
     if (!target.armor) stripMark(s, target);
     emit(s, 'armor', `Crack: ${target.name} loses ${n} ◆${target.armor ? ` (${target.armor} left)` : `. Its armor is broken, and it patches in ${patchDelay(s)} ${patchDelay(s) === 1 ? 'cycle' : 'cycles'}`}.`, { target: target.id, left: target.armor, broke: n });
     if (!target.armor) { target.patchAt = e.cycle + patchDelay(s); openProc(s, 'stripped', { part: target.id }); }
@@ -4223,13 +4245,14 @@ function useAbility(s, intent, auto = false) {
     const keep = mine.length && legend(s, 'pressure-cooker'); // Pressure Cooker (a legend): the burns run on
     if (keep) legendFire(s, 'pressure-cooker');
     for (const b of mine) { for (let k = 0; k < b.left; k++) total += b.damage + (b.grow || 0) * k; ticks += b.left; if (!keep) e.burns.splice(e.burns.indexOf(b), 1); }
-    hit(s, target, Math.round((total + gearTick(s, total)) * a.mult * (hasTalent(s, 'assassinate') && on(s, target, 'tagged') ? 2 : 1)), { by: 'Detonate', pierce: true }); // burns' worth, gear Damage and Payload included
+    hit(s, target, Math.round((total + gearTick(s, total)) * (a.mult + (meterExtra(s, 'detonate') || 0) * spent) * (hasTalent(s, 'assassinate') && on(s, target, 'tagged') ? 2 : 1)), { by: 'Detonate', pierce: true }); // burns' worth, gear Damage and Payload included
   }
   if (id === 'propagate') {
     // Fragments catch the copies at double.
     const mine = burnsOn(s, target);
     let n = 0;
     for (const p of livingParts(s)) if (p.id !== target.id) for (const b of mine) { addBurn(e, { ...b, target: p.id, damage: p.kind === 'fragment' ? b.damage * 2 : b.damage }); n++; }
+    if (n && subMeter(s, 'payload')) meterGain(s, 'spread');
     emit(s, 'status', `Propagate: ${n} ${n === 1 ? 'burn' : 'burns'} copied to the other parts${livingParts(s).some((p) => p.kind === 'fragment') ? ', fragments at double' : ''}.`, { mark: 'burn', ability: id });
   }
   // Converge (Swarm, data.mjs METERS): every helper moves to the target and strikes it, 5 more a point spent.
@@ -4252,7 +4275,7 @@ function useAbility(s, intent, auto = false) {
       // Last Gasp comes with it, so cashing in early loses nothing. On armor each hit it had left breaks a ◆ first,
       // as it would have, and the rest land at once.
       let n = h.left + (edge(s, 'operator') ? 1 : 0);
-      if (t) { while (n > 0 && t.armor > 0 && alive(t)) { hit(s, t, h.damage, { by: 'Kill Switch', dot: true, src: 'helper' }); n--; } if (n > 0 && alive(t)) hit(s, t, Math.round(h.damage * n * (hasTalent(s, 'dead-mans-switch') ? 1.15 : 1)), { by: 'Kill Switch', dot: true, src: 'helper' }); }
+      if (t) { while (n > 0 && t.armor > 0 && alive(t)) { hit(s, t, h.damage, { by: 'Kill Switch', dot: true, src: 'helper' }); n--; } if (n > 0 && alive(t)) hit(s, t, Math.round(h.damage * n * (hasTalent(s, 'dead-mans-switch') ? 1.15 : 1)) + (spent ? scaled(s, meterExtra(s, 'kill-switch') * spent) : 0), { by: 'Kill Switch', dot: true, src: 'helper' }); } // Swarm: +4 each a point
     }
   }
   if (id === 'keepalive') {
@@ -4261,7 +4284,7 @@ function useAbility(s, intent, auto = false) {
     stretchBurns(s, target, e.surprise ? CONFIG.surprise.keepalive : a.cycles, 'Keepalive');
   }
   // A subclass skill's own effect (dist/classes/<class>.mjs). to: the crewmate an ally skill was aimed at.
-  classUse(id)?.(s, { a, id, target, to: (intent.ally && allyOf(s, intent.ally)) || s, res, base, intent, auto, e, moved });
+  classUse(id)?.(s, { a, id, target, to: (intent.ally && allyOf(s, intent.ally)) || s, res, base, intent, auto, e, moved, spent }); // spent: a meter's points, for a spender with its own damage
   jpAfter(s, jpWas);
   classEach('used', s, { id, target, res, before }); // set bonuses on what the skill did (sets.mjs)
 }
@@ -4300,6 +4323,7 @@ export function heal(s, amount, label, { lift = false, gear = null, drawn = fals
   const cap = lift ? d.max : healCap(s), healed = Math.max(0, Math.min(amount, cap - d.integrity));
   d.integrity += healed;
   if (healed < amount && d.integrity >= d.max) classEach('overheal', s, amount - healed); // healing past full (On-Call: sets.mjs)
+  if (healed < amount && s.encounter && s.encounter.overFill !== s.encounter.cycle && subMeter(s, 'sysop')) { s.encounter.overFill = s.encounter.cycle; meterGain(s, 'overheal'); } // Sysop: once a cycle
   if (s.encounter?.commanding && healed) fxState(s.encounter).healed = (fxState(s.encounter).healed || 0) + healed; // what your command healed (Anchor Chain's next heal)
   if (lift && s.run?.rooms && s.rooms?.fightFrom != null) s.rooms.fightFrom = Math.max(s.rooms.fightFrom, d.integrity);
   emit(s, 'heal', `${label} +${healed}${healed < amount && cap < d.max ? ` (capped at ${cap}, the Integrity you came in with)` : ''}. ${s.encounter.mode === 'run' ? 'Integrity' : 'Server'} ${d.integrity}/${d.max}.`, { amount: healed, ...(gear ? { gear } : {}), ...(daemon ? { daemon } : {}) }); // daemon: whose face it wears (app.js)
@@ -4423,6 +4447,7 @@ const absorbed = (s, amount, atk, p) => classHooks().reduce((n, h) => (h.absorb 
 // Dead Angle (a legend): an attack that misses you makes Weak Spot fresh on every part.
 export function missedYou(s) {
   const e = s.encounter;
+  if (subMeter(s, 'phantom')) meterGain(s, 'a miss', 2);
   if (!edge(s, 'infiltrator') || !legend(s, 'dead-angle')) return;
   if (Object.keys(e.weakHit || {}).length) legendFire(s, 'dead-angle');
   e.weakHit = {};
@@ -4565,10 +4590,11 @@ function landAttack(s, p) {
   // your timed buffs (scrapeYou), and wears up to 2 of them as ◆, 2 in all over the fight.
   if (p.scrape && e.chits > 0) scrapeYou(s, p, atk, { chits: e.chits });
   // Retaliate lights up when a damage attack reaches you, whatever soaks it.
-  if (hits) { e.struck = Math.round(hitPower); openProc(s, 'struck', { amount: e.struck }); if (classOf(s) === 'bastion') meterGain(s, 'hit'); } // struck: Backpressure's Retaliate adds it; an attack reaching you or your shield fills it
+  if (hits) { e.struck = Math.round(hitPower); openProc(s, 'struck', { amount: e.struck }); if (classOf(s) === 'bastion') meterGain(s, 'hit'); if (on(s, p, 'throttled') && subMeter(s, 'warden')) meterGain(s, 'throttled'); } // struck: Backpressure's Retaliate adds it; an attack reaching you or your shield fills it
   // Your armor chits (Bastion): the whole attack does nothing, however big.
   if (e.chits > 0 && atk.effect !== 'replicate') {
     e.chits--;
+    if (subMeter(s, 'warden')) meterGain(s, 'blocked', 2);
     return emit(s, 'blocked', `${atk.name} hits your ◆ and does nothing${e.chits ? ` (${e.chits} left)` : ''}.`, { source: p.id });
   }
   e.metrics.attacksLanded++;
@@ -4940,7 +4966,7 @@ export function playerPhase(s, phase = 'all') {
   }
   if (legend(s, 'ulimit') && e.helpers.filter((x) => x.left > 0).length > (hasTalent(s, 'hive') ? 9 : SKILLS.helperCap)) legendFire(s, 'ulimit'); // a cycle over the cap
   e.helpers = e.helpers.filter((h) => h.left > 0);
-  if (landed && classOf(s) === 'operator') meterGain(s, 'helpers', out >= 3 ? 2 : 1);
+  if (landed && classOf(s) === 'operator') meterGain(s, 'helpers', (out >= 3 ? 2 : 1) + (out >= 5 && subMeter(s, 'herder') ? 1 : 0));
   flushDaemons(s);
   if (e.regen && e.regen.from <= e.cycle && e.regen.left > 0) { heal(s, e.regen.amount, e.regen.name || 'Patch'); e.regen.left--; }
   classEach('cycle', s); // class modules: the end of this player's turn

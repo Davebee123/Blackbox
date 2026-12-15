@@ -27,7 +27,7 @@
 import { CONFIG, ABILITIES } from '../data.mjs';
 import { soonest, doomed } from '../planner.mjs';
 import { tellOn, tellOpen, tellAnswer } from '../tells.mjs';
-import { missedYou, legend, meterHolds } from '../combat.mjs';
+import { missedYou, legend, meterHolds, meterGain, subMeter } from '../combat.mjs';
 import { subOf, subEdge, hasTalent, rank, capValue, heal, emit, hit, part, alive, livingParts, attackers, soonestAttacker, burnsOn, classOf, alliesOf, openProc, scaled, toIntent, intents, defender, on, virusIntegrity, previewDamage, mirrorOn, usable, readyIn, addBurn, mergeBurns, injectTicks, injectTick, delayAttack } from '../combat.mjs';
 
 const A = (id) => ABILITIES[id];
@@ -286,6 +286,7 @@ export default {
       const inj = e.burns.find((x) => x.id === 'inject' && x.target === b.target && x.left > 0);
       if (inj) addBurn(e, { ...inj, target: to.id });
       emit(s, 'status', `Wormable spreads to the ${to.name}${inj ? ', carrying your Inject' : ''}.`, { target: to.id, mark: 'burn' });
+      if (subMeter(s, 'payload')) meterGain(s, 'spread'); // Payload
     }
   },
   dealt(s, p, opts) {
