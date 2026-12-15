@@ -2128,41 +2128,6 @@ export function presetBar(arch, sub, level, list, known = null) {
   return out;
 }
 
-// Chains (December 2026, on with the meters; GAME_RULES.md Chains): three skills on back-to-back cycles, the last one
-// getting an extra (combat.mjs chainDone; its effect by id in useAbility). spike: the class's basic hit. free: the
-// finisher costs no meter; more: it spends that many points more than you have; again: it spends what the last one
-// of its kind spent. Every chain known for now; drops and the subclasses' chains wait on the designer's play.
-export const CHAINS = {
-  breaker: [
-    { id: 'faultline', name: 'Fault Line', steps: ['spike', 'crack', 'overload'], text: 'Overload breaks every ◆ left on the target first.' },
-    { id: 'exposedcore', name: 'Exposed Core', steps: ['crack', 'exploit', 'overload'], text: 'Overload is a sure critical strike, at double damage.' },
-    { id: 'flashover', name: 'Flashover', steps: ['exploit', 'spike', 'flood'], free: true, text: 'Flood costs no Buffer, and deals double damage through armor.' },
-    { id: 'jackhammer', name: 'Jackhammer', steps: ['spike', 'spike', 'spike'], text: 'The third hit breaks every ◆ on the target first.' },
-    { id: 'aftershock', name: 'Aftershock', steps: ['overload', 'spike', 'overload'], free: true, again: true, text: 'The second Overload costs no Buffer and spends what the first one did.' },
-    { id: 'doubletap', name: 'Double Tap', steps: ['spike', 'spike', 'overload'], more: 2, text: 'Overload spends 2 more points than you have.' },
-  ],
-  bastion: [
-    { id: 'pressurevalve', name: 'Pressure Valve', steps: ['firewall', 'rate-limit', 'retaliate'], text: 'Retaliate adds everything your shield has soaked this fight.' },
-    { id: 'returntosender', name: 'Return to Sender', steps: ['firewall', 'spike', 'retaliate'], text: "Retaliate also delays the target's next attack by 2 cycles." },
-    { id: 'cleanroom', name: 'Clean Room', steps: ['purge', 'firewall', 'spike'], text: 'The hit heals you for the damage it deals.' },
-    { id: 'stonewall', name: 'Stonewall', steps: ['spike', 'spike', 'retaliate'], text: 'Retaliate also shields you for half the damage it deals.' },
-    { id: 'doubleback', name: 'Double Back', steps: ['retaliate', 'spike', 'retaliate'], text: 'The second Retaliate adds the last hit you took again.' },
-  ],
-  infiltrator: [
-    { id: 'slowleak', name: 'Slow Leak', steps: ['tag', 'inject', 'keepalive'], text: 'Your burns on the target deal double damage until they end.' },
-    { id: 'dwelltime', name: 'Dwell Time', steps: ['inject', 'keepalive', 'backdoor'], more: 2, text: 'Backdoor spends 2 more points than you have.' },
-    { id: 'markeddel', name: 'Marked for Deletion', steps: ['spike', 'tag', 'backdoor'], text: 'Backdoor deals double damage to a Tagged target.' },
-    { id: 'needle', name: 'Needle', steps: ['spike', 'spike', 'backdoor'], text: 'Backdoor leaves an Inject burn on the target.' },
-    { id: 'backtrace', name: 'Backtrace', steps: ['backdoor', 'spike', 'backdoor'], text: 'The second Backdoor deals double damage to a burning target.' },
-  ],
-  operator: [
-    { id: 'swarmprotocol', name: 'Swarm Protocol', steps: ['spawn', 'hook', 'botnet'], text: 'Every helper strikes twice.' },
-    { id: 'rally', name: 'Rally', steps: ['deploy', 'hook', 'botnet'], more: 2, text: 'Converge spends 2 more points than you have.' },
-    { id: 'dragnet', name: 'Dragnet', steps: ['hook', 'deploy', 'spike'], text: 'The hit deals 6 more for every helper on the target.' },
-    { id: 'brood', name: 'Brood', steps: ['spawn', 'spawn', 'spawn'], text: 'The third Spawn sends two helpers, and every helper lasts 2 cycles longer.' },
-    { id: 'echo', name: 'Echo', steps: ['botnet', 'spawn', 'botnet'], free: true, again: true, text: 'The second Converge costs no Swarm and spends what the first one did.' },
-  ],
-};
 // Class meters on (?buffer, app.js; meters.test.mjs): the meters, and their spenders' words and rules.
 export function metersOn() {
   METER.on = true;

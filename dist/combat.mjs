@@ -33,7 +33,7 @@ import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './i
 import { landlordLift, isLandlord, residentMove, residentLand, residentTaken, residentPower, residentBounce, residentBend, residentUsed } from './landlord.mjs';
 import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { METER, METERS, CHAINS, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
+import { METER, METERS, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -344,29 +344,6 @@ export function meterGain(s, why, n = 1) {
 export const meterCost = (s, id) => { const c = meterOf(s)?.spend[id]; return c === 'all' ? 1 : c || 0; };
 // A spend-all spender's base now (n: the points it would spend), before your power: 0 for none.
 export const meterBase = (s, id, n = Math.max(1, meterNow(s))) => { const h = meterOf(s)?.hit?.[id]; return h ? h[0] + h[1] * n : 0; };
-// Chains (data.mjs CHAINS, on with the meters): what you fired, a step a cycle, one list a fighter. A chain is done when
-// its last step fires the cycle after the rest, in order, with nothing between; the history starts over after it.
-export const chainsOf = (s) => (METER.on && CHAINS[classOf(s)]) || [];
-const chainHist = (s) => (s.who ? s.encounter?.chainHists?.[s.who] : s.encounter?.chainHist) || [];
-const setChainHist = (s, h) => { const e = s.encounter; if (s.who) (e.chainHists ||= {})[s.who] = h; else e.chainHist = h; };
-// Do these steps end the history, on back-to-back cycles ending last cycle?
-function chainTail(s, steps) {
-  const h = chainHist(s), cyc = s.encounter.cycle;
-  if (steps.length > h.length) return false;
-  return steps.every((id, i) => { const x = h[h.length - steps.length + i]; return x.id === id && x.cycle === cyc - (steps.length - i); });
-}
-// The chain this skill would finish now (the longest), or null.
-export function chainDone(s, id) {
-  if (!s.encounter) return null;
-  return chainsOf(s).filter((c) => c.steps.at(-1) === id && chainTail(s, c.steps.slice(0, -1))).sort((a, b) => b.steps.length - a.steps.length)[0] || null;
-}
-// Chains under way: { c, m } with m steps done (1 to n-1), the furthest along first.
-export function chainsUnderway(s) {
-  if (!s.encounter) return [];
-  const out = [];
-  for (const c of chainsOf(s)) for (let m = c.steps.length - 1; m >= 1; m--) if (chainTail(s, c.steps.slice(0, m))) { out.push({ c, m }); break; }
-  return out.sort((a, b) => b.m / b.c.steps.length - a.m / a.c.steps.length || b.c.steps.length - a.c.steps.length);
-}
 // The planners hold a spend-all spender until the meter is nearly full, or it would finish its part.
 export function meterHolds(s, text) {
   if (!text) return false;
@@ -2965,7 +2942,7 @@ export function validate(s, intent) {
   const why = mechValidate(s, intent); // Sandboxed: no direct hits
   if (why) return why;
   const wait = intent.ignoreCooldown ? 0 : readyIn(s, intent.ability);
-  const cost = intent.ignoreCooldown || chainDone(s, intent.ability)?.free ? 0 : meterCost(s, intent.ability);
+  const cost = intent.ignoreCooldown ? 0 : meterCost(s, intent.ability);
   if (cost && meterNow(s) < cost) return `${a.name} needs ${cost} ${meterOf(s).name}. You have ${meterNow(s)}.`;
   if (intent.ability === 'botnet' && hasMeter(s) && !e.helpers.length) return 'No helpers running.'; // Converge
   if (wait) return `${a.name} is ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`;
@@ -4028,22 +4005,6 @@ function bendCommand(s, intent) {
   if (e.commanding) Object.assign(e.commanding, { target: to.id, bounce: self || sings ? to.id : null });
   return bent;
 }
-// A chain's finisher (data.mjs CHAINS): its hit before it lands, and what follows.
-function chainBase(s, cx, p, base) {
-  const e = s.encounter;
-  if (cx === 'exposedcore' || (cx === 'flashover' && p.armor > 0) || (cx === 'markeddel' && on(s, p, 'tagged')) || (cx === 'backtrace' && burnsOn(s, p).length)) return base * 2;
-  if (cx === 'pressurevalve') return base + (e.soakAll || 0);
-  if (cx === 'doubleback') return base + (e.struck || 0);
-  if (cx === 'dragnet') return base + scaled(s, 6) * helpersOn(s, p).length;
-  return base;
-}
-function chainAfter(s, cx, p, res) {
-  const e = s.encounter;
-  if (cx === 'returntosender' && alive(p) && p.attack) { const n = delayAttack(s, p, 2); if (n) emit(s, 'interrupt', `Return to Sender: ${p.attack.name} delayed ${n} ${n === 1 ? 'cycle' : 'cycles'}.`, { target: p.id }); }
-  if (cx === 'cleanroom' && res.dealt) heal(s, res.dealt, 'Clean Room');
-  if (cx === 'stonewall' && res.dealt) { e.shield = (e.shield || 0) + Math.round(res.dealt / 2); emit(s, 'status', `Stonewall: a shield of ${Math.round(res.dealt / 2)} (${e.shield} in all).`, { mark: 'shield' }); }
-  if (cx === 'needle' && alive(p)) { const b = addBurn(e, { id: 'inject', target: p.id, damage: scaled(s, injectTick(s)), grow: 0, left: injectTicks(s), name: ABILITIES.inject.name, drain: 0, synced: false }); emit(s, 'status', `Needle: ${p.name} is burning for ${b.damage} every cycle for ${b.left} cycles.`, { target: p.id, mark: 'burn', ability: 'inject' }); }
-}
 function useAbility(s, intent, auto = false) {
   const e = s.encounter;
   if (intent.ability === 'hold') {
@@ -4079,25 +4040,12 @@ function useAbility(s, intent, auto = false) {
   if (a.once && ((id === 'implant' && legend(s, 'long-tail')) || (id === 'crontab' && legend(s, 'cron-farm')))) { const on = ((e.onceOn ||= {})[id] ||= []); if (e.once[id]) legendFire(s, id === 'implant' ? 'long-tail' : 'cron-farm'); on.push(intent.target); }
   if (a.once) e.once[id] = true;
   emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)
-  const ch = auto === 'daemon' ? null : chainDone(s, id), cx = ch?.id || ''; // a chain's last step (data.mjs CHAINS)
-  if (auto !== 'daemon' && chainsOf(s).length) setChainHist(s, ch ? [] : [...chainHist(s).slice(-3), { id, cycle: e.cycle }]);
-  if (ch) emit(s, 'chain', `${ch.name}. ${ch.text}`, { ability: id, chain: ch.id, target: intent.target });
-  const cost = intent.ignoreCooldown || auto === 'daemon' || ch?.free ? 0 : meterCost(s, id); // a class meter (data.mjs METERS): spent as it fires
-  const all = meterOf(s)?.spend[id] === 'all', paid = cost ? (all ? meterNow(s) : cost) : 0;
-  if (paid) setMeter(s, meterNow(s) - paid);
-  const spent = ch?.again ? e.lastSpent?.[id] || 1 : paid + (ch?.more || 0); // Aftershock, Echo: the last one's points; Double Tap and the like: more
-  if (all && spent && hasMeter(s)) (e.lastSpent ||= {})[id] = spent;
-  if (spent) e.meterSpend = spent;
+  const cost = intent.ignoreCooldown || auto === 'daemon' ? 0 : meterCost(s, id); // a class meter (data.mjs METERS): spent as it fires
+  const spent = cost ? (meterOf(s).spend[id] === 'all' ? meterNow(s) : cost) : 0;
+  if (cost) { e.meterSpend = spent; setMeter(s, meterNow(s) - spent); }
   const dueNow = id === 'rate-limit' && target?.attack && target.attack.due <= e.cycle; // Backpressure: Rate Limit meets its attack
-  // Fault Line, Jackhammer: every ◆ on the target breaks first.
-  if ((cx === 'faultline' || cx === 'jackhammer') && alive(target) && target.armor > 0) {
-    const n = target.armor;
-    target.armor = 0; stripMark(s, target); target.patchAt = e.cycle + patchDelay(s);
-    emit(s, 'armor', `${ch.name}: ${target.name} loses ${n} ◆. Its armor is broken, and it patches in ${patchDelay(s)} ${patchDelay(s) === 1 ? 'cycle' : 'cycles'}.`, { target: target.id, left: 0, broke: n });
-  }
-  let base = target ? skillBase(s, id, target) : 0;
+  const base = target ? skillBase(s, id, target) : 0;
   e.meterSpend = null;
-  if (base && ch) base = chainBase(s, cx, target, base);
   e.lastSkill = id;
   if (auto !== 'daemon') residentUsed(s, id); // a Resident's DDoser: an infected key hurts you (landlord.mjs)
   e.lastCmd = { id, cycle: e.cycle, target: intent.target || null }; // what the Mimic plays back (tells.mjs)
@@ -4142,7 +4090,7 @@ function useAbility(s, intent, auto = false) {
   const charging = id === 'segfault' && !!target && !!tellOn(s, target, 'charge'); // Red Zone (a legend), read before the hit cuts it
   const armed = base ? e.fxs?.repeat || null : null; // armed before this skill: one Ctrl-C arms in its hit waits for the next
   const jpWas = jpBefore(s); // Melissa, BlueKeep (docs/jackpots.md)
-  const res = base ? hit(s, target, base, { mine: true, crit: crit || flash || cx === 'exposedcore', chits: a.chits, pierce: ignoresArmor(s, id) || rootkit || cx === 'flashover', unlock: !!a.unlock, by: rootkit && target.armor > 0 ? 'Rootkit' : undefined }) : null;
+  const res = base ? hit(s, target, base, { mine: true, crit: crit || flash, chits: a.chits, pierce: ignoresArmor(s, id) || rootkit, unlock: !!a.unlock, by: rootkit && target.armor > 0 ? 'Rootkit' : undefined }) : null;
   if (id === 'overload' && hasTalent(s, 'piercing')) e.once.pierced = true;
   // Echo: the hit may repeat for half (on armor, it breaks another chit).
   if (base && alive(target) && gearStat(s, 'echo') && rand(s) * 100 < gearStat(s, 'echo')) hit(s, target, Math.max(1, Math.round(base * (fxHas(s, 'echo-full') || echoFirst(s, target) ? 1 : ECHO.share))), { mine: true, by: 'Echo' });
@@ -4160,7 +4108,6 @@ function useAbility(s, intent, auto = false) {
   if (dueNow && res && auto !== 'daemon') meterGain(s, 'held a hit');
   if (id === 'overload' && res?.crit && !hasMeter(s)) { delete e.readyAt.overload; emit(s, 'proc', 'Overload lands a critical strike and is ready again.', { ability: 'overload' }); }
   if (a.proc) delete e.procs[a.proc]; // Shatter, Retaliate, Opening spend their window
-  if (ch && res) chainAfter(s, cx, target, res);
   if (a.lifesteal && res?.dealt) heal(s, Math.max(1, Math.round(res.dealt * a.lifesteal * restoreMult(s) * classMult('drawn', s))), a.name, { drawn: true }); // drawn: a class's heals from its hits (the Sysop alone heals from what it would have dealt)
   if (a.all) for (const p of livingParts(s)) hit(s, p, a.all * powerOf(s) * (a.fragx && p.kind === 'fragment' ? a.fragx : 1), { mine: true, by: a.name }); // fragments take more (Fork Bomb, Garbage Collect)
   if (id === 'garbage-collect') for (const h of e.helpers) h.left++;
@@ -4218,7 +4165,6 @@ function useAbility(s, intent, auto = false) {
     if (e.watchdog) { n++; e.watchdog = false; } // Watchdog Reset (Herder): armed by a Kill Switch break (operator.mjs)
     if (id === 'sniff' && hasTalent(s, 'port-mirror')) count = 2; // Port Mirror (Hijacker): two footholds
     dmg = scaled(s, dmg);
-    if (cx === 'brood') { count++; for (const h of e.helpers) h.left += 2; } // Brood: one more, and the rest last longer
     count = Math.min(count, helperCap(s) - e.helpers.length);
     for (let k = 0; k < count; k++) e.helpers.push({ target: target.id, damage: dmg, left: n, synced: !!e.synced, sent: e.cycle, by: a.name, ...(LEG.on ? { full: n } : {}) }); // full: Quine's copy (a legend)
     emit(s, 'status', count > 0 ? `${count === 1 ? 'A helper' : count + ' helpers'} on the ${target.name}, dealing ${dmg} every cycle for ${n} cycles.` : `Helper cap reached (${helperCap(s)}).`, { target: target.id, mark: count > 0 ? 'helper' : null, ability: id });
@@ -4287,10 +4233,10 @@ function useAbility(s, intent, auto = false) {
     emit(s, 'status', `Propagate: ${n} ${n === 1 ? 'burn' : 'burns'} copied to the other parts${livingParts(s).some((p) => p.kind === 'fragment') ? ', fragments at double' : ''}.`, { mark: 'burn', ability: id });
   }
   // Converge (Swarm, data.mjs METERS): every helper moves to the target and strikes it, 5 more a point spent.
-  if (id === 'botnet' && hasMeter(s)) {
+  if (id === 'botnet' && cost) {
     const more = scaled(s, meterBase(s, id, spent));
     emit(s, 'status', `Converge (${spent}): ${e.helpers.length} ${e.helpers.length === 1 ? 'helper strikes' : 'helpers strike'} the ${target.name}.`, { target: target.id, mark: 'helper', ability: id });
-    for (const h of e.helpers) { h.target = target.id; h.sent = e.cycle; for (let k = cx === 'swarmprotocol' ? 2 : 1; k > 0 && alive(target); k--) hit(s, target, h.damage + more, { by: 'Converge', dot: true, src: 'helper' }); if (!alive(target)) break; } // Swarm Protocol: twice
+    for (const h of e.helpers) { h.target = target.id; h.sent = e.cycle; hit(s, target, h.damage + more, { by: 'Converge', dot: true, src: 'helper' }); if (!alive(target)) break; }
   }
   if (id === 'reroute') {
     for (const h of e.helpers) { h.target = target.id; h.sent = e.cycle; hit(s, target, h.damage, { by: 'Helper', dot: true, src: 'helper' }); if (!alive(target)) break; } // sent there now (the Mimic's beat counts it: tells.mjs)
@@ -4313,7 +4259,6 @@ function useAbility(s, intent, auto = false) {
     // Every burn on it ticks once now (without using itself up), then runs longer.
     for (const b of burnsOn(s, target)) { if (!alive(target)) break; hit(s, target, b.damage + (b.fxGrow || 0), { by: `Keepalive (${b.name})`, dot: true, synced: b.synced }); }
     stretchBurns(s, target, e.surprise ? CONFIG.surprise.keepalive : a.cycles, 'Keepalive');
-    if (cx === 'slowleak') for (const b of burnsOn(s, target)) b.x2 = true; // Slow Leak: double until they end
   }
   // A subclass skill's own effect (dist/classes/<class>.mjs). to: the crewmate an ally skill was aimed at.
   classUse(id)?.(s, { a, id, target, to: (intent.ally && allyOf(s, intent.ally)) || s, res, base, intent, auto, e, moved });
@@ -4417,7 +4362,6 @@ export function takeDamage(s, amount, source, label, { dot = false, flat = false
     amount -= soaked;
     emit(s, 'blocked', `Shield absorbs ${soaked} of ${label}${e.shield ? ` (${e.shield} left)` : ''}.`, { source, amount: soaked, shield: true });
     if (soaked) daemonsOn(s, 'soaked', { source }); // Backscatter
-    if (soaked) e.soakAll = (e.soakAll || 0) + soaked; // Pressure Valve
     if (e.shieldSeen > e.shield) e.shieldSeen = e.shield;
     if (soaked) fireEvent(s, 'shielded', { absorbed: soaked, part: part(s, source) });
     // Bounce Message (a legend): a whole hit soaked fires Retaliate at its part, free, once a cycle.
@@ -4957,7 +4901,7 @@ export function playerPhase(s, phase = 'all') {
     if (!e.burns.includes(b)) continue; // merged into another as it moved (a break's burns jumping on)
     const t = part(s, b.target);
     if (alive(t)) {
-      const r = hit(s, t, (b.damage + (b.fxGrow || 0)) * (b.x2 ? 2 : 1), { by: b.name, dot: true, synced: b.synced, burn: b }); // x2: Slow Leak
+      const r = hit(s, t, b.damage + (b.fxGrow || 0), { by: b.name, dot: true, synced: b.synced, burn: b });
       if (r?.dealt > 0) burned++;
       if (b.drain && r.dealt) { const d = defender(s), room = Math.max(0, d.max - d.integrity); heal(s, b.drain, b.name); if (b.drain > room) classEach('overheal', s, b, b.drain - room); } // overheal: Spillover
       fireEvent(s, 'burn', { part: t, burn: b, res: r });

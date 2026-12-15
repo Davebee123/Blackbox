@@ -5740,9 +5740,3 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .cmeter .tail { width: 44px; height: 3px; background: linear-gradient(90deg, transparent, rgba(241, 185, 47, 0.6) 60%, #fff3c4 92%, #fff); }
 .cmeter .gst { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 .cmeter .boom { width: 18px; height: 18px; border: 1.5px solid #ffd86e; border-radius: 50%; }
-
-/* Chains (view.mjs trayMarkup): the next step's key edged amber with its step on the corner, the key that finishes one
-   lit. Amber: what you use. */
-.ability.chain { border-color: var(--amber-deep); }
-.ability.chain.fin { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
-.ability .chain-n { position: absolute; right: 4px; bottom: 6px; font: 600 10px var(--mono); font-style: normal; color: var(--amber); pointer-events: none; }

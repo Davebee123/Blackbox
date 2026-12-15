@@ -85,7 +85,7 @@ import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
-import { usable, hooks, meterOf, meterNow, meterCost, meterBase, scaled, chainDone, chainsUnderway } from './combat.mjs';
+import { usable, hooks, meterOf, meterNow, meterCost, meterBase, scaled } from './combat.mjs';
 import { METER } from './data.mjs';
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
@@ -1321,7 +1321,7 @@ export function tableMore(s) {
 // fire it while brews (the Graphics row, Motion and Screen effects) allow it.
 export function trayMarkup(s, selected = null, { slots = false, armed = null, brews = true } = {}) {
   const e = s.encounter;
-  const fighting = active(s), ways = fighting ? chainsUnderway(s) : [];
+  const fighting = active(s);
   // Key 1 Spike, 2–9 and 0 your equipped skills, - SIGINT.
   const cards = barKeys(s).map(([key, id]) => {
     const a = ABILITIES[id];
@@ -1335,9 +1335,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
     const queued = fighting && (e.queue?.ability === id || (id === 'fork' && e.queue?.fork));
     // Procs: a lit key only works while its window is open; unlit, it waits.
     const lit = fighting && a.proc && procOpen(s, a.proc);
-    // A chain (data.mjs CHAINS): the key that finishes one, or the next step of one under way.
-    const fin = fighting ? chainDone(s, id) : null, step = fighting && !fin ? ways.find((w) => w.c.steps[w.m] === id) : null;
-    const owe = fighting && !fin?.free ? meterCost(s, id) : 0, short = owe > meterNow(s); // a meter's spender you can't afford yet: dark, like a proc
+    const owe = fighting ? meterCost(s, id) : 0, short = owe > meterNow(s); // a meter's spender you can't afford yet: dark, like a proc
     const dark = fighting && ((a.proc && !lit) || short);
     // Its moment is on the board (situations.mjs): an amber border, and the moment in its tooltip.
     const moment = fighting && !wait && !dark ? situationOf(s, id) : null;
@@ -1363,8 +1361,6 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       wiped && ['hot', `Wiped for ${e.wiped[id] - e.cycle + 1} more ${e.wiped[id] - e.cycle + 1 === 1 ? 'cycle' : 'cycles'}.`],
       offline && ['hot', silencedNow(s) && !(e.locked?.[id] >= e.cycle) ? 'Offline: Locked out.' : 'Offline: a tell knocked this skill out.'],
       infected && ['hot', `Infected: using it deals you ${Math.round(LANDLORD.infect * (infectedKey(s).n + 1) * 100)}% of your max.`],
-      fin && ['amber', `Finishes ${fin.name}: ${fin.text}`],
-      step && ['amber', `${step.c.name}, step ${step.m + 1} of ${step.c.steps.length}: ${step.c.steps.map((x) => (x === 'spike' ? spikeName(s) : ABILITIES[x].name)).join(' → ')}.`],
       lit && ['amber', 'Lit: usable now.'],
       short && ['muted', `Needs ${owe} ${meterOf(s).name}.`],
       dark && !short && ['muted', 'Waiting for its moment.'],
@@ -1374,7 +1370,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       ...(id === 'sigint' && !queued && !offline && !wiped ? sigintLines(s) : []),
     ].filter(Boolean);
     const isArmed = fighting && armed === id && !queued, brew = isArmed && brews ? brewMarkup(id, spikeWord(s)) : '';
-    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', infected && 'infected', wiped && 'wiped', fin && 'chain fin', step && 'chain', queued && 'queued', takes && 'armd', isArmed && 'armed', brew && 'brewing'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${fin || step ? `<i class="chain-n" aria-hidden="true">${fin ? fin.steps.length : step.m + 1}/${(fin || step.c).steps.length}</i>` : ''}${brew}${count}<span class="charge" style="width:${charge}%"></span></button>`;
+    return `<button type="button" class="${['ability', cantrip && 'cantrip', wait || dark ? 'cooling' : fighting && 'ready', lit && 'lit', moment && 'moment', (offline || junk) && 'offline', infected && 'infected', wiped && 'wiped', queued && 'queued', takes && 'armd', isArmed && 'armed', brew && 'brewing'].filter(Boolean).join(' ')}" data-ability="${id}" title="${esc(`${name}: ${scaledText(s, id, help)}${ml ? '\n' + ml : ''}`)}" data-tt-kind="${esc(keyKind(s, id))}"${ttState(lines)}>${cap}${keyFace(a.icon, name)}${brew}${count}<span class="charge" style="width:${charge}%"></span></button>`;
   });
   // The next thing your level will unlock, as a faint slot.
   const nx = nextUnlock(s);

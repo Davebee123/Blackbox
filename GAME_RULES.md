@@ -1636,14 +1636,6 @@ spender has no cooldown while its meter is on, and the planners hold a spend-all
 - **Payload** (Infiltrator, hex cells): +1 a cycle your burns deal damage, +2 when two or more do. Backdoor spends it all for 12 + 20 a point, through armor, +12 on a burning part.
 - **Swarm** (Operator, dots): +1 a cycle your helpers land a hit, +2 with three or more out. **Converge** takes Botnet's key (`converge` or `botnet`): spends it all, and every helper moves to the target and strikes it at once, 5 more each a point. It needs a helper out. Extra Nodes and Node Pool do nothing to it, nor Hair Trigger to Overload.
 
-**Chains** (data.mjs `CHAINS`; combat.mjs `chainDone`; on with the meters): three skills fired on back-to-back cycles,
-in order, with nothing between; the last one gets an extra. Your basic hit counts, a skill can repeat if it's ready, and
-a chain starts over once it's done. The next step's key is edged amber with its step (2/3), and the finisher is lit. Every chain is known for now (drops and the subclasses' chains come later).
-- Breaker: **Fault Line** (Bash, Crack, Overload: every ◆ breaks first), **Exposed Core** (Crack, Exploit, Overload: a sure crit at double), **Flashover** (Exploit, Bash, Flood: free, double through armor), **Jackhammer** (Bash ×3: every ◆ breaks first), **Aftershock** (Overload, Bash, Overload: free, the first one's points), **Double Tap** (Bash, Bash, Overload: 2 more points).
-- Bastion: **Pressure Valve** (Firewall, Rate Limit, Retaliate: + all your shield soaked), **Return to Sender** (Firewall, Ban, Retaliate: delays its attack 2), **Clean Room** (Purge, Firewall, Ban: heals what it deals), **Stonewall** (Ban, Ban, Retaliate: half as a shield), **Double Back** (Retaliate, Ban, Retaliate: + the last hit again).
-- Infiltrator: **Slow Leak** (Tag, Inject, Keepalive: burns double until they end), **Dwell Time** (Inject, Keepalive, Backdoor: 2 more points), **Marked for Deletion** (Poke, Tag, Backdoor: double on a Tagged part), **Needle** (Poke, Poke, Backdoor: leaves an Inject), **Backtrace** (Backdoor, Poke, Backdoor: double on a burning part).
-- Operator: **Swarm Protocol** (Spawn, Hook, Converge: every helper twice), **Rally** (Deploy, Hook, Converge: 2 more points), **Dragnet** (Hook, Deploy, Ping: +6 a helper on it), **Brood** (Spawn ×3: two helpers, every helper 2 cycles longer), **Echo** (Converge, Spawn, Converge: free, the first one's points).
-
 ### Subclasses
 
 Picked at level 10 (`subclass <id>`; the first pick anywhere out of a fight, switching free at home). Until you pick, a
