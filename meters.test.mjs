@@ -69,14 +69,14 @@ test('Buffer: Overload needs a point and spends them all for 15 + 22 each, with 
   assert.equal(readyIn(s, 'flood'), 0);
 });
 
-test('Backpressure: Rate Limit on an attack due this cycle fills a point, a plain one none; a shield soaking a hit fills one', () => {
+test('Backpressure: Rate Limit on an attack due this cycle fills a point, a plain one none; every hit on you or your shield fills one', () => {
   const s = start('bastion');
   act(s, 'rate-limit pulse');
   assert.equal(meterNow(s), 0, 'nothing due');
   s.encounter.readyAt = {};
   due(s);
   act(s, 'rate-limit pulse');
-  assert.equal(meterNow(s), 1, 'met its attack');
+  assert.equal(meterNow(s), 2, 'met its attack, then it hit');
   const b = start('bastion');
   act(b, 'firewall');
   due(b, 10);
