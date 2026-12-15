@@ -358,20 +358,21 @@ export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every 
 // callers). spend: its spenders, all of it or a cost; a spender has no cooldown while the meter is on (talentCooldown).
 // hit: a spender's base, and that much more a point spent (Converge: on each helper's hit). text: its key's words.
 // Off until the designer keeps it: ?buffer turns them all on for a session (app.js).
-export const METER = { on: false, max: 5 };
+export const METER = { on: false, max: 5, read: 2 }; // read: what answering a tell you read fills (tells.mjs read)
 export const METERS = {
-  breaker: { name: 'Buffer', gain: ['spike', 'exploit'], spend: { overload: 'all', flood: 3 }, hit: { overload: [15, 22] },
+  // full: Full release, what spending a full meter on a spend-all spender adds (combat.mjs fullRelease).
+  breaker: { name: 'Buffer', full: 'Every ◆ on the target breaks first.', gain: ['spike', 'exploit'], spend: { overload: 'all', flood: 3 }, hit: { overload: [15, 22] },
     rule: (s) => `Fills by 1 when you ${s} or Exploit, break a part's last ◆, or land a critical strike. Overload spends it all, and Flood costs 3.`,
     text: { overload: { short: '15 + 22 a Buffer', help: 'overload <part> — Spends all your Buffer to deal 15 damage to the target, plus 22 for each point spent. Needs 1 Buffer.' },
       flood: { short: '38, ×2 vs no armor; 3 Buffer', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor. Costs 3 Buffer.' } } },
-  bastion: { name: 'Backpressure', spend: { retaliate: 'all' }, hit: { retaliate: [20, 20] },
+  bastion: { name: 'Backpressure', full: "The target's next attack waits 2 cycles.", spend: { retaliate: 'all' }, hit: { retaliate: [20, 20] },
     rule: () => 'Fills by 1 when an attack hits you or your shield, and when Rate Limit hits a part whose attack lands this cycle. Retaliate spends it all.',
     text: { retaliate: { proc: null, short: '20 + 20 a point, + last hit', help: 'retaliate <part> — Spends all your Backpressure to deal 20 damage to the target, plus 20 for each point spent and the damage of the last attack that hit you. Needs 1 Backpressure.' } } },
-  infiltrator: { name: 'Payload', spend: { backdoor: 'all' }, hit: { backdoor: [12, 20] },
+  infiltrator: { name: 'Payload', full: "The target's burns copy to every other part.", spend: { backdoor: 'all' }, hit: { backdoor: [12, 20] },
     rule: () => 'Fills by 1 each cycle your burns deal damage, and by 2 when two or more of them do. Backdoor spends it all.',
     text: { backdoor: { short: '12 + 20 a Payload, ignores ◆', help: 'backdoor <part> — Spends all your Payload to deal 12 damage to the target, plus 20 for each point spent, ignoring armor, and 12 more if it is burning. Needs 1 Payload.' } } },
   // Converge takes Botnet's key and name (typed `converge` or `botnet`): every helper moves to the target and strikes.
-  operator: { name: 'Swarm', spend: { botnet: 'all' }, hit: { botnet: [0, 5] }, alias: { converge: 'botnet' },
+  operator: { name: 'Swarm', full: 'Your helpers last 2 cycles longer.', spend: { botnet: 'all' }, hit: { botnet: [0, 5] }, alias: { converge: 'botnet' },
     rule: () => 'Fills by 1 each cycle your helpers land a hit, and by 2 when three or more are out. Converge spends it all.',
     text: { botnet: { name: 'Converge', verb: 'hit', helper: 0, helpers: 0, short: 'Helpers strike; +5 a Swarm', help: 'converge <part> — Spends all your Swarm. Every helper moves to the target and strikes it at once, dealing 5 more damage for each point spent. Needs 1 Swarm.' } } },
 };

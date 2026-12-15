@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, selectEncounter, resolveCycle, part, active, intents, livingParts, keyMap, readyIn, previewDamage } from './dist/combat.mjs';
-import { CONFIG, TELL, TELLS, TELL_SETS, ABILITIES, FAMILIES, createVirus } from './dist/data.mjs';
+import { CONFIG, TELL, TELLS, TELL_SETS, ABILITIES, FAMILIES, createVirus, METER } from './dist/data.mjs';
 import { tellsOf, tellIntents, tellLog, sayOf, tellStart } from './dist/tells.mjs';
 import { boardMarkup, partAbout } from './dist/view.mjs';
 import { planner } from './dist/planner.mjs';
@@ -259,6 +259,19 @@ test('Possession: its Scramble lasts two cycles longer', () => {
   tell(s, 'possession', 'scrambler', 1);
   hold(s, 2);
   assert.equal(s.encounter.scrambleUntil - (s.encounter.cycle - 1), sc.attack.amount + 2);
+});
+
+test('Read fills (the class meters, ?buffer): a tell you read fills your meter by 2', () => {
+  METER.on = true;
+  try {
+    const a = fight({ level: 12, cls: 'bastion' });
+    quietParts(a);
+    edge(a, 'encryptor');
+    tell(a, 'fulldisk', 'encryptor', 0);
+    const ev = fire(a, 'spike encryptor');
+    assert.ok(ev.some((e) => e.type === 'read'), 'read');
+    assert.equal(a.encounter.meter, METER.read);
+  } finally { METER.on = false; }
 });
 
 test('a cast: SIGINT in its window stops it and the part is Open; a cut in it stops it too; ignored, it compiles a buff for 4 cycles', () => {

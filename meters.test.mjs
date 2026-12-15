@@ -132,3 +132,33 @@ test('Swarm: 1 a cycle while helpers land, 2 with three out; Converge (Botnet\'s
   setMeter(e, 2);
   assert.match(act(e, 'botnet pulse') || '', /No helpers/);
 });
+
+test("Full release: a spend-all spender on a full meter adds the class's extra", () => {
+  const b = start();
+  Object.assign(part(b, 'pulse'), { armor: 3, maxArmor: 3 });
+  b.encounter.meter = METER.max;
+  act(b, 'overload pulse');
+  assert.equal(part(b, 'pulse').armor, 0, 'Breaker: every ◆ breaks first');
+  assert.ok(lost(b, 'pulse') > 100, 'and the hit lands');
+  const s = start('bastion');
+  part(s, 'pulse').attack = { name: 'Surge', effect: 'damage', amount: 10, interval: 9, due: s.encounter.cycle + 3 };
+  s.encounter.meter = METER.max;
+  const due = part(s, 'pulse').attack.due;
+  act(s, 'retaliate pulse');
+  assert.equal(part(s, 'pulse').attack.due, due + 2, 'Bastion: its attack waits 2');
+  const i = start('infiltrator');
+  i.encounter.burns.push({ id: 'inject', target: 'pulse', damage: 10, grow: 0, left: 4, name: 'Inject', drain: 0 });
+  i.encounter.meter = METER.max;
+  act(i, 'backdoor pulse');
+  assert.ok(i.encounter.burns.some((x) => x.target === 'encryptor'), 'Infiltrator: its burns copy across');
+  const o = start('operator');
+  o.encounter.helpers.push({ target: 'pulse', damage: 5, left: 3, sent: 0 });
+  o.encounter.meter = METER.max;
+  act(o, 'converge pulse');
+  assert.equal(o.encounter.helpers[0].left, 4, 'Operator: 2 cycles longer, less this cycle\'s strike');
+  const four = start();
+  four.encounter.meter = 4;
+  Object.assign(part(four, 'pulse'), { armor: 3, maxArmor: 3 });
+  act(four, 'overload pulse');
+  assert.ok(part(four, 'pulse').armor > 0, 'four points: no release');
+});

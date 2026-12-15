@@ -4024,6 +4024,15 @@ function bendCommand(s, intent) {
   if (e.commanding) Object.assign(e.commanding, { target: to.id, bounce: self || sings ? to.id : null });
   return bent;
 }
+// Full release (data.mjs METERS full): a spend-all spender fired on a full meter adds the class's extra, as it fires.
+function fullRelease(s, p) {
+  const e = s.encounter, cls = classOf(s);
+  emit(s, 'status', `Full release. ${METERS[cls].full}`, { ...(p ? { target: p.id } : {}), mark: 'buff' });
+  if (cls === 'breaker' && alive(p) && p.armor > 0) { const n = p.armor; p.armor = 0; p.patchAt = e.cycle + patchDelay(s); stripMark(s, p); emit(s, 'armor', `${p.name} loses ${n} ◆. Its armor is broken, and it patches in ${patchDelay(s)} ${patchDelay(s) === 1 ? 'cycle' : 'cycles'}.`, { target: p.id, left: 0, broke: n }); }
+  if (cls === 'bastion' && alive(p) && p.attack) { const n = delayAttack(s, p, 2); if (n) emit(s, 'interrupt', `${p.attack.name} delayed ${n} ${n === 1 ? 'cycle' : 'cycles'}.`, { target: p.id }); }
+  if (cls === 'infiltrator' && alive(p)) { const mine = burnsOn(s, p); for (const q of livingParts(s)) if (q !== p) for (const b of mine) addBurn(e, { ...b, target: q.id }); }
+  if (cls === 'operator') for (const h of e.helpers) h.left += 2;
+}
 function useAbility(s, intent, auto = false) {
   const e = s.encounter;
   if (intent.ability === 'hold') {
@@ -4062,6 +4071,7 @@ function useAbility(s, intent, auto = false) {
   const cost = intent.ignoreCooldown || auto === 'daemon' ? 0 : meterCost(s, id); // a class meter (data.mjs METERS): spent as it fires
   const spent = cost ? (meterOf(s).spend[id] === 'all' ? meterNow(s) : cost) : 0;
   if (cost) { e.meterSpend = spent; setMeter(s, meterNow(s) - spent); }
+  if (cost && spent >= METER.max && meterOf(s).spend[id] === 'all') fullRelease(s, target); // a full meter spent
   const dueNow = id === 'rate-limit' && target?.attack && target.attack.due <= e.cycle; // Backpressure: Rate Limit meets its attack
   const base = target ? skillBase(s, id, target) : 0;
   e.meterSpend = null;

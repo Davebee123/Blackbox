@@ -1635,6 +1635,8 @@ spender has no cooldown while its meter is on, and the planners hold a spend-all
 - **Backpressure** (Bastion, shields): +1 when an attack hits you or your shield, and +1 when Rate Limit hits a part whose attack is due this cycle. Retaliate spends it all for 20 + 20 a point, plus the last hit that reached you; it needs no hit first.
 - **Payload** (Infiltrator, hex cells): +1 a cycle your burns deal damage, +2 when two or more do. Backdoor spends it all for 12 + 20 a point, through armor, +12 on a burning part.
 - **Swarm** (Operator, dots): +1 a cycle your helpers land a hit, +2 with three or more out. **Converge** takes Botnet's key (`converge` or `botnet`): spends it all, and every helper moves to the target and strikes it at once, 5 more each a point. It needs a helper out. Extra Nodes and Node Pool do nothing to it, nor Hair Trigger to Overload.
+- **Read fills**: a tell you read (answered by your own command once it was said) fills 2, every class (tells.mjs `read`).
+- **Full release**: a spend-all spender fired on a full meter adds its class's extra as it fires (combat.mjs `fullRelease`): Breaker, every ◆ on the target breaks first; Bastion, its next attack waits 2 cycles; Infiltrator, its burns copy to every other part; Operator, your helpers last 2 cycles longer. The tooltip's answer names it when the meter is full.
 - **Subclasses** (data.mjs `SUB_METERS`): each adds a fill and a second spender (all of it, no cooldown).
   Demolitionist: every ◆ you break, up to 2 a cycle (in place of the last ◆); Logic Bomb goes off for 20 + 14 a point, 8 + 6 on every other part.
   Overclocker: each Overvolt strike that deals damage; Segfault 10 + 18 a point, triple under 30% of max and 5% more a point.
