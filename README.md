@@ -58,6 +58,7 @@ Every playtest URL runs on a fresh state that is never saved. The real save is n
 | `/?dev` | The real game with developer commands on (and `window.__bb`, the live state, for tests). |
 | `/?bench=<name>` | A test bench: its own save (`blackbox-bench-<name>`), developer mode on, a BENCH tag. Add `&as=<subclass\|class>&level=<n>` to start as that character, `&curve=8` for an 8% level curve. |
 | `/?bench=arena` | A bench with the Dev drawer open on the **Arena**: every fight, searchable. `&as=<subclass>&level=<n>` builds that character (again whenever they change). |
+| `/?buffer` | The class meters on for the session (data.mjs `metersOn`); the demo build has them always. Goes with any other flag. |
 | `/?playtest=cryptjack` | A paused fight against a fixture or strain (`splinter`, `ghostroot`…); `random` for a wild one. `&level=`, `&cls=`, `&sub=`, `&family=`, `&seed=`. Type `resume`. |
 | `/?playtest=boss:<id>` | A paused boss fight (`resident`, `repoman`, `choir`…), geared for `&level=` (10 by default). `&family=worm\|ransomware` for the Resident, `&cls=`, `&sub=`, `&seed=`. |
 | `/?playtest=part:<id>` | A fight with that part, at the level it opens (or `&level=`); `part:<id>.exe` its .exe build. |
@@ -82,6 +83,7 @@ Common developer commands (with `?dev` or on a bench; the **Dev** drawer above t
 | `developer levelup preview`, `developer thread preview`, `developer scene <id>`, `terminal preview` | Plays the level-up, a thread's windows, a transmission, a boot look. |
 | `crew sim <class…>`, `online sim` | Bot crewmates in your fights; the old simulated pool on a save with no network. |
 | `reset game` (twice) | Starts over from level 1. Settings stay. |
+| `stuck` | Saves with known stuck states cleared and reloads onto the map (`stuck.mjs`). |
 
 ## Tests and landing
 
@@ -150,6 +152,9 @@ comment saying what it does.
 | `dist/glyphs.mjs` | The game's line-drawn 16×16 icon set. |
 | `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/view.mjs` `statusPanel` | The statuses on you as squares in the HUD's Status column: each one's glyph, number and tooltip (`statusChip`). |
+| `dist/view.mjs` `classMeter` | A class meter (combat.mjs `meterGain`, `meterCost`, `meterHolds`; data.mjs `METERS`): five amber pips under your bar in the class's shape, the spender's damage now in its tooltip. |
+| `dist/data.mjs` `SUB_METERS` | A subclass's hooks into its class meter: its fill (in the skill's own code, behind combat.mjs `subMeter`) and its second spender (`meterOf` merges them; `meterExtra` for a spender with its own damage). |
+| `dist/meterfx.mjs` | A class meter's fills and spends: keeps the pip row across re-renders and plays a change once, each class its own way. |
 | `dist/view.mjs` `gearSquare` | Your conditional gear as one amber square leading Status: the count that holds, red for a cost, every rule in its tooltip. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |
 
@@ -176,7 +181,7 @@ comment saying what it does.
 | `dist/rivals.mjs` | Rivals: runners from the cast who race you to a server's vault and fight you two or three in a row; lineup by faction, counter-picks by temperament; `huntsYou` (runners.mjs) marks one red. |
 | `dist/runcards.mjs` | Run cards: the director's Surge room, Escort, Hunter pack and Open vault inside a run. |
 | `dist/sites.mjs`, `dist/sites-view.mjs` | Quest sites the director mounts on your floor, in turn: the Settlement run (a crew's rig: its lock, pay and the lock landing) the Rack pull (Kestrel's rack: its cage's components and receipts) and a runner's trade (a runner you've met: their Resident, a tier, a codebase, a lead, their stamp); their map nodes, cards and threat-rail rows. |
-| `dist/puzzles.mjs`, `dist/puzzle-view.mjs`, `dist/dexgame.mjs` | Puzzle rooms: eight boards that aren't fights, five logic and three real-time (`DEX`: Trace, Juggle, Ricochet, played by dexgame.mjs, the board told `start` and `end`); every board's tier (`TIERS`: Easy, Normal, Hard); the cryptogram's key (`s.cipher`); the Terminal room's *Narrow it* (`nGreps`); the panel beside your room (`besideRoom`). |
+| `dist/puzzles.mjs`, `dist/puzzle-view.mjs`, `dist/dexgame.mjs` | Puzzle rooms: eight boards that aren't fights, five logic and three real-time (`DEX`: Trace, Juggle, Ricochet, played by dexgame.mjs, the board told `start` and `end`); every board's tier (`TIERS`: Easy, Normal, Hard); the cryptogram's key (`s.cipher`); the Terminal room's *Narrow it* (`nGreps`); the board's own screen in the map's place (`puzzlePanel`, `.pz-screen`). |
 | `dist/forensics.mjs`, `dist/logsweep.mjs` | Log sweep: a short detective puzzle in an incident file (logsweep.mjs builds the logs: a thread's process log). |
 | `dist/traffic.mjs`, `dist/travelfx.mjs` | Ambient packets on the room map; the step between rooms as a train of code (into a live virus's room, the *Split*). |
 | `dist/roomfx.mjs` | A room's verb played over its chip: the vault's *Dial*, a cache's *Lid*, a rest's *Breathe*, files, a key, a socket's program. |
@@ -241,7 +246,7 @@ comment saying what it does.
 | `dist/routine-finds.mjs` | Routines you find: runners' routines in vaults (moth's `cryptjack.rt`), their find and save; the card and the file under yours are in `routines-view.mjs`. |
 | `dist/achievements.mjs`, `dist/achievements-view.mjs`, `dist/achievements.css` | Achievements and their cosmetic rewards; the **Rig** page (Achievements, Casing, Terminal; `rigMarkup` in view.mjs). What the demo can pay (`inBuild`, `pieceInBuild`, `demoReach`). |
 | `dist/profile.mjs`, `dist/profile-view.mjs` | Your profile card (`finger`), and #net's markup. |
-| `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel (threads, who comes and goes, calls: `callOpen`, `answerCall`); who's online and your friends. |
+| `dist/channel.mjs`, `dist/presence.mjs` | #net, the public channel (threads, who comes and goes, calls: `callOpen`, `answerCall`, what runners answer: `TALK`); who's online and your friends. |
 | `dist/broadcasts.mjs` | Broadcasts: a faction's line on the Log and #net on a story beat (LANTERN over *Carrier*, GLASSJAW when CENTRIFUGE falls). |
 | `dist/runners.mjs`, `dist/runners-view.mjs` | Runners: the cast from the network seed (the demo rolls only `LIVE_TRAITS`), their loop on logged-on time; jobs picked from the market (`chooseJob`); SPRAWL-00's stray fights (`sprawlSpot`); meeting, standing and hiring; dead runner rooms (`deadOf`, `pulledOut`); the map's road diamonds and lists (none under a place; only where you've revealed: `revealed`, `inSight`; clear of nodes and names: `clearSpot`, `roadSpot`), the Rail (a phone's sheet), the runner and crew cards. |
 | `dist/comms.mjs`, `dist/pager.mjs`, `dist/pings.mjs`, `dist/pings.css`, `dist/pager-view.mjs`, `dist/pager.css` | The pager: world events as entries, which ones ask something of you; the ping log (desktop: the map's left column, over a server's rooms map, above the prompt elsewhere); a phone's lamp and Comms. |
@@ -330,6 +335,7 @@ comment saying what it does.
 | `dist/bench.mjs`, `dist/bench-key.mjs` | The test bench and the Dev drawer (loaded only on a bench or with `?dev`); `build()` is shared with the simulations. The save keys. |
 | `dist/arena.mjs` | The Arena: every fightable thing from the data tables, and `developer fight`. |
 | `dist/demo.mjs` | The demo switch (`DEMO`, null in the game), its caps, the designer's links, the play-data tooltip (`PLAY_DATA_TIP`) and when the end card may open (`endReady`). |
+| `dist/stuck.mjs` | Unstick: the stuck states a save can carry, cleared before the reload (`unstick`), and its Log line. |
 | `dist/backup.mjs` | Export and import of the save, the feedback report, and a save at risk: a broken one kept aside (`keepBroken`), the warning line. |
 | `dist/timeline.mjs` | The report's play timeline (`s.timeline`): minutes of play to each level, first boss kill, floor, chain step and the end card; disconnects; the last thing done. |
 | `dist/telemetry.mjs` | The demo's opt-in telemetry: the queue and what's tracked (app.js sends it). |

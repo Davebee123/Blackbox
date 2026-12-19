@@ -38,7 +38,8 @@
 import { screened, sellingGavel, fbSlowed, callingNow, stopCall } from './floorbosses.mjs';
 import { hit, implanted, emit, alive, part, livingParts, attackers, defender, hackerLevel, skillBase, gearStat, attackAmount, strikeWith, toIntent, usable, readyIn, alliesOf, fxAnswer, fxOn, cooldownOf, armorTakes, ignoresArmor, tellStarted } from './combat.mjs';
 import { CONFIG, TELL, TELLS, TELL_SETS, SEAL_FROM, STRAINS, ABILITIES, BOSSES } from './data.mjs';
-import { previewDamage, delayAttack, blocked, scaled, gearDamage, spikeName } from './combat.mjs';
+import { previewDamage, delayAttack, blocked, scaled, gearDamage, spikeName, meterGain } from './combat.mjs';
+import { METER } from './data.mjs';
 import { raidDef } from './raid.mjs';
 import { readGene, seeGene, logTell } from './genome.mjs';
 import { gainResearch } from './research.mjs';
@@ -346,6 +347,7 @@ export function tellAnswer(s, t, p, msg, { open = t.kind !== 'seal', skill = nul
 function read(s, t, p, { open = false, skill = null, stagger = true } = {}) {
   const e = s.encounter;
   tally(s, t, 'read');
+  if (METER.on) meterGain(s, 'read', METER.read); // Read fills: a class meter, for a tell you read
   readGene(s, t); // its chip shows its rule from now on (genome.mjs; a crewmate's read is theirs)
   if (open && alive(p)) {
     const n = TELL.open.cycles + (fxOn(s, 'open-long')?.fx.value || 0); // Read Receipt (a native unique): Open lasts longer

@@ -28,7 +28,7 @@
 //   e.bsRebound, e.bsClean  Rebound (next Reject x2) and Clean Slate (next heal +50%) armed
 import { sustained, skillBase, slotsOf, subOf, subEdge, hasTalent, capValue, soonestAttacker, rank, emit, heal, hit, alive, part, livingParts, defender, alliesOf, buffed, on, scaled, attackAmount, gapTaken, levelGap, classOf, usable, intents, toIntent, readyIn, knownSkills, healScaled, restoreMult, previewDamage, attackers, openProc } from '../combat.mjs';
 import { ABILITIES, SKILLS } from '../data.mjs';
-import { legend, legendFire } from '../combat.mjs';
+import { legend, legendFire, meterHolds, meterGain, subMeter, meterExtra } from '../combat.mjs';
 import { LEG } from '../legends.mjs';
 import { tankMove, healMove, cleanse, savePatch, saveBulkhead } from '../raid.mjs';
 import { tellOn, tellOpen, tellAnswer, landsAt } from '../tells.mjs';
@@ -207,8 +207,8 @@ const use = {
     e.buffs.bulkhead = e.cycle + a.cycles - 1;
     emit(s, 'status', `Bulkhead: attacks on ${s.who || 'you'} deal half damage for ${a.cycles} cycles.`, { mark: 'buff', ability: 'bulkhead' });
   },
-  blowback(s, { target, e }) {
-    const amount = blowbackOf(s);
+  blowback(s, { target, e, spent }) {
+    const amount = blowbackOf(s) + (spent ? scaled(s, (meterExtra(s, 'blowback') || 0) * spent) : 0); // Backpressure: +12 a point
     if (legend(s, 'stress-test') && (e.ledger || 0) > Math.min(e.ledgerPlain || 0, scaled(s, A('blowback').cap))) legendFire(s, 'stress-test'); // more than it would have sent
     e.ledgerPlain = 0;
     e.ledger = 0;
@@ -346,7 +346,7 @@ const validate = {
 };
 
 // ---------- the planner: how a Warden tanks and a Sysop heals ----------
-const ok = (s, text) => !!text && !toIntent(s, text).error;
+const ok = (s, text) => !!text && !toIntent(s, text).error && !meterHolds(s, text); // Backpressure: Retaliate held to 4+ or a kill
 // Against a crew boss a healer keeps Patch for the Corruption it's about to cleanse (raid.mjs savePatch).
 const first = (s, list) => list.find((c) => ok(s, c) && !(/^patch\b/.test(c) && savePatch(s)) && !(c === 'bulkhead' && saveBulkhead(s))) || null;
 const landing = (s, cols = 0) => intents(s).filter((i) => i.col <= cols && !i.hidden && (i.effect === 'damage' || i.hit));

@@ -597,7 +597,7 @@ function assign(g, r, { size, kind, level, floor, author, hunter, N, L }) {
   fights.forEach((id, i) => {
     const family = i < order.length ? order[i] : pick(r, fams);
     const spread = spreadOf(family, level, floor); // its strains' mechanics parts (parts.mjs PARTS.spread)
-    const pool = (FAMILIES[family]?.parts || []).filter((p) => p.pool === 'third' && (!p.from || level >= p.from) && (mechRolls(p.gene) || spread.has(p.gene)));
+    const pool = (FAMILIES[family]?.parts || []).filter((p) => p.pool === 'third' && (!p.from || level >= p.from) && (mechRolls(p.gene) || spread.has(p.gene)) && weightOf(p.gene, floor, spread) > 0);
     Object.assign(R[id], { family, author, set: rollSet(family, author, r), third: pool.length && r() < 0.6 ? pickWeighted(r, pool, (x) => weightOf(x.gene, floor, spread)).gene : null }); // a native weighs PARTS.floor on its own floor (parts.mjs)
   });
   for (const id of all) {
@@ -1552,7 +1552,7 @@ export function fightOf(s, room, as = null) {
   const orphanAdd = elite && !as && !!R.world && seeded((seed * 17 + 11) >>> 0)() < tableFull(s);
   // An elite from PARTS.lever is the parts roll's (parts.mjs): its native and its clash, two levers that pull against each other.
   const rolled = elite && level >= PARTS.lever;
-  const genes = rolled ? null : ((elite && PARTS.native.elite) || (rare && PARTS.native.rare) ? [nativeThird(fam, level, R.floor || 1, seed) || third] : [third]).filter((g) => g && !(objective && GENES[g]?.lever));
+  const genes = rolled ? null : ((elite && PARTS.native.elite) || (rare && PARTS.native.rare) ? [nativeThird(fam, level, R.floor || 1, seed) || third] : [third]).filter((g) => g && weightOf(g) > 0 && !(objective && GENES[g]?.lever)); // a weight-0 third (the Mirror) a room rolled before stays out
   const opts = { mode: 'run', room: room.path, level, family: fam, author: room.author, mutation: mut, ...(genes ? { genes } : { floor: R.floor || 1 }), ...(elite ? { elite: true } : {}), ...(rare ? { rare: true } : {}), ...(honey ? { grade: 1 + SOCKET.honey.grade } : {}) };
   return { key: 'random', seed, opts, size: elite ? 'elite' : 'process', name: null, level, family: fam, author: room.author, set: (!lured && room.pin) || spawnSet(fam, room.author, seed), mutation: mut, elite, rare, objective, orphan, orphanAdd };
 }

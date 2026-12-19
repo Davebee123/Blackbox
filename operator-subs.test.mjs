@@ -472,6 +472,18 @@ test('Kernel Hook: Hooked parts take 3 more a hit; Port Mirror: Sniff leaves two
   assert.equal(s.encounter.helpers.filter((h) => h.target === 'encryptor').length, 2);
 });
 
+test('Hook: every hit on a Hooked part adds 6, summed into one Hook hit a cycle (helpers, burns, your command)', () => {
+  const s = start({ sub: 'hijacker' });
+  act(s, 'hook pulse');
+  s.encounter.helpers = [1, 2, 3].map(() => ({ target: 'pulse', damage: 5, left: 3, sent: s.encounter.cycle }));
+  const before = lost(s, 'pulse');
+  const ev = act(s, 'spike pulse');
+  const pulls = ev.filter((x) => x.type === 'damage' && x.via === 'Hook');
+  assert.equal(pulls.length, 1, 'one Hook hit, not one a source');
+  assert.equal(pulls[0].amount, 4 * 6, 'the spike and three helpers');
+  assert.equal(lost(s, 'pulse') - before, 25 + 3 * 5 + 4 * 6);
+});
+
 test('Rebroadcast: a hijacked hit that breaks a part readies Replay; Elevate: a crit on a Jammed part readies Hijack', () => {
   const r = start({ sub: 'hijacker', talents: ['rebroadcast'] });
   surge(r, 'pulse', 30, r.encounter.cycle + 3);

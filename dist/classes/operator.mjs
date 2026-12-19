@@ -27,7 +27,7 @@
 // On the encounter: e.opOnce { [talent]: cycle }, the cycle a once-a-cycle talent last fired.
 import { alliesOf, subOf, subEdge, hasTalent, rank, capValue, emit, hit, heal, part, alive, livingParts, helpersOn, helperCap, on, buffed, scaled, soonestAttacker, classOf, attackAmount, toIntent, usable, intents, defender, previewDamage, readyIn, patchDelay, restoreMult, openProc, attackers, fxOn, delayAttack, delayHeld, heldNote } from '../combat.mjs';
 import { ABILITIES } from '../data.mjs';
-import { legend, legendFire } from '../combat.mjs';
+import { legend, legendFire, meterHolds, meterGain, subMeter, meterExtra } from '../combat.mjs';
 import { chargeNow, tellOn, tellOpen, landsAt, tellAnswer, chargeSize } from '../tells.mjs';
 
 const A = (id) => ABILITIES[id];
@@ -177,7 +177,7 @@ function resolveHeld(s) {
 }
 
 // ---------- the planner ----------
-const ok = (s, text) => !toIntent(s, text).error;
+const ok = (s, text) => !toIntent(s, text).error && !meterHolds(s, text); // Swarm: Converge held to 4+
 const firstOk = (s, list) => list.find((c) => c && ok(s, c)) || null;
 const landingNow = (s) => intents(s).filter((i) => i.col === 0 && !i.hidden);
 const queued = (s, p) => helpersOn(s, p).reduce((n, h) => n + h.damage * h.left, 0);
@@ -371,6 +371,7 @@ export default {
       if (h && target.attack) {
         e.helpers.splice(e.helpers.indexOf(h), 1);
         refcount(s);
+        if (subMeter(s, 'hijacker')) meterGain(s, 'helper spent'); // Swarm
         const n = delayAttack(s, target, 1);
         if (n) {
           if (target.attack.ramp && target.attack.step) target.attack.step = 0;
@@ -441,12 +442,12 @@ export default {
       e.burns.push({ id: 'cache-poison', target: target.id, damage: scaled(s, a.burn), grow: 0, left: a.cycles, name: 'Cache Poison', drain: 0, synced: !!e.synced }); // it bites every cycle too
       emit(s, 'status', `${target.name} is Poisoned for ${cycles(a.cycles)}. Its patches and heals turn into damage.`, { target: target.id, ability: 'cache-poison' });
     },
-    replay: (s, { a, target }) => {
+    replay: (s, { a, target, spent }) => {
       if (!alive(target)) return;
       const ch = chargeSize(s, target); // a charge winding up plays back at its charged size, up to twice the cap
       const back = s.encounter.lastTellHit > 0 && legend(s, 'instant-replay') ? 2 * s.encounter.lastTellHit : 0; // Instant Replay (a legend): the last tell that hit you, at double
       if (back) legendFire(s, 'instant-replay');
-      const amount = back || clamp(ch ? ch.amount : attackSize(s, target), scaled(s, a.floor), scaled(s, a.cap) * (ch ? 2 : 1)) + (hasTalent(s, 'packet-capture') ? scaled(s, 15) : 0); // Packet Capture: +15
+      const amount = back || clamp(ch ? ch.amount : attackSize(s, target), scaled(s, a.floor), scaled(s, a.cap) * (ch ? 2 : 1)) + (hasTalent(s, 'packet-capture') ? scaled(s, 15) : 0) + (spent ? scaled(s, (meterExtra(s, 'replay') || 0) * spent) : 0); // Packet Capture: +15; Swarm: +12 a point
       emit(s, 'status', `Replay plays the ${target.name}'s ${target.attack?.name || 'attack'} back at it.`, { target: target.id, ability: 'replay' });
       hit(s, target, amount, { mine: true, pierce: true, by: 'Replay' });
     },

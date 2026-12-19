@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, selectEncounter, resolveCycle, part, addItem, loaded, livingParts, knowsPart, codexKey, UNIQUES, syncServer } from './dist/combat.mjs';
 import { CONFIG } from './dist/data.mjs';
+import { PARTS } from './dist/parts.mjs';
 import { RULES, uniqueItem, seeded } from './dist/gear.mjs';
 import { tellsOf, tellStart } from './dist/tells.mjs';
 import { boardMarkup, hudMarkup, forecast } from './dist/view.mjs';
@@ -322,7 +323,8 @@ test('one visual language for every relation: a Lockbox\'s ward (and a cap line 
   assert.ok(forecast(s).parts.encryptor <= cap, 'the preview stops at the cap');
   // The Mirror (worm, from level 3): twins, and a stub with the reboot countdown when one is down.
   let w = null;
-  for (let seed = 1; seed < 400 && !w; seed++) { const x = fight({ level: 5, family: 'worm', seed }); if (x.encounter.virus.parts.some((p) => p.twin)) w = x; }
+  const was = PARTS.weight.twin; PARTS.weight.twin = 1; // a boss's only now (parts.mjs): rolled here on a wild Worm
+  try { for (let seed = 1; seed < 400 && !w; seed++) { const x = fight({ level: 5, family: 'worm', seed }); if (x.encounter.virus.parts.some((p) => p.twin)) w = x; } } finally { PARTS.weight.twin = was; }
   quiet(w);
   const tw = tethersOf(boardMarkup(w, null), 'twin');
   assert.ok(tw.length >= 2 && tw.every((t) => t.links === 'mirror replicator' && /\bup\b/.test(t.cls)));

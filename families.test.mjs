@@ -254,7 +254,8 @@ test('a part that comes back in the same fight pays research for its first break
   gainResearch(s, v, courier, 'cut');
   assert.equal(partResearch(s, v, courier), r0 + 2, 'a cut on it still counts');
   // A Mirror's twin, rebooted: the same.
-  checkTwin(roomFightThird('worm', 'twin'), partResearch);
+  const was = PARTS.weight.twin; PARTS.weight.twin = 1; // a boss's only now (parts.mjs): built here as a room's third
+  try { checkTwin(roomFightThird('worm', 'twin'), partResearch); } finally { PARTS.weight.twin = was; }
 });
 function roomFightThird(family, third) {
   const s = fresh();

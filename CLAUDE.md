@@ -343,8 +343,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
     *Trace*, *Juggle* and *Ricochet* (dexgame.mjs, drawn in the rooms map's parts; Handshake, Filter and Tune were too
     easy, Fork and Patience too slow to grasp); every board has a tier, *Easy* half pay, *Normal*, *Hard* twice and an
     even chance at an item, Hard only a little harder than Normal;
-  - a puzzle's panel: *Beside the room* (December 2026: the map stays lit and slides your room clear, a dashed amber
-    link to the board, mono title, the rule in its tooltip; *Pane* and *Board* were the alternatives);
+  - a puzzle's panel: the *Screen* (December 2026: the board on a screen of its own in the map's place, centred, mono
+    title, the rule in its tooltip; *Beside the room*, sliding the map, glitched the view and was dropped);
   - a puzzle's end: the *Bar* (the spoils land as icon chips in the result bar, no card over the board; the win plays on
     the board with Bonus; on a phone the bar sticks to the bottom; Log sweep's highlights amber, paper-white and
     hatched amber; cipher letters 13 px);
@@ -437,5 +437,7 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
 
 - **Enhance, don't add** (the designer, November 2026). In order: the fights (the main loop); then every floor's
   content, its bosses finished (floors 5–8 have none of their own); then itemization on the deeper floors. Every floor
-  should have content. Runners go on slice by slice (R2 built; R3 next, then R4: docs/runners.md). Other new
+  should have content. Class meters are on in the demo (December 2026) and behind `?buffer` in the game; chains (combos of three
+  skills on back-to-back cycles) were built and tabled as overengineering (December 2026; the build is on `wip/chains`).
+  Runners go on slice by slice (R2 built; R3 next, then R4: docs/runners.md). Other new
   systems (off-map servers, co-op, crises) wait.

@@ -212,7 +212,7 @@ breaks before your turn, your command goes at the next threat.
 
 Each class makes one, and anyone's hits cash it in: **Exposed** (+25% crit chance on it, 2 cycles; Breaker),
 **Tagged** (burns tick +50% and its timer shows through a veil; Infiltrator), **Throttled** (its attacks deal half) and
-**Quarantined** (+25% damage while its attack is held; Bastion), **Hooked** (+6 on every hit, helpers and burns too;
+**Quarantined** (+25% damage while its attack is held; Bastion), **Hooked** (+6 on every hit, helpers, burns and a crew's too, summed into one Hook hit before the virus's turn;
 Operator). An Operator runs at most 6 helpers at once.
 
 On the board every status you put on a part is a 20px chip under its bar, the cycles left on its corner: teal, a burn
@@ -337,7 +337,7 @@ when the server is built. Every number is a named constant in `PARTS`; `develope
 - **One stranger a fight.** At most one part you've never met (research 0), and a fight with one is never four parts.
 - **One lever a fight** (docs/puzzle-levers.md 5). From level 6 every wild fight (every invasion too) carries one
   **lever**, a part whose rule makes the default move the wrong one: a beat (Mimic, Decoy), a part to break last
-  (Tripwire, Zip Bomb, Hotspot), a part to break first (Lockbox, Mutex, C2 Node, Packer) or twins (Mirror). A fight
+  (Tripwire, Zip Bomb, Hotspot), a part to break first (Lockbox, Mutex, C2 Node, Packer). A fight
   that already brings a stranger may have none, and a server fight with an objective has none (Objectives).
 - **An elite's clash** (docs/puzzle-levers.md 4). From level 7 an elite carries two levers whose answers pull against
   each other, and no other lever but its floor's native. A ⇄ tag names both; its tooltip says the pull and the answer.
@@ -424,7 +424,7 @@ A basic with no attack is its signature's **fallback**: break the signature firs
 | Family | Third part (from level) | Rule |
 |---|---|---|
 | Ransomware | **Lockbox** (3): 16, ◆ | Wards the Encryptor: it loses at most 25% of its max a cycle. The damage past the cap is **held** in the Lockbox (*held N*), and when the Lockbox breaks half of it lands on the Encryptor, through ◆. Break it the cycle half of it finishes the Encryptor (*cash in*). Break the Encryptor first and the Lockbox takes over its attack (Fallback). |
-| Worm | **Mirror** (3): 18, ◆, Splice 3 every 4 | Twinned with the Replicator: break one while the other lives and 3 cycles later it reboots at 40% with its armor, once. Break both close together. |
+| Worm | **Mirror** (3): 18, ◆, Splice 3 every 4 | A boss's only (BACK ORIFICE, SWARMLINE): a wild fight or server room never rolls it (`PARTS.weight` 0). Twinned with the Replicator: break one while the other lives and 3 cycles later it reboots at 40% with its armor, once. Break both close together. |
 | Ghostroot | **Decoy** (4): 18, ◆1, veiled | **The bent beat:** every 4 cycles from cycle 3 your command at one part goes to the part the Decoy points at (*→ Pulse Node*; the pointer moves each beat). Pointing at itself, 50% of a hit bounces back at you. Where it points shows once its ◆ is stripped or it's Tagged. Area commands and ones on you aren't bent; Sudo, Unmask and Echo Cancel go straight through. |
 | Ransomware, Worm | **Zip Bomb** (5): 14, bare | Break it and its fuse burns 2 cycles, then it goes off **both ways**: 20% of your max to you unless a ◆ or a shield takes it, and every part of the virus loses a ◆ and 20% of its max and has its move that cycle cut (no tick spent). Break it last, or early when the blast pays (*blast pays*). |
 | Ransomware, Ghostroot | **Hotspot** (6): 14, bare | A hit from your command on it turns the virus's next attack 2+ cycles away into a *Hot Charge*. Burns and helpers don't set it off. |
@@ -1240,9 +1240,8 @@ three times as often on a Worm server, the **Terminal** from
 floor 2 (half again as often as one board), the rest anywhere, on every floor. SPRAWL-00, rogue servers, lairs and the
 farm have none.
 
-- Walking in opens its board beside your room (the *Beside the room*: the map stays lit and slides your room clear of
-  the board, a dashed link between; on a phone the board takes the map's place; **Play** on its card brings it back).
-  Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
+- Walking in opens its board on a screen of its own in the map's place (the *Screen*; **Play** on its card brings it
+  back). Its title names the puzzle; its rule is in the title's tooltip. A board stays the same until it
   refills, as you left it. Its chip shows **IN PLAY**, **SOLVED** or **FAILED** once you've started.
 - **Tiers:** before its first move a board's tier is picked, Normal by default: **Easy** pays half, **Normal** the whole,
   **Hard** twice, and half its boards drop an item off an elite's table. The tier sets the board's slack (below); then it's set.
@@ -1411,7 +1410,7 @@ until a relay pings it or it sends an invader at you).
 At 100% the server is **located**: an ordinary server at its slot, with its own ? neighbours; contracts aimed at it
 follow it there. Its card shows the way you're tracing it now on top, with a pip for each step still needed, then the
 other ways, shaded with a lock in the icon's place until you have them. Your first server is always SPRAWL-00's
-neighbour nearest level 3 (`CONFIG.zone.firstLevel`); reaching level 4 with nothing traced traces it for you, and at 5 wick pages you with one you
+neighbour nearest level 1 (`CONFIG.zone.firstLevel`); reaching level 4 with nothing traced traces it for you, and at 5 wick pages you with one you
 haven't cracked.
 
 **Relays** (Halcyon sells them; the storyline gives you one) go on a server you've taken over (`relay <server>`, or its
@@ -1612,22 +1611,41 @@ SIGINT faint on the keys they will take. A phone shows only the keys you have.
 
 | Skill | What it does | Cooldown |
 |---|---|---:|
-| `overload <part>` | Deals 40 damage. A critical strike resets the cooldown. | 3 |
-| `flood <part>` | Deals 38 damage, doubled against a target with no armor. | 6 |
+| `overload <part>` | Deals 40 damage. A critical strike resets the cooldown. With Buffer: spends it all for 15, plus 22 a point. | 3 (none with Buffer) |
+| `flood <part>` | Deals 38 damage, doubled against a target with no armor. With Buffer: costs 3. | 6 (none with Buffer) |
 | `exploit <part>` | Deals 15 damage and Exposes the target for 2 cycles. | 2 |
 | `crack <part>` | Breaks 3 ◆ on the target. | 2 |
 | `rate-limit <part>` | Deals 45 damage and Throttles the target (its next attack deals half); 15 more if its attack is due this cycle. Breaks 2 ◆ on an armored part. | 3 |
 | `firewall` | Shields you from the next 16 damage; soaking a whole hit lights Retaliate. In a crew, draws every attack for 3 cycles. | 4 |
 | `purge <part>` | Burns 6 a cycle for 4 cycles, each tick healing you 2. Clears your encryption and Corrupted. | 4 |
-| `retaliate <part>` | Deals twice the last attack that reached you or your shield, up to 60. The cycle after you're hit. | lit |
+| `retaliate <part>` | Deals twice the last attack that reached you or your shield, up to 60. The cycle after you're hit. With Backpressure: spends it all for 20, plus 20 a point and the last hit. | lit (none with Backpressure) |
 | `inject <part>` | Burns 20 a cycle for 4 cycles. Reapplying refreshes it (one Inject a part). | 3 |
-| `backdoor <part>` | Deals 24 through armor, 12 more if the target is burning. | 4 |
+| `backdoor <part>` | Deals 24 through armor, 12 more if the target is burning. With Payload: spends it all for 12, plus 20 a point. | 4 (none with Payload) |
 | `keepalive <part>` | Every burn on the target ticks once now and lasts 2 cycles longer. | 3 |
 | `tag <part>` | Deals 10 and Tags the target for 4 cycles. | 3 |
 | `deploy <part>` | A helper deals 12 a cycle for 4 cycles; it moves on if the part breaks. | 4 |
 | `hook <part>` | Deals 10 and Hooks the target for 4 cycles. | 3 |
 | `spawn <part>` | A small helper deals 7 a cycle for 3 cycles. | 1 |
-| `botnet <part>` | Three small helpers deal 4 a cycle each for 3 cycles. | 5 |
+| `botnet <part>` | Three small helpers deal 4 a cycle each for 3 cycles. With Swarm: Converge instead. | 5 (none with Swarm) |
+
+**Class meters** (data.mjs `METERS`; combat.mjs `meterGain`; on in the demo build; in the game `?buffer` turns them on for a session):
+5 points, empty at each fight's start, five amber pips under your bar in the class's shape. A crewmate's is its own. A
+spender has no cooldown while its meter is on, and the planners hold a spend-all spender until 4 points or a finishing hit.
+- **Buffer** (Breaker, cracked plates): +1 for Bash, Exploit, a part's last ◆ broken (yours, a burn's or a helper's) and a crit. Overload spends it all for 15 + 22 a point; Flood costs 3.
+- **Backpressure** (Bastion, shields): +1 when an attack hits you or your shield, and +1 when Rate Limit hits a part whose attack is due this cycle. Retaliate spends it all for 20 + 20 a point, plus the last hit that reached you; it needs no hit first.
+- **Payload** (Infiltrator, hex cells): +1 a cycle your burns deal damage, +2 when two or more do. Backdoor spends it all for 12 + 20 a point, through armor, +12 on a burning part.
+- **Swarm** (Operator, dots): +1 a cycle your helpers land a hit, +2 with three or more out. **Converge** takes Botnet's key (`converge` or `botnet`): spends it all, and every helper moves to the target and strikes it at once, 5 more each a point. It needs a helper out. Extra Nodes and Node Pool do nothing to it, nor Hair Trigger to Overload.
+- **Read fills**: a tell you read (answered by your own command once it was said) fills 2, every class (tells.mjs `read`).
+- **Full release**: a spend-all spender fired on a full meter adds its class's extra as it fires (combat.mjs `fullRelease`): Breaker, every ◆ on the target breaks first; Bastion, its next attack waits 2 cycles; Infiltrator, its burns copy to every other part; Operator, your helpers last 2 cycles longer. The tooltip's answer names it when the meter is full.
+- **Subclasses** (data.mjs `SUB_METERS`): each adds a fill and a second spender (all of it, no cooldown).
+  Demolitionist: every ◆ you break, up to 2 a cycle (in place of the last ◆); Logic Bomb goes off for 20 + 14 a point, 8 + 6 on every other part.
+  Overclocker: each Overvolt strike that deals damage; Segfault 10 + 18 a point, triple under 30% of max and 5% more a point.
+  Warden: Suspend on an attack due this cycle 1, a Throttled attack landing 1, Harden blocking one 2; Blowback + 12 a point.
+  Sysop: a heal past your max, once a cycle; Reclaim 15 + 15 a point, healing half.
+  Payload: Wormable spreading, Propagate copying; Detonate +15% a point on its +50%.
+  Phantom: an attack missing you 2, your crit 1; Backstab 14 + 18 a point.
+  Herder: 1 more a cycle with five or more helpers out; Kill Switch +4 each a point.
+  Hijacker: each helper you spend (Jam, Barrier, Hijack, Blackhole); Replay + 12 a point.
 
 ### Subclasses
 
@@ -3228,8 +3246,14 @@ no attaching, detaching or memory pips.
     A runner coming on or going off gets a quiet line (*kesh is on · Bastion 14*), and a hello or goodbye under it; one
     at Known greets you by name. After a crash someone asks what happened and they say (the server and its level); a
     trade reached gets its congratulations. A world event (an outbreak, a feud, a bounty, a hunt, the choir) brings up
-    to 3 runners in a few seconds and the next line soon after. A runner you won a room with thanks you. Naming a boss
-    gets its tip from a runner at its level; a hello gets one back.
+    to 3 runners in a few seconds and the next line soon after. A runner you won a room with thanks you.
+  - **Talking to them** (`TALK`). A line you say may get an answer under it, from the runner you named (most times) or
+    from someone online it suits, always from real state: *where* (their real place), a ware and *sell* or *buy* (the
+    best price at the hubs you've found), a unique's name (its source and level, from a runner at that level), a boss
+    (its tip, from a runner at its level), *lfg* or *need a ‹class›* (one of that class, free and where, or busy and
+    where), *level*, *what are you after* (their trade), *news* (a live event, else quiet), thanks, gg, hello, bye, lol,
+    and rudeness (a cold shoulder). The first topic that matches answers; anything else, a question gets a shrug now
+    and then.
   - **Calls.** A runner stuck on a stray in SPRAWL-00 asks for a class, half the time yours. While you fit and they're
     still fighting it, the line carries **Help ›** (`channel help <handle>`): you post *omw*, they answer with the room,
     and their stray holds until you walk in, as on the map.
@@ -3547,7 +3571,7 @@ the bonus that goes struck through.
 The fight keeps a budget of what moves at once (calm.mjs): two ability effects in flight (a third shows as its number;
 yours and a crew's counted apart; a command you typed always plays its own, however small); a burn's tick, and the
 program's or a crew's hit under 10% of its part (as tough as it would be solo, in a crew fight), show only their number;
-a helper's hit plays a small jab (its helper lunging into the part) and Hooked's extra hit a pull (its own number, the
+a helper's hit plays a small jab (its helper lunging into the part) and Hooked's one summed hit a cycle a pull (its own number, the
 hook's icon); two numbers of one kind on one part within 0.65 s sum into one; a ◆ break throws 5 shards; one shake, strike, lash and Recoil at a time unless it's heavy (35% or more, a crit, a
 charge); at Fast a heavy lash queues behind the one in flight, two waiting at most. While your program plays, its own small moves play quieter: tier 1 and calm effects, a small pop, no Recoil,
 punch or sparks, 3 shards; crits, breaks, hits of 35% or more, blows on you and anything you type keep full weight. At
@@ -3772,8 +3796,11 @@ Checked by `node balance.mjs` (docs/BALANCE.md, `balance.test.mjs`), `farmsim.mj
 The save is `SAVE_VERSION` 69 (combat.mjs). An older save is migrated on load, each step keyed on the field it converts,
 so it is safe to run twice; nothing a save held is lost.
 
-- **Settings → Save** is a strip across the top of Settings (its version, Export save, Import save, Feedback; Reset game
-  at its far end), so it shows on any screen.
+- **Settings → Save** is a strip across the top of Settings (its version, Export save, Import save, Feedback, Unstick;
+  Reset game at its far end), so it shows on any screen.
+- **Unstick** (Settings → Save, or `stuck`; `stuck.mjs`): saves with the known stuck states cleared (a network server
+  left in the rooms playtest's slot, a room screen left open at home), reloads onto the map, and puts one Log line up
+  naming what it cleared. Nothing a fight, a pack or a reward gave is undone.
 - **Backup** (Settings → Save, `backup.mjs`): **Export save** downloads `blackbox-<handle>-<date>.json`; **Import save**
   reads one through `restore`, asks (*Replace this game with …?*) and reloads onto it. A save from a newer
   `SAVE_VERSION` is refused. It is how a demo save reaches the full game. After the class pick the game asks the

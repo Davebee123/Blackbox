@@ -67,7 +67,8 @@ const bracket = (L) => (L <= 10 ? 10 : L <= 18 ? 18 : L <= 32 ? 30 : 50);
 // (39–43) the Overclocker; Smash and Grab the Overclocker since smooth depth (docs/scaling.md step 6); Semaphore and
 // Backbone the Overclocker since the set roles (docs/set-roles.md: their pieces carry their own subclasses' stats).
 // Full Coverage, Catchment and Domain Admin the Overclocker since the tell audit (docs/tell-audit.md: Segfault an execute).
-const HOLD = { bootloader: { overclocker: 0.79 }, hiddenprocess: { demolitionist: 0.79, overclocker: 0.79 }, payroll: { overclocker: 0.79 }, smashandgrab: { overclocker: 0.79 }, semaphore: { overclocker: 0.79 }, backbone: { overclocker: 0.79 }, fullcoverage: { overclocker: 0.79 }, catchment: { overclocker: 0.79 }, domainadmin: { overclocker: 0.79 } };
+// Boot Disk's Sysop at Lv 10: 19 of 24 since the Mirror went boss-only (December 2026): held at 0.79.
+const HOLD = { bootdisk: { sysop: 0.79 }, bootloader: { overclocker: 0.79 }, hiddenprocess: { demolitionist: 0.79, overclocker: 0.79 }, payroll: { overclocker: 0.79 }, smashandgrab: { overclocker: 0.79 }, semaphore: { overclocker: 0.79 }, backbone: { overclocker: 0.79 }, fullcoverage: { overclocker: 0.79 }, catchment: { overclocker: 0.79 }, domainadmin: { overclocker: 0.79 } };
 // Crypter (floor 5, 26–31) measured 12.0 easier at Lv 30 (November 2026): its crits, and the 3-piece's crit after each
 // stripped ◆. Held at 12.5 there until the designer has played it.
 const EASIEST = { crypter: -12.5 };

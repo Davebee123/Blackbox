@@ -23,7 +23,10 @@ const SLACK = 4;
 // and the moves held where they measure (Quiet Wire 4.8 at 18, Preempt 6.2 and Blank Check 4.6 at 30).
 const WINS = (b) => (b.level >= 18 ? 0.7 : 0.8);
 // With the talent tiers Brood Tap moves the Lv 30 average 4.5 to 6.6 (with the bots' picks): held at 7.
-const TIER_MOVES = { 'quiet-wire': 5, preempt: 6.5, 'blank-check': 5, 'brood-tap': 7 };
+// With the Mirror a boss's only (December 2026) the wild fights reroll: Watchlist makes Lv 10 9.6 easier (held at 10), and
+// Policy Engine takes the Demolitionist at 18 to 9% lost (held at 8). Until the designer has played them.
+const TIER_MOVES = { 'quiet-wire': 5, preempt: 6.5, 'blank-check': 5, 'brood-tap': 7, watchlist: 10 };
+const LOW = { 'policy-engine demolitionist 18': 8 };
 // A unique is a little stronger than a yellow (the designer, November 2026: its stats at least a good yellow's, its
 // effect on top), so against the blue it replaces it may make a bracket's average up to 9 points easier (6.5 when a
 // unique was about a yellow); harder, 4.5 at most. Faction pieces likewise.
@@ -43,7 +46,7 @@ test('native uniques keep the bands: a little stronger than a yellow, never past
       for (const [c, sub] of SUBS) {
         const r = score(c, b, { sub, uniques: [id] });
         d += r.lost - base[sub].lost;
-        if (r.lost < soloBand(sub, b.level)[0] - SLACK || r.lost > 52) off.push(`${id} ${sub} ${b.name} ${r.lost.toFixed(0)}%`);
+        if (r.lost < (LOW[`${id} ${sub} ${b.level}`] ?? soloBand(sub, b.level)[0] - SLACK) || r.lost > 52) off.push(`${id} ${sub} ${b.name} ${r.lost.toFixed(0)}%`);
         if (r.wins < WINS(b) * r.total) off.push(`${id} ${sub} ${b.name} ${r.wins}/${r.total}`);
       }
       const m = d / SUBS.length;

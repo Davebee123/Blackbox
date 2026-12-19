@@ -24,7 +24,8 @@
 // Part state (Bit Rot, Exposed Wiring) lives on the shared parts and remembers whose it is.
 import { sustained, subOf, subEdge, hasTalent, rank, capValue, emit, hit, rand, part, alive, livingParts, attackers, soonestAttacker, on, buffed, openProc, scaled, powerOf, defender, momentumStacks, classOf, missChance, patchDelay, toIntent, readyIn, damageMultiplier, gearStat, edge, previewDamage, ignoresArmor, usable, stripMark, mirrorOn, intents, heal, healScaled, fxOn } from '../combat.mjs';
 import { ABILITIES, SKILLS, EDGE } from '../data.mjs';
-import { alliesOf, legend, legendFire } from '../combat.mjs';
+import { alliesOf, legend, legendFire, meterHolds, meterGain, subMeter, meterExtra } from '../combat.mjs';
+const METER_BOMB = (s) => meterExtra(s, 'logic-bomb');
 import { tellOn, tellOpen, tellAnswer, chargeSize } from '../tells.mjs';
 import { subs } from './breaker.data.mjs';
 
@@ -118,9 +119,9 @@ const use = {
     // Cluster Charge: the blast takes 2 ◆ off every other part too.
     if (hasTalent(s, 'cluster-charge')) for (const p of livingParts(s)) if (p !== target && p.armor > 0) strip(s, p, 2, 'Cluster Charge');
   },
-  'logic-bomb'(s, { a, target, e }) {
+  'logic-bomb'(s, { a, target, e, spent }) {
     // Detonator Cord (a legend): a bomb on every part at once, wired together (cycle, below).
-    for (const p of legend(s, 'detonator-cord') ? [target, ...livingParts(s).filter((x) => x !== target)] : [target]) (e.bkBombs ||= []).push({ target: p.id, at: e.cycle + a.fuse, who: who(s), ...(p !== target ? { cord: true } : {}) });
+    for (const p of legend(s, 'detonator-cord') ? [target, ...livingParts(s).filter((x) => x !== target)] : [target]) (e.bkBombs ||= []).push({ target: p.id, at: e.cycle + a.fuse, who: who(s), ...(p !== target ? { cord: true } : {}), ...(spent ? { pts: spent } : {}) }); // pts: Buffer spent on it
     emit(s, 'status', `Logic Bomb planted in ${target.name}. It goes off in ${a.fuse} cycles.`, { target: target.id, mark: 'burn', ability: 'logic-bomb' });
   },
   // Chain Reaction: the part is wired to blow if it breaks within its cycles (broke, below).
@@ -189,7 +190,8 @@ const use = {
     pay(s, 'overvolt');
     for (let k = 0; k < a.hits && alive(target); k++) {
       if (missed(s, { a, id, target })) continue;
-      hit(s, target, a.hit * powerOf(s), { mine: true });
+      const r = hit(s, target, a.hit * powerOf(s), { mine: true });
+      if (r?.dealt > 0 && subMeter(s, 'overclocker')) meterGain(s, 'Overvolt'); // Buffer: a strike that deals damage
       if (k === a.hits - 1) gain(s, 1, 'Overvolt');
     }
     e.lastAttack = `spike ${target.id}`;
@@ -296,8 +298,9 @@ function detonate(s, bomb) {
   const rest = livingParts(s).filter((p) => p !== t);
   // What the bomb breaks goes down for good: no twin reboots it, a Tripwire stays quiet (combat.mjs breakPart).
   const clean = (p, n, opts) => { p.quiet = true; hit(s, p, n, opts); if (alive(p)) delete p.quiet; };
-  clean(t, a.bomb * powerOf(s), { mine: true, by: 'Logic Bomb', chits: 2 });
-  for (const p of rest) if (alive(p)) clean(p, a.blast * powerOf(s), { mine: true, by: 'Logic Bomb' });
+  const x = bomb.pts && METER_BOMB(s), big = x ? x[0] + x[1] * bomb.pts : a.bomb, small = x ? x[2] + x[3] * bomb.pts : a.blast; // Buffer: its own numbers a point
+  clean(t, big * powerOf(s), { mine: true, by: 'Logic Bomb', chits: 2 });
+  for (const p of rest) if (alive(p)) clean(p, small * powerOf(s), { mine: true, by: 'Logic Bomb' });
 }
 
 function cycle(s) {
@@ -439,7 +442,8 @@ function event(s, when, ctx) {
 }
 
 // ---------- the planner ----------
-const ok = (s, text) => !toIntent(s, text).error;
+// Buffer (combat.mjs meterHolds): the planner holds Overload until the meter is nearly full, or it would finish its part.
+const ok = (s, text) => !toIntent(s, text).error && !meterHolds(s, text);
 const bare = (p) => alive(p) && !p.armor;
 // Damage a hit of `base` (before your power) would do to p now, with your multipliers.
 const estimate = (s, p, base) => Math.floor((base * powerOf(s) + gearStat(s, 'damage')) * damageMultiplier(s, p, { mine: true }));

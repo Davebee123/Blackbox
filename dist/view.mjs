@@ -85,7 +85,8 @@ import { youMarks, junkKey } from './mechanics.mjs';
 import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './data.mjs';
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
-import { usable, hooks } from './combat.mjs';
+import { usable, hooks, meterOf, meterNow, meterCost, meterBase, scaled } from './combat.mjs';
+import { METER } from './data.mjs';
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
 import { daemonText } from './daemons.mjs';
@@ -359,7 +360,7 @@ export function hudMarkup(s, { party = true, preview = null } = {}) {
   const tags = `${v.champion ? '<span class="tag tag-crew" data-tt-kind="Invader, elite" title="Champion: Triple XP, and a sure daemon when it falls.">★ CHAMPION</span>' : v.elite ? '<span class="tag tag-crew" data-tt-kind="Virus" title="Elite: Tougher than its room\'s kind. Three times the XP, and better loot.">ELITE</span>' : ''}${clashTag(v)}${e.invader && s.invasion?.id === e.invader ? `<span class="tag hot">invasion · ${esc(s.invasion.fromName)}</span>` : ''}${m && !geneChips(s, v) ? `<span class="tag tag-mut" data-mut="${v.mutation}" title="${esc(m.rule)}">${esc(m.name)}</span>` : ''}${strainTags(s, v)}${weak ? `<span class="tag you">weak: ${esc(weak.name)}</span>` : ''}`;
   // Yours (what you watch): your Integrity with the crew under it, over the board; the virus's total over its picture.
   // On a desktop the virus's side is drawn on the left (style.css, the Swap).
-  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${crackMark(s, d)}${shieldMark(s, d)}${copyGhost(d, 0, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}</div></div>${statusPanel(s, cp)}</div>
+  return `<div class="hud-left"><div class="hud-you"><div class="hud-bar mine ${level}"><div class="bar-top"><strong>${glyph('integrity', 'bar-ico')}${mine}${stakeIn(s)}</strong>${progHud(s)}<span>${shieldNum(s)}${d.integrity}<small>/${d.max}</small></span></div><div class="bigbar"><span style="width:${dp}%"></span>${crackMark(s, d)}${shieldMark(s, d)}${copyGhost(d, 0, cp)}${claimMarks(s, d)}</div>${clockMeter(s)}${classMeter(s)}</div></div>${statusPanel(s, cp)}</div>
     <div class="hud-bar enemy"><div class="bar-top"><span class="vname"><strong>${v.orphan ? `<span class="orphan-mark" title="${esc(ORPHAN_TIP)}">◌</span> ` : ''}${esc(v.name)}</strong>${byline(v)}<span class="meta">${levelTag(s, v.level)}${v.strain || GUARDS[v.family]?.ice ? '' : ' ' + esc(familyInfo(v.family).name)}</span></span><span>${hp.current}<small>/${hp.max}</small></span></div>${actSegments(s, `<div class="bigbar"><span style="width:${vp}%"></span></div>`)}<p class="clock-line">${armor.max ? `<span class="chits">${'◆'.repeat(armor.current)}<i>${'◇'.repeat(armor.max - armor.current)}</i></span>` : ''}${tags}${roomBossTag(s)}${rivalTag(s)}${progFight(s)}${progTest(s)}</p>${geneChips(s, v)}</div>`;
 }
 // Where this level's XP came from (the picked *Chip card*, the Level chip's hover): each kind's share as a bar, and an
@@ -434,6 +435,28 @@ function roomBossTag(s) {
 
 // Clock Speed (gear.mjs STATS.clock, capped at 25%): a thin meter under your bar that fills each cycle by your Clock Speed
 // and flashes the cycle it pays out (every cooldown ticks one extra cycle). It starts empty every fight; hidden without the stat.
+// A class meter (combat.mjs meterOf): five amber pips under your bar, in the class's shape (Breaker a cracked plate,
+// Bastion a shield, Infiltrator a hex cell, Operator a dot); its rule and what the spender would deal now in the tooltip.
+// meterfx.mjs keeps the row across re-renders and plays each fill and spend.
+const METER_SHAPE = {
+  breaker: '<g class="a"><path d="M2.5 2H7.6L6.2 6.1 8.1 9.6 6.6 14H2.5Z"/></g><g class="b"><path d="M8.8 2H13.5V14H7.8L9.3 9.6 7.4 6.1Z"/></g>',
+  bastion: '<path d="M8 1.6 13.4 3.7V8.1C13.4 11.2 11.2 13.3 8 14.5 4.8 13.3 2.6 11.2 2.6 8.1V3.7Z"/>',
+  infiltrator: '<path d="M8 1.7 13.5 4.85V11.15L8 14.3 2.5 11.15V4.85Z"/>',
+  operator: '<circle cx="8" cy="8" r="5.3"/>',
+};
+function meterAnswer(s, m, n) {
+  const id = Object.keys(m.spend).find((k) => m.spend[k] === 'all'), name = ABILITIES[id].name, e = s.encounter;
+  if (!n) return `Fill it before you ${name}.`;
+  if (id === 'botnet') { const k = e.helpers?.length || 0; return k ? `${name} now: ${k} ${k === 1 ? 'helper' : 'helpers'}, ${scaled(s, meterBase(s, id, n))} more each.` : `${name} needs a helper out.`; }
+  return `${name} now: ${Math.round(meterBase(s, id, n) * powerOf(s) + (id === 'retaliate' ? e.struck || 0 : 0))} damage.`;
+}
+function classMeter(s) {
+  const m = meterOf(s), cls = classOf(s);
+  if (!m || !active(s)) return '';
+  const n = meterNow(s), sh = METER_SHAPE[cls], svg = (k) => `<svg class="${k}" viewBox="0 0 16 16">${sh}</svg>`;
+  const tip = `${m.name}: ${m.rule(spikeName(s))}${m.feed ? ' ' + m.feed : ''} Reading a tell fills ${METER.read}.${answerLine(n >= METER.max ? `Full: ${m.full}` : meterAnswer(s, m, n))}`; // feed: the subclass's own fill; full: Full release
+  return `<div class="cmeter cm-${cls}${n >= METER.max ? ' full' : ''}" data-n="${n}" title="${esc(tip)}" data-tt-kind="Resource" role="img" aria-label="${esc(`${m.name} ${n} of ${METER.max}`)}">${Array.from({ length: METER.max }, (_, i) => `<span class="cmp${i < n ? ' on' : ''}">${svg('o')}${svg('f')}${svg('h')}${svg('r')}</span>`).join('')}</div>`;
+}
 function clockMeter(s) {
   const e = s.encounter, rate = gearStat(s, 'clock');
   if (!e || !rate) return '';
@@ -1312,7 +1335,8 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
     const queued = fighting && (e.queue?.ability === id || (id === 'fork' && e.queue?.fork));
     // Procs: a lit key only works while its window is open; unlit, it waits.
     const lit = fighting && a.proc && procOpen(s, a.proc);
-    const dark = fighting && a.proc && !lit;
+    const owe = fighting ? meterCost(s, id) : 0, short = owe > meterNow(s); // a meter's spender you can't afford yet: dark, like a proc
+    const dark = fighting && ((a.proc && !lit) || short);
     // Its moment is on the board (situations.mjs): an amber border, and the moment in its tooltip.
     const moment = fighting && !wait && !dark ? situationOf(s, id) : null;
     const offline = fighting && (e.locked?.[id] >= e.cycle || (id !== 'spike' && silencedNow(s))); // a Resident's Lockout: every key but 1
@@ -1338,7 +1362,8 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       offline && ['hot', silencedNow(s) && !(e.locked?.[id] >= e.cycle) ? 'Offline: Locked out.' : 'Offline: a tell knocked this skill out.'],
       infected && ['hot', `Infected: using it deals you ${Math.round(LANDLORD.infect * (infectedKey(s).n + 1) * 100)}% of your max.`],
       lit && ['amber', 'Lit: usable now.'],
-      dark && ['muted', 'Waiting for its moment.'],
+      short && ['muted', `Needs ${owe} ${meterOf(s).name}.`],
+      dark && !short && ['muted', 'Waiting for its moment.'],
       moment && id !== 'sigint' && ['amber', `Now: ${moment}.`], // SIGINT's windows say it whole, below
       wait && ['muted', `Ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`],
       takes && ['steel', `Armor takes this hit: it breaks ${takes} ◆ and deals no damage. ${crack ? 'Crack it first.' : 'Break its ◆ first.'}`],
@@ -3443,7 +3468,7 @@ function saveCard(s, importing) {
   const ask = importing ? `<p class="svc-line">Replace this game with <b>${esc(importing.who.handle)}</b> · Lv ${importing.who.level} ${esc(importing.who.cls)}?</p>
     <div class="row"><button type="button" class="btn primary" data-backup="load">Load it</button><button type="button" class="btn" data-backup="cancel">Cancel</button></div>` : '';
   const tm = DEMO && LINKS.telemetry ? `<div class="set-checks">${checkRow('data-backup="telemetry"', 'Share play data', s.telemetry?.on === true, { tip: PLAY_DATA_TIP, kind: 'Setting' })}</div>` : '';
-  return `<section class="card save-card save-strip"><div class="save-bar"><h2>Save <small class="save-ver">${esc(version())}</small></h2><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button><button type="button" class="btn save-reset" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div>
+  return `<section class="card save-card save-strip"><div class="save-bar"><h2>Save <small class="save-ver">${esc(version())}</small></h2><button type="button" class="btn" data-backup="export"${tipAttrs('Export save: Download your save as a file, to keep or to carry into the full game.', 'Save')}>Export save</button><button type="button" class="btn" data-backup="import"${tipAttrs('Import save: Load a save from a file. It replaces this game.', 'Save')}>Import save</button><button type="button" class="btn" data-backup="feedback"${tipAttrs('Feedback: Download a report (this build, your screen, the last log lines and your save) and open the Discord to send it.', 'Help')}>Feedback</button><button type="button" class="btn" data-run="stuck"${tipAttrs('Unstick: Saves, clears a stuck screen or server, and reloads onto the map. Your progress stays.\n▸ Or type stuck.', 'Help')}>Unstick</button><button type="button" class="btn save-reset" data-run="reset game"${tipAttrs('Reset game: Wipes your save and starts a new game. Your settings stay.\n▸ Press it twice within 10 seconds. Export your save first to keep it.', 'Save')}>Reset game</button></div>
     ${ask}${tm}</section>`;
 }
 export function systemMarkup(s, { coop = false, dev = false, tab = 'settings', phone = false, importing = null } = {}) {

@@ -8,7 +8,9 @@ import { FACTIONS } from './dist/factions.mjs';
 import { play } from './dist/run.mjs';
 import { tickNetwork } from './dist/invasion.mjs';
 import { online, PRESENCE } from './dist/presence.mjs';
-import { channelOf, tickChannel, say, CHANNEL, CONTACTS } from './dist/channel.mjs';
+import { channelOf, tickChannel, say, CHANNEL, CONTACTS, TALK } from './dist/channel.mjs';
+import { quote } from './dist/market.mjs';
+import { hubsOf } from './dist/factions.mjs';
 import { commsOf, logComms } from './dist/comms.mjs';
 
 const T0 = 1_800_000_000_000;
@@ -261,4 +263,39 @@ test('the drawer threads a reply under its line, and the NEW rule sits where you
   assert.ok(html.indexOf('ch-new') > html.indexOf('crashed out'), 'NEW after what you had read');
   assert.ok(talking(s) >= 2);
   void b;
+}));
+
+// Talking to the net (TALK): ask, and a runner answers from real state, under your line.
+const asked = (s, tick, text, tries = 8) => {
+  for (let i = 0; i < tries; i++) {
+    const { line, topic } = say(s, text);
+    for (let t = 0; t < 20000; t += 1000) { tick(1000); tickChannel(s, 1000); }
+    const a = channelOf(s).lines.filter((l) => l.re === line.id);
+    if (a.length) return { topic, a: a[0] };
+  }
+  return { topic: null, a: null };
+};
+test('talking to #net: where, prices, a unique, a class asked for, each answered from real state', () => clocked((tick) => {
+  const s = netWorld(), on = online(s), x = on[0];
+  let r = asked(s, tick, `${x.handle} where are you?`);
+  assert.equal(r.topic, 'where'); assert.equal(r.a.from, x.handle, 'the runner you named answers');
+  assert.ok(r.a.text.toLowerCase().includes((x.place.words || x.place.locName || 'sprawl-00').toLowerCase().split(' ').at(-1)), r.a.text);
+  r = asked(s, tick, 'where do i sell kernel?');
+  assert.equal(r.topic, 'price');
+  const best = hubsOf(s).map((h) => [h.faction, quote(s, h.faction, 'kernel').sell]).sort((a, b) => b[1] - a[1])[0];
+  assert.ok(r.a.text.includes(FACTIONS[best[0]].short.toLowerCase()) || r.a.text.includes(FACTIONS[best[0]].short), r.a.text);
+  assert.ok(r.a.text.includes(String(best[1])), `the real price ${best[1]}: ${r.a.text}`);
+  const u = Object.values(UNIQUES).find((y) => y.sources?.[0]?.kind === 'sprawl' && y.level <= 5);
+  r = asked(s, tick, `anyone got ${u.name}?`);
+  assert.equal(r.topic, 'item'); assert.match(r.a.text, /SPRAWL-00/i); assert.deepEqual(r.a.items, [u.name]);
+  const cls = on.find((y) => y.cls !== 'breaker').cls;
+  r = asked(s, tick, `lfg need a ${cls}`);
+  assert.equal(r.topic, 'lfg'); assert.equal(on.find((y) => y.handle === r.a.from).cls, cls, 'someone of that class answers');
+}));
+test('talking to #net: a boss by its name, not its article; a rude line; nothing matched stays quiet or shrugs', () => clocked((tick) => {
+  const s = netWorld();
+  assert.notEqual(say(s, 'what is the meaning of life?').topic, 'boss', '"the" names no boss');
+  assert.equal(say(s, 'any tips for the foreman').topic, 'boss');
+  assert.equal(say(s, 'you are all noobs').topic, 'rude');
+  assert.ok(TALK.every((k) => k.id && k.say), 'each topic answers');
 }));

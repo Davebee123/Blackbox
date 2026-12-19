@@ -191,7 +191,7 @@ export const CONFIG = {
   // The rogue server: where you go to fight from the start. Viruses sit in its folders at
   // your level, up to level 3 (it's a starter area), and come back a while after you kill them. Integrity carries between connections
   // (and rests back up like the server); you need a quarter of it to connect.
-  zone: { id: 'sprawl', name: 'SPRAWL-00', respawnMs: 90000, minSignal: 0.25, maxLevel: 5, starterKills: 2, starterHit: 0.6, firstLevel: 3, bossRespawnMs: 30 * 60000, fullFrom: 3 }, // your first two kills: SPRAWL's hits land at 60% while you learn the board; firstLevel: your first server is SPRAWL's neighbour nearest it // fullFrom: a stray at this level or more brings three parts (run.mjs spawnFight; a third when its family has one open) // SPRAWL follows you up to level 5 (a spawn now and then one higher); past that it's grey-ish filler
+  zone: { id: 'sprawl', name: 'SPRAWL-00', respawnMs: 90000, minSignal: 0.25, maxLevel: 5, starterKills: 2, starterHit: 0.6, firstLevel: 1, bossRespawnMs: 30 * 60000, fullFrom: 3 }, // your first two kills: SPRAWL's hits land at 60% while you learn the board; firstLevel: your first server is SPRAWL's neighbour nearest it // fullFrom: a stray at this level or more brings three parts (run.mjs spawnFight; a third when its family has one open) // SPRAWL follows you up to level 5 (a spawn now and then one higher); past that it's grey-ish filler
   relockMs: 30000, // any server but an outpost won't take you back for 30 seconds after you leave: no jack out, top up, return
   // Each disconnect on a server's run (Integrity 0, a lost fight) adds this to its wait, up to the cap in all; a clean jack
   // out clears the count (combat.mjs relockWait, loc.deaths).
@@ -260,7 +260,7 @@ export const ABILITIES = {
   implant: { cls: 'infiltrator', verb: 'burn', name: 'Rootkit Implant', target: 'part', damage: 0, tick: 10, ticks: 99, once: true, cooldown: 0, icon: 'injector', short: 'Burn 10 until it breaks', help: 'implant <part> — Burns the target for 10 damage every cycle until it breaks. The target cannot be healed or grow while burning. Usable once per fight.' },
   // Operator: helpers, and what you do with them
   deploy: { cls: 'operator', verb: 'burn', name: 'Deploy', target: 'part', damage: 0, helper: 12, ticks: 4, cooldown: 4, icon: 'command', short: 'Helper: 12 ×4', help: 'deploy <part> — Sends a helper that deals 12 damage to the target every cycle for 4 cycles. It moves to another part if the target breaks.' },
-  hook: { cls: 'operator', verb: 'debuff', name: 'Hook', target: 'part', damage: 10, status: 'hooked', cycles: 4, cooldown: 3, icon: 'injector', short: '10 damage; hits on it +6', help: 'hook <part> — Deals 10 damage and Hooks the target for 4 cycles. Every hit on a Hooked part deals 6 additional damage, including helpers and burns.' },
+  hook: { cls: 'operator', verb: 'debuff', name: 'Hook', target: 'part', damage: 10, status: 'hooked', cycles: 4, cooldown: 3, icon: 'injector', short: '10 damage; hits on it +6', help: 'hook <part> — Deals 10 damage and Hooks the target for 4 cycles. Every hit on a Hooked part adds 6 damage, helpers and burns included. The extra lands as one hit each cycle.' },
   botnet: { cls: 'operator', verb: 'burn', name: 'Botnet', target: 'part', damage: 0, helper: 4, helpers: 3, ticks: 3, cooldown: 5, icon: 'command', short: '3 helpers: 4 ×3 each', help: 'botnet <part> — Sends three small helpers that each deal 4 damage to the target every cycle for 3 cycles.' },
   spawn: { cls: 'operator', verb: 'burn', name: 'Spawn', target: 'part', damage: 0, helper: 7, ticks: 3, cooldown: 1, icon: 'command', short: 'Helper: 7 ×3', help: 'spawn <part> — Sends a small helper that deals 7 damage to the target every cycle for 3 cycles.' },
   jam: { cls: 'operator', verb: 'hit', name: 'Jam', target: 'attack', damage: 15, cooldown: 2, icon: 'interrupt', short: '15 damage; Jams it', help: 'jam <part> — Deals 15 damage and Jams the target until its next attack. If one of your helpers is on it, spends that helper to delay the attack 1 cycle.' },
@@ -353,6 +353,50 @@ const ON_WORD = { start: 'As a fight starts', half: 'Below half', quarter: 'Belo
 export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every ${d.cd} cycles` : `${ON_WORD[d.on] || d.on}${d.once ? ' · once a fight' : ''}`; };
 
 // Shared numbers for statuses and passives.
+// Class meters (December 2026; GAME_RULES.md Class meters): one a class, five points, empty at a fight's start, one a
+// fighter (a crewmate's under its name). gain: skills that fill a point as they hit (the rest: combat.mjs meterGain's
+// callers). spend: its spenders, all of it or a cost; a spender has no cooldown while the meter is on (talentCooldown).
+// hit: a spender's base, and that much more a point spent (Converge: on each helper's hit). text: its key's words.
+// Off until the designer keeps it: ?buffer turns them all on for a session (app.js).
+export const METER = { on: false, max: 5, read: 2 }; // read: what answering a tell you read fills (tells.mjs read)
+export const METERS = {
+  // full: Full release, what spending a full meter on a spend-all spender adds (combat.mjs fullRelease).
+  breaker: { name: 'Buffer', full: 'Every ◆ on the target breaks first.', gain: ['spike', 'exploit'], spend: { overload: 'all', flood: 3 }, hit: { overload: [15, 22] },
+    rule: (s) => `Fills by 1 when you ${s} or Exploit, break a part's last ◆, or land a critical strike. Overload spends it all, and Flood costs 3.`,
+    text: { overload: { short: '15 + 22 a Buffer', help: 'overload <part> — Spends all your Buffer to deal 15 damage to the target, plus 22 for each point spent. Needs 1 Buffer.' },
+      flood: { short: '38, ×2 vs no armor; 3 Buffer', help: 'flood <part> — Deals 38 damage to the target. Deals double damage to a target with no armor. Costs 3 Buffer.' } } },
+  bastion: { name: 'Backpressure', full: "The target's next attack waits 2 cycles.", spend: { retaliate: 'all' }, hit: { retaliate: [20, 20] },
+    rule: () => 'Fills by 1 when an attack hits you or your shield, and when Rate Limit hits a part whose attack lands this cycle. Retaliate spends it all.',
+    text: { retaliate: { proc: null, short: '20 + 20 a point, + last hit', help: 'retaliate <part> — Spends all your Backpressure to deal 20 damage to the target, plus 20 for each point spent and the damage of the last attack that hit you. Needs 1 Backpressure.' } } },
+  infiltrator: { name: 'Payload', full: "The target's burns copy to every other part.", spend: { backdoor: 'all' }, hit: { backdoor: [12, 20] },
+    rule: () => 'Fills by 1 each cycle your burns deal damage, and by 2 when two or more of them do. Backdoor spends it all.',
+    text: { backdoor: { short: '12 + 20 a Payload, ignores ◆', help: 'backdoor <part> — Spends all your Payload to deal 12 damage to the target, plus 20 for each point spent, ignoring armor, and 12 more if it is burning. Needs 1 Payload.' } } },
+  // Converge takes Botnet's key and name (typed `converge` or `botnet`): every helper moves to the target and strikes.
+  operator: { name: 'Swarm', full: 'Your helpers last 2 cycles longer.', spend: { botnet: 'all' }, hit: { botnet: [0, 5] }, alias: { converge: 'botnet' },
+    rule: () => 'Fills by 1 each cycle your helpers land a hit, and by 2 when three or more are out. Converge spends it all.',
+    text: { botnet: { name: 'Converge', verb: 'hit', helper: 0, helpers: 0, short: 'Helpers strike; +5 a Swarm', help: 'converge <part> — Spends all your Swarm. Every helper moves to the target and strikes it at once, dealing 5 more damage for each point spent. Needs 1 Swarm.' } } },
+};
+// A subclass's hooks into its class's meter (December 2026, with the meters): one more way to fill it (feed: its
+// tooltip sentence; the fills themselves live where the skill does) and a second spender. hit: a direct hit's base and
+// that much more a point (skillBase); extra: what a skill with its own damage adds a point, read where it deals it.
+export const SUB_METERS = {
+  demolitionist: { feed: 'Every ◆ you break fills 1, up to 2 a cycle.', spend: { 'logic-bomb': 'all' }, extra: { 'logic-bomb': [20, 14, 8, 6] },
+    text: { 'logic-bomb': { short: 'Bomb: 20 + 14 a Buffer', help: 'logic-bomb <part> — Spends all your Buffer to plant a bomb on the target that goes off after 2 cycles, dealing 20 damage plus 14 for each point spent, and 8 plus 6 for each point to every other part. Needs 1 Buffer.' } } },
+  overclocker: { feed: 'Each Overvolt strike that deals damage fills 1.', spend: { segfault: 'all' }, hit: { segfault: [10, 18] },
+    text: { segfault: { short: '10 + 18 a Buffer, ×3 low', help: 'segfault <part> — Spends all your Buffer to deal 10 damage to the target, plus 18 for each point spent. Deals triple damage to a target under 30% of its max Integrity, 5% higher for each point. Needs 1 Buffer.' } } },
+  warden: { feed: 'Suspend on an attack due this cycle fills 1, a Throttled attack landing 1, and Harden blocking one 2.', spend: { blowback: 'all' }, extra: { blowback: 12 },
+    text: { blowback: { short: 'Hits taken + 12 a point', help: 'blowback <part> — Spends all your Backpressure to deal every attack that has hit you since your last Blowback, up to 70, plus 12 for each point spent. Makes Retaliate usable next cycle. Breaks 2 ◆ on an armored target. Needs 1 Backpressure.' } } },
+  sysop: { feed: 'A heal that runs past your max fills 1, once a cycle.', spend: { reclaim: 'all' }, hit: { reclaim: [15, 15] },
+    text: { reclaim: { short: '15 + 15 a point, heals 50%', help: 'reclaim <part> — Spends all your Backpressure to deal 15 damage to the target, plus 15 for each point spent, and heals you for 50% of the damage dealt. Breaks 2 ◆ on an armored target. Needs 1 Backpressure.' } } },
+  payload: { feed: 'A burn spreading to a new part fills 1.', spend: { detonate: 'all' }, extra: { detonate: 0.15 },
+    text: { detonate: { short: 'Burns now, +50% and 15% a point', help: 'detonate <part> — Spends all your Payload. Every burn on the target deals all its remaining damage at once, increased by 50%, and by 15% more for each point spent. Needs 1 Payload.' } } },
+  phantom: { feed: 'An attack that misses you fills 2, and your critical strike 1.', spend: { backstab: 'all' }, hit: { backstab: [14, 18] },
+    text: { backstab: { short: '14 + 18 a Payload; crits', help: 'backstab <part> — Spends all your Payload to deal 14 damage to the target, plus 18 for each point spent. Always critically strikes a part whose attack lands this cycle. Needs 1 Payload.' } } },
+  herder: { feed: 'With five or more helpers out, they fill 1 more a cycle.', spend: { 'kill-switch': 'all' }, extra: { 'kill-switch': 4 },
+    text: { 'kill-switch': { short: 'Cash in, +4 each a point', help: 'kill-switch — Spends all your Swarm. All your helpers deal their remaining damage at once, plus their Last Gasp, and 4 more each for every point spent. Each part hit counts it as a hit from you, calling off a charge. Needs 1 Swarm.' } } },
+  hijacker: { feed: 'Each helper you spend (Jam, Barrier, Hijack, Blackhole) fills 1.', spend: { replay: 'all' }, extra: { replay: 12 },
+    text: { replay: { short: 'Its attack + 12 a point', help: "replay <part> — Spends all your Swarm. Turns the target's own attack against it, dealing 25 to 40 damage and ignoring armor, plus 12 for each point spent. If the target is winding up a charge, replays the charged attack instead, up to 80. Needs 1 Swarm." } } },
+};
 export const SKILLS = {
   exposed: 25, // Exposed: +25% crit chance on hits against it (Breaker)
   tagged: 1.5, // Tagged: burns on it tick +50% (Infiltrator)
@@ -2104,4 +2148,10 @@ export function presetBar(arch, sub, level, list, known = null) {
   for (const id of list) if (out.length < slots && fight(id) && !out.includes(id)) out.push(id);
   for (const id of skillOrder(arch, sub)) if (out.length < slots && fight(id) && !out.includes(id)) out.push(id);
   return out;
+}
+
+// Class meters on (?buffer, app.js; meters.test.mjs): the meters, and their spenders' words and rules.
+export function metersOn() {
+  METER.on = true;
+  for (const m of [...Object.values(METERS), ...Object.values(SUB_METERS)]) for (const [id, o] of Object.entries(m.text)) for (const [k, v] of Object.entries(o)) { if (v === null || v === 0) delete ABILITIES[id][k]; else ABILITIES[id][k] = v; }
 }

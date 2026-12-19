@@ -5716,3 +5716,27 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .bigbar .you-shield { position: absolute; top: 0; bottom: 0; z-index: 1; display: block; background: #d8fbf4; box-shadow: inset 2px 0 0 #0a0805, 0 0 8px rgba(127, 209, 199, 0.6); cursor: help; }
 .hud-bar .bar-top .ys-num { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; padding: 0 5px; border: 1px solid var(--you); border-radius: var(--r-tag); color: #d8fbf4; font: 600 12px var(--mono); font-style: normal; vertical-align: 3px; cursor: help; }
 .hud-bar .bar-top .ys-num .glyph { width: 11px; height: 11px; margin: 0; }
+
+/* A class meter: five pips under your bar in the class's shape, left-aligned where the virus's ◆ sit on its side
+   (view.mjs classMeter; meterfx.mjs plays fills and spends, transform and opacity only). Amber: what you use.
+   meterfx.mjs keeps the geometry (18px pips, 7px apart, a 22px row). */
+.cmeter { position: relative; display: flex; align-items: center; gap: 7px; height: 22px; margin-top: 6px; cursor: help; }
+.cmeter > i { position: absolute; display: block; pointer-events: none; }
+.cmeter .cmp { position: relative; flex: 0 0 18px; width: 18px; height: 18px; }
+.cmeter .cmp svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cmeter .cmp .o * { fill: none; stroke: var(--dim); stroke-width: 1.15; stroke-linejoin: round; }
+.cmeter .cmp .f, .cmeter .cmp .h, .cmeter .cmp .r { opacity: 0; }
+.cmeter .cmp .f * { fill: var(--amber); }
+.cmeter .cmp .h * { fill: #fff3c4; }
+.cmeter .cmp .r * { fill: none; stroke: #ffd86e; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.cmeter .cmp.on .f { opacity: 1; }
+.cmeter .cmp.on .o { opacity: 0; }
+.cmeter .cmp.on { filter: drop-shadow(0 0 3px rgba(241, 185, 47, 0.45)); }
+.cmeter.full .cmp .f * { fill: #ffd86e; }
+.cmeter .cmp .f g { transform-box: fill-box; transform-origin: center; }
+.cmeter .spark { width: 3px; height: 3px; background: #ffe7a3; }
+.cmeter .bitx { width: 2px; height: 2px; background: var(--amber); }
+.cmeter .streak { width: 28px; height: 2px; background: linear-gradient(90deg, transparent, #fff3c4 65%, transparent); }
+.cmeter .tail { width: 44px; height: 3px; background: linear-gradient(90deg, transparent, rgba(241, 185, 47, 0.6) 60%, #fff3c4 92%, #fff); }
+.cmeter .gst { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+.cmeter .boom { width: 18px; height: 18px; border: 1.5px solid #ffd86e; border-radius: 50%; }
