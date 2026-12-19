@@ -4071,6 +4071,7 @@ function useAbility(s, intent, auto = false) {
   const cost = intent.ignoreCooldown || auto === 'daemon' ? 0 : meterCost(s, id); // a class meter (data.mjs METERS): spent as it fires
   const spent = cost ? (meterOf(s).spend[id] === 'all' ? meterNow(s) : cost) : 0;
   if (cost) { e.meterSpend = spent; setMeter(s, meterNow(s) - spent); }
+  if (cost && id === 'overload' && hasTalent(s, 'hair-trigger')) setMeter(s, 1); // Hair Trigger (with the meters): 1 left behind
   if (cost && spent >= METER.max && meterOf(s).spend[id] === 'all') fullRelease(s, target); // a full meter spent
   const dueNow = id === 'rate-limit' && target?.attack && target.attack.due <= e.cycle; // Backpressure: Rate Limit meets its attack
   const base = target ? skillBase(s, id, target) : 0;
@@ -4267,7 +4268,7 @@ function useAbility(s, intent, auto = false) {
   }
   // Converge (Swarm, data.mjs METERS): every helper moves to the target and strikes it, 5 more a point spent.
   if (id === 'botnet' && cost) {
-    const more = scaled(s, meterBase(s, id, spent));
+    const more = scaled(s, meterBase(s, id, spent) + (hasTalent(s, 'node-pool') ? 3 : 0)); // Node Pool: +3 a helper
     emit(s, 'status', `Converge (${spent}): ${e.helpers.length} ${e.helpers.length === 1 ? 'helper strikes' : 'helpers strike'} the ${target.name}.`, { target: target.id, mark: 'helper', ability: id });
     for (const h of e.helpers) { h.target = target.id; h.sent = e.cycle; hit(s, target, h.damage + more, { by: 'Converge', dot: true, src: 'helper' }); if (!alive(target)) break; }
   }

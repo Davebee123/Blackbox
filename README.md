@@ -153,7 +153,8 @@ comment saying what it does.
 | `dist/part-status.mjs` | A part's statuses as chips on its board row: each one's glyph, cycles left and tooltip. |
 | `dist/view.mjs` `statusPanel` | The statuses on you as squares in the HUD's Status column: each one's glyph, number and tooltip (`statusChip`). |
 | `dist/view.mjs` `classMeter` | A class meter (combat.mjs `meterGain`, `meterCost`, `meterHolds`; data.mjs `METERS`): five amber pips under your bar in the class's shape, the spender's damage now in its tooltip. |
-| `dist/data.mjs` `SUB_METERS` | A subclass's hooks into its class meter: its fill (in the skill's own code, behind combat.mjs `subMeter`) and its second spender (`meterOf` merges them; `meterExtra` for a spender with its own damage). |
+| `dist/data.mjs` `METER_TALENTS` | The eight talents' rules with the meters on (`metersOn` swaps them into the trees; each one's code checks `hasMeter`). |
+| `dist/data.mjs` `SUB_METERS` | A subclass's hooks into its class meter: its fill (in the skill's own code, behind combat.mjs `subMeter`) and its second spender (`meterOf` merges them; `meterExtra` for a spender with its own damage); the fill's sentence on the spender's key tooltip. |
 | `dist/meterfx.mjs` | A class meter's fills and spends: keeps the pip row across re-renders and plays a change once, each class its own way. |
 | `dist/view.mjs` `gearSquare` | Your conditional gear as one amber square leading Status: the count that holds, red for a cost, every rule in its tooltip. |
 | `dist/content/items.mjs`, `dist/content/sets.mjs` | The uniques and the sets, as data. |

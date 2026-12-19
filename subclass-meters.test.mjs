@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, selectEncounter, resolveCycle, part, meterNow, readyIn, meterOf, defender } from './dist/combat.mjs';
-import { CONFIG, metersOn, SUB_METERS } from './dist/data.mjs';
+import { CONFIG, metersOn, SUB_METERS, ABILITIES } from './dist/data.mjs';
 
 metersOn();
 CONFIG.baseCrit = 0;
@@ -24,11 +24,12 @@ const start = (sub) => {
 const act = (s, text) => { const ev = command(s, text); const warn = ev.find((e) => e.type === 'warning' || e.type === 'error'); if (!warn) resolveCycle(s); return warn?.message || null; };
 const due = (s, amount = 10) => { part(s, 'pulse').attack = { name: 'Surge', effect: 'damage', amount, interval: 9, due: s.encounter.cycle }; };
 
-test('the subclass is in the meter: its fill on the tooltip, its spender spending', () => {
+test('the subclass is in the meter: its spender spending, its fill on that spender\'s key', () => {
   for (const sub of Object.keys(CLS)) {
     const m = meterOf(start(sub));
     assert.equal(m.feed, SUB_METERS[sub].feed, sub);
     for (const id of Object.keys(SUB_METERS[sub].spend)) assert.equal(m.spend[id], 'all', `${sub} spends with ${id}`);
+    for (const id of Object.keys(SUB_METERS[sub].spend)) assert.ok(ABILITIES[id].help.endsWith(SUB_METERS[sub].feed), `${sub}: the fill on ${id}'s key`);
   }
 });
 
@@ -112,4 +113,53 @@ test('Logic Bomb with Buffer goes off for its own numbers a point', () => {
   act(s, 'logic-bomb pulse');
   for (let i = 0; i < 3; i++) act(s, 'spike encryptor');
   assert.ok(was - part(s, 'pulse').integrity > 60, `${was - part(s, 'pulse').integrity}`);
+});
+
+// The talents the meters took the point out of, with their meter rules (data.mjs METER_TALENTS).
+import { SUBS, METER_TALENTS } from './dist/data.mjs';
+const give = (s, sub, id) => {
+  const i = SUBS[sub].tiers.findIndex((row) => row.some((x) => x.id === id));
+  const t = Array(SUBS[sub].tiers.length).fill(null); t[i] = SUBS[sub].tiers[i].findIndex((x) => x.id === id);
+  s.loadout.tiers = { ...s.loadout.tiers, [sub]: t };
+};
+test('the meters swap in the eight talents\' meter rules', () => {
+  for (const [id, rule] of Object.entries(METER_TALENTS)) assert.ok(Object.values(SUBS).some((x) => x.tiers.flat().some((n) => n.id === id && n.rule === rule)), id);
+});
+test('Hair Trigger leaves 1 Buffer behind; Node Pool adds 3 to each Converge helper', () => {
+  const s = start('overclocker');
+  give(s, 'overclocker', 'hair-trigger');
+  s.encounter.meter = 4;
+  s.loadout.equipped = { breaker: ['overload'] };
+  assert.equal(act(s, 'overload pulse'), null);
+  assert.equal(meterNow(s), 1);
+  const h = start('herder'), plain = start('herder');
+  give(h, 'herder', 'node-pool');
+  h.loadout.equipped = plain.loadout.equipped = { operator: ['botnet'] };
+  for (const x of [h, plain]) { x.encounter.helpers.push({ target: 'pulse', damage: 5, left: 1, sent: 0 }); x.encounter.meter = 1; act(x, 'converge encryptor'); }
+  assert.ok(part(h, 'encryptor').integrity < part(plain, 'encryptor').integrity, 'Node Pool: more');
+});
+test('Flow Control leaves 2 Backpressure after Blowback; Retransmit fills 1 on a crit', () => {
+  const s = start('warden');
+  give(s, 'warden', 'flow-control');
+  s.encounter.ledger = 20; s.encounter.meter = 3;
+  act(s, 'blowback pulse');
+  assert.equal(meterNow(s), 2);
+  const r = start('warden');
+  give(r, 'warden', 'retransmit');
+  CONFIG.baseCrit = 100;
+  try { act(r, 'spike pulse'); } finally { CONFIG.baseCrit = 0; }
+  assert.ok(meterNow(r) >= 1);
+});
+test('Chain Letter fills 2 when a burning part breaks; Kill Chain fills 1 on a break', () => {
+  const s = start('payload');
+  give(s, 'payload', 'chain-letter');
+  s.encounter.burns.push({ id: 'inject', target: 'pulse', damage: 5, grow: 0, left: 4, name: 'Inject', drain: 0 });
+  part(s, 'pulse').integrity = 1;
+  act(s, 'spike pulse');
+  assert.ok(meterNow(s) >= 2);
+  const k = start('phantom');
+  give(k, 'phantom', 'kill-chain');
+  part(k, 'pulse').integrity = 1;
+  command(k, 'spike pulse');
+  assert.ok(resolveCycle(k).some((e) => e.type === 'meter' && /Kill Chain/.test(e.message)), 'its point (the first hit\'s crit fills one too)');
 });

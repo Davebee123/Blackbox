@@ -24,7 +24,7 @@
 // Part state (Bit Rot, Exposed Wiring) lives on the shared parts and remembers whose it is.
 import { sustained, subOf, subEdge, hasTalent, rank, capValue, emit, hit, rand, part, alive, livingParts, attackers, soonestAttacker, on, buffed, openProc, scaled, powerOf, defender, momentumStacks, classOf, missChance, patchDelay, toIntent, readyIn, damageMultiplier, gearStat, edge, previewDamage, ignoresArmor, usable, stripMark, mirrorOn, intents, heal, healScaled, fxOn } from '../combat.mjs';
 import { ABILITIES, SKILLS, EDGE } from '../data.mjs';
-import { alliesOf, legend, legendFire, meterHolds, meterGain, subMeter, meterExtra } from '../combat.mjs';
+import { alliesOf, legend, legendFire, meterHolds, meterGain, subMeter, meterExtra, hasMeter } from '../combat.mjs';
 const METER_BOMB = (s) => meterExtra(s, 'logic-bomb');
 import { tellOn, tellOpen, tellAnswer, chargeSize } from '../tells.mjs';
 import { subs } from './breaker.data.mjs';
@@ -438,7 +438,8 @@ function event(s, when, ctx) {
   if (when === 'break' && e.commanding?.id === 'thermal-throttle' && hasTalent(s, 'clock-glitch')) gain(s, 2, 'Clock Glitch');
   if (when === 'struck' && hasTalent(s, 'back-emf') && onceACycle(s, 'emf')) gain(s, 1, 'Back-EMF');
   if (when === 'shielded' && ctx.gained && hasTalent(s, 'cold-plate') && onceACycle(s, 'plate')) gain(s, 2, 'Cold Plate');
-  if (when === 'cut' && hasTalent(s, 'context-switch') && e.readyAt.segfault > e.cycle) { delete e.readyAt.segfault; emit(s, 'proc', 'Context Switch: Segfault is ready.', { ability: 'segfault' }); }
+  if (when === 'cut' && hasTalent(s, 'context-switch') && hasMeter(s)) meterGain(s, 'Context Switch'); // with the meters: a point
+  else if (when === 'cut' && hasTalent(s, 'context-switch') && e.readyAt.segfault > e.cycle) { delete e.readyAt.segfault; emit(s, 'proc', 'Context Switch: Segfault is ready.', { ability: 'segfault' }); }
 }
 
 // ---------- the planner ----------

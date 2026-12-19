@@ -28,7 +28,7 @@
 //   e.bsRebound, e.bsClean  Rebound (next Reject x2) and Clean Slate (next heal +50%) armed
 import { sustained, skillBase, slotsOf, subOf, subEdge, hasTalent, capValue, soonestAttacker, rank, emit, heal, hit, alive, part, livingParts, defender, alliesOf, buffed, on, scaled, attackAmount, gapTaken, levelGap, classOf, usable, intents, toIntent, readyIn, knownSkills, healScaled, restoreMult, previewDamage, attackers, openProc } from '../combat.mjs';
 import { ABILITIES, SKILLS } from '../data.mjs';
-import { legend, legendFire, meterHolds, meterGain, subMeter, meterExtra } from '../combat.mjs';
+import { legend, legendFire, meterHolds, meterGain, subMeter, meterExtra, hasMeter } from '../combat.mjs';
 import { LEG } from '../legends.mjs';
 import { tankMove, healMove, cleanse, savePatch, saveBulkhead } from '../raid.mjs';
 import { tellOn, tellOpen, tellAnswer, landsAt } from '../tells.mjs';
@@ -213,6 +213,7 @@ const use = {
     e.ledgerPlain = 0;
     e.ledger = 0;
     if (alive(target) && amount > 0) hit(s, target, amount, { mine: true, chits: A('blowback').chits });
+    if (spent && hasTalent(s, 'flow-control')) meterGain(s, 'Flow Control', 2); // with the meters: 2 left behind
     // Retaliate is lit for the next cycle: the soak-and-return loop. Flow Control: it hits as hard as the Blowback did.
     if (amount > 0) openProc(s, 'struck', { amount: Math.max(e.procs?.struck?.amount || 0, Math.round(amount / (hasTalent(s, 'flow-control') ? 2 : 4))) });
   },
@@ -597,7 +598,7 @@ export default {
       const h = hasTalent(s, 'health-check') && e.hots?.find((x) => x.id === 'heartbeat' && x.left > 0 && x.by === nameOf(s));
       if (h && defender(s).integrity > 0 && onceACycle(s, 'health-check')) mend(s, s, h.amount, 'Health Check', { cap: h.cap, crit: h.crit, flat: true });
     }
-    if (when === 'crit' && hasTalent(s, 'retransmit')) lightRetaliate(s); // Retransmit
+    if (when === 'crit' && hasTalent(s, 'retransmit')) { if (hasMeter(s)) meterGain(s, 'Retransmit'); else lightRetaliate(s); } // Retransmit
     if (when === 'shielded') {
       // Bounce Buffer: what your shield absorbs goes back into the part that sent it.
       if (ctx.absorbed > 0 && alive(p) && hasTalent(s, 'bounce-buffer')) hit(s, p, ctx.absorbed, { mine: true, by: 'Bounce Buffer', src: 'reflect' });

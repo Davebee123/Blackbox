@@ -27,7 +27,7 @@
 // On the encounter: e.opOnce { [talent]: cycle }, the cycle a once-a-cycle talent last fired.
 import { alliesOf, subOf, subEdge, hasTalent, rank, capValue, emit, hit, heal, part, alive, livingParts, helpersOn, helperCap, on, buffed, scaled, soonestAttacker, classOf, attackAmount, toIntent, usable, intents, defender, previewDamage, readyIn, patchDelay, restoreMult, openProc, attackers, fxOn, delayAttack, delayHeld, heldNote } from '../combat.mjs';
 import { ABILITIES } from '../data.mjs';
-import { legend, legendFire, meterHolds, meterGain, subMeter, meterExtra } from '../combat.mjs';
+import { legend, legendFire, meterHolds, meterGain, subMeter, meterExtra, hasMeter } from '../combat.mjs';
 import { chargeNow, tellOn, tellOpen, landsAt, tellAnswer, chargeSize } from '../tells.mjs';
 
 const A = (id) => ABILITIES[id];
@@ -574,7 +574,7 @@ export default {
     if (when === 'break') {
       // Watchdog Reset: a Kill Switch break arms your next helpers to run a cycle longer (combat.mjs useAbility).
       if (e.commanding?.id === 'kill-switch' && hasTalent(s, 'watchdog-reset') && !e.watchdog) { e.watchdog = true; emit(s, 'proc', 'Watchdog Reset: your next helpers run a cycle longer.', { mark: 'helper' }); }
-      if (e.opHijacked && hasTalent(s, 'rebroadcast')) ready('replay', 'Rebroadcast');
+      if (e.opHijacked && hasTalent(s, 'rebroadcast')) { if (hasMeter(s)) meterGain(s, 'Rebroadcast', 2); else ready('replay', 'Rebroadcast'); }
     }
     if (when === 'tagged' && alive(p) && hasTalent(s, 'host-vector') && helpersOn(s, p).length && onceACycle(s, 'host-vector')) helpersStrike(s, p, 'Host Vector');
     if (when === 'shielded') {
