@@ -143,7 +143,7 @@ const playtest = DEMO ? null : params.get('playtest');
 // A test bench (bench.mjs, ?bench=<name>): its own save under blackbox-bench-<name>, developer mode on. The real save
 // is never read, written or reset from a bench.
 const { key: KEY, bench: BENCH } = BK.pageSave(location.search, DEMO);
-if (!DEMO && params.has('buffer')) metersOn(); // ?buffer: the class meters (data.mjs METERS), on for this session
+if (DEMO || params.has('buffer')) metersOn(); // the class meters (data.mjs METERS): always on in the demo, else ?buffer for a session
 const DEV = !DEMO && (params.has('dev') || !!BENCH); // developer commands (and window.__bb, for tests)
 // The bench itself (bench.mjs) loads only on a bench or with ?dev.
 const BN = BENCH || DEV ? await import('./bench.mjs') : null;

@@ -1628,7 +1628,7 @@ SIGINT faint on the keys they will take. A phone shows only the keys you have.
 | `spawn <part>` | A small helper deals 7 a cycle for 3 cycles. | 1 |
 | `botnet <part>` | Three small helpers deal 4 a cycle each for 3 cycles. With Swarm: Converge instead. | 5 (none with Swarm) |
 
-**Class meters** (data.mjs `METERS`; combat.mjs `meterGain`; off until the designer keeps them, `?buffer` turns them on):
+**Class meters** (data.mjs `METERS`; combat.mjs `meterGain`; on in the demo build; in the game `?buffer` turns them on for a session):
 5 points, empty at each fight's start, five amber pips under your bar in the class's shape. A crewmate's is its own. A
 spender has no cooldown while its meter is on, and the planners hold a spend-all spender until 4 points or a finishing hit.
 - **Buffer** (Breaker, cracked plates): +1 for Bash, Exploit, a part's last ◆ broken (yours, a burn's or a helper's) and a crit. Overload spends it all for 15 + 22 a point; Flood costs 3.
