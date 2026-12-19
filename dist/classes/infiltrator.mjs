@@ -27,7 +27,7 @@
 import { CONFIG, ABILITIES } from '../data.mjs';
 import { soonest, doomed } from '../planner.mjs';
 import { tellOn, tellOpen, tellAnswer } from '../tells.mjs';
-import { missedYou, legend, meterHolds, meterGain, subMeter } from '../combat.mjs';
+import { missedYou, legend, meterHolds, meterGain, subMeter, hasMeter } from '../combat.mjs';
 import { subOf, subEdge, hasTalent, rank, capValue, heal, emit, hit, part, alive, livingParts, attackers, soonestAttacker, burnsOn, classOf, alliesOf, openProc, scaled, toIntent, intents, defender, on, virusIntegrity, previewDamage, mirrorOn, usable, readyIn, addBurn, mergeBurns, injectTicks, injectTick, delayAttack } from '../combat.mjs';
 
 const A = (id) => ABILITIES[id];
@@ -342,7 +342,8 @@ export default {
   },
   broke(s, p) {
     // Chain Letter: a part you were burning breaks, and Detonate is usable again (before Bloom moves the burns on).
-    if (talent(s, 'chain-letter') && allBurnsOn(s, p).length && s.encounter.readyAt.detonate > s.encounter.cycle) { delete s.encounter.readyAt.detonate; emit(s, 'proc', 'Chain Letter: Detonate is ready.', { ability: 'detonate' }); }
+    if (talent(s, 'chain-letter') && allBurnsOn(s, p).length && hasMeter(s)) meterGain(s, 'Chain Letter', 2); // with the meters: 2 points
+    else if (talent(s, 'chain-letter') && allBurnsOn(s, p).length && s.encounter.readyAt.detonate > s.encounter.cycle) { delete s.encounter.readyAt.detonate; emit(s, 'proc', 'Chain Letter: Detonate is ready.', { ability: 'detonate' }); }
     for (const st of everyone(s)) bloom(st, p);
     // Ghost Step (Phantom capstone): a break buys time: the attack that lands soonest comes later, unless it's already
     // delayed (one delay a wind-up, combat.mjs delayAttack).
@@ -357,9 +358,9 @@ export default {
     }
     // Kill Chain (Phantom talent): a break readies Backstab and lights Opening.
     if (talent(s, 'kill-chain') && virusIntegrity(s).current > 0) {
-      delete s.encounter.readyAt.backstab;
       openProc(s, 'slipped');
-      emit(s, 'status', 'Kill Chain: Backstab is ready.', { ability: 'backstab' });
+      if (hasMeter(s)) meterGain(s, 'Kill Chain'); // with the meters: a point (Backstab has no cooldown to clear)
+      else { delete s.encounter.readyAt.backstab; emit(s, 'status', 'Kill Chain: Backstab is ready.', { ability: 'backstab' }); }
     }
   },
   plan(s, t) { return isInf(s) && subOf(s) ? plan(s, t) : null; },

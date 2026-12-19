@@ -397,6 +397,18 @@ export const SUB_METERS = {
   hijacker: { feed: 'Each helper you spend (Jam, Barrier, Hijack, Blackhole) fills 1.', spend: { replay: 'all' }, extra: { replay: 12 },
     text: { replay: { short: 'Its attack + 12 a point', help: "replay <part> — Spends all your Swarm. Turns the target's own attack against it, dealing 25 to 40 damage and ignoring armor, plus 12 for each point spent. If the target is winding up a charge, replays the charged attack instead, up to 80. Needs 1 Swarm." } } },
 };
+// Talents that hung on a spender's cooldown or Retaliate's lighting, which the meters take away: their rules while the
+// meters are on (metersOn swaps them in; each one's code checks hasMeter where it fires).
+export const METER_TALENTS = {
+  'hair-trigger': 'Makes Overload leave 1 Buffer behind, but it deals 15% less damage.',
+  'context-switch': "Fills 1 Buffer when you cut a part's move.",
+  'flow-control': 'Makes Blowback leave 2 Backpressure behind.',
+  retransmit: 'Fills 1 Backpressure when you land a critical strike.',
+  'chain-letter': 'Fills 2 Payload when a part you are burning breaks.',
+  'kill-chain': 'Makes Opening usable and fills 1 Payload when you break a part.',
+  'node-pool': 'Increases the damage of each helper Converge sends by 3.',
+  rebroadcast: 'Fills 2 Swarm when a hijacked hit breaks a part.',
+};
 export const SKILLS = {
   exposed: 25, // Exposed: +25% crit chance on hits against it (Breaker)
   tagged: 1.5, // Tagged: burns on it tick +50% (Infiltrator)
@@ -2153,5 +2165,6 @@ export function presetBar(arch, sub, level, list, known = null) {
 // Class meters on (?buffer, app.js; meters.test.mjs): the meters, and their spenders' words and rules.
 export function metersOn() {
   METER.on = true;
+  for (const sub of Object.values(SUBS)) for (const row of sub.tiers || []) for (const x of row) if (METER_TALENTS[x.id]) x.rule = METER_TALENTS[x.id];
   for (const m of [...Object.values(METERS), ...Object.values(SUB_METERS)]) for (const [id, o] of Object.entries(m.text)) for (const [k, v] of Object.entries(o)) { if (v === null || v === 0) delete ABILITIES[id][k]; else ABILITIES[id][k] = v; }
 }
