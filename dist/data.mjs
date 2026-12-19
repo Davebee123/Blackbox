@@ -380,21 +380,21 @@ export const METERS = {
 // tooltip sentence; the fills themselves live where the skill does) and a second spender. hit: a direct hit's base and
 // that much more a point (skillBase); extra: what a skill with its own damage adds a point, read where it deals it.
 export const SUB_METERS = {
-  demolitionist: { feed: 'Every ◆ you break fills 1, up to 2 a cycle.', spend: { 'logic-bomb': 'all' }, extra: { 'logic-bomb': [20, 14, 8, 6] },
+  demolitionist: { feed: 'Every ◆ you break fills 1 Buffer, up to 2 a cycle.', spend: { 'logic-bomb': 'all' }, extra: { 'logic-bomb': [20, 14, 8, 6] },
     text: { 'logic-bomb': { short: 'Bomb: 20 + 14 a Buffer', help: 'logic-bomb <part> — Spends all your Buffer to plant a bomb on the target that goes off after 2 cycles, dealing 20 damage plus 14 for each point spent, and 8 plus 6 for each point to every other part. Needs 1 Buffer.' } } },
-  overclocker: { feed: 'Each Overvolt strike that deals damage fills 1.', spend: { segfault: 'all' }, hit: { segfault: [10, 18] },
+  overclocker: { feed: 'Each Overvolt strike that deals damage fills 1 Buffer.', spend: { segfault: 'all' }, hit: { segfault: [10, 18] },
     text: { segfault: { short: '10 + 18 a Buffer, ×3 low', help: 'segfault <part> — Spends all your Buffer to deal 10 damage to the target, plus 18 for each point spent. Deals triple damage to a target under 30% of its max Integrity, 5% higher for each point. Needs 1 Buffer.' } } },
-  warden: { feed: 'Suspend on an attack due this cycle fills 1, a Throttled attack landing 1, and Harden blocking one 2.', spend: { blowback: 'all' }, extra: { blowback: 12 },
+  warden: { feed: 'Suspend on an attack due this cycle fills 1 Backpressure. A Throttled attack landing fills 1, and Harden blocking one fills 2.', spend: { blowback: 'all' }, extra: { blowback: 12 },
     text: { blowback: { short: 'Hits taken + 12 a point', help: 'blowback <part> — Spends all your Backpressure to deal every attack that has hit you since your last Blowback, up to 70, plus 12 for each point spent. Makes Retaliate usable next cycle. Breaks 2 ◆ on an armored target. Needs 1 Backpressure.' } } },
-  sysop: { feed: 'A heal that runs past your max fills 1, once a cycle.', spend: { reclaim: 'all' }, hit: { reclaim: [15, 15] },
+  sysop: { feed: 'A heal that runs past your max fills 1 Backpressure, once a cycle.', spend: { reclaim: 'all' }, hit: { reclaim: [15, 15] },
     text: { reclaim: { short: '15 + 15 a point, heals 50%', help: 'reclaim <part> — Spends all your Backpressure to deal 15 damage to the target, plus 15 for each point spent, and heals you for 50% of the damage dealt. Breaks 2 ◆ on an armored target. Needs 1 Backpressure.' } } },
-  payload: { feed: 'A burn spreading to a new part fills 1.', spend: { detonate: 'all' }, extra: { detonate: 0.15 },
+  payload: { feed: 'A burn spreading to a new part fills 1 Payload.', spend: { detonate: 'all' }, extra: { detonate: 0.15 },
     text: { detonate: { short: 'Burns now, +50% and 15% a point', help: 'detonate <part> — Spends all your Payload. Every burn on the target deals all its remaining damage at once, increased by 50%, and by 15% more for each point spent. Needs 1 Payload.' } } },
-  phantom: { feed: 'An attack that misses you fills 2, and your critical strike 1.', spend: { backstab: 'all' }, hit: { backstab: [14, 18] },
+  phantom: { feed: 'An attack that misses you fills 2 Payload, and your critical strike fills 1.', spend: { backstab: 'all' }, hit: { backstab: [14, 18] },
     text: { backstab: { short: '14 + 18 a Payload; crits', help: 'backstab <part> — Spends all your Payload to deal 14 damage to the target, plus 18 for each point spent. Always critically strikes a part whose attack lands this cycle. Needs 1 Payload.' } } },
-  herder: { feed: 'With five or more helpers out, they fill 1 more a cycle.', spend: { 'kill-switch': 'all' }, extra: { 'kill-switch': 4 },
+  herder: { feed: 'With five or more helpers out, they fill 1 more Swarm a cycle.', spend: { 'kill-switch': 'all' }, extra: { 'kill-switch': 4 },
     text: { 'kill-switch': { short: 'Cash in, +4 each a point', help: 'kill-switch — Spends all your Swarm. All your helpers deal their remaining damage at once, plus their Last Gasp, and 4 more each for every point spent. Each part hit counts it as a hit from you, calling off a charge. Needs 1 Swarm.' } } },
-  hijacker: { feed: 'Each helper you spend (Jam, Barrier, Hijack, Blackhole) fills 1.', spend: { replay: 'all' }, extra: { replay: 12 },
+  hijacker: { feed: 'Each helper you spend with Jam, Barrier, Hijack or Blackhole fills 1 Swarm.', spend: { replay: 'all' }, extra: { replay: 12 },
     text: { replay: { short: 'Its attack + 12 a point', help: "replay <part> — Spends all your Swarm. Turns the target's own attack against it, dealing 25 to 40 damage and ignoring armor, plus 12 for each point spent. If the target is winding up a charge, replays the charged attack instead, up to 80. Needs 1 Swarm." } } },
 };
 // Talents that hung on a spender's cooldown or Retaliate's lighting, which the meters take away: their rules while the
@@ -2167,4 +2167,5 @@ export function metersOn() {
   METER.on = true;
   for (const sub of Object.values(SUBS)) for (const row of sub.tiers || []) for (const x of row) if (METER_TALENTS[x.id]) x.rule = METER_TALENTS[x.id];
   for (const m of [...Object.values(METERS), ...Object.values(SUB_METERS)]) for (const [id, o] of Object.entries(m.text)) for (const [k, v] of Object.entries(o)) { if (v === null || v === 0) delete ABILITIES[id][k]; else ABILITIES[id][k] = v; }
+  for (const m of Object.values(SUB_METERS)) for (const id of Object.keys(m.spend)) ABILITIES[id].help += ' ' + m.feed; // the subclass's own fill, on its spender's key
 }

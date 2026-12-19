@@ -1638,7 +1638,7 @@ spender has no cooldown while its meter is on, and the planners hold a spend-all
 - **Read fills**: a tell you read (answered by your own command once it was said) fills 2, every class (tells.mjs `read`).
 - **Full release**: a spend-all spender fired on a full meter adds its class's extra as it fires (combat.mjs `fullRelease`): Breaker, every ◆ on the target breaks first; Bastion, its next attack waits 2 cycles; Infiltrator, its burns copy to every other part; Operator, your helpers last 2 cycles longer. The tooltip's answer names it when the meter is full.
 - **Talents** (data.mjs `METER_TALENTS`): eight that cleared a spender's cooldown or lit Retaliate work with the meter instead. Hair Trigger: Overload leaves 1 Buffer behind (still 15% less damage). Context Switch: a cut fills 1 Buffer. Flow Control: Blowback leaves 2 Backpressure. Retransmit: a crit fills 1 Backpressure. Chain Letter: a burning part breaking fills 2 Payload. Kill Chain: a break lights Opening and fills 1 Payload. Node Pool: Converge's helpers +3 each. Rebroadcast: a hijacked hit's break fills 2 Swarm.
-- **Subclasses** (data.mjs `SUB_METERS`): each adds a fill and a second spender (all of it, no cooldown).
+- **Subclasses** (data.mjs `SUB_METERS`): each adds a fill and a second spender (all of it, no cooldown); the fill is told on the spender's key.
   Demolitionist: every ◆ you break, up to 2 a cycle (in place of the last ◆); Logic Bomb goes off for 20 + 14 a point, 8 + 6 on every other part.
   Overclocker: each Overvolt strike that deals damage; Segfault 10 + 18 a point, triple under 30% of max and 5% more a point.
   Warden: Suspend on an attack due this cycle 1, a Throttled attack landing 1, Harden blocking one 2; Blowback + 12 a point.

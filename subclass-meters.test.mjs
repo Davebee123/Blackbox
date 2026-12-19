@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fresh, command, selectEncounter, resolveCycle, part, meterNow, readyIn, meterOf, defender } from './dist/combat.mjs';
-import { CONFIG, metersOn, SUB_METERS } from './dist/data.mjs';
+import { CONFIG, metersOn, SUB_METERS, ABILITIES } from './dist/data.mjs';
 
 metersOn();
 CONFIG.baseCrit = 0;
@@ -24,11 +24,12 @@ const start = (sub) => {
 const act = (s, text) => { const ev = command(s, text); const warn = ev.find((e) => e.type === 'warning' || e.type === 'error'); if (!warn) resolveCycle(s); return warn?.message || null; };
 const due = (s, amount = 10) => { part(s, 'pulse').attack = { name: 'Surge', effect: 'damage', amount, interval: 9, due: s.encounter.cycle }; };
 
-test('the subclass is in the meter: its fill on the tooltip, its spender spending', () => {
+test('the subclass is in the meter: its spender spending, its fill on that spender\'s key', () => {
   for (const sub of Object.keys(CLS)) {
     const m = meterOf(start(sub));
     assert.equal(m.feed, SUB_METERS[sub].feed, sub);
     for (const id of Object.keys(SUB_METERS[sub].spend)) assert.equal(m.spend[id], 'all', `${sub} spends with ${id}`);
+    for (const id of Object.keys(SUB_METERS[sub].spend)) assert.ok(ABILITIES[id].help.endsWith(SUB_METERS[sub].feed), `${sub}: the fill on ${id}'s key`);
   }
 });
 

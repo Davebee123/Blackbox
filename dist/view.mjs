@@ -454,7 +454,7 @@ function classMeter(s) {
   const m = meterOf(s), cls = classOf(s);
   if (!m || !active(s)) return '';
   const n = meterNow(s), sh = METER_SHAPE[cls], svg = (k) => `<svg class="${k}" viewBox="0 0 16 16">${sh}</svg>`;
-  const tip = `${m.name}: ${m.rule(spikeName(s))}${m.feed ? ' ' + m.feed : ''} Reading a tell fills ${METER.read}.${answerLine(n >= METER.max ? `Full: ${m.full}` : meterAnswer(s, m, n))}`; // feed: the subclass's own fill; full: Full release
+  const tip = `${m.name}: ${m.rule(spikeName(s))} Reading a tell fills ${METER.read}.${answerLine(n >= METER.max ? `Full: ${m.full}` : meterAnswer(s, m, n))}`; // feed: the subclass's own fill; full: Full release
   return `<div class="cmeter cm-${cls}${n >= METER.max ? ' full' : ''}" data-n="${n}" title="${esc(tip)}" data-tt-kind="Resource" role="img" aria-label="${esc(`${m.name} ${n} of ${METER.max}`)}">${Array.from({ length: METER.max }, (_, i) => `<span class="cmp${i < n ? ' on' : ''}">${svg('o')}${svg('f')}${svg('h')}${svg('r')}</span>`).join('')}</div>`;
 }
 function clockMeter(s) {
