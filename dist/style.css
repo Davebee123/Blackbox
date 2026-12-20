@@ -5747,3 +5747,13 @@ body.flow .brow { grid-template-columns: minmax(150px, 1.2fr) repeat(6, minmax(0
 body.flow .brow > .bcell.span4 { grid-column: 2 / -1; }
 body.flow .board .brow:not(.bhead) > .bcell:not(.bname) { transform: translateX(calc(var(--slide, 0) * -100%)); }
 body.flow .board .brow > .bcell.bname { position: relative; z-index: 3; background: var(--panel); box-shadow: inset -2px 0 0 var(--you); }
+/* Flow without columns: the cells are one track. No rules between them, no shading, no +1…+5 headings, no countdown;
+   chips glide on open ground into the Now line. */
+body.flow .board .bcell + .bcell { border-left: 0 !important; }
+body.flow .board .brow:not(.bhead) > .bcell:not(.bname) { background: none !important; }
+body.flow .board .brow:not(.bhead) > .bcell:not(.bname)::before, body.flow .board .brow:not(.bhead) > .bcell:not(.bname)::after { display: none !important; }
+body.flow .board .bhead > .bcell:not(.bname):not(.bnow) { visibility: hidden; }
+body.flow .board .bhead .bnow .countdown, body.flow .board .bhead .bnow .cyclebar, body.flow .board .bhead .bnow .cyc { display: none; }
+body.flow .board .bhead .bnow { background: none !important; }
+body.flow .board .quiet { display: none; }
+body.flow .board .bhead > .bcell:not(.bname) { border: 0 !important; box-shadow: none !important; }
