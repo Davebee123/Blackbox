@@ -5740,3 +5740,10 @@ body.snap-yank #crt-sweep.go, body.snap-yank .workspace.refresh { animation: non
 .cmeter .tail { width: 44px; height: 3px; background: linear-gradient(90deg, transparent, rgba(241, 185, 47, 0.6) 60%, #fff3c4 92%, #fff); }
 .cmeter .gst { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 .cmeter .boom { width: 18px; height: 18px; border: 1.5px solid #ffd86e; border-radius: 50%; }
+
+/* Flow (?flow, a test; data.mjs FLOW): six columns, every row's cells sliding left into the Now line (the name
+   cell's teal right edge, over them) as the cycle runs (app.js setBand: --slide on each row). Transform only. */
+body.flow .brow { grid-template-columns: minmax(150px, 1.2fr) repeat(6, minmax(0, 1fr)); overflow: hidden; }
+body.flow .brow > .bcell.span4 { grid-column: 2 / -1; }
+body.flow .board .brow:not(.bhead) > .bcell:not(.bname) { transform: translateX(calc(var(--slide, 0) * -100%)); }
+body.flow .board .brow > .bcell.bname { position: relative; z-index: 3; background: var(--panel); box-shadow: inset -2px 0 0 var(--you); }

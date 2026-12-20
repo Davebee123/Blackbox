@@ -58,6 +58,7 @@ Every playtest URL runs on a fresh state that is never saved. The real save is n
 | `/?dev` | The real game with developer commands on (and `window.__bb`, the live state, for tests). |
 | `/?bench=<name>` | A test bench: its own save (`blackbox-bench-<name>`), developer mode on, a BENCH tag. Add `&as=<subclass\|class>&level=<n>` to start as that character, `&curve=8` for an 8% level curve. |
 | `/?bench=arena` | A bench with the Dev drawer open on the **Arena**: every fight, searchable. `&as=<subclass>&level=<n>` builds that character (again whenever they change). |
+| `/?flow` | Continuous time on the fight board, a test (data.mjs `FLOW`): 1.5 s cycles, six columns ahead, the rows' cells sliding into Now (app.js `setBand`). Not in the demo. |
 | `/?buffer` | The class meters on for the session (data.mjs `metersOn`), set aside after playtesting; not in the demo. Goes with any other flag. |
 | `/?playtest=cryptjack` | A paused fight against a fixture or strain (`splinter`, `ghostroot`…); `random` for a wild one. `&level=`, `&cls=`, `&sub=`, `&family=`, `&seed=`. Type `resume`. |
 | `/?playtest=boss:<id>` | A paused boss fight (`resident`, `repoman`, `choir`…), geared for `&level=` (10 by default). `&family=worm\|ransomware` for the Resident, `&cls=`, `&sub=`, `&seed=`. |

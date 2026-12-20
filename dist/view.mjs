@@ -86,7 +86,9 @@ import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './d
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
 import { usable, hooks, meterOf, meterNow, meterCost, meterBase, scaled } from './combat.mjs';
-import { METER } from './data.mjs';
+import { METER, FLOW } from './data.mjs';
+const COLS = () => (FLOW.on ? FLOW.cols : 4); // the board's columns: Now and what's ahead (Flow looks further)
+const colsFrom = (a) => Array.from({ length: COLS() - a }, (_, i) => i + a);
 import { EXE } from './exe.mjs';
 import { sigintWindows, sigintCharges, plannedTells } from './tells.mjs';
 import { daemonText } from './daemons.mjs';
@@ -1053,7 +1055,7 @@ export function boardMarkup(s, selected, preview = null) {
     return rows.length ? `<span class="hpips">${rows.map((k) => { const x = hplan.pips.find((y) => y.part === p.id && y.col === c && y.helper === k); return x ? `<i class="hpip${x.trips ? ' trip' : ''}" title="${esc(x.tip)}"></i>` : '<i class="hpip none"></i>'; }).join('')}</span>` : '';
   };
   // Damage on the timeline is what you'll actually take after your Reduction.
-  const list0 = fighting ? asTrades(s, intents(s, 4).map((i) => (i.effect === 'damage' ? { ...i, amount: blocked(s, i.amount) } : i.hit ? { ...i, hit: blocked(s, i.hit) } : i))) : [];
+  const list0 = fighting ? asTrades(s, intents(s, COLS()).map((i) => (i.effect === 'damage' ? { ...i, amount: blocked(s, i.amount) } : i.hit ? { ...i, hit: blocked(s, i.hit) } : i))) : [];
   // The order levers on the board (order.mjs, docs/puzzle-levers.md 3.2 to 3.4). A Tripwire your move breaks this cycle
   // (the forecast): the other parts' attacks show their loud numbers, a cycle sooner, and their ◆ blink as falling.
   const trip = fighting ? tripwireOf(s) : null;
@@ -1080,7 +1082,7 @@ export function boardMarkup(s, selected, preview = null) {
   const lamp = fighting && e.virus?.tells?.list?.some((t) => t.bluffs) ? `<i class="scare-lamp" title="${esc(`Beat lamp\nScareware\nA real False Alarm pulses with this lamp. A bluff flickers off its beat.${answerLine('Cut the ones on the beat.')}`)}"></i>` : '';
   const head = `<div class="brow bhead"><div class="bcell bname">Part</div>
     <div class="bcell bnow${gearCyc(0) ? ' gear-cyc' : ''}"><span>Now <small class="cyc">cycle ${e.cycle}</small>${e.cycleMs ? `<small class="tag hot fastclk" data-tt-kind="Rule" title="${esc(`Fast clock: Runs every cycle in ${e.cycleMs / 1000} seconds, whatever your speed.`)}">${e.cycleMs / 1000}s</small>` : ''}${lamp}${gearCyc(0)}</span><span class="countdown" id="countdown">${!fighting ? '—' : e.paused ? 'II' : remaining.toFixed(1)}</span><div class="cyclebar">${e.sync && fighting ? `<i class="sync-win" id="sync-win" style="left:${(e.sync.at * 100).toFixed(1)}%;width:${(e.sync.width * 100).toFixed(1)}%" title="${esc(`Sync Window: Gives your command ${Math.round(CONFIG.sync.bonus * 100)}% more damage when fired while the bar is here. ${SYNC[classOf(s)]?.rule || ''}`)}"></i>` : ''}<span id="cyclebar" style="transform:scaleX(${e.elapsedMs / cycleLength(s)})"></span></div></div>
-    ${[1, 2, 3].map((c) => `<div class="bcell${gearCyc(c) ? ' gear-cyc' : ''}">+${c}${gearCyc(c)}${quietCol(c) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div>`).join('')}</div>`;
+    ${colsFrom(1).map((c) => `<div class="bcell${gearCyc(c) ? ' gear-cyc' : ''}">+${c}${gearCyc(c)}${quietCol(c) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div>`).join('')}</div>`;
   // Your row mirrors the parts: what you'll do in each upcoming cycle.
   const cutNote = (q) => { const x = q?.target && e.ticked ? crossBy(s, q.ability, part(s, q.target)) : null; return x === 'cut' ? ' <small class="cuts">cuts</small>' : x === 'both' ? ' <small class="cuts">cuts · −tick</small>' : x === 'waste' ? ' <small class="cuts waste">−tick</small>' : ''; };
   const prog = !e.queue && fighting ? progNow(s) : null; // your program's next move (routines.mjs), when one runs your fights
@@ -1095,7 +1097,7 @@ export function boardMarkup(s, selected, preview = null) {
   const daemonCell = (c) => dmn.filter((id) => daemonNext(s, id) === e.cycle + c).map((id) => `<div class="intent daemon faced" data-k="daemon:${id}@${e.cycle + c}" title="${esc(DAEMONS[id].name)} lv ${daemonLevel(s, id)}: ${esc(daemonText(id, daemonLevel(s, id)))}"><span class="dm-chipface">${spriteHtml(id, { size: 4, cls: 'still' })}</span>${esc(DAEMONS[id].name.toLowerCase())}</div>`).join('');
   const cronCell = (c) => daemonCell(c);
   const you = () => fighting
-    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname">${progYou(s)}</div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div></div>`
+    ? `<div class="brow byou${e.steps?.order?.[e.steps.next - 1] === 'you' ? ' acting' : ''}${e.leaving ? ' leaving' : ''}"><div class="bcell bname">${progYou(s)}</div><div class="bcell">${nowChip}${cronCell(0)}${quietCol(0) && !runMode ? '<small class="quiet">quiet</small>' : ''}</div><div class="bcell">${planCell(0)}${cronCell(1)}${leaveChip(s, 1)}</div><div class="bcell">${planCell(1)}${cronCell(2)}${leaveChip(s, 2)}</div><div class="bcell">${cronCell(3)}${leaveChip(s, 3)}</div>${colsFrom(4).map((c) => `<div class="bcell">${cronCell(c)}${leaveChip(s, c)}</div>`).join('')}</div>`
     : `<div class="brow byou"><div class="bcell bname"><b>You</b></div><div class="bcell span4 quiet">${e.phase === 'alert' ? 'not engaged' : 'over'}</div></div>`;
   // Simulated crewmates (crew.mjs): a row each, with Integrity and what they'll do this cycle.
   const crew = fighting && e.mode === 'run' ? matesOf(s).filter((m) => m.encounter) : [];
@@ -1137,7 +1139,7 @@ export function boardMarkup(s, selected, preview = null) {
     const nowHit = mine.some((i) => i.col === 0 && i.effect !== 'buffer'); // a Buffer's shield isn't an attack
     const pct = (p.integrity / p.max) * 100;
     const patch = patchList.find((x) => x.source === p.id);
-    const cells = [0, 1, 2, 3].map((c) => {
+    const cells = colsFrom(0).map((c) => {
       // Encryption is one ongoing drain: the full chip in Now, then a thin striped line through the
       // later cycles (it keeps going; hover it and it opens up to say so), so the one-off events in those cells stay readable.
       const crypting = e.encrypt > 0 && p.attack?.effect === 'encrypt';
@@ -1222,7 +1224,7 @@ function escapeRow(s) {
   const e = s.encounter, o = e?.objective;
   if (o?.kind !== 'exfil' || !active(s)) return '';
   const col = o.n - e.cycle;
-  const cells = [0, 1, 2, 3].map((c) => `<div class="bcell">${c === col ? `<div class="intent raid fuse escape${c === 0 ? ' now' : ''}" title="${esc(objTip(s))}" data-tt-kind="Objective"><b>Upload done</b><small>${c === 0 ? 'this cycle' : `cycle ${o.n}`}</small></div>` : ''}</div>`).join('');
+  const cells = colsFrom(0).map((c) => `<div class="bcell">${c === col ? `<div class="intent raid fuse escape${c === 0 ? ' now' : ''}" title="${esc(objTip(s))}" data-tt-kind="Objective"><b>Upload done</b><small>${c === 0 ? 'this cycle' : `cycle ${o.n}`}</small></div>` : ''}</div>`).join('');
   return `<div class="brow braid bescape"><div class="bcell bname"><b>${esc(e.virus.name)}</b><small class="esc-left">${objectiveText(e)}</small></div>${cells}</div>`;
 }
 
@@ -1238,7 +1240,7 @@ function raidRow(s) {
     const tip = `${i.name} is ${RAID_WHAT[i.kind] || i.kind}${i.amount ? `, ${i.amount} on ${i.aim === 'everyone' ? 'each of you' : i.aim || 'its target'}` : i.aim ? `, going for ${i.aim}` : ''}. It lands ${i.col ? `in ${i.col}` : 'this cycle'}.${i.cast ? (i.interrupt ? ' SIGINT stops it.' : ' It can\'t be interrupted.') : ''}`;
     return `<div class="intent raid ${i.cast ? 'cast' : ''} ${i.col === 0 ? 'now' : ''}" data-k="raid:${esc(i.id)}@${s.encounter.cycle + i.col}" title="${esc(tip)}">${i.cast ? '<small class="compiling">Compiling…</small>' : ''}<b>${esc(i.name)}</b><small>${esc(aim)}${i.cast && !i.interrupt ? ' · no SIGINT' : ''}</small></div>`;
   };
-  const cells = [0, 1, 2, 3].map((c) => `<div class="bcell">${list.filter((i) => i.col === c).map(chip).join('')}</div>`).join('');
+  const cells = colsFrom(0).map((c) => `<div class="bcell">${list.filter((i) => i.col === c).map(chip).join('')}</div>`).join('');
   return `<div class="brow braid"><div class="bcell bname"><b>${esc(s.encounter.virus.name)}</b><small class="quiet">${list.length ? 'what it does next' : 'nothing announced'}</small></div>${cells}</div>`;
 }
 

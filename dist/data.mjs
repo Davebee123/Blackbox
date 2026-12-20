@@ -358,6 +358,10 @@ export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every 
 // callers). spend: its spenders, all of it or a cost; a spender has no cooldown while the meter is on (talentCooldown).
 // hit: a spender's base, and that much more a point spent (Converge: on each helper's hit). text: its key's words.
 // Off until the designer keeps it: ?buffer turns them all on for a session (app.js).
+// Flow (December 2026, a test: ?flow, app.js; never in the demo): continuous time on the fight board, faked with the
+// game's own clock. Every cycle lasts ms, the board looks cols cycles ahead, and its cells slide into Now (app.js setBand).
+export const FLOW = { on: false, ms: 1500, cols: 6 };
+export function flowOn() { FLOW.on = true; }
 export const METER = { on: false, max: 5, read: 2 }; // read: what answering a tell you read fills (tells.mjs read)
 export const METERS = {
   // full: Full release, what spending a full meter on a spend-all spender adds (combat.mjs fullRelease).
