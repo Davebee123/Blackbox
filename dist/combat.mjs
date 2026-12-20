@@ -534,10 +534,12 @@ export function armorTakes(s, id, p) {
   return heavy && p.armor > 1 ? 2 : 1;
 }
 
+// Flow (data.mjs FLOW): the fight's time in cycles with the fraction of this one gone, so cooldowns run in seconds.
+export const nowCycle = (s) => { const e = s.encounter; return e.cycle + (FLOW.on && e.elapsedMs ? Math.min(1, e.elapsedMs / cycleLength(s)) : 0); };
 export function readyIn(s, abilityId) {
   const e = s.encounter;
   if (!e) return 0;
-  return Math.max(0, (e.readyAt[abilityId] || 0) - e.cycle);
+  return Math.max(0, (e.readyAt[abilityId] || 0) - nowCycle(s));
 }
 
 // Seeded randomness (crits, drops, rolls). The state lives in the save, so a reload never rerolls.
@@ -2963,6 +2965,7 @@ export function validate(s, intent) {
   const cost = intent.ignoreCooldown ? 0 : meterCost(s, intent.ability);
   if (cost && meterNow(s) < cost) return `${a.name} needs ${cost} ${meterOf(s).name}. You have ${meterNow(s)}.`;
   if (intent.ability === 'botnet' && hasMeter(s) && !e.helpers.length) return 'No helpers running.'; // Converge
+  if (wait && FLOW.on) return `${a.name} is ready in ${(wait * cycleLength(s) / 1000).toFixed(1)}s.`;
   if (wait) return `${a.name} is ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`;
   if (a.target !== 'none' && !alive(part(s, intent.target))) return 'That part is already broken.';
   if (intent.target && frozenNow(s, part(s, intent.target)) && !fxHas(s, 'reach')) { const p = part(s, intent.target), n = p.thawAt - e.cycle + 1; return `The ${p.name} is frozen. It thaws in ${n} ${n === 1 ? 'cycle' : 'cycles'}.`; }
@@ -4064,7 +4067,7 @@ function useAbility(s, intent, auto = false) {
   if (auto === 'daemon') e.metrics.daemon = (e.metrics.daemon || 0) + 1;
   else if (auto) e.metrics.auto++;
   midUse(s, id); // Syscall Table's run, Ring Minus One's wait: before the cooldown starts
-  if (!intent.ignoreCooldown) e.readyAt[id] = e.cycle + fxCooldown(s, id, a);
+  if (!intent.ignoreCooldown) e.readyAt[id] = FLOW.on ? nowCycle(s) + fxCooldown(s, id, a) * FLOW.cd : e.cycle + fxCooldown(s, id, a); // Flow: from the moment it fires, shorter
   if (a.once && ((id === 'implant' && legend(s, 'long-tail')) || (id === 'crontab' && legend(s, 'cron-farm')))) { const on = ((e.onceOn ||= {})[id] ||= []); if (e.once[id]) legendFire(s, id === 'implant' ? 'long-tail' : 'cron-farm'); on.push(intent.target); }
   if (a.once) e.once[id] = true;
   emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)
@@ -4858,10 +4861,11 @@ function programTurn(s, prog) {
 }
 export function playerPhase(s, phase = 'all') {
   const e = s.encounter;
+  const flowBeat = FLOW.on && phase === 'all'; // Flow: your commands fired as you pressed them (actNow); the beat runs the rest
   if (e.down) return true; // down in a co-op fight: you sit it out (crashed)
   if (phase !== 'after' && e.leaving && e.cycle >= e.leaving.done) { leaveNow(s); return false; }
   if (phase !== 'after' && e.leaving && !e.leaving.firing) return leavingTurn(s, phase);
-  if (phase !== 'after') {
+  if (phase !== 'after' && !flowBeat) {
   // Your target broke before your turn (a crewmate got it): the same command goes at the next threat.
   if (e.queue?.target && !alive(part(s, e.queue.target))) {
     const next = soonestAttacker(s) || livingParts(s)[0];
@@ -5023,6 +5027,17 @@ export function resolveCycle(s) {
   return endCycle(s, first);
 }
 
+// Flow (data.mjs FLOW): your queued command fires now, mid-cycle, and the beat goes on (the beat's own player phase
+// skips the command). A kill ends the fight at once.
+export function actNow(s) {
+  const e = s.encounter;
+  if (!active(s) || !e.queue || e.paused || e.steps) return [];
+  const first = s.serial;
+  playerPhase(s, 'command');
+  e.queue = null;
+  if (active(s) && virusIntegrity(s).current === 0) { settleHooks(s); finish(s, 'victory'); }
+  return since(s, first);
+}
 // The next step of a stepped cycle: one crewmate's turn, or (after the last) the virus's part.
 export function stepCycle(s) {
   const e = s.encounter;
