@@ -1346,7 +1346,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
     const wiped = fighting && e.wiped?.[id] >= e.cycle; // a Wiper's Wipe (families.mjs)
     const junk = fighting && junkKey(s) === id; // a Junker's junk process (mechanics.mjs): firing the key clears it
     // The charge bar along the bottom: full when it's ready, filling back up while it recharges.
-    const cd = cooldownOf(s, id), charge = dark ? 0 : !fighting || !wait ? 100 : cd ? Math.round((1 - wait / Math.max(cd, wait)) * 100) : 0;
+    const cd = cooldownOf(s, id) * (FLOW.on ? FLOW.cd : 1), charge = dark ? 0 : !fighting || !wait ? 100 : cd ? Math.round((1 - wait / Math.max(cd, wait)) * 100) : 0; // Flow: cooldowns run shorter
     // The wait as a shade over the key that drains to its left edge (the count is in its tooltip), and its keycap.
     const count = fighting && wait ? `<span class="cd-fill" style="width:${100 - charge}%" aria-label="${wait} ${wait === 1 ? 'cycle' : 'cycles'} to go"></span>` : '';
     const cap = `<kbd class="kc" aria-hidden="true">${key}</kbd>`;
@@ -1367,7 +1367,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
       short && ['muted', `Needs ${owe} ${meterOf(s).name}.`],
       dark && !short && ['muted', 'Waiting for its moment.'],
       moment && id !== 'sigint' && ['amber', `Now: ${moment}.`], // SIGINT's windows say it whole, below
-      wait && ['muted', `Ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`],
+      wait && ['muted', FLOW.on ? `Ready in ${(wait * cycleLength(s) / 1000).toFixed(1)}s.` : `Ready in ${wait} ${wait === 1 ? 'cycle' : 'cycles'}.`],
       takes && ['steel', `Armor takes this hit: it breaks ${takes} ◆ and deals no damage. ${crack ? 'Crack it first.' : 'Break its ◆ first.'}`],
       ...(id === 'sigint' && !queued && !offline && !wiped ? sigintLines(s) : []),
     ].filter(Boolean);

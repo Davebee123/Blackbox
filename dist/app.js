@@ -1,7 +1,7 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
 import { metersOn, flowOn, FLOW, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
-import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed, emit } from './combat.mjs';
+import { actNow, overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed, emit } from './combat.mjs';
 import { unstick, stuckLine, STUCK_KEY } from './stuck.mjs';
 import * as V from './view.mjs';
 import { subPrompted, levelUpPreview, barKeys, hackerLevel as heroLevel, virusIntegrity, readyIn, spikeWord, wordAbility, BAR_KEYS } from './combat.mjs';
@@ -1299,6 +1299,9 @@ let cueAt = 0; // when the last damage number queued lands (performance.now() ms
 // turn's effects never land on the next one's (where the budget would drop them and sum their numbers).
 let turnedAt = -Infinity, landedBy = 0, mine = null; // landedBy: the last numbers landed, and a beat (capped); mine: your order, waiting for its turn
 const lockedUntil = () => turnReadyAt(turnedAt, landedBy, calmFx.until()); // (keysfx.mjs PACE)
+// Flow: a press waits out the recovery after your last skill (and a cycle's quick play-out), then goes.
+let flowAt = 0;
+const flowLocked = () => performance.now() < flowAt || !!campaign.encounter?.steps;
 function turnLocked(own = true) {
   const e = campaign.encounter;
   if (!active(campaign) || e.paused) return false;
@@ -1329,7 +1332,7 @@ function bufferPress(raw, ability = null) {
     const b = buffered;
     if (!b) return;
     if (!active(campaign) || campaign.encounter.paused || module !== 'combat') { buffered = null; markDirty(); return; }
-    if (turnLocked()) { bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, lockedUntil() - performance.now()))); return; }
+    if (FLOW.on ? flowLocked() : turnLocked()) { bufferPress.t = setTimeout(check, Math.max(16, Math.min(120, lockedUntil() - performance.now()))); return; }
     buffered = null;
     if (b.raw) run(b.raw); else { react(turnNow(true)); save(); }
     markDirty();
@@ -2716,7 +2719,7 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   if (text === 'help' && !active(campaign)) return keyCard();
   if (text === 'help') return notice('In a fight, key 1 is your plain hit, keys 2 to 0 fire your skills, - is SIGINT, hold skips a move and now ends the cycle at once. On a run, use ls, cd, cat, pull, unlock, attack and jack out. For gear, use load, unload and deconstruct. For your server, use restore and intercept. On the net, use connect, relay, detach and mail. The pages are map, mail, loadout and system. Change the screen with shell immersive|plain|boot, start over with reset game, and get unstuck with stuck.', false, null, true);
 
-  if (fighting && !realSave && turnLocked() && isOrder(text)) return bufferPress(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // one entry a turn (turnLocked): the last press waits for it
+  if (fighting && !realSave && (FLOW.on ? flowLocked() : turnLocked()) && isOrder(text)) return bufferPress(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // one entry a turn (turnLocked): the last press waits for it
   if (fighting && !realSave && !acked && !document.hidden && isOrder(text)) return ackOrder(raw, toIntent(campaign, text.split(';')[0].trim(), false).ability); // the press shows first, the turn a frame later
   // A co-op guest: a fight command goes to the host, a loadout change to their own save (and on to the host).
   if (coop?.intercept(text, realSave ? campaign : null)) { markDirty(); return; }
@@ -2732,7 +2735,8 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   // (Co-op: once every human in the fight has a command in; else the timer turns it. coop.mjs humansReady.)
   if (fighting && e?.queue !== queuedBefore) mine = e?.queue || null;
   if (fighting && e?.queue && e.queue !== queuedBefore) { kfx.fire(e.queue.ability); art.kick(HEAVY.has(e.queue.ability)); } // the key kicks, the picture's camera steps toward the board
-  // Flow: an order waits for the beat (the cycle turns on its clock).
+  // Flow: an order fires as you press it (combat.mjs actNow), then a second's recovery before the next.
+  if (fighting && FLOW.on && !warning && active(campaign) && !e.paused && e.queue && e.queue !== queuedBefore) { flowAt = performance.now() + FLOW.gcd; const more = actNow(campaign); react(more); events = [...events, ...more]; }
   if (fighting && !FLOW.on && !warning && active(campaign) && !e.paused && e.queue && e.queue !== queuedBefore && (!coop?.hosting() || humansReady(campaign))) { const more = turnNow(false); react(more); events = [...events, ...more]; }
   if (warning) notice(warning.message, true, warning.suggest);
   else {
