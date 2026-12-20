@@ -1,5 +1,5 @@
 // BLACKBOX browser shell: modules, command line, clock, save, sound.
-import { metersOn, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
+import { metersOn, flowOn, FLOW, CONFIG, ABILITIES, LOADOUT, FAMILIES, BOSSES, xpToNext, spikeOf, SUBS, SUBCLASS, defaultSub, partGenesFor } from './data.mjs';
 const FAMILY_NAMES = Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.name]));
 import { overflowHeld, selectEncounter, partKey, parse, validate, toIntent, hooks, stepCycle, keyMap, hackerOf, classOf, cycleLength, fresh, restore, command, advance, active, alive, part, intents, suggestions, idleRegen, tickServices, topUpCost, defender, maxSignal, inSync, packed, emit } from './combat.mjs';
 import { unstick, stuckLine, STUCK_KEY } from './stuck.mjs';
@@ -143,6 +143,7 @@ const playtest = DEMO ? null : params.get('playtest');
 // A test bench (bench.mjs, ?bench=<name>): its own save under blackbox-bench-<name>, developer mode on. The real save
 // is never read, written or reset from a bench.
 const { key: KEY, bench: BENCH } = BK.pageSave(location.search, DEMO);
+if (DEMO || params.has('flow')) { flowOn(); document.body.classList.add('flow'); } // continuous time on the fight board (data.mjs FLOW): always in the demo, else ?flow
 if (!DEMO && params.has('buffer')) metersOn(); // ?buffer: the class meters (data.mjs METERS), on for this session; playtested and set aside (December 2026)
 const DEV = !DEMO && (params.has('dev') || !!BENCH); // developer commands (and window.__bb, for tests)
 // The bench itself (bench.mjs) loads only on a bench or with ?dev.
@@ -4010,7 +4011,8 @@ function setBand(s) {
   const e = s.encounter;
   // Set on the Now cells, its only readers: on the board, the inherited property restyled every row each frame. The
   // playhead runs where the Now header's cycle bar runs (bandAt), so it lines up with the bar and the Sync Window's Gate.
-  const f = active(s) ? e.elapsedMs / cycleLength(s) : 0, el = bandAt(f), el4 = bandAt(f, F.isPhone() ? 0.326 : 0.25); // el4: a row whose Now cell spans the board
+  const f0 = active(s) ? e.elapsedMs / cycleLength(s) : 0, f = FLOW.on ? 0 : f0, el = bandAt(f), el4 = bandAt(f, F.isPhone() ? 0.326 : 0.25); // el4: a row whose Now cell spans the board
+  if (FLOW.on) { const v = Math.min(1, f0).toFixed(3); for (const r of board.querySelectorAll('.brow:not(.bhead)')) if (r.style.getPropertyValue('--slide') !== v) r.style.setProperty('--slide', v); } // Flow: the cells slide into Now
   for (const c of board.querySelectorAll('.brow > .bcell:nth-child(2)')) { const v = c.classList.contains('span4') ? el4 : el; if (c.style.getPropertyValue('--elapsed') !== v) c.style.setProperty('--elapsed', v); }
   const closing = active(s) && !e.paused && cycleLength(s) - e.elapsedMs <= 1500 && intents(s, 1).some((i) => i.col === 0 && !i.hidden);
   board.classList.toggle('closing', closing);
