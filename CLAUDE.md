@@ -437,7 +437,9 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
 
 - **Enhance, don't add** (the designer, November 2026). In order: the fights (the main loop); then every floor's
   content, its bosses finished (floors 5–8 have none of their own); then itemization on the deeper floors. Every floor
-  should have content. Class meters are on in the demo (December 2026) and behind `?buffer` in the game; chains (combos of three
+  should have content. Class meters (and their subclass hooks, Full release, Read fills and talent rules) were playtested and set aside
+  (December 2026): back to cooldowns, the meters only behind `?buffer`, never in the demo. Stances and a stagger bar
+  were offered as alternatives and rejected; chains (combos of three
   skills on back-to-back cycles) were built and tabled as overengineering (December 2026; the build is on `wip/chains`).
   Runners go on slice by slice (R2 built; R3 next, then R4: docs/runners.md). Other new
   systems (off-map servers, co-op, crises) wait.
