@@ -33,7 +33,7 @@ import { prepareTicks, onHit as tickHit, blastCut, BOSS_RULES, TICKS } from './i
 import { landlordLift, isLandlord, residentMove, residentLand, residentTaken, residentPower, residentBounce, residentBend, residentUsed } from './landlord.mjs';
 import { actsStart, actsOf, rentLand, actIntents, actBegins, actInfo, barsSnap, barsTotal, barsTurn, actEven, barsTells, actTells } from './acts.mjs';
 import { FB, fbBid, fbStart, fbPower, fbLanded, fbMisses, fbSlowed, fbBroke, fbAim, fbCommand, fbDealt, fbVerb, FB_VERBS, fbCycle, fbIntents, fbLogged, surfShut, fbCmdHit, fbShrugs, fbTaken, fbCap } from './floorbosses.mjs';
-import { METER, METERS, SUB_METERS, FLOW, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
+import { METER, METERS, SUB_METERS, FLOW, flowCd, runLate, TELL, TELLS, ROOM_FAMILIES, DAMPER_KINDS, dealFloor, line, lift, own, FLOORS, lootId } from './data.mjs';
 import { holdsPart, objectiveBroke, objectiveCycle, objectiveBonus, bonusXp, bonusRolls, backupHit, OBJECTIVES } from './objectives.mjs';
 import { mechValidate, mechIntercept, mechFired, mechPower, exposedCut, mechLanded, mechCommandHit, mechStart, mechClose, mechBroke, lagged, stunnedNow, missedTurn } from './mechanics.mjs';
 import { tickRoot, processWon, rootRoll } from './root.mjs';
@@ -4067,7 +4067,7 @@ function useAbility(s, intent, auto = false) {
   if (auto === 'daemon') e.metrics.daemon = (e.metrics.daemon || 0) + 1;
   else if (auto) e.metrics.auto++;
   midUse(s, id); // Syscall Table's run, Ring Minus One's wait: before the cooldown starts
-  if (!intent.ignoreCooldown) e.readyAt[id] = FLOW.on ? nowCycle(s) + fxCooldown(s, id, a) * FLOW.cd : e.cycle + fxCooldown(s, id, a); // Flow: from the moment it fires, shorter
+  if (!intent.ignoreCooldown) e.readyAt[id] = FLOW.on ? nowCycle(s) + flowCd(id, fxCooldown(s, id, a)) : e.cycle + fxCooldown(s, id, a); // Flow: from the moment it fires, shorter
   if (a.once && ((id === 'implant' && legend(s, 'long-tail')) || (id === 'crontab' && legend(s, 'cron-farm')))) { const on = ((e.onceOn ||= {})[id] ||= []); if (e.once[id]) legendFire(s, id === 'implant' ? 'long-tail' : 'cron-farm'); on.push(intent.target); }
   if (a.once) e.once[id] = true;
   emit(s, 'resolved', `${auto === 'daemon' ? `Daemon ${intent.daemon}: ` : auto === 'program' ? '⟳ ' : ''}${said(s, intent.text)}${auto && auto !== 'daemon' && auto !== 'program' ? ' (timer ran out)' : ''}.`, { ability: id, target: intent.target, auto, ...(auto === 'program' ? { line: e.commanding?.line || 0 } : {}) }); // line: the routine's line that pressed it (0: my moves)

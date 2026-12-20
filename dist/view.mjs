@@ -86,7 +86,7 @@ import { cantripsOf, spikeOf, TELL, lifted, own, lift, line, daemonN } from './d
 import { lastFloor } from './data.mjs';
 import { DEMO, LINKS, version, PLAY_DATA_TIP } from './demo.mjs';
 import { usable, hooks, meterOf, meterNow, meterCost, meterBase, scaled } from './combat.mjs';
-import { METER, FLOW } from './data.mjs';
+import { METER, FLOW, flowCd } from './data.mjs';
 const COLS = () => (FLOW.on ? FLOW.cols : 4); // the board's columns: Now and what's ahead (Flow looks further)
 const colsFrom = (a) => Array.from({ length: COLS() - a }, (_, i) => i + a);
 import { EXE } from './exe.mjs';
@@ -1297,7 +1297,8 @@ function sigintLines(s) {
 const KEY_KIND = { hit: 'Hit', burn: 'Burn', stun: 'Stun', debuff: 'Debuff', shield: 'Shield', heal: 'Heal', buff: 'Buff' };
 function keyKind(s, id) {
   const a = ABILITIES[id], cd = cooldownOf(s, id);
-  return `${KEY_KIND[a.verb] || 'Utility'} · ${a.once ? 'Once per fight' : cd ? `${cd} cycle cooldown` : 'No cooldown'}`;
+  const sec = FLOW.on ? Math.round(flowCd(id, cd) * FLOW.ms / 100) / 10 : 0; // Flow: in seconds
+  return `${KEY_KIND[a.verb] || 'Utility'} · ${a.once ? 'Once per fight' : sec ? `${sec} sec cooldown` : cd ? `${cd} cycle cooldown` : 'No cooldown'}`;
 }
 // A key's face is its icon and its name. What it does is its tooltip, like WoW's action bar; what changes in a fight is
 // the key's border and the tooltip's status lines (data-tt-state: "tone|text" a line, app.js ttShow colours them), the
@@ -1346,7 +1347,7 @@ export function trayMarkup(s, selected = null, { slots = false, armed = null, br
     const wiped = fighting && e.wiped?.[id] >= e.cycle; // a Wiper's Wipe (families.mjs)
     const junk = fighting && junkKey(s) === id; // a Junker's junk process (mechanics.mjs): firing the key clears it
     // The charge bar along the bottom: full when it's ready, filling back up while it recharges.
-    const cd = cooldownOf(s, id) * (FLOW.on ? FLOW.cd : 1), charge = dark ? 0 : !fighting || !wait ? 100 : cd ? Math.round((1 - wait / Math.max(cd, wait)) * 100) : 0; // Flow: cooldowns run shorter
+    const cd = FLOW.on ? flowCd(id, cooldownOf(s, id)) : cooldownOf(s, id), charge = dark ? 0 : !fighting || !wait ? 100 : cd ? Math.round((1 - wait / Math.max(cd, wait)) * 100) : 0; // Flow: cooldowns run shorter
     // The wait as a shade over the key that drains to its left edge (the count is in its tooltip), and its keycap.
     const count = fighting && wait ? `<span class="cd-fill" style="width:${100 - charge}%" aria-label="${wait} ${wait === 1 ? 'cycle' : 'cycles'} to go"></span>` : '';
     const cap = `<kbd class="kc" aria-hidden="true">${key}</kbd>`;
