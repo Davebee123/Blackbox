@@ -2732,7 +2732,8 @@ function runLine(raw, acked = false) { // acked: an order whose acknowledgement 
   // (Co-op: once every human in the fight has a command in; else the timer turns it. coop.mjs humansReady.)
   if (fighting && e?.queue !== queuedBefore) mine = e?.queue || null;
   if (fighting && e?.queue && e.queue !== queuedBefore) { kfx.fire(e.queue.ability); art.kick(HEAVY.has(e.queue.ability)); } // the key kicks, the picture's camera steps toward the board
-  if (fighting && !warning && active(campaign) && !e.paused && e.queue && e.queue !== queuedBefore && (!coop?.hosting() || humansReady(campaign))) { const more = turnNow(false); react(more); events = [...events, ...more]; }
+  // Flow: an order waits for the beat (the cycle turns on its clock).
+  if (fighting && !FLOW.on && !warning && active(campaign) && !e.paused && e.queue && e.queue !== queuedBefore && (!coop?.hosting() || humansReady(campaign))) { const more = turnNow(false); react(more); events = [...events, ...more]; }
   if (warning) notice(warning.message, true, warning.suggest);
   else {
     // Rewards have their card; the corner keeps warnings and plain status (never "Server +N XP").
@@ -4012,7 +4013,7 @@ function setBand(s) {
   // Set on the Now cells, its only readers: on the board, the inherited property restyled every row each frame. The
   // playhead runs where the Now header's cycle bar runs (bandAt), so it lines up with the bar and the Sync Window's Gate.
   const f0 = active(s) ? e.elapsedMs / cycleLength(s) : 0, f = FLOW.on ? 0 : f0, el = bandAt(f), el4 = bandAt(f, F.isPhone() ? 0.326 : 0.25); // el4: a row whose Now cell spans the board
-  if (FLOW.on) { const v = Math.min(1, f0).toFixed(3); for (const r of board.querySelectorAll('.brow:not(.bhead)')) if (r.style.getPropertyValue('--slide') !== v) r.style.setProperty('--slide', v); } // Flow: the cells slide into Now
+  if (FLOW.on) { const v = Math.min(1, f0).toFixed(3); if (board.style.getPropertyValue('--slide') !== v) board.style.setProperty('--slide', v); } // Flow: the cells slide into Now (on the board, so a redrawn row slides from where it was)
   for (const c of board.querySelectorAll('.brow > .bcell:nth-child(2)')) { const v = c.classList.contains('span4') ? el4 : el; if (c.style.getPropertyValue('--elapsed') !== v) c.style.setProperty('--elapsed', v); }
   const closing = active(s) && !e.paused && cycleLength(s) - e.elapsedMs <= 1500 && intents(s, 1).some((i) => i.col === 0 && !i.hidden);
   board.classList.toggle('closing', closing);
@@ -4541,7 +4542,7 @@ function stepLoop() {
     const events = stepCycle(campaign);
     if (events.length) { react(events); save(); }
     markDirty();
-  }, (STEP_MS[campaign.settings?.speed] || STEP_MS.normal) * (e.steps.after && !e.steps.due ? VIRUS_BEAT : 1));
+  }, FLOW.on ? 140 : (STEP_MS[campaign.settings?.speed] || STEP_MS.normal) * (e.steps.after && !e.steps.due ? VIRUS_BEAT : 1)); // Flow: a quick play-out, so the track barely stops
 }
 
 // ---------- clock ----------
@@ -4654,7 +4655,7 @@ function frame(now) {
     if (active(campaign) && !e.paused && !e.steps) e.elapsedMs = Math.min(cycleLength(campaign) - 1, (e.elapsedMs || 0) + delta);
   } else if (active(campaign)) {
     campaign.restAt = wall;
-    const events = advance(campaign, wall < actHold || acking || buffered ? 0 : delta); // a boss's act break holds the clock, and so does a press waiting to go in (else the cycle could end on auto-repeat and the press fire straight after it)
+    const events = advance(campaign, wall < actHold || (!FLOW.on && (acking || buffered)) ? 0 : delta); // Flow: a press never stops the clock // a boss's act break holds the clock, and so does a press waiting to go in (else the cycle could end on auto-repeat and the press fire straight after it)
     if (events.length) { react(events); save(); }
   } else {
     // Resting between fights, plus any Self-healing filter, by the wall clock: a hidden tab or a closed

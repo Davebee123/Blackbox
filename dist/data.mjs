@@ -360,7 +360,7 @@ export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every 
 // Off until the designer keeps it: ?buffer turns them all on for a session (app.js).
 // Flow (December 2026, on in the demo; ?flow in the game, app.js): continuous time on the fight board, faked with the
 // game's own clock. Every cycle lasts ms, the board looks cols cycles ahead, and its cells slide into Now (app.js setBand).
-export const FLOW = { on: false, ms: 1500, cols: 6 };
+export const FLOW = { on: false, ms: 2500, cols: 6 }; // a cycle of ms; an order waits for the beat (app.js run)
 export function flowOn() { FLOW.on = true; }
 export const METER = { on: false, max: 5, read: 2 }; // read: what answering a tell you read fills (tells.mjs read)
 export const METERS = {
