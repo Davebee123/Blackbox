@@ -362,7 +362,9 @@ export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every 
 // game's own clock. Every cycle lasts ms, the board looks cols cycles ahead, and its cells slide into Now (app.js setBand).
 // Your skills leave the beat: a press fires at once (combat.mjs actNow), a skill's cooldown runs cd × its cycles in
 // cycle-time (1.5 s a cycle of cooldown at 2.5 s cycles), and gcd ms of recovery follows any skill (app.js).
-export const FLOW = { on: false, ms: 2500, cols: 6, cd: 0.6, gcd: 1000 };
+export const FLOW = { on: false, ms: 2500, cols: 6, cd: 0.6, gcd: 1000, spike: 2000 }; // spike: key 1's own cooldown in flow, ms
+// A skill's cooldown in flow, in cycles: 0.6 of its turn-based cycles, key 1 its own 2 s.
+export const flowCd = (id, cd) => (id === 'spike' ? FLOW.spike / FLOW.ms : cd * FLOW.cd);
 export function flowOn() { FLOW.on = true; }
 export const METER = { on: false, max: 5, read: 2 }; // read: what answering a tell you read fills (tells.mjs read)
 export const METERS = {
