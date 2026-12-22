@@ -438,8 +438,8 @@ rules as built, README.md the code map, `docs/` the design docs (docs/style-guid
 - **Enhance, don't add** (the designer, November 2026). In order: the fights (the main loop); then every floor's
   content, its bosses finished (floors 5–8 have none of their own); then itemization on the deeper floors. Every floor
   should have content. Flow (continuous time on the fight board: the virus on 2.5 s cycles, your skills firing as you press them with cooldowns in
-  seconds and a second's recovery, the board one track sliding into Now, no columns) is on in
-  the demo (December 2026) and behind `?flow` in the game. Class meters (and their subclass hooks, Full release, Read fills and talent rules) were playtested and set aside
+  seconds and a second's recovery, the board one track sliding into Now, no columns) was
+  playtested and set aside (December 2026): back to turn-based cycles, flow only behind `?flow`, never in the demo. Class meters (and their subclass hooks, Full release, Read fills and talent rules) were playtested and set aside
   (December 2026): back to cooldowns, the meters only behind `?buffer`, never in the demo. Stances and a stagger bar
   were offered as alternatives and rejected; chains (combos of three
   skills on back-to-back cycles) were built and tabled as overengineering (December 2026; the build is on `wip/chains`).
