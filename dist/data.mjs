@@ -358,7 +358,7 @@ export const daemonWhen = (id) => { const d = DAEMONS[id]; return d.cd ? `Every 
 // callers). spend: its spenders, all of it or a cost; a spender has no cooldown while the meter is on (talentCooldown).
 // hit: a spender's base, and that much more a point spent (Converge: on each helper's hit). text: its key's words.
 // Off until the designer keeps it: ?buffer turns them all on for a session (app.js).
-// Flow (December 2026, on in the demo; ?flow in the game, app.js): continuous time on the fight board, faked with the
+// Flow (December 2026, set aside after playtesting; only behind ?flow, app.js): continuous time on the fight board, faked with the
 // game's own clock. Every cycle lasts ms, the board looks cols cycles ahead, and its cells slide into Now (app.js setBand).
 // Your skills leave the beat: a press fires at once (combat.mjs actNow), a skill's cooldown runs cd × its cycles in
 // cycle-time (1.5 s a cycle of cooldown at 2.5 s cycles), and gcd ms of recovery follows any skill (app.js).
